@@ -221,6 +221,7 @@
         font-weight:bold; font-size:14px;
       }
       #offersSaveBtn{ background:#facc15; color:#3f2d00; }
+      #offersDownloadBtn{ background:#d1d5db; color:#111827; }
       #offersExitBtn{ background:#e5e7eb; color:#111827; }
       body.offers-admin-mode{ padding-bottom:150px; }
       #offersToast{
@@ -743,7 +744,8 @@
     <div id="offersAdminBar">
       <span class="bar-count" id="offersAdminCount"></span>
       <span class="bar-msg" id="offersAdminMsg"></span>
-      <button id="offersSaveBtn" onclick="saveOffersList(true)">&#128190; تنزيل offers-visible.txt</button>
+      <button id="offersSaveBtn" onclick="saveOffersToSite()">&#128190; حفظ على الموقع</button>
+      <button id="offersDownloadBtn" onclick="saveOffersList(true)">&#11015; تنزيل نسخة</button>
       <button id="offersExitBtn" onclick="exitOffersAdmin()">&#128682; خروج</button>
     </div>
 
@@ -857,13 +859,13 @@
 
           var text = '', cls = '';
           if (dirty) {
-            text = 'الملف اتحدّث على جهازك (' + visCount + ' سطر). ارفعه على جيت هب بدل الملف القديم عشان الإخفاء يظهر للزباين.';
+            text = 'فيه تغييرات لسه متحفظتش. اضغط (حفظ على الموقع).';
             cls = 'warn';
           } else if (savedNote) {
             text = savedNote;
             cls = 'ok';
           } else if (listState === 'missing') {
-            text = 'ملف offers-visible.txt مش موجود على الموقع، فكل الأصناف ظاهرة للزباين دلوقتي. أول ما تحفظ هينزل الملف ده، ارفعه على جيت هب.';
+            text = 'ملف offers-visible.txt مش موجود على الموقع، فكل الأصناف ظاهرة للزباين دلوقتي. أول ما تحفظ هيتعمل لوحده.';
             cls = 'warn';
           } else if (listState === 'ok') {
             text = 'الملف اللي على الموقع فيه ' + (visibleSet ? visibleSet.size : 0) + ' سطر. أي صنف مش مكتوب فيه بيبقى مخفي.';
@@ -986,13 +988,99 @@
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
           dirty = false;
-          savedNote = 'اتنزّل ملف offers-visible.txt (' + lines.length + ' سطر). ارفعه على جيت هب جوه فولدر mktbtmix بدل الملف القديم، وبعدين اعمل تحديث للصفحة عشان تتأكد. لو نزل باسم فيه (1) سمّيه offers-visible.txt قبل الرفع.';
+          savedNote = 'اتنزّل ملف offers-visible.txt (' + lines.length + ' سطر) — ده نسخة احتياطية بس. الحفظ العادي بقى من زرار (حفظ على الموقع).';
           refreshAdminUI();
           if (lines.length === 0) {
             showToast('تحذير: مفيش ولا صنف معلّم — الملف نزل فاضي، ولو رفعته الصفحة هتبقى فاضية للزباين', 'warn', 12000);
           } else {
-            showToast('تم الحفظ ✅ — نزّل ملف offers-visible.txt وارفعه على جيت هب', 'ok', 9000);
+            showToast('اتنزّل ملف offers-visible.txt ✅', 'ok', 9000);
           }
+        };
+
+        var GH_OWNER = 'mktbmix';
+        var GH_REPO  = 'mktbtmix';
+        var GH_PATH  = 'offers-visible.txt';
+        var GH_BRANCH = 'main';
+
+        function ghToken() {
+          try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; }
+        }
+        function setGhToken(t) {
+          try { if (t) localStorage.setItem('offersGhToken', t); else localStorage.removeItem('offersGhToken'); } catch (e) {}
+        }
+        function b64utf8(str) {
+          var bytes = new TextEncoder().encode(str);
+          var bin = '';
+          for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          return btoa(bin);
+        }
+
+        window.clearOffersToken = function () {
+          setGhToken('');
+          savedNote = 'اتمسح مفتاح الحفظ من الجهاز. هتتحط من جديد أول ما تحفظ.';
+          refreshAdminUI();
+          showToast('اتمسح المفتاح', 'ok', 4000);
+        };
+
+        window.saveOffersToSite = function () {
+          var lines = currentLines();
+          if (!lines.length) {
+            if (!confirm('مفيش أي صنف معلّم. لو حفظت كده الصفحة هتبقى فاضية للزباين. تكمل؟')) return;
+          }
+          var token = ghToken();
+          if (!token) {
+            token = (prompt('الصق مفتاح الحفظ (مرة واحدة بس على الجهاز ده):') || '').trim();
+            if (!token) return;
+            setGhToken(token);
+          }
+          var text = lines.join('\n') + (lines.length ? '\n' : '');
+          var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_PATH;
+          var headers = {
+            'Authorization': 'Bearer ' + token,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          };
+          showToast('جارٍ الحفظ على الموقع…', 'saving', 0);
+
+          fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers })
+            .then(function (r) {
+              if (r.status === 401 || r.status === 403) throw new Error('auth');
+              if (r.status === 404) return null;
+              if (!r.ok) throw new Error('read ' + r.status);
+              return r.json();
+            })
+            .then(function (meta) {
+              var body = {
+                message: 'تحديث الأصناف الظاهرة من لوحة المسئول',
+                content: b64utf8(text),
+                branch: GH_BRANCH
+              };
+              if (meta && meta.sha) body.sha = meta.sha;
+              return fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
+            })
+            .then(function (r) {
+              if (r.status === 401 || r.status === 403) throw new Error('auth');
+              if (!r.ok) return r.text().then(function (t) { throw new Error('write ' + r.status + ' ' + t.slice(0, 120)); });
+              return r.json();
+            })
+            .then(function () {
+              dirty = false;
+              visibleSet = new Set(lines.map(norm));
+              listState = 'ok';
+              unmatched = [];
+              savedNote = 'اتحفظ على الموقع (' + lines.length + ' سطر). الصفحة بتتحدث للزباين خلال دقيقة تقريبًا.';
+              refreshAdminUI();
+              showToast('اتحفظ ✅ — الصفحة هتتحدث خلال دقيقة', 'ok', 9000);
+            })
+            .catch(function (err) {
+              if (err && err.message === 'auth') {
+                setGhToken('');
+                showToast('مفتاح الحفظ مش مقبول. اتمسح، هتتحط من جديد لما تحفظ.', 'warn', 10000);
+              } else {
+                showToast('الحفظ فشل: ' + (err && err.message ? err.message : 'مشكلة في الاتصال'), 'warn', 12000);
+              }
+              refreshAdminUI();
+            });
         };
 
         window.addEventListener('beforeunload', function (e) {
