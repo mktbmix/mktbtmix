@@ -16,7 +16,7 @@
 
 
 
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<link href="fonts/cairo.css" rel="stylesheet">
 
 
 
@@ -357,10 +357,7 @@ function wifi(){
     
     let wifiData =
         "WIFI:S:MKTBTMIX;T:WPA;P:123456789;;";
-    let qr =
-        "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data="
-        + encodeURIComponent(wifiData);
-    document.getElementById("wifiQR").src = qr;
+    document.getElementById("wifiQR").src = "images/qr-wifi.png";
     document.getElementById("wifiBox").style.display="block";
 }
 
@@ -398,7 +395,7 @@ function copyPhone(){
 <div class="card">
     
 <div class="logo">
-    <img src="images/logo.png" alt="MKTBT MIX">
+    <img src="images/logo.webp" alt="MKTBT MIX">
 </div>
 <h1>MKTBT MIX</h1>
 <p>مرحباً بك ❤️</p>
