@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة خصم الكتب بالـ 15%</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif;}
+        body{background-color:#dde3eb;color:#333;direction:rtl;padding-bottom:50px;}
+        
+        .top-header{background-color:#16a34a;color:white;padding:8px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 5px rgba(0,0,0,0.1);position:sticky;top:0;z-index:1000;flex-wrap:wrap;gap:10px;transition:all 0.3s ease;}
+        .top-header.unsticky{position:relative !important;}
+        
+        /* نمط الهيدر الرأسي على اليسار */
+        body.vertical-header-mode {
+            padding-left: 290px;
+        }
+        body.vertical-header-mode .top-header {
+            position: fixed !important;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100vh;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: stretch;
+            overflow-y: auto;
+            z-index: 2000;
+            padding: 15px 10px;
+        }
+        body.vertical-header-mode .main-container,
+        body.vertical-header-mode .top-scrollbar-container,
+        body.vertical-header-mode .sub-bar,
+        body.vertical-header-mode .bottom-actions,
+        body.vertical-header-mode .whatsapp-preview-box {
+            margin-right: auto;
+        }
+        body.vertical-header-mode .main-container,
+        body.vertical-header-mode .top-scrollbar-container,
+        body.vertical-header-mode .sub-bar,
+        body.vertical-header-mode .bottom-actions,
+        body.vertical-header-mode .whatsapp-preview-box {
+            margin-right: auto;
+        }
+        body.vertical-header-mode .mini-invoice-preview {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-height: none !important;
+        }
+        body.vertical-header-mode .mini-invoice-items {
+            max-height: 160px !important;
+            min-width: 120px !important;
+        }
+
+        .header-tools-side {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.15);
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        .header-tools-side:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        .top-header div{display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+        
+        .sub-bar{background:#ccf0d8;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,0.05);margin-bottom:15px;flex-wrap:wrap;gap:15px;}
+        .scroll-arrow-btn{background:#10b981;color:white;border:none;width:40px;height:40px;border-radius:50%;font-size:20px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:0.2s;box-shadow:0 2px 4px rgba(0,0,0,0.1);flex-shrink:0;}
+        .scroll-arrow-btn:hover{background:#059669;}
+        .sub-bar-center{display:flex;align-items:center;gap:15px;flex:1;justify-content:center;flex-wrap:wrap;}
+        
+        @keyframes truck-drive {
+            0% { transform: translateX(240px); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        .animated-truck {
+            display: inline-block;
+            font-size: 1.2em; 
+            animation: truck-drive 6s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
+        }
+
+        .delivery-label{display:flex;align-items:center;gap:8px;font-weight:bold;color:#dc2626;background:#fff7ed;padding:6px 12px;border-radius:8px;border:1px solid #fca5a5;}
+        .delivery-label input{width:18px;height:18px;cursor:pointer;}
+        
+        .mini-invoice-preview{background:#fdf2f8;border:2px dashed #10b981;border-radius:8px;padding:8px 12px;min-width:260px;max-height:115px;overflow-y:auto;font-size:12px;box-shadow:inset 0 1px 3px rgba(0,0,0,0.05);display:flex;justify-content:space-between;align-items:center;gap:15px;flex:1;}
+        .mini-invoice-items{color:#1f2937;font-size:14px;font-weight:700;line-height:1.3;flex:1;overflow-y:auto;max-height:95px;}
+        .mini-invoice-items .last-added-item{background-color:#bae6fd;padding:2px 4px;border-radius:4px;}       
+        .mini-total-badge{font-weight:bold;color:#047857;background:#d1fae5;padding:4px 8px;border-radius:6px;white-space:nowrap;font-size:13px;}
+        
+        .discount-badge-small {
+            font-size: 13px !important;
+            font-weight: 700;
+            color: #047857;
+            background: #d1fae5;
+            padding: 4px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+            line-height: 1.4;
+        }
+
+        .main-container{max-width:1400px;margin:0 auto;padding:0 20px;}
+        .scroll-nav-container{display:flex;align-items:center;gap:10px;margin-bottom:15px;}
+        
+        .sections-wrapper{display:flex;gap:15px;overflow-x:auto;padding-bottom:10px;scroll-behavior:smooth;flex:1;min-height:150px;align-items:flex-start;}        
+        .sections-wrapper::-webkit-scrollbar{height:12px;}
+        .sections-wrapper::-webkit-scrollbar-track{background:#e5e7eb;border-radius:6px;}
+        .sections-wrapper::-webkit-scrollbar-thumb{background:#10b981;border-radius:6px;}
+
+        .top-scrollbar-container{max-width:1400px;margin:0 auto 10px auto;padding:0 20px;display:flex;align-items:center;gap:10px;}
+        .top-scrollbar{display:flex;gap:15px;overflow-x:auto;overflow-y:hidden;flex:1;padding-bottom:5px;}
+        .top-scrollbar::-webkit-scrollbar{height:12px;}
+        .top-scrollbar::-webkit-scrollbar-track{background:#e5e7eb;border-radius:6px;}
+        .top-scrollbar::-webkit-scrollbar-thumb{background:#f59e0b;border-radius:6px;}
+        .top-scrollbar-dummy{height:1px;flex-shrink:0;}
+
+        .category-column{background:#ffffff;border-radius:12px;min-width:260px;max-width:290px;flex:0 0 260px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);display:flex;flex-direction:column;border-top:5px solid #16a34a;}
+        .category-header{padding:12px;background:#e6f7ec;color:#047857;font-size:16px;font-weight:800;text-align:center;border-bottom:1px solid #fce7f3;border-radius:12px 12px 0 0;}
+        .category-body{padding:12px;display:flex;flex-direction:column;gap:10px;max-height:600px;overflow-y:auto;}
+        
+        .book-card{background:#f8fcf7;border:2px solid #c5b8c3;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:all 0.25s ease;cursor:pointer;}
+        .book-card.selected-book {
+            background: #c9f5d5;
+            border: 2px solid #10b981;
+            box-shadow: 0 2px 4px rgba(16, 185, 129, 0.15);
+            transform: none;
+        }
+        .book-card:hover{border-color:#10b981;box-shadow:0 2px 4px rgba(16, 185, 129, 0.1);}
+
+        .book-row-top{display:flex;justify-content:space-between;align-items:center;gap:5px;}
+        .book-title{font-weight:800;font-size:15px;color:#1f2937;line-height:1.4;}
+        .book-checkbox{width:20px;height:20px;cursor:pointer;accent-color:#10b981;flex-shrink:0;}
+        .book-row-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:4px;}
+        
+        .book-price-info{font-size:13px;color:#6b7280;}
+        .old-price{text-decoration: line-through;color:#9ca3af;font-weight:600;}
+        .separator-symbol{margin:0 4px;color:#9ca3af;font-weight:bold;}
+        .discount-price{color:#059669;font-weight:800;font-size:15px;}
+
+        .qty-controls{display:flex;align-items:center;gap:4px;}
+        .qty-btn{background:#10b981;color:white;border:none;width:28px;height:28px;border-radius:6px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:0.2s;}
+        .qty-btn:hover{background:#059669;}
+        .qty-btn.minus{background:#10b981;}
+        .qty-btn.minus:hover{background:#dc2626;}
+        .qty-input{width:40px;text-align:center;border:1px solid #d1d5db;border-radius:6px;padding:3px;font-weight:bold;font-size:14px;outline:none;}
+        
+        .bottom-actions{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:30px;flex-wrap:wrap;}
+        .btn-action{padding:10px 18px;border-radius:10px;font-weight:bold;font-size:15px;border:none;cursor:pointer;color:white;display:flex;align-items:center;gap:6px;box-shadow:0 2px 4px rgba(0,0,0,0.1);transition:0.2s;}
+        .btn-print{background:#059669;}
+        .btn-print:hover{background:#047857;}
+        .btn-save-excel{background:#d97706;}
+        .btn-save-excel:hover{background:#b45309;}
+        
+        @keyframes pulse-zoom {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.10); }
+            100% { transform: scale(1); }
+        }
+        .whatsapp-pulse {
+            animation: pulse-zoom 1.9s infinite ease-in-out;
+            display: inline-block;
+        }
+        .btn-whatsapp{
+            direction: rtl;
+            background:#2563eb;
+        }
+        .btn-whatsapp:hover{
+            animation-play-state: paused;
+            transform: scale(1.12);
+            background:#1d4ed8;
+        }
+        
+        .whatsapp-preview-box{max-width:1400px;margin:20px auto 0 auto;background:#ffffff;border-radius:12px;padding:20px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);}
+        .whatsapp-preview-box h3{margin-bottom:10px;color:#1f2937;font-size:16px;}
+        .whatsapp-input-row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+        .whatsapp-input-row input{padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;width:250px;outline:none;}
+        
+        .whatsapp-textarea{width:100%;min-height:120px;max-height:none;padding:12px;border:1px solid #d1d5db;border-radius:8px;resize:vertical;font-size:14px;outline:none;background:#fdfdfd;overflow-y:hidden;}
+        
+        @media print {
+            @page {
+                size: A5 portrait;
+                margin: 5mm;
+            }
+            html, body {
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+            }
+            body > * {
+                display: none !important;
+            }
+            #invoiceArea {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                color: #111 !important;
+            }
+            #invoiceArea * {
+                display: revert !important;
+            }
+            .invoice-page {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: 190mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                direction: rtl;
+                font-family: 'Cairo', sans-serif;
+                font-size: 16px !important; 
+                font-weight: 800 !important;
+                box-sizing: border-box;
+                overflow: hidden !important;
+                page-break-before: avoid !important;
+                page-break-after: avoid !important;
+                page-break-inside: avoid !important;
+            }
+            .invoice-logo {
+                width: 65px !important;
+                height: auto !important;
+                display: block !important;
+                margin: 0 auto 2px auto !important;
+            }
+            .invoice-store {
+                text-align: center !important;
+                font-size: 10px !important;
+                font-weight: 800 !important;
+                line-height: 1.2 !important;
+                margin-bottom: 2px !important;
+            }
+            .invoice-date {
+                text-align: center !important;
+                font-size: 7px !important;
+                color: #444 !important;
+                margin-bottom: 3px !important;
+            }
+            .invoice-title {
+                text-align: center !important;
+                font-size: 11px !important;
+                font-weight: 800 !important;
+                border-top: 1px solid #222 !important;
+                border-bottom: 1px solid #222 !important;
+                padding: 2px 0 !important;
+                margin-bottom: 3px !important;
+            }
+            .invoice-no-break {
+                display: block !important;
+                width: 100% !important;
+            }
+            .invoice-items {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                border-spacing: 0 !important;
+                font-size: 7px !important;
+                margin: 0 0 3px 0 !important;
+            }
+            .invoice-items th {
+                background: #eeeeee !important;
+                font-weight: 800 !important;
+                border: 1px solid #777 !important;
+                padding: 2px 2px !important;
+            }
+            .invoice-items td {
+                border: 1px solid #aaa !important;
+                padding: 1px 2px !important;
+                vertical-align: middle !important;
+            }
+            .invoice-total {
+                border: 1px solid #555 !important;
+                padding: 2px 5px !important;
+                font-size: 8px !important;
+                font-weight: 800 !important;
+                margin-bottom: 3px !important;
+            }
+            .invoice-delivery {
+                border: 1px solid #d97706 !important;
+                padding: 2px 5px !important;
+                font-size: 7px !important;
+                margin-bottom: 3px !important;
+            }
+            .invoice-footer {
+                text-align: center !important;
+                font-size: 7px !important;
+                border-top: 1px dashed #777 !important;
+                padding-top: 2px !important;
+                margin-top: 2px !important;
+            }
+            .invoice-page.invoice-small { zoom: 0.90 !important; }
+            .invoice-page.invoice-smaller { zoom: 0.80 !important; }
+            .invoice-page.invoice-tiny { zoom: 0.70 !important; }
+            .invoice-page.invoice-ultra-tiny { zoom: 0.60 !important; }
+        }
+
+        #deliveryDetailsContainer{display:none;gap:10px;align-items:center;}
+        #deliveryDetailsContainer input{padding:6px 10px;border:1px solid #f59e0b;border-radius:6px;outline:none;font-size:13px;width:160px;}
+        
+        .status-badge {
+            font-size: 13px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .status-unreleased { color: #dc2626; background: #fff7ed; border: 1px solid #fca5a5; }
+        .status-soldout { color: #dc2626; background: #fee2e2; border: 1px solid #fca5a5; }
+        .status-nodiscount { color: #2563eb; background: #eff6ff; border: 1px solid #bfdbfe; }
+        
+        #loginModalOverlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-box {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: center;
+        }
+        .login-box h3 { color: #1f2937; font-size: 18px; margin-bottom: 5px; }
+        .login-box input {
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+            width: 100%;
+            text-align: center;
+        }
+        .login-box-btns { display: flex; gap: 10px; justify-content: center; margin-top: 5px; }
+        .login-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-size: 14px;
+        }
+        .btn-login-submit { background: #10b981; }
+        .btn-login-submit:hover { background: #059669; }
+        .btn-login-cancel { background: #6b7280; }
+        .btn-login-cancel:hover { background: #4b5563; }
+        #invoiceArea { display: none; }
+    </style>
+</head>
+<body>
+    <div id="topHeader" class="top-header">
+        <div class="header-tools-side" title="تثبيت أو فك تثبيت الهيدر" onclick="toggleHeaderStickiness()">
+            <span style="font-size: 18px;">☌</span> <span id="pinStatusText">مبتث</span>
+        </div>
+        
+        <div class="controls-group" style="flex:1; justify-content: center;">
+            <div class="mini-invoice-preview">
+                <div id="mini-invoice-items" class="mini-invoice-items">خصم 15%</div>
+                <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
+                    <div class="discount-badge-small" id="mini-discount-display">خصم 15%</div>
+                    <div class="mini-total-badge" id="mini-total-count">0 صنف</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-tools-side" title="تبديل الهيدر من أفقي إلى رأسي" onclick="toggleHeaderLayout()">
+            <span style="font-size: 18px;">↰</span> <span>تبديل</span>
+        </div>
+    </div>
+
+    <div class="sub-bar">
+        <button class="scroll-arrow-btn" onclick="scrollColumns('right')">&lt;</button>
+        <div class="sub-bar-center">
+            <label class="delivery-label">
+                <span class="animated-truck">🚚</span>
+                <input type="checkbox" id="deliveryCheckbox" onchange="toggleDeliveryInputs()">دليفرى
+            </label>
+            <div id="deliveryDetailsContainer">
+                <input type="text" id="clientNameInput" placeholder="اسم العميل" oninput="calculateTotals()">
+                <input type="text" id="clientAddressInput" placeholder="العنوان" oninput="calculateTotals()">
+            </div>
+            <button class="btn-action btn-whatsapp whatsapp-pulse" style="padding: 8px 14px; font-size: 14px;" onclick="sendLibraryWhatsApp()">📤 ارسل لواتس المكتبة</button>
+        </div>
+        <button class="scroll-arrow-btn" onclick="scrollColumns('left')">&gt;</button>
+    </div>
+
+    <div class="top-scrollbar-container">
+        <div id="topScrollbar" class="top-scrollbar" onscroll="syncScroll('top')">
+            <div id="topScrollDummy" class="top-scrollbar-dummy"></div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="scroll-nav-container">
+            <div id="sectionsWrapper" class="sections-wrapper" onscroll="syncScroll('bottom')">
+                <div style="width:100%; text-align:center; font-weight:bold; color:#047857; font-size:18px; padding:20px;">
+                    انتظر جارى تحميل الاصناف...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-actions">
+        <button id="loadExcelBtn" class="btn-action" style="background:#059669; display:none;" onclick="loadExcelFile()">📁 تحميل ملف</button>
+        <input type="file" id="excel-file-input" style="display: none;" accept=".xlsx, .xls">
+        
+        <button class="btn-action" style="background:#4b5563;" onclick="window.location.reload()">🔄 إعادة ضبط</button>
+        
+        <select id="comboBox_1" class="combo-box" onchange="changeClassification(this.value)">
+            <option value="grade">الصف الدراسي</option>
+            <option value="publisher">دار النشر</option>
+            <option value="subject">نوع المادة</option>
+        </select>
+        
+        <label style="font-weight: bold; background: #fff; padding: 6px 10px; border-radius: 8px; border: 1px solid #d1d5db; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+            <input type="checkbox" id="priceTypeCheckbox" onchange="handlePriceTypeChange(this)" style="width:16px;height:16px;"> شراء
+        </label>
+        <input type="number" id="extraDiscountInput" min="0" step="0.01" placeholder="خصم إضافي %" oninput="calculateTotals()" style="display:none; width:105px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
+
+        <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:none;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
+        <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📊 حفظ بالأكسيل</button>
+    </div>
+
+    <div id="loginModalOverlay">
+        <div class="login-box">
+            <h3>تسجيل دخول قسم الشراء</h3>
+            <p style="font-size:13px; color:#6b7280;">يرجى إدخال اسم المستخدم وكلمة المرور</p>
+            <input type="text" id="loginUsername" placeholder="اسم المستخدم">
+            <input type="password" id="loginPassword" placeholder="كلمة المرور">
+            <div class="login-box-btns">
+                <button class="login-btn btn-login-submit" onclick="submitLogin()">دخول</button>
+                <button class="login-btn btn-login-cancel" onclick="cancelLogin()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="whatsapp-preview-box">
+        <h3>معاينة نص الرسالة والفاتورة (تمدد تلقائياً حسب المحتوى):</h3>
+        <div class="whatsapp-input-row">
+            <input type="text" id="whatsappPhone" value="" placeholder="...رقم الهاتف (مثال: 010xxxxxxxx)">
+            <button class="btn-action btn-whatsapp" style="padding: 8px 15px; font-size: 14px;" onclick="sendCustomWhatsApp()">📤 إرسال للرقم</button>
+        </div>
+        <textarea id="whatsappTextarea" class="whatsapp-textarea" readonly oninput="autoResizeTextarea(this)">خصم 15%</textarea>
+    </div>
+
+    <div id="invoiceArea">
+        <div class="invoice-page">
+            <img src="logo.png" class="invoice-logo" alt="logo">
+            <div class="invoice-store" id="invoiceStore">
+                مكتبة مكس - ش الأوبرج<br>01093393975
+            </div>
+            <div class="invoice-date" id="invoiceDate"></div>
+            <div class="invoice-title">فاتورة طلب كتب خارجية</div>
+            
+            <div class="invoice-no-break">
+                <table class="invoice-items">
+                    <thead>
+                        <tr>
+                            <th style="width:45%;">اسم الصنف</th>
+                            <th style="width:15%;">عدد القطع</th>
+                            <th style="width:20%;">سعر الغلاف</th>
+                            <th style="width:20%;">السعر بالخصم</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoiceItemsBody"></tbody>
+                </table>
+            </div>
+
+            <div class="invoice-total" id="invoiceTotals"></div>
+            <div class="invoice-delivery" id="invoiceDelivery" style="display:none;"></div>
+
+            <div class="invoice-footer">
+                📚 مكتبة مكس_MKTBTmix 📚<br>ش الأوبرج - 01093393975
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let globalExcelData = [];
+        let workbookData = null;
+        let excelJSWorkbook = null;
+        let excelJSWorksheet = null;
+        let originalExcelData = null;
+        let excelFileName = "BookClac.xlsx";
+        let isSyncing = false;
+        let lastModifiedItemId = null;
+        let isAuthorizedForPurchase = false;
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                let response = await fetch('BookClac.xlsx');
+                if (!response.ok) throw new Error("File not found");
+                let data = await response.arrayBuffer();
+                parseExcelData(data);
+            } catch (e) {
+                console.log("لم يتم العثور على ملف BookClac.xlsx افتراضياً، يرجى تحميله يدوياً.");
+                document.getElementById('sectionsWrapper').innerHTML = `
+                    <div style="width:100%; text-align:center; font-weight:bold; color:#b91c1c; font-size:16px; padding:20px;">
+                        ⚠️ لم يتم العثور على ملف "BookClac.xlsx" تلقائياً. يرجى الضغط على زر "📁 تحميل ملف" لاختيار الملف يدويّاً.
+                    </div>
+                `;
+            }
+        });
+
+        function toggleHeaderStickiness() {
+            let header = document.getElementById('topHeader');
+            let pinText = document.getElementById('pinStatusText');
+            header.classList.toggle('unsticky');
+            if (header.classList.contains('unsticky')) {
+                pinText.textContent = 'غير مثبت';
+            } else {
+                pinText.textContent = 'مبتث';
+            }
+        }
+
+        function toggleHeaderLayout() {
+            document.body.classList.toggle('vertical-header-mode');
+        }
+
+        function handlePriceTypeChange(checkbox) {
+            if (checkbox.checked && !isAuthorizedForPurchase) {
+                checkbox.checked = false;
+                document.getElementById('extraDiscountInput').style.display = 'none';
+                document.getElementById('loginModalOverlay').style.display = 'flex';
+                document.getElementById('loginUsername').value = '';
+                document.getElementById('loginPassword').value = '';
+                document.getElementById('loginUsername').focus();
+                return;
+            }
+            document.getElementById('extraDiscountInput').style.display = checkbox.checked ? 'block' : 'none';
+            calculateTotals();
+        }
+
+        function submitLogin() {
+            let user = document.getElementById('loginUsername').value.trim();
+            let pass = document.getElementById('loginPassword').value.trim();
+
+            if (user === 'admin' && pass === 'admin') {
+                isAuthorizedForPurchase = true;
+                document.getElementById('priceTypeCheckbox').checked = true;
+                document.getElementById('extraDiscountInput').style.display = 'block';
+                document.getElementById('loginModalOverlay').style.display = 'none';
+                
+                document.getElementById('loadExcelBtn').style.display = 'flex';
+                document.getElementById('saveExcelBtn').style.display = 'flex';
+                document.getElementById('PrntBtn').style.display = 'flex';
+
+                calculateTotals();
+            } else {
+                alert('اسم المستخدم أو كلمة المرور غير صحيحة!');
+            }
+        }
+
+        function cancelLogin() {
+            document.getElementById('priceTypeCheckbox').checked = false;
+            document.getElementById('extraDiscountInput').style.display = 'none';
+            document.getElementById('loginModalOverlay').style.display = 'none';
+        }
+
+        function loadExcelFile() { document.getElementById('excel-file-input').click(); }
+
+        document.getElementById('excel-file-input').addEventListener('change', function(e) {
+            let file = e.target.files[0];
+            if (!file) return;
+            excelFileName = file.name;
+            
+            document.getElementById('sectionsWrapper').innerHTML = `
+                <div style="width:100%; text-align:center; font-weight:bold; color:#047857; font-size:18px; padding:20px;">
+                    انتظر جارى تحميل الاصناف...
+                </div>
+            `;
+
+            let reader = new FileReader();
+            reader.onload = function(e) {
+                let data = new Uint8Array(e.target.result);
+                parseExcelData(data);
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        async function parseExcelData(data) {
+            originalExcelData = new Uint8Array(data.slice(0));
+            workbookData = XLSX.read(data, {type: 'array'});
+            let firstSheetName = workbookData.SheetNames[0];
+            let worksheet = workbookData.Sheets[firstSheetName];
+            globalExcelData = XLSX.utils.sheet_to_json(worksheet);
+
+            excelJSWorkbook = new ExcelJS.Workbook();
+            await excelJSWorkbook.xlsx.load(data);
+            excelJSWorksheet = excelJSWorkbook.worksheets[0];
+            
+            globalExcelData = globalExcelData.map((row, index) => {
+                let gradeVal = row['الصف الدراسي'] || row['الصف'] || 'أخرى';
+                let publisherVal = row['دار نشر'] || row['دار النشر'] || 'غير محدد';
+                let subjectVal = row['مادة'] || row['المادة'] || 'عام';
+                let titleVal = row['اسم الكتاب'] || row['الكتاب'] || `${publisherVal} ${subjectVal} ${gradeVal}`.trim();
+
+                let rawBefore = row['سعر الغلاف'];
+                let rawAfter = row['بعد الخصم'];
+
+                return {
+                    id: index,
+                    originalGrade: gradeVal,
+                    grade: gradeVal,
+                    grade2: row['الصف'] || 'أخرى',
+                    publisher: publisherVal,
+                    subject: subjectVal,
+                    title: titleVal,
+                    rawPriceBefore: rawBefore,
+                    rawPriceAfter: rawAfter,
+                    originalPrice: parseFloat(rawBefore) || 0,
+                    discountPrice: parseFloat(rawAfter) || parseFloat(rawBefore) || 0,
+                    priceBefore: parseFloat(rawBefore),
+                    priceAfter: parseFloat(rawAfter),
+                    purchasePrice: parseFloat(row['سعر الشراء']) || 0,
+                    currentStock: parseFloat(row['الرصيد الحالي']) || 0,
+                    qty: 0,
+                    selected: false
+                };
+            });
+            renderStore('grade');
+        }
+
+        function changeClassification(val) { renderStore(val); }
+
+        function toggleDeliveryInputs() {
+            let chk = document.getElementById('deliveryCheckbox').checked;
+            document.getElementById('deliveryDetailsContainer').style.display = chk ? 'flex' : 'none';
+            calculateTotals();
+        }
+
+        function scrollColumns(direction) {
+            let wrapper = document.getElementById('sectionsWrapper');
+            let scrollAmount = 280;
+            if (direction === 'right') {
+                wrapper.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+            } else {
+                wrapper.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+            }
+        }
+
+        function syncScroll(source) {
+            if (isSyncing) return;
+            isSyncing = true;
+            let topBar = document.getElementById('topScrollbar');
+            let bottomWrapper = document.getElementById('sectionsWrapper');
+            if (source === 'top') {
+                bottomWrapper.scrollLeft = topBar.scrollLeft;
+            } else {
+                topBar.scrollLeft = bottomWrapper.scrollLeft;
+            }
+            setTimeout(() => { isSyncing = false; }, 10);
+        }
+
+        function updateTopScrollbarWidth() {
+            let wrapper = document.getElementById('sectionsWrapper');
+            let dummy = document.getElementById('topScrollDummy');
+            dummy.style.width = wrapper.scrollWidth + 'px';
+        }
+
+        function toggleSelect(id, isChecked) {
+            let item = globalExcelData.find(i => i.id === id);
+            if (item) {
+                item.selected = isChecked;
+                if (isChecked && item.qty === 0) item.qty = 1;
+                if (!isChecked) item.qty = 0;
+
+                if (isChecked) {
+                    lastModifiedItemId = id;
+                }
+
+                let scrollPositions = {};
+                document.querySelectorAll('.category-body').forEach((body, idx) => {
+                    scrollPositions[idx] = body.scrollTop;
+                });
+
+                renderStore(document.getElementById('comboBox_1').value);
+
+                document.querySelectorAll('.category-body').forEach((body, idx) => {
+                    if (scrollPositions[idx] !== undefined) {
+                        body.scrollTop = scrollPositions[idx];
+                    }
+                });
+            }
+        }
+
+        function updateQty(id, change) {
+            let item = globalExcelData.find(i => i.id === id);
+            if (item) {
+                item.qty = Math.max(0, item.qty + change);
+                item.selected = item.qty > 0;
+
+                if (item.selected) {
+                    lastModifiedItemId = id;
+                }
+
+                let scrollPositions = {};
+                document.querySelectorAll('.category-body').forEach((body, idx) => {
+                    scrollPositions[idx] = body.scrollTop;
+                });
+
+                renderStore(document.getElementById('comboBox_1').value);
+
+                document.querySelectorAll('.category-body').forEach((body, idx) => {
+                    if (scrollPositions[idx] !== undefined) {
+                        body.scrollTop = scrollPositions[idx];
+                    }
+                });
+            }
+        }
+
+        function setQty(id, val) {
+            let item = globalExcelData.find(i => i.id === id);
+            if (item) {
+                let num = parseInt(val) || 0;
+                item.qty = Math.max(0, num);
+                item.selected = item.qty > 0;
+
+                if (item.selected) {
+                    lastModifiedItemId = id;
+                }
+
+                let scrollPositions = {};
+                document.querySelectorAll('.category-body').forEach((body, idx) => {
+                    scrollPositions[idx] = body.scrollTop;
+                });
+
+                renderStore(document.getElementById('comboBox_1').value);
+
+                document.querySelectorAll('.category-body').forEach((body, idx) => {
+                    if (scrollPositions[idx] !== undefined) {
+                        body.scrollTop = scrollPositions[idx];
+                    }
+                });
+            }
+        }
+
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+        }
+
+        function parsePrice(val) {
+            let num = parseFloat(val);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function formatCurrency(val) {
+            return Number(val).toFixed(2);
+        }
+
+        function normalizePhone(phone) {
+            let cleaned = phone.replace(/[^\d+]/g, '');
+            if (cleaned.startsWith('01')) {
+                cleaned = '+2' + cleaned;
+            } else if (cleaned.startsWith('1') && cleaned.length === 10) {
+                cleaned = '+20' + cleaned;
+            } else if (!cleaned.startsWith('+') && cleaned.length > 0) {
+                cleaned = '+2' + cleaned;
+            }
+            return cleaned;
+        }
+
+        function getSelectedBooks() {
+            const usePurchasePrice = document.getElementById('priceTypeCheckbox').checked;
+            const extraDiscount = usePurchasePrice ? parsePrice(document.getElementById('extraDiscountInput').value) : 0;
+
+            return globalExcelData.filter(i => i.selected && i.qty > 0).map(item => {
+                let baseCompositeName = `${item.publisher} - ${item.subject} - ${item.grade}`.trim();
+                
+                let rawBeforeStr = String(item.rawPriceBefore ?? '').trim();
+                let rawAfterStr = String(item.rawPriceAfter ?? '').trim();
+                
+                let isUnreleased = !Number.isFinite(item.priceBefore) ||
+                                   rawBeforeStr === '0' || rawBeforeStr === '0.0' || rawBeforeStr === '0.00' ||
+                                   rawBeforeStr === 'لسة منزلش' || rawBeforeStr === 'ما نزلش';
+                
+                let isNoDiscount = item.priceBefore === item.priceAfter;
+                
+                let isSoldOut = item.priceAfter === 0 ||
+                                rawAfterStr === '0' || rawAfterStr === '0.0' || rawAfterStr === '0.00' ||
+                                rawAfterStr === 'خلصان';
+
+                let statusSuffix = "";
+                if (isUnreleased) {
+                    statusSuffix = " - منزلش";
+                } else if (isNoDiscount) {
+                    statusSuffix = " - بدون خصم";
+                } else if (isSoldOut) {
+                    statusSuffix = " - خلصان من السوق وبدون خصم";
+                }
+
+                let activeBasePrice = usePurchasePrice ? item.purchasePrice : item.discountPrice;
+                let activePriceAfter = parsePrice(activeBasePrice) * (1 - (extraDiscount / 100));
+
+                return {
+                    name: baseCompositeName + statusSuffix,
+                    grade: item.grade2 || item.grade,
+                    qty: item.qty,
+                    priceBefore: item.originalPrice,
+                    priceAfter: activePriceAfter
+                };
+            });
+        }
+
+        function prepareInvoice(totalBefore, totalAfter) {
+            const invoicePage = document.querySelector('#invoiceArea .invoice-page');
+            if (invoicePage) {
+                invoicePage.classList.remove('invoice-small', 'invoice-smaller', 'invoice-tiny', 'invoice-ultra-tiny');
+            }
+
+            const body = document.getElementById('invoiceItemsBody');
+            const totals = document.getElementById('invoiceTotals');
+            const delivery = document.getElementById('invoiceDelivery');
+            const dateEl = document.getElementById('invoiceDate');
+
+            body.innerHTML = "";
+            const selectedBooks = getSelectedBooks();
+
+            const now = new Date();
+            const date = now.toLocaleDateString('ar-EG');
+            const time = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            dateEl.textContent = "التاريخ: " + date + " - " + time;
+
+            selectedBooks.forEach(book => {
+                const tr = document.createElement('tr');
+                const tdName = document.createElement('td'); tdName.textContent = book.name;
+                const tdQty = document.createElement('td'); tdQty.textContent = book.qty;
+                const tdPriceBefore = document.createElement('td'); tdPriceBefore.textContent = Number.isFinite(book.priceBefore) ? formatCurrency(book.priceBefore) + " ج" : "-";
+                const tdPriceAfter = document.createElement('td'); tdPriceAfter.textContent = Number.isFinite(book.priceAfter) ? formatCurrency(book.priceAfter) + " ج" : "-";
+
+                tr.appendChild(tdName); tr.appendChild(tdQty); tr.appendChild(tdPriceBefore); tr.appendChild(tdPriceAfter);
+                body.appendChild(tr);
+            });
+
+            if (invoicePage) {
+                const bookCount = selectedBooks.length;
+                if (bookCount > 28) invoicePage.classList.add('invoice-ultra-tiny');
+                else if (bookCount > 20) invoicePage.classList.add('invoice-tiny');
+                else if (bookCount > 15) invoicePage.classList.add('invoice-smaller');
+                else if (bookCount > 10) invoicePage.classList.add('invoice-small');
+            }
+
+            totals.innerHTML = "إجمالي السعر قبل الخصم: " + formatCurrency(totalBefore) + " جنيه<br>" +
+                               "إجمالي السعر بعد الخصم: " + formatCurrency(totalAfter) + " جنيه";
+
+            const deliveryCheckbox = document.getElementById('deliveryCheckbox');
+            const clientAddress = document.getElementById('clientAddressInput');
+            const clientPhone = document.getElementById('whatsappPhone');
+
+            if (deliveryCheckbox && deliveryCheckbox.checked) {
+                delivery.style.display = 'block';
+                delivery.innerHTML = "<strong>🚚 طلب توصيل للمنزل</strong><br>" +
+                                     "📍 العنوان: " + (clientAddress && clientAddress.value.trim() ? escapeHtml(clientAddress.value.trim()) : "لم يكتب") + "<br>" +
+                                     "📞 التليفون: " + (clientPhone && clientPhone.value.trim() ? escapeHtml(clientPhone.value.trim()) : "لم يكتب");
+            } else {
+                delivery.style.display = 'none';
+                delivery.innerHTML = "";
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function calculateTotals() {
+            const usePurchasePrice = document.getElementById('priceTypeCheckbox').checked;
+            const discountBadgeEl = document.getElementById('mini-discount-display');
+            const miniItemsContainer = document.getElementById('mini-invoice-items');
+            const textarea = document.getElementById('whatsappTextarea');
+            const clientNameInput = document.getElementById('clientNameInput');
+            const clientAddressInput = document.getElementById('clientAddressInput');
+            const clientPhoneInput = document.getElementById('whatsappPhone');
+            const deliveryCheckbox = document.getElementById('deliveryCheckbox');
+
+            let totalOriginal = 0;
+            let totalFinal = 0;
+            let totalCount = 0;
+            const groupedBooks = {};
+            let miniItemsHtml = '';
+
+            const selectedItems = globalExcelData.filter(i => i.selected && i.qty > 0);
+
+            selectedItems.forEach((item) => {
+                let originalPrice = parsePrice(item.originalPrice);
+                let discountPrice = parsePrice(item.discountPrice);
+                let purchasePrice = parsePrice(item.purchasePrice);
+                let extraDiscount = usePurchasePrice ? parsePrice(document.getElementById('extraDiscountInput').value) : 0;
+                let activeBasePrice = usePurchasePrice ? purchasePrice : discountPrice;
+                let activeUnitPrice = activeBasePrice * (1 - (extraDiscount / 100));
+                let grade = item.grade2 || "أخرى";
+                let bookName = item.title;
+                let qty = item.qty;
+
+                totalOriginal += originalPrice * qty;
+                totalFinal += activeUnitPrice * qty;
+                totalCount += qty;
+
+                let isLastModified = (item.id === lastModifiedItemId);
+                miniItemsHtml += `<div ${isLastModified ? 'id="last-modified-invoice-item" class="last-added-item"' : ''}>• ${bookName} (${qty})</div>`;
+
+                if (!groupedBooks[grade]) {
+                    groupedBooks[grade] = [];
+                }
+                groupedBooks[grade].push({
+                    name: bookName,
+                    qty: qty,
+                    price: activeUnitPrice,
+                    originalPrice: originalPrice,
+                    discountPrice: discountPrice
+                });
+            });
+
+            const deliveryAdded = deliveryCheckbox ? deliveryCheckbox.checked : false;
+            if (deliveryAdded) totalFinal += 30;
+
+            let totalDiscountAmount = Math.max(0, totalOriginal - totalFinal);
+            if (deliveryAdded) {
+                totalDiscountAmount = Math.max(0, totalOriginal - (totalFinal - 30));
+            }
+
+            if (selectedItems.length === 0 || totalCount === 0) {
+                discountBadgeEl.style.cssText = "font-size: 16px; font-weight: 800; color: #047857;";
+                discountBadgeEl.innerText = "خصم 15%";
+                miniItemsContainer.innerHTML = "خصم 15%";
+                textarea.value = "خصم 15%";
+                autoResizeTextarea(textarea);
+                document.getElementById('mini-total-count').innerText = "0 صنف";
+                return;
+            }
+
+            discountBadgeEl.style.cssText = "font-size: 13px; font-weight: 700; color: #047857;";
+            document.getElementById('mini-total-count').innerText = `${totalCount} كتاب`;
+            discountBadgeEl.innerHTML = `الإجمالي: ${totalOriginal.toFixed(2)} ج<br>خصم: ${totalDiscountAmount.toFixed(2)} ج<br>المطلوب: ${totalFinal.toFixed(2)} ج`;
+            
+            miniItemsContainer.innerHTML = miniItemsHtml;
+            miniItemsContainer.scrollTop = miniItemsContainer.scrollHeight;
+
+            const clientName = clientNameInput ? clientNameInput.value.trim() : '';
+            const clientAddress = clientAddressInput ? clientAddressInput.value.trim() : '';
+
+            let plainTextLines = ["📚 طلب حجز كتب خارجية"];
+            if (clientName) plainTextLines.push(`👤 اسم العميل: ${clientName}`);
+            if (clientAddress) plainTextLines.push(`📍 العنوان: ${clientAddress}`);
+
+            for (const grade in groupedBooks) {
+                plainTextLines.push(`\n📌 ${grade}:`);
+                groupedBooks[grade].forEach((book, index) => {
+                    const itemTotalAfter = (book.price * book.qty).toFixed(2);
+                    plainTextLines.push(`${index + 1}- ${book.name} (العدد: ${book.qty}) السعر ${book.originalPrice} ج (${book.discountPrice} بعد الخصم) = ${itemTotalAfter} ج`);
+                });
+            }
+
+            const totalsSummary = `الإجمالي: ${totalOriginal.toFixed(2)} ج - خصم: ${totalDiscountAmount.toFixed(2)} ج - المطلوب: ${totalFinal.toFixed(2)} ج`;
+            plainTextLines.push(`\n${totalsSummary}`);
+
+            if (deliveryAdded) {
+                plainTextLines.push(`\n\n🚚 رسوم التوصيل: من 30 إلى 35 جنيه حسب ما يحدد المندوب`);
+                let cPhone = clientPhoneInput ? clientPhoneInput.value.trim() : '';
+                plainTextLines.push(`\n📍 العنوان: ${clientAddress || "لم يكتب"}\n📞 التليفون: ${cPhone || "لم يكتب"}`);
+            }
+
+            const footerNotePlain = `\n\n📚 موقع خاص بمكتبة مكس 📚\nاطلب كتبك فى 3 خطوات:\n1- ادخل على الرابط. 2- اختار الكتب. 3- اضغط إرسال للواتس.\nhttps://hamdiheikal.github.io/mktbtmix/BookClac.html\n💻 الموقع برمجتى الشخصية | ⭐ أسهل لاختيار الكتب ومعرفة اللى لسة منزلش.\n🌹 مستنى تجربتكم وتشجيعكم. 🌹`;
+            plainTextLines.push(footerNotePlain);
+
+            textarea.value = plainTextLines.join('\n');
+            autoResizeTextarea(textarea);
+
+            prepareInvoice(totalOriginal, totalFinal);
+            setTimeout(() => {
+                let targetElement = document.getElementById('last-modified-invoice-item');
+                if (targetElement) {
+                    targetElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }, 50);
+        }
+
+        function printInvoice() { window.print(); }
+
+        async function addNewPurchaseInvoiceColumn() {
+            if (!originalExcelData) {
+                alert("يرجى تحميل ملف Excel أولاً!");
+                return;
+            }
+
+            try {
+                if (typeof JSZip === 'undefined') {
+                    throw new Error('JSZip library is not loaded.');
+                }
+
+                let zip = await JSZip.loadAsync(originalExcelData);
+                let sheetPath = 'xl/worksheets/sheet1.xml';
+                let sheetFile = zip.file(sheetPath);
+
+                if (!sheetFile) {
+                    alert('⚠️ لم يتم العثور على ورقة Excel الأساسية، لذلك لم يتم حفظ الملف.');
+                    return;
+                }
+
+                let sheetXml = await sheetFile.async('string');
+                let tableName = 'الجدول1';
+                let tablePath = null;
+                let tableFile = null;
+                let tableCandidates = [];
+
+                zip.forEach((relativePath, file) => {
+                    if (/^xl\/tables\/table\d+\.xml$/i.test(relativePath)) {
+                        tableCandidates.push({ path: relativePath, file: file });
+                    }
+                });
+
+                for (const candidate of tableCandidates) {
+                    let candidateXml = await candidate.file.async('string');
+                    let nameMatch = candidateXml.match(/<table\b[^>]*\bname="([^"]*)"/i);
+                    if (nameMatch && nameMatch[1] === tableName) {
+                        tablePath = candidate.path;
+                        tableFile = candidate.file;
+                        break;
+                    }
+                }
+
+                if (!tableFile) {
+                    alert('⚠️ لم يتم العثور على تعريف الجدول "الجدول1" داخل ملف Excel، لذلك لم يتم حفظ الملف.');
+                    return;
+                }
+
+                let tableXml = await tableFile.async('string');
+                let tableRefMatch = tableXml.match(/<table\b[^>]*\bref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/i);
+                if (!tableRefMatch) {
+                    alert('⚠️ تعريف الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.');
+                    return;
+                }
+
+                let startColLetters = tableRefMatch[1].toUpperCase();
+                let startRow = parseInt(tableRefMatch[2], 10);
+                let endColLetters = tableRefMatch[3].toUpperCase();
+                let endRow = parseInt(tableRefMatch[4], 10);
+
+                function excelColumnNumber(colLetters) {
+                    let result = 0;
+                    for (let i = 0; i < colLetters.length; i++) {
+                        result = result * 26 + (colLetters.charCodeAt(i) - 64);
+                    }
+                    return result;
+                }
+
+                function excelColumnLetters(number) {
+                    let result = '';
+                    while (number > 0) {
+                        let remainder = (number - 1) % 26;
+                        result = String.fromCharCode(65 + remainder) + result;
+                        number = Math.floor((number - 1) / 26);
+                    }
+                    return result;
+                }
+
+                let startCol = excelColumnNumber(startColLetters);
+                let endCol = excelColumnNumber(endColLetters);
+
+                if (!startCol || !startRow || !endCol || !endRow || endCol < startCol || endRow < startRow) {
+                    alert('⚠️ تعريف الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.');
+                    return;
+                }
+
+                let expectedHeaderRow = startRow;
+                let dataRowStart = startRow + 1;
+                let dataRowEnd = endRow;
+                let totalsRowCountMatch = tableXml.match(/\btotalsRowCount="(\d+)"/i);
+                let totalsRowCount = totalsRowCountMatch ? parseInt(totalsRowCountMatch[1], 10) : 0;
+                if (totalsRowCount > 0) dataRowEnd = endRow - totalsRowCount;
+
+                let tableColumnNames = [];
+                let tableColumnRegex = /<tableColumn\b([^>]*?)(?:\/>|>)/gi;
+                let columnMatch;
+                while ((columnMatch = tableColumnRegex.exec(tableXml)) !== null) {
+                    let nameMatch = columnMatch[1].match(/\bname="([^"]*)"/i);
+                    tableColumnNames.push(nameMatch ? nameMatch[1] : '');
+                }
+
+                if (tableColumnNames.length === 0) {
+                    alert('⚠️ تعريف رؤوس الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.');
+                    return;
+                }
+
+                let maxNum = 0;
+                tableColumnNames.forEach(columnName => {
+                    if (columnName.includes('فاتورة شراء')) {
+                        let matches = columnName.match(/(\d+)\s*$/);
+                        let num = matches ? parseInt(matches[1], 10) : 0;
+                        if (num > maxNum) maxNum = num;
+                    }
+                });
+
+                let newColumnName = `فاتورة شراء - ${maxNum + 1}`;
+                let newCol = endCol + 1;
+                let newColLetters = excelColumnLetters(newCol);
+
+                let values = [];
+                for (let rowNumber = dataRowStart; rowNumber <= dataRowEnd; rowNumber++) {
+                    let itemIndex = rowNumber - dataRowStart;
+                    let item = globalExcelData[itemIndex];
+                    let quantity = item && Number(item.qty) > 0 ? Number(item.qty) : 0;
+                    values.push(quantity);
+                }
+
+                function getCellStyle(cellXml) {
+                    if (!cellXml) return '';
+                    let match = cellXml.match(/\bs="(\d+)"/i);
+                    return match ? match[1] : '';
+                }
+
+                function getCellXml(rowContent, cellRef) {
+                    let escapedRef = cellRef.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    let regex = new RegExp(`<c\\b[^>]*\\br="${escapedRef}"[^>]*>[\\s\\S]*?<\\/c>|<c\\b[^>]*\\br="${escapedRef}"[^>]*/>`, 'i');
+                    let match = rowContent.match(regex);
+                    return match ? match[0] : '';
+                }
+
+                function escapeXml(text) {
+                    return String(text)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&apos;');
+                }
+
+                function buildInlineStringCell(ref, style, text) {
+                    return `<c r="${ref}"${style ? ` s="${style}"` : ''} t="inlineStr"><is><t>${escapeXml(text)}</t></is></c>`;
+                }
+
+                function buildNumberCell(ref, style, value) {
+                    return `<c r="${ref}"${style ? ` s="${style}"` : ''}><v>${Number(value) || 0}</v></c>`;
+                }
+
+                function buildFormulaCell(ref, style, formula) {
+                    return `<c r="${ref}"${style ? ` s="${style}"` : ''}><f>${escapeXml(formula)}</f><v>0</v></c>`;
+                }
+
+                let updatedSheetXml = sheetXml;
+                let headerRowRegex = new RegExp(`<row\\b[^>]*\\br="${expectedHeaderRow}"[^>]*>[\\s\\S]*?<\\/row>`, 'i');
+                let headerRowMatch = updatedSheetXml.match(headerRowRegex);
+                if (!headerRowMatch) {
+                    alert('⚠️ لم يتم العثور على صف رؤوس الجدول، لذلك لم يتم حفظ الملف.');
+                    return;
+                }
+
+                let headerRowXml = headerRowMatch[0];
+                let lastHeaderCell = getCellXml(headerRowXml, `${endColLetters}${expectedHeaderRow}`);
+                let headerStyle = getCellStyle(lastHeaderCell);
+                let newHeaderCell = buildInlineStringCell(`${newColLetters}${expectedHeaderRow}`, headerStyle, newColumnName);
+
+                if (getCellXml(headerRowXml, `${newColLetters}${expectedHeaderRow}`)) {
+                    alert('⚠️ يوجد بالفعل عمود في مكان العمود الجديد، لذلك لم يتم حفظ الملف حتى لا يتم استبدال بيانات موجودة.');
+                    return;
+                }
+
+                headerRowXml = headerRowXml.replace('</row>', newHeaderCell + '</row>');
+                updatedSheetXml = updatedSheetXml.replace(headerRowMatch[0], headerRowXml);
+
+                for (let rowNumber = dataRowStart; rowNumber <= dataRowEnd; rowNumber++) {
+                    let rowRegex = new RegExp(`<row\\b[^>]*\\br="${rowNumber}"[^>]*>[\\s\\S]*?<\\/row>`, 'i');
+                    let rowMatch = updatedSheetXml.match(rowRegex);
+                    if (!rowMatch) continue;
+
+                    let rowXml = rowMatch[0];
+                    let sourceCell = getCellXml(rowXml, `${endColLetters}${rowNumber}`);
+                    let sourceStyle = getCellStyle(sourceCell);
+                    let valueIndex = rowNumber - dataRowStart;
+                    let newCell = buildNumberCell(`${newColLetters}${rowNumber}`, sourceStyle, values[valueIndex]);
+
+                    if (!getCellXml(rowXml, `${newColLetters}${rowNumber}`)) {
+                        rowXml = rowXml.replace('</row>', newCell + '</row>');
+                        updatedSheetXml = updatedSheetXml.replace(rowMatch[0], rowXml);
+                    }
+                }
+
+                if (totalsRowCount > 0) {
+                    let totalsRowNumber = endRow;
+                    let totalsRowRegex = new RegExp(`<row\\b[^>]*\\br="${totalsRowNumber}"[^>]*>[\\s\\S]*?<\\/row>`, 'i');
+                    let totalsRowMatch = updatedSheetXml.match(totalsRowRegex);
+                    if (totalsRowMatch) {
+                        let totalsRowXml = totalsRowMatch[0];
+                        if (!getCellXml(totalsRowXml, `${newColLetters}${totalsRowNumber}`)) {
+                            let sourceTotalCell = getCellXml(totalsRowXml, `${endColLetters}${totalsRowNumber}`);
+                            let totalStyle = getCellStyle(sourceTotalCell);
+                            
+                            let totalFormula = `SUMPRODUCT(الجدول1[${newColumnName}],الجدول1[سعر الشراء])`;
+                            let currentStockFormula = `SUM(الجدول1[@[فاتورة شراء 1]:[${newColumnName}]])`;
+                            let newTotalCell = buildFormulaCell(`${newColLetters}${totalsRowNumber}`, totalStyle, totalFormula);
+                            totalsRowXml = totalsRowXml.replace('</row>', newTotalCell + '</row>');
+                            updatedSheetXml = updatedSheetXml.replace(totalsRowMatch[0], totalsRowXml);
+                        }
+                    }
+                }
+
+                updatedSheetXml = updatedSheetXml.replace(/spans="\d+:\d+"/g, `spans="${startCol}:${newCol}"`);
+                updatedSheetXml = updatedSheetXml.replace(
+                    /(<dimension\b[^>]*\bref=")[^"]+("[^>]*\/>)/i,
+                    `$1${startColLetters}${startRow}:${newColLetters}${endRow}$2`
+                );
+
+                let updatedTableXml = tableXml;
+                updatedTableXml = updatedTableXml.replace(
+                    /(<table\b[^>]*\bref=")[^"]+("[^>]*>)/i,
+                    `$1${startColLetters}${startRow}:${newColLetters}${endRow}$2`
+                );
+                updatedTableXml = updatedTableXml.replace(
+                    /(<autoFilter\b[^>]*\bref=")[^"]+("[^>]*\/>)/i,
+                    `$1${startColLetters}${startRow}:${newColLetters}${dataRowEnd}$2`
+                );
+
+                let countMatch = updatedTableXml.match(/(<tableColumns\b[^>]*\bcount=")([0-9]+)("[^>]*>)/i);
+                if (!countMatch) {
+                    alert('⚠️ تعريف أعمدة الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.');
+                    return;
+                }
+
+                let currentColumnCount = parseInt(countMatch[2], 10);
+                updatedTableXml = updatedTableXml.replace(
+                    countMatch[0],
+                    `${countMatch[1]}${currentColumnCount + 1}${countMatch[3]}`
+                );
+
+                let maxColumnId = 0;
+                let idRegex = /<tableColumn\b[^>]*\bid="(\d+)"/gi;
+                let idMatch;
+                while ((idMatch = idRegex.exec(tableXml)) !== null) {
+                    maxColumnId = Math.max(maxColumnId, parseInt(idMatch[1], 10) || 0);
+                }
+
+                let newColumnId = maxColumnId + 1;
+                let newTableColumn = `<tableColumn id="${newColumnId}" name="${escapeXml(newColumnName)}" totalsRowFunction="count"/>`;
+
+
+
+                updatedTableXml = updatedTableXml.replace('</tableColumns>', newTableColumn + '</tableColumns>');
+
+                zip.file(sheetPath, updatedSheetXml);
+                zip.file(tablePath, updatedTableXml);
+
+                let outputBuffer = await zip.generateAsync({
+                    type: 'blob',
+                    compression: 'STORE'
+                });
+
+                let downloadUrl = URL.createObjectURL(outputBuffer);
+                let link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = excelFileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+                originalExcelData = new Uint8Array(await outputBuffer.arrayBuffer());
+
+                alert(`تم إضافة العمود "${newColumnName}" بنجاح، وتم نقل كميات الأصناف المختارة إلى صفوفها الصحيحة مع الحفاظ على تعريف الجدول والتنسيق والمعادلات الموجودة.`);
+            } catch (error) {
+                console.error('خطأ حفظ Excel:', error);
+                alert("⚠️ حدث خطأ أثناء حفظ ملف Excel، لذلك لم يتم حفظ الملف.");
+            }
+        }
+
+        function sendLibraryWhatsApp() {
+            let phone = "+201093393975";
+            let text = encodeURIComponent(document.getElementById('whatsappTextarea').value);
+            window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
+        }
+
+        function sendCustomWhatsApp() {
+            let rawPhone = document.getElementById('whatsappPhone').value.trim();
+            if (!rawPhone) { alert("يرجى كتابة رقم هاتف صحيح في الخانة المخصصة أولاً!"); return; }
+            let phone = normalizePhone(rawPhone);
+            let text = encodeURIComponent(document.getElementById('whatsappTextarea').value);
+            window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
+        }
+
+        function renderStore(mode) {
+            let wrapper = document.getElementById('sectionsWrapper');
+            wrapper.innerHTML = '';
+            let groups = {};
+            
+            globalExcelData.forEach(item => {
+                let key = mode === 'publisher' ? item.publisher : (mode === 'subject' ? item.subject : item.grade2);
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(item);
+            });
+
+            let gradeOrder = ["🎒 الصف الأول الابتدائي", "🎒 الصف الثاني الابتدائي", "🎒 الصف الثالث الابتدائي", "🎒 الصف الرابع الابتدائي", "🎒 الصف الخامس الابتدائي", "🎒 الصف السادس الابتدائي", "🎒 الصف الأول الإعدادي", "🎒 الصف الثاني الإعدادي", "🎒 الصف الثالث الإعدادي", "🎓 الثانوية العامة (أولى ثانوي)", "🎓 الثانوية العامة (تانية ثانوي)", "🎓 الثانوية العامة (تالتة ثانوي)"];
+            let publisherOrder = ["سلاح", "اضواء", "امتحان", "معاصر", "بت", "ستب", "اوكسفورد", "برافو", "تأسيس سليم", "توب", "ذا بيست ستارت", "دار الرحمة", "زج", "سندباد", "شون", "فرانكو", "قناة السويس", "قران كريم", "كيان", "مراجعات", "معلم القراءة", "مندليف", "ميرسي"];                
+            
+            let sortedGroupNames = Object.keys(groups).sort((a, b) => {
+                let orderList = mode === 'publisher' ? publisherOrder : gradeOrder;
+                let indexA = orderList.indexOf(a);
+                let indexB = orderList.indexOf(b);
+                if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+                if (indexA !== -1) return -1;
+                if (indexB !== -1) return 1;
+                return a.localeCompare(b, 'ar');
+            });    
+
+            sortedGroupNames.forEach(groupName => {
+                if (groupName.toLowerCase().includes('اجمالى') || groupName.toLowerCase().includes('إجمالي')) return;
+
+                let columnDiv = document.createElement('div');
+                columnDiv.className = 'category-column';
+                let headerDiv = document.createElement('div');
+                headerDiv.className = 'category-header';
+                headerDiv.innerHTML = `${groupName}`;
+                columnDiv.appendChild(headerDiv);
+
+                let bodyDiv = document.createElement('div');
+                bodyDiv.className = 'category-body';
+
+                groups[groupName].sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+
+                groups[groupName].forEach(item => {
+                    let card = document.createElement('div');
+                    card.className = `book-card ${item.selected ? 'selected-book' : ''}`;
+                    card.onclick = (e) => {
+                        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('.qty-controls')) return;
+                        let chk = card.querySelector('.book-checkbox');
+                        chk.checked = !chk.checked;
+                        toggleSelect(item.id, chk.checked);
+                    };
+                    
+                    let rawBeforeStr = String(item.rawPriceBefore ?? '').trim();
+                    let rawAfterStr = String(item.rawPriceAfter ?? '').trim();
+                    
+                    let statusBadgeHtml = '';
+                    let isUnreleased = !Number.isFinite(item.priceBefore) || rawBeforeStr === '0' || rawBeforeStr === '0.0' || rawBeforeStr === '0.00' || rawBeforeStr === 'لسة منزلش' || rawBeforeStr === 'ما نزلش';
+                    let isNoDiscount = item.priceBefore === item.priceAfter;
+                    let isSoldOut = item.priceAfter === 0 || rawAfterStr === '0' || rawAfterStr === '0.0' || rawAfterStr === '0.00' || rawAfterStr === 'خلصان';
+                    
+                    if (isUnreleased) {
+                        statusBadgeHtml = `<span class="status-badge status-unreleased">⬅️ ما نزلش</span>`;
+                    } else if (isNoDiscount) {
+                        statusBadgeHtml = `<span class="status-badge status-nodiscount">⬅️ بدون خصم</span>`;
+                    } else if (isSoldOut) {
+                        statusBadgeHtml = `<span class="status-badge status-soldout">⬅️ خلصان</span>`;
+                    }
+                    
+                    card.innerHTML = `
+                        <div class="book-row-top">
+                            <span class="book-title">${item.title}</span>
+                            <input type="checkbox" class="book-checkbox" ${item.selected ? 'checked' : ''} onchange="toggleSelect(${item.id}, this.checked)">
+                        </div>
+                        ${statusBadgeHtml ? `<div style="margin-top:2px;">${statusBadgeHtml}</div>` : ''}
+                        <div class="book-row-bottom">
+                            <div class="book-price-info">
+                                ${isUnreleased ? 
+                                      `<span class="discount-price" style="color:#dc2626;">قريبا</span>` : 
+                                  isSoldOut ? 
+                                      `<span class="discount-price">${item.originalPrice}ج</span><span class="separator-symbol">|</span><span class="discount-price" style="color:#dc2626;">بالحجز</span>` :  
+                                      `<span class="old-price">${item.originalPrice}ج</span><span class="separator-symbol">|</span><span class="discount-price">${item.discountPrice}ج</span>`
+                                }
+                            </div>
+                            <div class="qty-controls">
+                                <button type="button" class="qty-btn minus" onclick="updateQty(${item.id}, -1)">-</button>
+                                <input type="text" class="qty-input" value="${item.qty}" onchange="setQty(${item.id}, this.value)">
+                                <button type="button" class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
+                            </div>
+                        </div>
+                    `;
+                    bodyDiv.appendChild(card);
+                });
+                columnDiv.appendChild(bodyDiv);
+                wrapper.appendChild(columnDiv);
+            });
+
+            updateTopScrollbarWidth();
+            calculateTotals();
+        }
+    </script>
+</body>
+</html>
