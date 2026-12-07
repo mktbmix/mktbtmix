@@ -159,6 +159,86 @@
       border-radius:12px;
       font-size:20px;
       }
+    /* ===== تحكم المسئول في إخفاء الأصناف ===== */
+      .offers-admin-gate{ display:flex; justify-content:center; margin:10px auto 40px auto; }
+      .offers-admin-gate label{
+        display:flex; align-items:center; gap:6px; cursor:pointer;
+        background:#fff; border:1px solid #d1d5db; border-radius:8px;
+        padding:6px 10px; font-weight:bold; color:#333;
+      }
+      .offers-admin-gate input{ width:16px; height:16px; cursor:pointer; }
+      #offersLoginOverlay{
+        display:none; position:fixed; inset:0; background:rgba(0,0,0,.5);
+        z-index:5000; justify-content:center; align-items:center; padding:15px;
+      }
+      .offers-login-box{
+        background:#fff; padding:25px; border-radius:12px; width:320px; max-width:100%;
+        display:flex; flex-direction:column; gap:15px; text-align:center;
+        box-shadow:0 4px 15px rgba(0,0,0,.2);
+      }
+      .offers-login-box h3{ color:#1f2937; font-size:18px; margin-bottom:5px; }
+      .offers-login-box input{
+        padding:10px; border:1px solid #d1d5db; border-radius:8px; outline:none;
+        font-size:14px; width:100%; text-align:center;
+      }
+      .offers-login-btns{ display:flex; gap:10px; justify-content:center; margin-top:5px; }
+      .offers-login-btn{
+        padding:8px 16px; border-radius:8px; font-weight:bold; border:none;
+        cursor:pointer; color:#fff; font-size:14px;
+      }
+      .offers-login-submit{ background:#10b981; }
+      .offers-login-submit:hover{ background:#059669; }
+      .offers-login-cancel{ background:#6b7280; }
+      .offers-login-cancel:hover{ background:#4b5563; }
+      .admin-item-check{
+        display:flex; align-items:center; gap:8px; flex-wrap:wrap; cursor:pointer;
+        background:#ecfdf5; border:1px dashed #16a34a; color:#065f46;
+        font-weight:bold; font-size:14px; padding:6px 10px; border-radius:10px;
+        margin-bottom:12px;
+      }
+      .admin-item-check input{ width:18px; height:18px; cursor:pointer; }
+      .admin-item-check .admin-line{
+        background:#fff; border:1px solid #a7f3d0; border-radius:6px;
+        padding:1px 6px; font-size:13px; color:#065f46; direction:rtl;
+      }
+      .card.admin-hidden, .card2.admin-hidden{
+        background:#fef2f2 !important; outline:3px dashed #dc2626; outline-offset:2px;
+        opacity:.55;
+      }
+      #offersAdminBar{
+        display:none; position:fixed; left:0; right:0; bottom:0; z-index:9000;
+        background:#065f46; color:#fff; padding:10px 14px;
+        align-items:center; gap:10px; flex-wrap:wrap; font-size:14px;
+        box-shadow:0 -4px 14px rgba(0,0,0,.2);
+      }
+      #offersAdminBar.on{ display:flex; }
+      #offersAdminBar .bar-count{ font-weight:bold; }
+      #offersAdminBar .bar-msg{ flex:1 1 100%; font-size:14px; line-height:1.7; }
+      #offersAdminBar .bar-msg.warn{ color:#fde68a; font-weight:bold; }
+      #offersAdminBar .bar-msg.ok{ color:#bbf7d0; font-weight:bold; }
+      #offersAdminBar button{
+        padding:9px 14px; border-radius:8px; border:none; cursor:pointer;
+        font-weight:bold; font-size:14px;
+      }
+      #offersSaveBtn{ background:#facc15; color:#3f2d00; }
+      #offersExitBtn{ background:#e5e7eb; color:#111827; }
+      body.offers-admin-mode{ padding-bottom:150px; }
+      #offersToast{
+        position:fixed; top:0; left:0; right:0; transform:translateY(-110%);
+        background:#065f46; color:#fff; padding:14px 18px; border-radius:0 0 14px 14px;
+        font-weight:bold; font-size:15px; line-height:1.7; text-align:center;
+        z-index:9500; box-shadow:0 8px 24px rgba(0,0,0,.3);
+        transition:transform .3s ease; pointer-events:none;
+      }
+      #offersToast.on{ transform:translateY(0); }
+      #offersToast.saving{ background:#b45309; }
+      #offersToast.ok{ background:#065f46; }
+      #offersToast.warn{ background:#b91c1c; }
+
+      .game-card.admin-hidden{
+        background:#fef2f2 !important; outline:3px dashed #dc2626; outline-offset:2px;
+        opacity:.55;
+      }
     </style>
   </head>
   
@@ -172,7 +252,7 @@
           <!-- استبدل محتوى قسم "عروض الكراسات" بهذا الهيكل لتفعيل السكرول الأفقي -->
           <h2>📒 عروض الكراسات</h2>
           <div class="cards-container">
-              <div class="card2">
+              <div class="card2" data-offer-id="notebooks-1" data-line="كراسات ديزني الكبيرة لوكس">
                   <p>
                   <b>حصريًا لأول مرة...</b>
                   <br>
@@ -200,7 +280,7 @@
                   </p>
               </div>
           
-              <div class="card2">
+              <div class="card2" data-offer-id="notebooks-2" data-line="كشكول 40 ديزني الكبير">
                   <p>
                   كشكول 40 ديزنى الكبير اللوكس
                   <br>
@@ -218,7 +298,7 @@
                   </p>
               </div>
           
-              <div class="card2">
+              <div class="card2" data-offer-id="notebooks-3" data-line="كشكول 60 ديزني الكبير">
                   <p>
                   كشكول 60 ديزنى الكبير اللوكس
                   <br>
@@ -236,7 +316,7 @@
                   </p>
               </div>
           
-              <div class="card2">
+              <div class="card2" data-offer-id="notebooks-4" data-line="كراسة 28 لوكس">
                   <p>
                   كراسه 28 لوكس
                   <br>
@@ -254,7 +334,7 @@
                   </p>
               </div>
             
-              <div class="card2">
+              <div class="card2" data-offer-id="notebooks-5" data-line="كشكول جلد بارز 40 / 60 / 80">
                   <p>
                   <b>صنف خاص لعشاق التميز ...</b>
                   <br>
@@ -281,7 +361,7 @@
           </div>
       </div>
       
-      <div class="card" id="books-section">
+      <div class="card" id="books-section" data-offer-id="books" data-line="الكتب الخارجية بخصم 15%">
           <h2>📚 الكتب الخارجية بخصم 15%</h2>
           <p>
               خصم 15% من أول كتاب.
@@ -297,7 +377,7 @@
       </div>
   
       
-      <div class="card">
+      <div class="card" data-offer-id="pens" data-line="أقلام روتو 12 قلم">
         <h2>🖊 عروض الأقلام</h2>
         <p>
         دستة قلم روتو
@@ -315,315 +395,315 @@
         <h2>🎮 ألعاب</h2>
         <p style="margin-bottom:18px;">ألعاب وأطقم ترفيه للأطفال، والأسعار بالجنيه.</p>
         <div class="games-grid">
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-001" data-line="ألعاب 001 — مسدس لعبة AIR GUN مع سهام">
           <img src="images/catalog/games/001.webp" alt="مسدس لعبة AIR GUN مع سهام" loading="lazy" decoding="async" width="400" height="400">
           <h3>مسدس لعبة AIR GUN مع سهام</h3>
           <p class="game-desc">مسدس بلاستيك أسود مع سهام شفط، على الكارتونة مكتوب AIR GUN / NEW GUN STYLE</p>
           <div class="game-price">30 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%85%D8%B3%D8%AF%D8%B3%20%D9%84%D8%B9%D8%A8%D8%A9%20AIR%20GUN%20%D9%85%D8%B9%20%D8%B3%D9%87%D8%A7%D9%85%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2030%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F001.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-002" data-line="ألعاب 002 — طقم كرة سلة للأطفال">
           <img src="images/catalog/games/002.webp" alt="طقم كرة سلة للأطفال" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم كرة سلة للأطفال</h3>
           <p class="game-desc">طوقان وكرة صفراء وسلة على قاعدة حمراء، لعبة رمي كرة</p>
           <div class="game-price">90 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D9%83%D8%B1%D8%A9%20%D8%B3%D9%84%D8%A9%20%D9%84%D9%84%D8%A3%D8%B7%D9%81%D8%A7%D9%84%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2090%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F002.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-003" data-line="ألعاب 003 — طقم مسدسين لعبة مع سهام">
           <img src="images/catalog/games/003.webp" alt="طقم مسدسين لعبة مع سهام" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم مسدسين لعبة مع سهام</h3>
           <p class="game-desc">مسدس أخضر ومسدس أزرق بلاستيك مع سهام وقطع إضافية</p>
           <div class="game-price">60 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D9%85%D8%B3%D8%AF%D8%B3%D9%8A%D9%86%20%D9%84%D8%B9%D8%A8%D8%A9%20%D9%85%D8%B9%20%D8%B3%D9%87%D8%A7%D9%85%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2060%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F003.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-004" data-line="ألعاب 004 — طقم مطبخ للأطفال">
           <img src="images/catalog/games/004.webp" alt="طقم مطبخ للأطفال" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم مطبخ للأطفال</h3>
           <p class="game-desc">بوتاجاز صغير بأواني وفواكه وقطع تقطيع، مكتوب على العلبة Cooking Experience and Role Play</p>
           <div class="game-price">100 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D9%85%D8%B7%D8%A8%D8%AE%20%D9%84%D9%84%D8%A3%D8%B7%D9%81%D8%A7%D9%84%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20100%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F004.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-005" data-line="ألعاب 005 — طقم أدوات تنظيف للأطفال">
           <img src="images/catalog/games/005.webp" alt="طقم أدوات تنظيف للأطفال" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم أدوات تنظيف للأطفال</h3>
           <p class="game-desc">عربة تسوق صغيرة وزجاجات منظف وفرشاة ودلو، مكتوب Cleaning</p>
           <div class="game-price">90 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D8%A3%D8%AF%D9%88%D8%A7%D8%AA%20%D8%AA%D9%86%D8%B8%D9%8A%D9%81%20%D9%84%D9%84%D8%A3%D8%B7%D9%81%D8%A7%D9%84%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2090%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F005.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-006" data-line="ألعاب 006 — سلة فواكه بلاستيك مقطعة">
           <img src="images/catalog/games/006.webp" alt="سلة فواكه بلاستيك مقطعة" loading="lazy" decoding="async" width="400" height="400">
           <h3>سلة فواكه بلاستيك مقطعة</h3>
           <p class="game-desc">فواكه ملونة (بطيخ، برتقال، عنب، موز) مع سكين وسلة وردية</p>
           <div class="game-price">100 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B3%D9%84%D8%A9%20%D9%81%D9%88%D8%A7%D9%83%D9%87%20%D8%A8%D9%84%D8%A7%D8%B3%D8%AA%D9%8A%D9%83%20%D9%85%D9%82%D8%B7%D8%B9%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20100%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F006.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-007" data-line="ألعاب 007 — طقم طبخ وأواني للأطفال">
           <img src="images/catalog/games/007.webp" alt="طقم طبخ وأواني للأطفال" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم طبخ وأواني للأطفال</h3>
           <p class="game-desc">أواني وأكواب وأدوات مطبخ ملونة مع كارت إرشادات/Scenario</p>
           <div class="game-price">100 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D8%B7%D8%A8%D8%AE%20%D9%88%D8%A3%D9%88%D8%A7%D9%86%D9%8A%20%D9%84%D9%84%D8%A3%D8%B7%D9%81%D8%A7%D9%84%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20100%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F007.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-008" data-line="ألعاب 008 — دمية BABY بملابس وردية">
           <img src="images/catalog/games/008.webp" alt="دمية BABY بملابس وردية" loading="lazy" decoding="async" width="400" height="400">
           <h3>دمية BABY بملابس وردية</h3>
           <p class="game-desc">دمية بشعر أصفر وملابس وردية مع مشط وأغراض صغيرة، مكتوب BABY - Dress up and have fun</p>
           <div class="game-price">300 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%AF%D9%85%D9%8A%D8%A9%20BABY%20%D8%A8%D9%85%D9%84%D8%A7%D8%A8%D8%B3%20%D9%88%D8%B1%D8%AF%D9%8A%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20300%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F008.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-009" data-line="ألعاب 009 — شنطه الوان 86 لون شمعه فلوماستر وخشب وفحم وميه">
           <img src="images/catalog/games/009.webp" alt="شنطه الوان 86 لون شمعه فلوماستر وخشب وفحم وميه" loading="lazy" decoding="async" width="400" height="400">
           <h3>شنطه الوان 86 لون شمعه فلوماستر وخشب وفحم وميه</h3>
           <p class="game-desc">شنطة بلاستيك وردية فيها أقلام فلوماستر وشمع وألوان مائية</p>
           <div class="game-price">150 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B4%D9%86%D8%B7%D9%87%20%D8%A7%D9%84%D9%88%D8%A7%D9%86%2086%20%D9%84%D9%88%D9%86%20%D8%B4%D9%85%D8%B9%D9%87%20%D9%81%D9%84%D9%88%D9%85%D8%A7%D8%B3%D8%AA%D8%B1%20%D9%88%D8%AE%D8%B4%D8%A8%20%D9%88%D9%81%D8%AD%D9%85%20%D9%88%D9%85%D9%8A%D9%87%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20150%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F009.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-010" data-line="ألعاب 010 — مكعب روبيك مستورد">
           <img src="images/catalog/games/010.webp" alt="مكعب روبيك مستورد" loading="lazy" decoding="async" width="400" height="400">
           <h3>مكعب روبيك مستورد</h3>
           <p class="game-desc">مكعب ألغاز بألوان، مكتوب على العلبة MAGIC CUBE و 6 PCS</p>
           <div class="game-price">20 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%85%D9%83%D8%B9%D8%A8%20%D8%B1%D9%88%D8%A8%D9%8A%D9%83%20%D9%85%D8%B3%D8%AA%D9%88%D8%B1%D8%AF%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2020%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F010.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-011" data-line="ألعاب 011 — شاكوش بزماره للاطفال">
           <img src="images/catalog/games/011.webp" alt="شاكوش بزماره للاطفال" loading="lazy" decoding="async" width="400" height="400">
           <h3>شاكوش بزماره للاطفال</h3>
           <p class="game-desc">شاكوش لعبة بزمارة للأطفال، بلاستيك أصفر مع كرة وردية داخل شبك</p>
           <div class="game-price">35 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B4%D8%A7%D9%83%D9%88%D8%B4%20%D8%A8%D8%B2%D9%85%D8%A7%D8%B1%D9%87%20%D9%84%D9%84%D8%A7%D8%B7%D9%81%D8%A7%D9%84%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2035%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F011.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-012" data-line="ألعاب 012 — مسدس فقاعات كيتي">
           <img src="images/catalog/games/012.webp" alt="مسدس فقاعات كيتي" loading="lazy" decoding="async" width="400" height="400">
           <h3>مسدس فقاعات كيتي</h3>
           <p class="game-desc">مسدس فقاعات بشكل كيتي مع زجاجة سائل الفقاعات</p>
           <div class="game-price">40 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%85%D8%B3%D8%AF%D8%B3%20%D9%81%D9%82%D8%A7%D8%B9%D8%A7%D8%AA%20%D9%83%D9%8A%D8%AA%D9%8A%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2040%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F012.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-013" data-line="ألعاب 013 — شيخ ليله كيتي">
           <img src="images/catalog/games/013.webp" alt="شيخ ليله كيتي" loading="lazy" decoding="async" width="400" height="400">
           <h3>شيخ ليله كيتي</h3>
           <p class="game-desc">مجسم كيتي بفستان وردي مع حلوى وأغراض بلاستيك صغيرة</p>
           <div class="game-price">40 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B4%D9%8A%D8%AE%20%D9%84%D9%8A%D9%84%D9%87%20%D9%83%D9%8A%D8%AA%D9%8A%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2040%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F013.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-014" data-line="ألعاب 014 — دلو مكعبات بناء">
           <img src="images/catalog/games/014.webp" alt="دلو مكعبات بناء" loading="lazy" decoding="async" width="400" height="400">
           <h3>دلو مكعبات بناء</h3>
           <p class="game-desc">دلو بلاستيك شفاف بغطاء بنفسجي فيه مكعبات بناء ملونة</p>
           <div class="game-price">35 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%AF%D9%84%D9%88%20%D9%85%D9%83%D8%B9%D8%A8%D8%A7%D8%AA%20%D8%A8%D9%86%D8%A7%D8%A1%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2035%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F014.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-015" data-line="ألعاب 015 — مسدس لعبة أخضر كبير">
           <img src="images/catalog/games/015.webp" alt="مسدس لعبة أخضر كبير" loading="lazy" decoding="async" width="400" height="400">
           <h3>مسدس لعبة أخضر كبير</h3>
           <p class="game-desc">مسدس بلاستيك أخضر بقطع/كرات زرقاء</p>
           <div class="game-price">45 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%85%D8%B3%D8%AF%D8%B3%20%D9%84%D8%B9%D8%A8%D8%A9%20%D8%A3%D8%AE%D8%B6%D8%B1%20%D9%83%D8%A8%D9%8A%D8%B1%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2045%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F015.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-016" data-line="ألعاب 016 — بيضه مكعبات">
           <img src="images/catalog/games/016.webp" alt="بيضه مكعبات" loading="lazy" decoding="async" width="400" height="400">
           <h3>بيضه مكعبات</h3>
           <p class="game-desc">بيضة بلاستيك مفتوحة فيها مكعبات وقطع ملونة للبناء</p>
           <div class="game-price">150 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%A8%D9%8A%D8%B6%D9%87%20%D9%85%D9%83%D8%B9%D8%A8%D8%A7%D8%AA%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20150%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F016.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-017" data-line="ألعاب 017 — مسدس فقاقيع شفاف بنور">
           <img src="images/catalog/games/017.webp" alt="مسدس فقاقيع شفاف بنور" loading="lazy" decoding="async" width="400" height="400">
           <h3>مسدس فقاقيع شفاف بنور</h3>
           <p class="game-desc">مسدس فقاعات شفاف أخضر بينوّر، مع زجاجة سائل الفقاعات</p>
           <div class="game-price">40 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%85%D8%B3%D8%AF%D8%B3%20%D9%81%D9%82%D8%A7%D9%82%D9%8A%D8%B9%20%D8%B4%D9%81%D8%A7%D9%81%20%D8%A8%D9%86%D9%88%D8%B1%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2040%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F017.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-018" data-line="ألعاب 018 — طقم جنود وجسر بلاستيك">
           <img src="images/catalog/games/018.webp" alt="طقم جنود وجسر بلاستيك" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم جنود وجسر بلاستيك</h3>
           <p class="game-desc">مجسمات جنود وأشجار نخيل وجسر بلاستيك</p>
           <div class="game-price">100 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D8%AC%D9%86%D9%88%D8%AF%20%D9%88%D8%AC%D8%B3%D8%B1%20%D8%A8%D9%84%D8%A7%D8%B3%D8%AA%D9%8A%D9%83%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20100%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F018.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-019" data-line="ألعاب 019 — طقم سيارات Speed Racing">
           <img src="images/catalog/games/019.webp" alt="طقم سيارات Speed Racing" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم سيارات Speed Racing</h3>
           <p class="game-desc">6 سيارات معدنية صغيرة بسحب خلفي، مكتوب Speed Racing ALLOY CAR SERIES - FUNCTION PULL BACK</p>
           <div class="game-price">80 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA%20Speed%20Racing%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2080%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F019.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-020" data-line="ألعاب 020 — سيارة لعبة صفراء بشخصية كرتونية">
           <img src="images/catalog/games/020.webp" alt="سيارة لعبة صفراء بشخصية كرتونية" loading="lazy" decoding="async" width="400" height="400">
           <h3>سيارة لعبة صفراء بشخصية كرتونية</h3>
           <p class="game-desc">سيارة بلاستيك صفراء مطبوعة بشخصية كرتونية (سبونج بوب) داخل كيس</p>
           <div class="game-price">50 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B3%D9%8A%D8%A7%D8%B1%D8%A9%20%D9%84%D8%B9%D8%A8%D8%A9%20%D8%B5%D9%81%D8%B1%D8%A7%D8%A1%20%D8%A8%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9%20%D9%83%D8%B1%D8%AA%D9%88%D9%86%D9%8A%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2050%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F020.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-021" data-line="ألعاب 021 — برج حلقات ملونة">
           <img src="images/catalog/games/021.webp" alt="برج حلقات ملونة" loading="lazy" decoding="async" width="400" height="400">
           <h3>برج حلقات ملونة</h3>
           <p class="game-desc">برج من حلقات بلاستيك ملونة للترتيب والتركيب</p>
           <div class="game-price">35 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%A8%D8%B1%D8%AC%20%D8%AD%D9%84%D9%82%D8%A7%D8%AA%20%D9%85%D9%84%D9%88%D9%86%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2035%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F021.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-022" data-line="ألعاب 022 — زايلوفون أطفال">
           <img src="images/catalog/games/022.webp" alt="زايلوفون أطفال" loading="lazy" decoding="async" width="400" height="400">
           <h3>زايلوفون أطفال</h3>
           <p class="game-desc">زايلوفون بلاستيك ملون بعصا، مكتوب WOW!</p>
           <div class="game-price">70 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B2%D8%A7%D9%8A%D9%84%D9%88%D9%81%D9%88%D9%86%20%D8%A3%D8%B7%D9%81%D8%A7%D9%84%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2070%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F022.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-023" data-line="ألعاب 023 — عمود فقاقيع كبير">
           <img src="images/catalog/games/024.webp" alt="عمود فقاقيع كبير" loading="lazy" decoding="async" width="400" height="400">
           <h3>عمود فقاقيع كبير</h3>
           <p class="game-desc">6 زجاجات فقاعات صابون بأغطية على شكل شخصيات</p>
           <div class="game-price">15 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B9%D9%85%D9%88%D8%AF%20%D9%81%D9%82%D8%A7%D9%82%D9%8A%D8%B9%20%D9%83%D8%A8%D9%8A%D8%B1%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2015%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F024.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-024" data-line="ألعاب 024 — صلصال Modeling Clay 12 لون">
           <img src="images/catalog/games/025.webp" alt="صلصال Modeling Clay 12 لون" loading="lazy" decoding="async" width="400" height="400">
           <h3>صلصال Modeling Clay 12 لون</h3>
           <p class="game-desc">علبة صلصال بتصميم ديناصورات، 12 لون</p>
           <div class="game-price">40 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B5%D9%84%D8%B5%D8%A7%D9%84%20Modeling%20Clay%2012%20%D9%84%D9%88%D9%86%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2040%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F025.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-025" data-line="ألعاب 025 — طقم فقاعات سبونج بوب">
           <img src="images/catalog/games/026.webp" alt="طقم فقاعات سبونج بوب" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم فقاعات سبونج بوب</h3>
           <p class="game-desc">مسدس فقاعات على شكل سبونج بوب مع زجاجة صابون، مكتوب More Bubbles Longer Lasting</p>
           <div class="game-price">50 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D9%81%D9%82%D8%A7%D8%B9%D8%A7%D8%AA%20%D8%B3%D8%A8%D9%88%D9%86%D8%AC%20%D8%A8%D9%88%D8%A8%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2050%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F026.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-026" data-line="ألعاب 026 — قرص بلاستيك أصفر مع خرز">
           <img src="images/catalog/games/027.webp" alt="قرص بلاستيك أصفر مع خرز" loading="lazy" decoding="async" width="400" height="400">
           <h3>قرص بلاستيك أصفر مع خرز</h3>
           <p class="game-desc">قرص/كرة بلاستيك صفراء داخل كيس مع خرز أبيض</p>
           <div class="game-price">10 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D8%B1%D8%B5%20%D8%A8%D9%84%D8%A7%D8%B3%D8%AA%D9%8A%D9%83%20%D8%A3%D8%B5%D9%81%D8%B1%20%D9%85%D8%B9%20%D8%AE%D8%B1%D8%B2%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2010%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F027.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-027" data-line="ألعاب 027 — ألعاب ذكاء 3 في 1">
           <img src="images/catalog/games/028.webp" alt="ألعاب ذكاء 3 في 1" loading="lazy" decoding="async" width="400" height="400">
           <h3>ألعاب ذكاء 3 في 1</h3>
           <p class="game-desc">شطرنج وطاولة وألعاب لوحية أخرى، مكتوب على العلبة INTELLECT GAMES 3 in 1</p>
           <div class="game-price">100 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%A3%D9%84%D8%B9%D8%A7%D8%A8%20%D8%B0%D9%83%D8%A7%D8%A1%203%20%D9%81%D9%8A%201%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20100%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F028.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-028" data-line="ألعاب 028 — لعبة 6 في 1">
           <img src="images/catalog/games/029.webp" alt="لعبة 6 في 1" loading="lazy" decoding="async" width="400" height="400">
           <h3>لعبة 6 في 1</h3>
           <p class="game-desc">شطرنج ولودو وثعبان وسلالم وألعاب أخرى، مكتوب 6 in 1 GAME و Ages 8+</p>
           <div class="game-price">100 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%84%D8%B9%D8%A8%D8%A9%206%20%D9%81%D9%8A%201%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20100%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F029.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-029" data-line="ألعاب 029 — دومينو Dominoes">
           <img src="images/catalog/games/030.webp" alt="دومينو Dominoes" loading="lazy" decoding="async" width="400" height="400">
           <h3>دومينو Dominoes</h3>
           <p class="game-desc">علبة كرتون ذهبية مكتوب عليها Dominoes - 120 قطعة</p>
           <div class="game-price">120 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%AF%D9%88%D9%85%D9%8A%D9%86%D9%88%20Dominoes%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20120%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F030.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-030" data-line="ألعاب 030 — لعبة صيد سمك FISHING GAME">
           <img src="images/catalog/games/031.webp" alt="لعبة صيد سمك FISHING GAME" loading="lazy" decoding="async" width="400" height="400">
           <h3>لعبة صيد سمك FISHING GAME</h3>
           <p class="game-desc">علبة خضراء فيها لعبة صيد سمك بالأسماك والأزرار</p>
           <div class="game-price">100 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%84%D8%B9%D8%A8%D8%A9%20%D8%B5%D9%8A%D8%AF%20%D8%B3%D9%85%D9%83%20FISHING%20GAME%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20100%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F031.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-031" data-line="ألعاب 031 — لعبة Line-up 4">
           <img src="images/catalog/games/032.webp" alt="لعبة Line-up 4" loading="lazy" decoding="async" width="400" height="400">
           <h3>لعبة Line-up 4</h3>
           <p class="game-desc">لوحة ألعاب زرقاء بقطع حمراء وصفراء، مكتوب Line-up 4 Barakat Item No 1133</p>
           <div class="game-price">35 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%84%D8%B9%D8%A8%D8%A9%20Line-up%204%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2035%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F032.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-032" data-line="ألعاب 032 — علبة OKROYAL بقطع صغيرة">
           <img src="images/catalog/games/033.webp" alt="علبة OKROYAL بقطع صغيرة" loading="lazy" decoding="async" width="400" height="400">
           <h3>علبة OKROYAL بقطع صغيرة</h3>
           <p class="game-desc">علبة كرتون حمراء بفتحة شفافة فيها قطع صغيرة</p>
           <div class="game-price">30 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B9%D9%84%D8%A8%D8%A9%20OKROYAL%20%D8%A8%D9%82%D8%B7%D8%B9%20%D8%B5%D8%BA%D9%8A%D8%B1%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2030%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F033.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-033" data-line="ألعاب 033 — ورق لعب أونو">
           <img src="images/catalog/games/034.webp" alt="ورق لعب أونو" loading="lazy" decoding="async" width="400" height="400">
           <h3>ورق لعب أونو</h3>
           <p class="game-desc">علبة كرتون حمراء مكتوب عليها أونو مع كروت +4</p>
           <div class="game-price">35 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%88%D8%B1%D9%82%20%D9%84%D8%B9%D8%A8%20%D8%A3%D9%88%D9%86%D9%88%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2035%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F034.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-034" data-line="ألعاب 034 — لعبة صيد سمك على شكل سمكة">
           <img src="images/catalog/games/035.webp" alt="لعبة صيد سمك على شكل سمكة" loading="lazy" decoding="async" width="400" height="400">
           <h3>لعبة صيد سمك على شكل سمكة</h3>
           <p class="game-desc">سمكة بلاستيك وردية فيها كرات ملونة، مكتوب Animal Fishing New Edition</p>
           <div class="game-price">50 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%84%D8%B9%D8%A8%D8%A9%20%D8%B5%D9%8A%D8%AF%20%D8%B3%D9%85%D9%83%20%D8%B9%D9%84%D9%89%20%D8%B4%D9%83%D9%84%20%D8%B3%D9%85%D9%83%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2050%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F035.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-035" data-line="ألعاب 035 — لعبة صيد سمك مزدوجة">
           <img src="images/catalog/games/036.webp" alt="لعبة صيد سمك مزدوجة" loading="lazy" decoding="async" width="400" height="400">
           <h3>لعبة صيد سمك مزدوجة</h3>
           <p class="game-desc">لعبة صيد سمك خضراء/برتقالية بعصا وكرات</p>
           <div class="game-price">70 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%84%D8%B9%D8%A8%D8%A9%20%D8%B5%D9%8A%D8%AF%20%D8%B3%D9%85%D9%83%20%D9%85%D8%B2%D8%AF%D9%88%D8%AC%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2070%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F036.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-036" data-line="ألعاب 036 — طقم هدف ومسدس سهام">
           <img src="images/catalog/games/037.webp" alt="طقم هدف ومسدس سهام" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم هدف ومسدس سهام</h3>
           <p class="game-desc">هدف دائري بأرقام ومسدس بلاستيك مع سهام</p>
           <div class="game-price">75 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D9%87%D8%AF%D9%81%20%D9%88%D9%85%D8%B3%D8%AF%D8%B3%20%D8%B3%D9%87%D8%A7%D9%85%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2075%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F037.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-037" data-line="ألعاب 037 — طقم مطبخ وحلويات للأطفال">
           <img src="images/catalog/games/038.webp" alt="طقم مطبخ وحلويات للأطفال" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم مطبخ وحلويات للأطفال</h3>
           <p class="game-desc">أواني وأدوات مطبخ وردية وبيضاء مع حلويات بلاستيك على كارت</p>
           <div class="game-price">100 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D9%85%D8%B7%D8%A8%D8%AE%20%D9%88%D8%AD%D9%84%D9%88%D9%8A%D8%A7%D8%AA%20%D9%84%D9%84%D8%A3%D8%B7%D9%81%D8%A7%D9%84%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20100%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F038.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-038" data-line="ألعاب 038 — دمية طفلة على كرة">
           <img src="images/catalog/games/039.webp" alt="دمية طفلة على كرة" loading="lazy" decoding="async" width="400" height="400">
           <h3>دمية طفلة على كرة</h3>
           <p class="game-desc">دمية بنظارة وملابس وردية تجلس على كرة صفراء</p>
           <div class="game-price">180 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%AF%D9%85%D9%8A%D8%A9%20%D8%B7%D9%81%D9%84%D8%A9%20%D8%B9%D9%84%D9%89%20%D9%83%D8%B1%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20180%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F039.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-039" data-line="ألعاب 039 — دجاجة لعبة صفراء">
           <img src="images/catalog/games/040.webp" alt="دجاجة لعبة صفراء" loading="lazy" decoding="async" width="400" height="400">
           <h3>دجاجة لعبة صفراء</h3>
           <p class="game-desc">لعبة دجاجة صفراء داخل كيس شبك</p>
           <div class="game-price">30 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%AF%D8%AC%D8%A7%D8%AC%D8%A9%20%D9%84%D8%B9%D8%A8%D8%A9%20%D8%B5%D9%81%D8%B1%D8%A7%D8%A1%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2030%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F040.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-040" data-line="ألعاب 040 — بيانو لعبة MUSIC STYLE">
           <img src="images/catalog/games/041.webp" alt="بيانو لعبة MUSIC STYLE" loading="lazy" decoding="async" width="400" height="400">
           <h3>بيانو لعبة MUSIC STYLE</h3>
           <p class="game-desc">بيانو أزرق بمفاتيح بيضاء ورسومات</p>
           <div class="game-price">50 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%A8%D9%8A%D8%A7%D9%86%D9%88%20%D9%84%D8%B9%D8%A8%D8%A9%20MUSIC%20STYLE%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2050%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F041.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-041" data-line="ألعاب 041 — طقم قطار TRAIN PLAY SET">
           <img src="images/catalog/games/042.webp" alt="طقم قطار TRAIN PLAY SET" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم قطار TRAIN PLAY SET</h3>
           <p class="game-desc">علبة زرقاء فيها قطار وعربات وسكة</p>
           <div class="game-price">60 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D9%82%D8%B7%D8%A7%D8%B1%20TRAIN%20PLAY%20SET%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2060%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F042.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-042" data-line="ألعاب 042 — طقم حيوانات المزرعة">
           <img src="images/catalog/games/043.webp" alt="طقم حيوانات المزرعة" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم حيوانات المزرعة</h3>
           <p class="game-desc">مجسمات حيوانات مزرعة بلاستيك (خروف، حصان، كلب، ديك)</p>
           <div class="game-price">100 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D8%AD%D9%8A%D9%88%D8%A7%D9%86%D8%A7%D8%AA%20%D8%A7%D9%84%D9%85%D8%B2%D8%B1%D8%B9%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%20100%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F043.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-043" data-line="ألعاب 043 — طقم حيوانات برية">
           <img src="images/catalog/games/044.webp" alt="طقم حيوانات برية" loading="lazy" decoding="async" width="400" height="400">
           <h3>طقم حيوانات برية</h3>
           <p class="game-desc">مجسمات حيوانات برية ملونة (نمر، زرافة، ديناصور)، مكتوب على الكارتونة WILD ANIMALS</p>
           <div class="game-price">70 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B7%D9%82%D9%85%20%D8%AD%D9%8A%D9%88%D8%A7%D9%86%D8%A7%D8%AA%20%D8%A8%D8%B1%D9%8A%D8%A9%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2070%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F044.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-044" data-line="ألعاب 044 — زمارة ملاعب كرة القدم">
           <img src="images/catalog/games/046.webp" alt="زمارة ملاعب كرة القدم" loading="lazy" decoding="async" width="400" height="400">
           <h3>زمارة ملاعب كرة القدم</h3>
           <p class="game-desc">زي الزمارة اللي الجماهير بتزمر بيها في الملاعب</p>
           <div class="game-price">10 جنيه</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D8%B2%D9%85%D8%A7%D8%B1%D8%A9%20%D9%85%D9%84%D8%A7%D8%B9%D8%A8%20%D9%83%D8%B1%D8%A9%20%D8%A7%D9%84%D9%82%D8%AF%D9%85%0A%D8%A7%D9%84%D8%B3%D8%B9%D8%B1%3A%2010%20%D8%AC%D9%86%D9%8A%D9%87%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fcatalog%2Fgames%2F046.webp" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-offer-id="games-045" data-line="ألعاب 045 — ورق لعب في علبة ذهبية">
           <img src="images/catalog/games/047.webp" alt="ورق لعب في علبة ذهبية" loading="lazy" decoding="async" width="400" height="400">
           <h3>ورق لعب في علبة ذهبية</h3>
           <p class="game-desc">علبة ذهبية مكتوب عليها Playing Cards</p>
@@ -639,6 +719,290 @@
       
     </div>
   
+<div class="offers-admin-gate">
+      <label>
+        <input type="checkbox" id="offersAdminCheckbox" onchange="handleOffersAdminCheck(this)"> شراء
+      </label>
+    </div>
+
+    <div id="offersLoginOverlay">
+      <div class="offers-login-box">
+        <h3>تسجيل دخول قسم الشراء</h3>
+        <p style="font-size:13px;color:#6b7280;">يرجى إدخال اسم المستخدم وكلمة المرور</p>
+        <input type="text" id="offersLoginUsername" placeholder="اسم المستخدم">
+        <input type="password" id="offersLoginPassword" placeholder="كلمة المرور">
+        <div class="offers-login-btns">
+          <button class="offers-login-btn offers-login-submit" onclick="submitOffersLogin()">دخول</button>
+          <button class="offers-login-btn offers-login-cancel" onclick="cancelOffersLogin()">إلغاء</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="offersToast"></div>
+
+    <div id="offersAdminBar">
+      <span class="bar-count" id="offersAdminCount"></span>
+      <span class="bar-msg" id="offersAdminMsg"></span>
+      <button id="offersSaveBtn" onclick="saveOffersList(true)">&#128190; تنزيل offers-visible.txt</button>
+      <button id="offersExitBtn" onclick="exitOffersAdmin()">&#128682; خروج</button>
+    </div>
+
+<script>
+      (function () {
+        var LIST_FILE = 'offers-visible.txt';
+        var OFFER_SELECTOR = '.card2[data-offer-id], .card[data-offer-id]';
+        var visibleSet = null;      /* null = مفيش ملف على الموقع */
+        var ticks = null;           /* علامات المسئول: id -> ظاهر/مخفي */
+        var listState = 'unknown';  /* unknown | ok | missing */
+        var unmatched = [];
+        var adminMode = false;
+        var dirty = false;
+        var savedNote = '';
+        var saveTimer = null;
+
+        function norm(s) {
+          return String(s == null ? '' : s)
+            .replace(/[\uFEFF\u200B\u200C\u200D\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+        }
+        function collectItems() {
+          var items = [];
+          Array.prototype.forEach.call(document.querySelectorAll('.cards-container'), function (cont) {
+            Array.prototype.forEach.call(cont.querySelectorAll('.card2'), function (el) { items.push(el); });
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('.games-grid'), function (cont) {
+            Array.prototype.forEach.call(cont.querySelectorAll('.game-card'), function (el) { items.push(el); });
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('.container > .card'), function (el) {
+            if (!el.querySelector('.cards-container') && !el.querySelector('.games-grid')) items.push(el);
+          });
+          return items;
+        }
+
+        function deriveLine(el) {
+          var lines = String(el.textContent || '').split('\n')
+            .map(function (x) { return x.replace(/\s+/g, ' ').trim(); })
+            .filter(function (x) { return x.length > 1; });
+          var t = lines.length ? lines[0] : 'صنف بدون اسم';
+          return t.length > 60 ? t.slice(0, 60).trim() : t;
+        }
+
+        function tagItems() {
+          collectItems().forEach(function (el, i) {
+            if (!el.getAttribute('data-offer-id')) el.setAttribute('data-offer-id', 'auto-' + (i + 1));
+            if (!el.getAttribute('data-line')) el.setAttribute('data-line', deriveLine(el));
+          });
+        }
+
+        function offerItems() {
+          tagItems();
+          return collectItems();
+        }
+        function itemId(el) { return el.getAttribute('data-offer-id'); }
+        function itemLine(el) { return el.getAttribute('data-line') || itemId(el); }
+        function isVisible(el) {
+          if (ticks && Object.prototype.hasOwnProperty.call(ticks, itemId(el))) return !!ticks[itemId(el)];
+          if (visibleSet === null) return true;
+          return visibleSet.has(norm(itemLine(el))) || visibleSet.has(norm(itemId(el)));
+        }
+
+        var toastTimer = null;
+        function showToast(text, cls, ms) {
+          var t = document.getElementById('offersToast');
+          if (!t) return;
+          t.textContent = text;
+          t.className = cls + ' on';
+          if (toastTimer) clearTimeout(toastTimer);
+          if (ms) toastTimer = setTimeout(function () { t.className = cls; }, ms);
+        }
+
+        function applyVisibility() {
+          offerItems().forEach(function (el) {
+            var vis = isVisible(el);
+            if (adminMode) {
+              el.style.display = '';
+              el.classList.toggle('admin-hidden', !vis);
+            } else {
+              el.classList.remove('admin-hidden');
+              el.style.display = vis ? '' : 'none';
+            }
+          });
+          [['.cards-container', '.card2'], ['.games-grid', '.game-card']].forEach(function (pair) {
+            Array.prototype.forEach.call(document.querySelectorAll(pair[0]), function (cont) {
+              var kids = Array.prototype.slice.call(cont.querySelectorAll(pair[1]));
+              if (!kids.length) return;
+              var anyVisible = kids.some(isVisible);
+              var parentCard = cont.closest('.card');
+              if (parentCard) parentCard.style.display = (!adminMode && !anyVisible) ? 'none' : '';
+            });
+          });
+          var gate = document.getElementById('offersAdminCheckbox');
+          if (gate) gate.checked = adminMode;
+          if (adminMode) refreshAdminUI();
+        }
+
+        function currentLines() {
+          return offerItems().filter(isVisible).map(itemLine);
+        }
+
+        function refreshAdminUI() {
+          var items = offerItems();
+          var visCount = items.filter(isVisible).length;
+          var countEl = document.getElementById('offersAdminCount');
+          var msgEl = document.getElementById('offersAdminMsg');
+          if (!countEl || !msgEl) return;
+          countEl.textContent = 'وضع المسئول: ' + visCount + ' ظاهر من ' + items.length;
+
+          var text = '', cls = '';
+          if (dirty) {
+            text = 'الملف اتحدّث على جهازك (' + visCount + ' سطر). ارفعه على جيت هب بدل الملف القديم عشان الإخفاء يظهر للزباين.';
+            cls = 'warn';
+          } else if (savedNote) {
+            text = savedNote;
+            cls = 'ok';
+          } else if (listState === 'missing') {
+            text = 'ملف offers-visible.txt مش موجود على الموقع، فكل الأصناف ظاهرة للزباين دلوقتي. أول ما تحفظ هينزل الملف ده، ارفعه على جيت هب.';
+            cls = 'warn';
+          } else if (listState === 'ok') {
+            text = 'الملف اللي على الموقع فيه ' + (visibleSet ? visibleSet.size : 0) + ' سطر. أي صنف مش مكتوب فيه بيبقى مخفي.';
+            cls = '';
+          }
+          if (unmatched.length && !dirty) {
+            text += ' سطور في الملف مش مطابقة لأي صنف: ' + unmatched.join(' / ');
+            cls = 'warn';
+          }
+          msgEl.textContent = text;
+          msgEl.className = 'bar-msg ' + cls;
+        }
+
+        function buildAdminControls() {
+          offerItems().forEach(function (el) {
+            if (el.querySelector('.admin-item-check')) return;
+            var label = document.createElement('label');
+            label.className = 'admin-item-check';
+            var cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = isVisible(el);
+            cb.addEventListener('change', function () {
+              if (!ticks) ticks = {};
+              ticks[itemId(el)] = cb.checked;
+              dirty = true;
+              savedNote = '';
+              applyVisibility();
+              showToast('جارٍ الحفظ…', 'saving', 0);
+              if (saveTimer) clearTimeout(saveTimer);
+              saveTimer = setTimeout(function () { saveOffersList(false); }, 700);
+            });
+            var txt = document.createElement('span');
+            txt.textContent = 'ظاهر في الصفحة';
+            var code = document.createElement('span');
+            code.className = 'admin-line';
+            code.textContent = itemLine(el);
+            label.appendChild(cb);
+            label.appendChild(txt);
+            label.appendChild(code);
+            el.insertBefore(label, el.firstChild);
+          });
+        }
+
+        function loadList() {
+          fetch(LIST_FILE + '?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) {
+              if (!r.ok) throw new Error('http ' + r.status);
+              return r.text();
+            })
+            .then(function (t) {
+              var lines = t.split(/\r?\n/).map(norm).filter(function (x) { return x !== ''; });
+              visibleSet = new Set(lines);
+              listState = 'ok';
+              var known = {};
+              offerItems().forEach(function (el) {
+                known[norm(itemLine(el))] = 1;
+                known[norm(itemId(el))] = 1;
+              });
+              unmatched = [];
+              visibleSet.forEach(function (l) { if (!known[l]) unmatched.push(l); });
+            })
+            .catch(function () {
+              visibleSet = null;
+              listState = 'missing';
+              unmatched = [];
+            })
+            .then(function () { applyVisibility(); });
+        }
+
+        window.handleOffersAdminCheck = function (cb) {
+          if (cb.checked && !adminMode) {
+            cb.checked = false;
+            document.getElementById('offersLoginOverlay').style.display = 'flex';
+            document.getElementById('offersLoginUsername').value = '';
+            document.getElementById('offersLoginPassword').value = '';
+            document.getElementById('offersLoginUsername').focus();
+          }
+        };
+
+        window.submitOffersLogin = function () {
+          var u = document.getElementById('offersLoginUsername').value.trim();
+          var p = document.getElementById('offersLoginPassword').value.trim();
+          if (u === 'admin' && p === 'admin') {
+            adminMode = true;
+            document.getElementById('offersLoginOverlay').style.display = 'none';
+            document.body.classList.add('offers-admin-mode');
+            document.getElementById('offersAdminBar').classList.add('on');
+            ticks = {};
+            offerItems().forEach(function (el) { ticks[itemId(el)] = isVisible(el); });
+            buildAdminControls();
+            applyVisibility();
+          } else {
+            alert('اسم المستخدم أو كلمة المرور غير صحيحة!');
+          }
+        };
+
+        window.cancelOffersLogin = function () {
+          document.getElementById('offersLoginOverlay').style.display = 'none';
+          document.getElementById('offersAdminCheckbox').checked = false;
+        };
+
+        window.exitOffersAdmin = function () {
+          if (dirty && !confirm('الملف اتحدّث على جهازك. لو لسه مرفعتوش على جيت هب الإخفاء مش هيظهر للزباين. تحب تخرج؟')) return;
+          window.location.reload();
+        };
+
+        window.saveOffersList = function (manual) {
+          var lines = currentLines();
+          if (!lines.length && manual) {
+            if (!confirm('مفيش أي صنف معلّم. لو رفعت الملف ده فاضي الصفحة هتبقى فاضية للزباين. تكمل؟')) return;
+          }
+          var text = lines.join('\n') + (lines.length ? '\n' : '');
+          var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = LIST_FILE;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+          dirty = false;
+          savedNote = 'اتنزّل ملف offers-visible.txt (' + lines.length + ' سطر). ارفعه على جيت هب جوه فولدر mktbtmix بدل الملف القديم، وبعدين اعمل تحديث للصفحة عشان تتأكد. لو نزل باسم فيه (1) سمّيه offers-visible.txt قبل الرفع.';
+          refreshAdminUI();
+          if (lines.length === 0) {
+            showToast('تحذير: مفيش ولا صنف معلّم — الملف نزل فاضي، ولو رفعته الصفحة هتبقى فاضية للزباين', 'warn', 12000);
+          } else {
+            showToast('تم الحفظ ✅ — نزّل ملف offers-visible.txt وارفعه على جيت هب', 'ok', 9000);
+          }
+        };
+
+        window.addEventListener('beforeunload', function (e) {
+          if (dirty) { e.preventDefault(); e.returnValue = ''; }
+        });
+
+        loadList();
+      })();
+    </script>
+
 </body>
 
 </html>
