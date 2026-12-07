@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+
+
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
+
+<title>MKTBT MIX</title>
+
+
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+
+
+
+<style>
+
+
+
+*{
+
+    margin:0;
+
+    padding:0;
+
+    box-sizing:border-box;
+
+    font-family:'Cairo',sans-serif;
+
+}
+
+
+
+body{
+
+
+
+    background:linear-gradient(135deg,#0f172a,#1e293b);
+
+    min-height:100vh;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    padding:20px;
+
+
+
+}
+
+
+
+.card{
+
+
+
+    width:420px;
+
+    max-width:100%;
+
+    background:white;
+
+    border-radius:20px;
+
+    padding:35px;
+
+    text-align:center;
+
+    box-shadow:0 15px 40px rgba(0,0,0,.25);
+
+
+
+}
+
+
+
+.logo{
+
+    width:170px;
+
+    height:170px;
+
+    margin:0 auto 20px;
+
+    border-radius:50%;
+
+    overflow:hidden;
+
+    background:#fff;
+
+    box-shadow:0 8px 25px rgba(0,0,0,.2);
+
+}
+
+
+
+.logo img{
+
+    width:100%;
+
+    height:100%;
+
+    object-fit:cover;
+
+    display:block;
+
+}
+
+
+
+h1{
+
+
+
+    margin-top:15px;
+
+    color:#0f172a;
+
+
+
+}
+
+
+
+p{
+
+
+
+    color:#666;
+
+    margin:10px 0 25px;
+
+
+
+}
+
+
+
+.btn{
+
+
+
+    display:block;
+
+    width:100%;
+
+    padding:15px;
+
+    margin:12px 0;
+
+    border-radius:12px;
+
+    text-decoration:none;
+
+    color:white;
+
+    font-size:18px;
+
+    transition:.25s;
+
+
+
+}
+
+
+
+.btn:hover{
+
+
+
+    transform:scale(1.03);
+
+
+
+}
+
+
+.news{
+
+
+
+    background:#dc2626;
+
+
+
+}
+
+
+
+.news:hover{
+
+
+
+    background:#b91c1c;
+
+
+
+}
+
+
+.whatsapp{
+
+
+
+    background:#25D366;
+
+
+
+}
+
+
+
+.group{
+
+
+
+    background:#128C7E;
+
+
+
+}
+
+
+
+.facebook{
+
+
+
+    background:#1877F2;
+
+
+
+}
+
+
+
+.telegram{
+
+
+
+    background:#45c3f5;
+
+
+
+}
+
+
+
+
+
+.wifi{
+
+
+
+    background:#0ea5e9;
+
+
+
+}
+
+
+
+.phone{
+
+
+
+    background:#ef4444;
+
+
+
+}
+
+
+
+.copy{
+
+
+
+    background:#6b7280;
+
+    border:none;
+
+    cursor:pointer;
+
+
+
+}
+
+
+
+.footer{
+
+
+
+    margin-top:25px;
+
+    color:#999;
+
+    font-size:14px;
+
+
+
+}
+
+
+
+.offers{
+
+
+
+    background:#f59e0b;
+
+
+
+}
+
+
+
+.offers:hover{
+
+
+
+    background:#d97706;
+
+
+
+}
+
+
+
+
+
+
+</style>
+
+
+
+<script>
+
+
+
+function wifi(){
+    navigator.clipboard.writeText(
+        `اسم الشبكة : MKTBTMIX
+        كلمة المرور : 123456789`);
+    alert("تم نسخ بيانات شبكة Wi-Fi");
+    
+    let wifiData =
+        "WIFI:S:MKTBTMIX;T:WPA;P:123456789;;";
+    let qr =
+        "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data="
+        + encodeURIComponent(wifiData);
+    document.getElementById("wifiQR").src = qr;
+    document.getElementById("wifiBox").style.display="block";
+}
+
+
+
+function copyPhone(){
+
+
+
+    navigator.clipboard.writeText("01093393975");
+
+
+
+    alert("تم نسخ رقم الهاتف");
+
+
+
+}
+
+
+
+
+</script>
+
+
+
+</head>
+
+
+
+<body>
+
+
+
+<div class="card">
+    
+<div class="logo">
+    <img src="logo.png" alt="MKTBT MIX">
+</div>
+<h1>MKTBT MIX</h1>
+<p>مرحباً بك ❤️</p>
+    
+<div style="text-align: center; margin: 15px 0;">
+    <a href="offers.html#books-section" style="color:  #15803d; text-decoration: underline;  font-weight: bold; font-size: 20px;">الانتقال السريع لاسعار الكتب بعد الخصم</a>
+</div>
+
+<button class="btn wifi" onclick="wifi()">
+    📶 الاتصال بشبكة Wi-Fi
+</button>
+
+<div id="wifiBox" style="display:none; text-align:center; margin-top:15px;">
+    <img id="wifiQR" alt="QR Code" style="max-width:200px; border-radius:10px;">
+</div>
+
+<a class="btn news" href="news.html">
+    📰 آخر الأخبار
+    <br>
+    <span class="small">
+
+        <div style="font-family: 'PT Bold Heading', sans-serif;">
+          🆕 طلاب 3 اعدادى (استمارة الامتحان) والبريد الالكترونى متوفر الان
+        </div>
+        <br>
+        ايصال مصروفات البريد + صورة  الاستوديو الشخصية
+
+        <br><br>
+        <div style="font-family: 'PT Bold Heading', sans-serif;">
+          🆕 نتيجة تنسيق رياض الاطفال لغات اعلانها الآن
+        </div>
+        <br>
+        للبحث عن نتائج القبول للمتقدمين باللغات
+
+        <br><br>
+        
+        <div style="font-family: 'PT Bold Heading', sans-serif;">
+            🆕 اختيار البكالوريا المصرية 2026-2027 للصف الثاني الثانوي
+        </div>
+        
+        <br><br>
+        
+        
+            
+       
+    </span>
+</a>
+
+<a class="btn offers" href="offers.html">
+    🎁 آفضل العروض لدينا 
+    <br>
+    📚 وأسعار الكتب الخارجية بالخصم 
+</a>
+    
+
+<a class="btn whatsapp"
+href="https://wa.me/201093393975?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7">
+💬 محادثة واتساب
+</a>
+
+
+<a class="btn group"
+href="https://chat.whatsapp.com/G4pJHzPa0CoJk5CFtpdZXf">
+👥 الانضمام لجروب واتساب
+</a>
+
+
+<a class="btn facebook"
+href="https://www.facebook.com/MKTBTmix">
+📘 تابعنا على فيسبوك
+</a>
+
+
+<a class="btn telegram"
+href="https://t.me/MKTBTmix">
+📨 قناة Telegram
+<br>
+<span class="small">
+تحميل المراجعات والكتب 📥 
+<br>
+وشرح التقديمات 🎥
+</span>
+</a>
+
+<a class="btn telegram"
+href="https://ellibrary.moe.gov.eg/">
+<span class="small">
+رابط التقييمات والكتب للوزارة لجمبع المراحل 📥 
+</span>
+</a>
+
+    
+<a class="btn phone"
+
+href="tel:+201093393975">
+
+
+
+📞 اتصل بنا
+
+
+
+</a>
+
+
+
+<button class="btn copy"
+
+onclick="copyPhone()">
+
+
+
+📋 نسخ رقم الهاتف
+
+
+
+</button>
+
+
+
+
+<div class="footer">
+
+<b>شارع عبد السلام عارف</b>
+
+<br>
+
+بعد سوق الجملة (مسجد الصفطاوي)
+
+<br>
+
+جوا شارع المسجد 50 متر على اليمين بجوار حلاق الفرسان وأمام حلاق برايت ستار
+
+<br>
+
+(مكتبة مكس)
+
+<br>
+
+شكراً لزيارتكم 🌹
+
+
+
+</div>
+
+
+
+</div>
+
+
+
+</body>
+
+
+
+</html> 
+
