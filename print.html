@@ -113,7 +113,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     </select>
     <div class="sum-total" id="sumTotal"></div>
   </div>
-  <div class="sum-note">كل ملف بيبدأ على ورقة جديدة، فالأوراق بتتحسب لكل ملف لوحده: مجموع (عدد صفحات الملف ÷ 4) مقرّب لفوق.</div>
+  <div class="sum-note">كل ملف بيبدأ على ورقة جديدة وبينتهي على ورقة كاملة: البوكليت بيتقرّب لمضاعف 4 صفحات، وأي ملف تاني بيتقرّب لعدد أوجه زوجي لما تختار «وجه وظهر» — والوش الفاضي بياخد اللوجو.</div>
 </div>
 
 <section class="sec">
@@ -310,6 +310,11 @@ function backSide(back, flip){
   return { cells:[back[0], back[1]], rot:false };
 }
 
+// كل ملف لازم يخلص على ورقة كاملة: على وجه وظهر عدد الأوجه لازم يبقى زوجي
+function padSides(n, duplex){
+  return (duplex && n > 0 && n % 2 === 1) ? n + 1 : n;
+}
+
 /* ---------- page selection inside one file ---------- */
 function parseRange(str, max){
   var out = [], seen = {};
@@ -369,7 +374,11 @@ function buildPlan(s){
         g.sides.push({ fileIdx:idx, kind:'side', label:'وجه ' + (g.sides.length + 1), sheet:g.sides.length + 1, rot:false,
                        cells: sel.slice(i, i + nup) });
       }
-      g.sheetCount = g.sides.length;
+      // وجه وظهر: كل ملف لازم يخلص على ورقة كاملة، فلو عدد أوجهه فردي بنضيف وجه فاضي في آخره
+      if (padSides(g.sides.length, s.duplex !== 'simplex') > g.sides.length){
+        g.sides.push({ fileIdx:idx, kind:'side', pad:true, label:'وجه فاضي', sheet:g.sides.length + 1, rot:false, cells:[null] });
+      }
+      g.sheetCount = (s.duplex === 'simplex') ? g.sides.length : Math.ceil(g.sides.length / 2);
     }
     totalSheets += g.sheetCount;
     totalPages += g.pageCount;
@@ -380,7 +389,8 @@ function buildPlan(s){
     if (!g.error) g.sheets = (s.duplex === 'simplex') ? g.sides.length : Math.ceil(g.sides.length / 2);
   });
   var totalSides = sides.length;
-  var physical = (s.duplex === 'simplex') ? totalSides : Math.ceil(totalSides / 2);
+  var physical = 0;
+  groups.forEach(function(g){ physical += g.sheets || 0; });
   return { groups:groups, sides:sides, totalSheets:physical, totalSides:totalSides, totalPages:totalPages };
 }
 
@@ -564,7 +574,7 @@ function renderPreview(){
     var h = el('h3'); h.textContent = g.name; wrap.appendChild(h);
     var gm = el('div','gm');
     gm.textContent = g.error ? ('تعذّر فتح الملف — ' + g.error)
-      : (g.pages + ' صفحة — ' + g.pageCount + ' صفحة مختارة — ' + g.sheets + ' ورقة');
+      : (g.pages + ' صفحة — ' + g.pageCount + ' صفحة مختارة — ' + g.sides.length + ' وجه — ' + g.sheets + ' ورقة');
     wrap.appendChild(gm);
     var grid = el('div','preview');
     wrap.appendChild(grid);
@@ -577,7 +587,7 @@ function renderPreview(){
       var c = document.createElement('canvas');
       cell.appendChild(c);
       var cap = el('div','cap');
-      cap.textContent = (side.kind === 'side') ? ('وجه ' + side.sheet) : ('الورقة ' + side.sheet + ' — ' + side.label);
+      cap.textContent = (side.kind === 'side') ? ('وجه ' + side.sheet + (side.pad ? ' — فاضي' : '')) : ('الورقة ' + side.sheet + ' — ' + side.label);
       cell.appendChild(cap);
       grid.appendChild(cell);
 
@@ -776,7 +786,7 @@ function renderFiles(){
     var pg = el('div','pg');
     var g = state.plan && state.plan.groups.filter(function(x){ return x.id === f.id && !x.error; })[0];
     if (f.error) pg.textContent = f.error;
-    else pg.textContent = f.pages + ' صفحة' + (g ? (' — ' + g.pageCount + ' صفحة مختارة — ' + g.sheets + ' ورقة') : '');
+    else pg.textContent = f.pages + ' صفحة' + (g ? (' — ' + g.pageCount + ' صفحة مختارة — ' + g.sides.length + ' وجه — ' + g.sheets + ' ورقة') : '');
     var x = el('button','x'); x.type = 'button'; x.textContent = '✕'; x.title = 'إزالة';
     x.onclick = function(){
       state.files = state.files.filter(function(o){ return o.id !== f.id; });
@@ -819,7 +829,8 @@ function calcUpdate(){
   else if (s.sizing === 'multiple'){ sidesPer = Math.ceil(pages/s.nup); label = 'متعدد — ' + s.nup + ' صفحة في الورقة'; }
   else { sidesPer = pages; label = 'ملاءمة للمقاس — صفحة في الورقة'; }
   var duplex = (s.duplex !== 'simplex');
-  var sheetsPer = duplex ? Math.ceil(sidesPer/2) : sidesPer;
+  sidesPer = padSides(sidesPer, duplex);
+  var sheetsPer = duplex ? sidesPer / 2 : sidesPer;
   var totalSheets = sheetsPer * files, totalSides = sidesPer * files;
   var P = function(n){ return arPl(n, 'صفحة واحدة', 'صفحتين', 'صفحات', 'صفحة'); };
   var W = function(n){ return arPl(n, 'ورقة واحدة', 'ورقتين', 'ورقات', 'ورقة'); };
@@ -950,6 +961,24 @@ window.__impositionTest = function(){
     });
   });
   return { pass: pass, fail: fail, results: out };
+};
+
+/* ---------- self test of the per-file sheet completion ---------- */
+window.__padTest = function(){
+  var cases = [
+    ['19 صفحة وجه وظهر', padSides(19, true), 20],
+    ['12 صفحة وجه وظهر', padSides(12, true), 12],
+    ['19 صفحة وجه واحد', padSides(19, false), 19],
+    ['1 صفحة وجه وظهر', padSides(1, true), 2],
+    ['0 صفحة', padSides(0, true), 0]
+  ];
+  var pass = 0, fail = 0, out = [];
+  cases.forEach(function(c){
+    var ok = (c[1] === c[2]);
+    if (ok) pass++; else fail++;
+    out.push({ test:c[0], got:c[1], want:c[2], ok:ok });
+  });
+  return { pass:pass, fail:fail, results:out };
 };
 
 /* ---------- boot ---------- */
