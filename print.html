@@ -78,14 +78,20 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .opt>input,.opt>select{flex:0 0 auto;max-width:150px;}
 .opt2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;}
 @media(max-width:520px){.opt{flex-wrap:wrap}.opt>input,.opt>select{max-width:none;width:100%}.opt2{grid-template-columns:1fr}}
+.sum-price{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;border-top:1px solid rgba(255,255,255,.14);padding-top:9px;margin-top:2px;font-size:12.5px;}
+.sum-price input{width:96px;flex:0 0 auto;padding:7px 9px;border-radius:9px;border:0;font-size:13px;text-align:center;background:#fff;color:#0f172a;font-family:inherit;}
+.sum-price select{width:auto;max-width:200px;flex:0 0 auto;padding:7px 8px;border:0;border-radius:9px;font-size:12.5px;background:#fff;color:#0f172a;font-family:inherit;}
+.sum-total{flex:1 0 100%;text-align:center;font-weight:800;color:#34d399;font-size:16px;}
 .sum-note{grid-column:1 / -1;font-size:11.5px;opacity:.8;text-align:center;border-top:1px solid rgba(255,255,255,.14);padding-top:8px;margin-top:2px;line-height:1.7;}
 .calcres{background:#0f172a;color:#fff;border-radius:12px;padding:12px 13px;font-size:14px;text-align:center;line-height:2;}
 .calcres b{color:#34d399;font-size:16px;}
 .sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;background:#0f172a;border-radius:16px;padding:14px 12px;margin-bottom:16px;color:#fff;position:sticky;top:8px;z-index:5;box-shadow:0 8px 22px rgba(15,23,42,.3);}
 .sum-i{text-align:center;}
-.sum-i b{display:block;font-size:26px;line-height:1.3;color:#34d399;font-weight:800;}
+.sum-i b{display:block;font-size:24px;line-height:1.3;color:#34d399;font-weight:800;}
+.sum-i.big b{font-size:36px;}
+.sum-i.big span{font-weight:700;opacity:1;}
 .sum-i span{font-size:12px;opacity:.85;}
-@media(max-width:520px){.sum{padding:11px 8px;gap:6px;top:50px}.sum-i b{font-size:20px}.sum-i span{font-size:10.5px}.card{padding-top:56px}}
+@media(max-width:520px){.sum{padding:11px 8px;gap:6px;top:50px}.sum-i b{font-size:18px}.sum-i.big b{font-size:26px}.sum-i span{font-size:10px}.card{padding-top:56px}}
 </style>
 </head>
 <body>
@@ -96,8 +102,17 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 
 <div class="sum" id="summary">
   <div class="sum-i"><b id="sPages">0</b><span>إجمالي الصفحات</span></div>
-  <div class="sum-i"><b id="sSheets">0</b><span>عدد الأوراق</span></div>
-  <div class="sum-i"><b id="sSides">0</b><span>عدد الأوجه</span></div>
+  <div class="sum-i"><b id="sSides">0</b><span>عدد الأوجه اللي هتتطبع</span></div>
+  <div class="sum-i big"><b id="sSheets">0</b><span>عدد الورق من المكنة</span></div>
+  <div class="sum-price">
+    <label for="sumPrice">سعر الوحدة (جنيه)</label>
+    <input type="number" id="sumPrice" min="0" step="0.25" placeholder="اختياري">
+    <select id="priceBasis" title="السعر محسوب على إيه">
+      <option value="sheet" selected>لكل ورقة من المكنة</option>
+      <option value="side">لكل وجه مطبوع</option>
+    </select>
+    <div class="sum-total" id="sumTotal"></div>
+  </div>
   <div class="sum-note">كل ملف بيبدأ على ورقة جديدة، فالأوراق بتتحسب لكل ملف لوحده: مجموع (عدد صفحات الملف ÷ 4) مقرّب لفوق.</div>
 </div>
 
@@ -113,9 +128,14 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <section class="sec">
   <h2><span class="n">2</span>الطابعة</h2>
   <div class="note">
-    اختيار الطابعة وخصائصها (أسود وأبيض، طباعة على الوجهين، عدد النسخ) بيحصل في نافذة الطباعة بعد ما تفتح ملف الـ PDF الجاهز.
+    اختيار الطابعة وخصائصها (أسود وأبيض، عدد النسخ) بيحصل في نافذة الطباعة بعد ما تفتح ملف الـ PDF الجاهز.
     الأداة دي مش بتتحكم في الطابعة نفسها، بتجهّز الملف بس.
   </div>
+  <div class="opt2" style="margin-top:10px;margin-bottom:0;">
+    <label class="row"><input type="radio" name="duplex" value="duplex" checked>الطباعة على: وجه وظهر</label>
+    <label class="row"><input type="radio" name="duplex" value="simplex">الطباعة على: وجه واحد</label>
+  </div>
+  <p class="hint" style="margin-top:8px;">اختيار وجه وظهر بيغيّر عدد الورق اللي بيطلع من المكنة (الوجهين على نفس الورقة). اتجاه القلب عند الحافة حاجة تانية بتتظبط في قسم «تحجيم الصفحة».</p>
 </section>
 
 <section class="sec">
@@ -194,7 +214,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 
 <section class="sec">
   <h2><span class="n">6</span>المعاينة</h2>
-  <div class="total"><div>عدد الأوراق: <span id="totalSheets" style="font-size:17px;opacity:1;font-weight:800;">0</span></div><span id="totalPages"></span></div>
+  <div class="total"><div>عدد الورق: <span id="totalSheets" style="font-size:17px;opacity:1;font-weight:800;">0</span></div><span id="totalPages"></span></div>
   <div id="preview"></div>
 </section>
 
@@ -204,6 +224,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <div class="opt2">
     <div><label class="lbl">عدد صفحات الملف</label><input type="number" id="calcPages" min="1" max="5000" value="6"></div>
     <div><label class="lbl">عدد الملفات</label><input type="number" id="calcFiles" min="1" max="200" value="1"></div>
+    <div><label class="lbl">سعر الورقة (جنيه) — اختياري</label><input type="number" id="calcPrice" min="0" step="0.25" placeholder="اختياري"></div>
   </div>
   <div class="calcres" id="calcRes"></div>
 </section>
@@ -259,7 +280,9 @@ function S(){
     orient: $('#orient').value,
     staple: Math.max(0, parseFloat($('#staple').value) || 0),
     dpi: parseInt($('#dpi').value,10) || 300,
-    logo: $('#logoBlank').checked
+    duplex: (document.querySelector('input[name=duplex]:checked') || {}).value || 'duplex',
+    logo: $('#logoBlank').checked,
+    priceBasis: ($('#priceBasis') || {}).value || 'sheet'
   };
 }
 
@@ -353,7 +376,12 @@ function buildPlan(s){
     sides = sides.concat(g.sides);
     groups.push(g);
   });
-  return { groups:groups, sides:sides, totalSheets:totalSheets, totalPages:totalPages };
+  groups.forEach(function(g){
+    if (!g.error) g.sheets = (s.duplex === 'simplex') ? g.sides.length : Math.ceil(g.sides.length / 2);
+  });
+  var totalSides = sides.length;
+  var physical = (s.duplex === 'simplex') ? totalSides : Math.ceil(totalSides / 2);
+  return { groups:groups, sides:sides, totalSheets:physical, totalSides:totalSides, totalPages:totalPages };
 }
 
 /* ---------- geometry ---------- */
@@ -493,11 +521,26 @@ function badge(ctx, r, text){
   ctx.fillText(text, x + w/2, y + h/2 + 0.5);
 }
 
-function updateSummary(plan){  $('#sPages').textContent = plan.totalPages || 0;
+function money(n){
+  var v = Math.round(n * 100) / 100;
+  return String(v).replace(/\.00$/, '');
+}
+
+function updateSummary(plan){
+  $('#sPages').textContent = plan.totalPages || 0;
+  $('#sSides').textContent = plan.totalSides || 0;
   $('#sSheets').textContent = plan.totalSheets || 0;
-  $('#sSides').textContent = plan.sides.length || 0;
   $('#totalSheets').textContent = plan.totalSheets || 0;
-  $('#totalPages').textContent = plan.totalPages ? ('صفحات المصدر: ' + plan.totalPages) : '';
+  $('#totalPages').textContent = plan.totalPages ? ('صفحات المصدر: ' + plan.totalPages + ' — الأوجه: ' + plan.totalSides) : '';
+  var price = parseFloat($('#sumPrice').value);
+  var t = $('#sumTotal');
+  var perSide = (S().priceBasis === 'side');
+  var units = perSide ? (plan.totalSides || 0) : (plan.totalSheets || 0);
+  if (price > 0 && units > 0){
+    t.textContent = 'الإجمالي = ' + money(price * units) + ' جنيه (' + units + (perSide ? ' وجه' : ' ورقة') + ' × ' + money(price) + ')';
+  } else {
+    t.textContent = '';
+  }
 }
 
 function renderPreview(){
@@ -521,7 +564,7 @@ function renderPreview(){
     var h = el('h3'); h.textContent = g.name; wrap.appendChild(h);
     var gm = el('div','gm');
     gm.textContent = g.error ? ('تعذّر فتح الملف — ' + g.error)
-      : (g.pages + ' صفحة — ' + g.pageCount + ' صفحة مختارة — ' + g.sheetCount + ' ورقة');
+      : (g.pages + ' صفحة — ' + g.pageCount + ' صفحة مختارة — ' + g.sheets + ' ورقة');
     wrap.appendChild(gm);
     var grid = el('div','preview');
     wrap.appendChild(grid);
@@ -682,7 +725,7 @@ function ensureBuilt(){
     state.built = { blob:res.blob, url:url, name:outName() };
     showFails(res.fails || []);
     setProgress(null);
-    setStatus('ok', 'الملف جاهز — ' + state.plan.totalSheets + ' ورقة، حجم ' + (res.blob.size/1048576).toFixed(1) + ' ميجا.');
+    setStatus('ok', 'الملف جاهز — ' + state.plan.totalSheets + ' ورقة (' + state.plan.totalSides + ' وجه)، حجم ' + (res.blob.size/1048576).toFixed(1) + ' ميجا.');
     return state.built;
   }).catch(function(err){
     setProgress(null);
@@ -733,7 +776,7 @@ function renderFiles(){
     var pg = el('div','pg');
     var g = state.plan && state.plan.groups.filter(function(x){ return x.id === f.id && !x.error; })[0];
     if (f.error) pg.textContent = f.error;
-    else pg.textContent = f.pages + ' صفحة' + (g ? (' — ' + g.pageCount + ' صفحة مختارة — ' + g.sheetCount + ' ورقة') : '');
+    else pg.textContent = f.pages + ' صفحة' + (g ? (' — ' + g.pageCount + ' صفحة مختارة — ' + g.sheets + ' ورقة') : '');
     var x = el('button','x'); x.type = 'button'; x.textContent = '✕'; x.title = 'إزالة';
     x.onclick = function(){
       state.files = state.files.filter(function(o){ return o.id !== f.id; });
@@ -771,21 +814,30 @@ function arPl(n, one, two, few, many){
 function calcUpdate(){
   var pages = Math.max(1, parseInt($('#calcPages').value, 10) || 1);
   var files = Math.max(1, parseInt($('#calcFiles').value, 10) || 1);
-  var s = S(), per, sides, label;
-  if (s.sizing === 'booklet'){ per = Math.ceil(pages/4); sides = per*2; label = 'كتيب (بوكليت)'; }
-  else if (s.sizing === 'multiple'){ per = Math.ceil(pages/s.nup); sides = per; label = 'متعدد — ' + s.nup + ' صفحة في الورقة'; }
-  else { per = pages; sides = pages; label = 'ملاءمة للمقاس — صفحة في الورقة'; }
+  var s = S(), sidesPer, label;
+  if (s.sizing === 'booklet'){ sidesPer = Math.ceil(pages/4) * 2; label = 'كتيب (بوكليت)'; }
+  else if (s.sizing === 'multiple'){ sidesPer = Math.ceil(pages/s.nup); label = 'متعدد — ' + s.nup + ' صفحة في الورقة'; }
+  else { sidesPer = pages; label = 'ملاءمة للمقاس — صفحة في الورقة'; }
+  var duplex = (s.duplex !== 'simplex');
+  var sheetsPer = duplex ? Math.ceil(sidesPer/2) : sidesPer;
+  var totalSheets = sheetsPer * files, totalSides = sidesPer * files;
   var P = function(n){ return arPl(n, 'صفحة واحدة', 'صفحتين', 'صفحات', 'صفحة'); };
   var W = function(n){ return arPl(n, 'ورقة واحدة', 'ورقتين', 'ورقات', 'ورقة'); };
   var D = function(n){ return arPl(n, 'وجه واحد', 'وجهين', 'أوجه', 'وجه'); };
   var html;
   if (files > 1){
-    html = 'كل ملف: ' + P(pages) + ' = <b>' + W(per) + '</b> = <b>' + D(sides) + '</b>'
-         + '<br>الإجمالي (' + files + ' ملف): <b>' + W(per*files) + '</b> = <b>' + D(sides*files) + '</b>';
+    html = 'كل ملف: ' + P(pages) + ' = <b>' + W(sheetsPer) + '</b> = <b>' + D(sidesPer) + '</b>'
+         + '<br>الإجمالي (' + files + ' ملف): <b>' + W(totalSheets) + '</b> = <b>' + D(totalSides) + '</b>';
   } else {
-    html = P(pages) + ' = <b>' + W(per) + '</b> = <b>' + D(sides) + '</b>';
+    html = P(pages) + ' = <b>' + W(sheetsPer) + '</b> = <b>' + D(sidesPer) + '</b>';
   }
-  html += '<div style="font-size:11.5px;opacity:.7;margin-top:3px;">حسب إعداد: ' + label + '</div>';
+  var pr = parseFloat($('#calcPrice').value);
+  var perSide = (s.priceBasis === 'side');
+  var units = perSide ? totalSides : totalSheets;
+  if (pr > 0){
+    html += '<div style="margin-top:6px;">الإجمالي = <b>' + money(pr * units) + ' جنيه</b><span style="font-size:11.5px;opacity:.75;"> (' + units + (perSide ? ' وجه' : ' ورقة') + ' × ' + money(pr) + ')</span></div>';
+  }
+  html += '<div style="font-size:11.5px;opacity:.7;margin-top:3px;">حسب إعداد: ' + label + (duplex ? ' — وجه وظهر' : ' — وجه واحد') + '</div>';
   $('#calcRes').innerHTML = html;
 }
 
@@ -907,9 +959,13 @@ function boot(){
   loadLogo().then(function(img){
     if (img) renderPreview();
   });
-  ['#calcPages','#calcFiles'].forEach(function(sel){
-    var i = $(sel); if (i) i.addEventListener('input', calcUpdate);
+  ['#calcPages','#calcFiles','#calcPrice'].forEach(function(sel){
+    var i = $(sel); if (i) i.addEventListener('input', function(){ calcUpdate(); updateSummary(state.plan || buildPlan(S())); });
   });
+  var sp = $('#sumPrice');
+  if (sp) sp.addEventListener('input', function(){ updateSummary(state.plan || buildPlan(S())); });
+  var pb = $('#priceBasis');
+  if (pb) pb.addEventListener('change', function(){ updateSummary(state.plan || buildPlan(S())); calcUpdate(); });
   if (typeof pdfjsLib === 'undefined' || typeof PDFLib === 'undefined'){
     setStatus('err', 'تعذّر تحميل مكتبات المعالجة (pdf.js / pdf-lib). تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة.');
     $('#btnDl').disabled = true; $('#btnOpen').disabled = true;
