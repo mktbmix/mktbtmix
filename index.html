@@ -569,6 +569,30 @@ onclick="copyPhone()">
 
 
 
+<style>
+.pnav{position:fixed;top:14px;right:14px;display:flex;gap:8px;z-index:99998;direction:rtl;}
+.pnav-btn{width:40px;height:40px;border-radius:50%;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;text-decoration:none;border:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.22);position:relative;transition:.2s;-webkit-tap-highlight-color:transparent;padding:0;}
+.pnav-btn:hover,.pnav-btn.show{background:#0f172a;color:#fff;}
+.pnav-tip{position:absolute;top:48px;right:50%;transform:translateX(50%);background:#0f172a;color:#fff;font-size:12px;font-family:'Cairo',sans-serif;padding:5px 10px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:.18s;font-weight:600;}
+.pnav-btn:hover .pnav-tip,.pnav-btn.show .pnav-tip{opacity:1;}
+@media(max-width:520px){.pnav{top:10px;right:10px;gap:6px}.pnav-btn{width:36px;height:36px;font-size:17px}.pnav-tip{top:44px}}
+</style>
+<div class="pnav">
+  <a class="pnav-btn" href="index.html" aria-label="الصفحة الرئيسية">🏠<span class="pnav-tip">الصفحة الرئيسية</span></a>
+  <button type="button" class="pnav-btn" aria-label="الصفحة السابقة" onclick="if(history.length>1){history.back()}else{location.href='index.html'}">↩️<span class="pnav-tip">الصفحة السابقة</span></button>
+</div>
+<script>
+(function(){
+  var btns=document.querySelectorAll('.pnav-btn');
+  Array.prototype.forEach.call(btns,function(b){
+    var t=null;
+    b.addEventListener('touchstart',function(){t=setTimeout(function(){b.classList.add('show');},450);},{passive:true});
+    ['touchend','touchcancel','touchmove'].forEach(function(ev){
+      b.addEventListener(ev,function(){if(t){clearTimeout(t);t=null;}setTimeout(function(){b.classList.remove('show');},1600);},{passive:true});
+    });
+  });
+})();
+</script>
 </body>
 
 
