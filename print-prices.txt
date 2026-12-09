@@ -1,0 +1,6 @@
+booklet|color|1
+booklet|bw|1
+fit|color|2
+fit|bw|1.5
+multiple|color|1.5
+multiple|bw|1
