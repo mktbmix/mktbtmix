@@ -589,7 +589,7 @@ function renderPreview(){
     var h = el('h3'); h.textContent = g.name; wrap.appendChild(h);
     var gm = el('div','gm');
     gm.textContent = g.error ? ('تعذّر فتح الملف — ' + g.error)
-      : (g.pages + ' صفحة — ' + g.pageCount + ' صفحة مختارة — ' + g.sides.length + ' وجه — ' + g.sheets + ' ورقة' + (g.dir ? (' — ' + (g.dir === 'ltr' ? 'من الشمال لليمين' : 'من اليمين لليسار')) : ''));
+      : (g.pages + ' صفحة — ' + g.pageCount + ' صفحة مختارة — ' + g.sides.length + ' وجه — ' + g.sheets + ' ورقة' + ((plan.groups.length > 1 && g.dir) ? (' — ' + (g.dir === 'ltr' ? 'من الشمال لليمين' : 'من اليمين لليسار')) : ''));
     wrap.appendChild(gm);
     var bar = el('div','pvbar');
     var cnt = el('span','pvcnt');
