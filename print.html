@@ -381,7 +381,9 @@ function buildPlan(s){
     } else {
       var nup = (s.sizing === 'multiple') ? s.nup : 1;
       for (var i = 0; i < sel.length; i += nup){
-        g.sides.push({ fileIdx:idx, kind:'side', label:'وجه ' + (g.sides.length + 1), sheet:g.sides.length + 1, rot:false,
+        var faceIdx = g.sides.length;
+        var isBack = (s.duplex !== 'simplex') && (faceIdx % 2 === 1);
+        g.sides.push({ fileIdx:idx, kind:'side', label:'وجه ' + (faceIdx + 1), sheet:faceIdx + 1, rot:(isBack && s.flip === 'long'),
                        cells: sel.slice(i, i + nup) });
       }
       // وجه وظهر: كل ملف لازم يخلص على ورقة كاملة، فلو عدد أوجهه فردي بنضيف وجه فاضي في آخره
@@ -966,7 +968,7 @@ function syncControls(){
   $('#nup').disabled = (s.sizing !== 'multiple');
   var booklet = (s.sizing === 'booklet');
   $('#dir').disabled = !booklet;
-  $('#flip').disabled = !booklet;
+  $('#flip').disabled = false;
   Array.prototype.forEach.call(document.querySelectorAll('.row'), function(r){
     var inp = r.querySelector('input[type=radio]');
     if (inp) r.classList.toggle('on', inp.checked);
