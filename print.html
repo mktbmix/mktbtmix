@@ -170,6 +170,15 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .pg-actions{display:flex;align-items:center;gap:8px;margin-top:6px;}
 .pg-msg{flex:1;font-size:11.5px;color:#92400e;}
 .pg-actions .pg-btn{flex:0 0 auto;padding:7px 12px;font-size:12px;}
+
+@media (max-width:560px){
+  .pg-rates{gap:6px;margin-bottom:8px;}
+  .pg-rates .pg-t{min-width:0;flex:1 1 100%;margin-top:2px;}
+  .pg-rates label{flex:1 1 45%;flex-direction:column;align-items:stretch;gap:3px;background:#fff;border:1px solid #fde68a;border-radius:8px;padding:5px 6px;font-size:11px;line-height:1.3;}
+  .pg-rates input{width:100%;text-align:center;}
+  .pg-actions{flex-wrap:wrap;}
+  .pg-msg{flex:1 1 100%;order:-1;}
+}
 </style>
 </head>
 <body>
@@ -288,25 +297,30 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 </div>
 <div id="pgBar">
   <div class="pg-rates">
-    <span class="pg-t">كتيب — ثابت 1 جنيه للورقة</span>
-    <label>ملون <input type="number" min="0" step="0.25" data-rate="booklet.color"></label>
-    <label>أبيض وأسود <input type="number" min="0" step="0.25" data-rate="booklet.bw"></label>
+    <span class="pg-t">كتيب — للورقة (وجه وظهر، ثابت)</span>
+    <label>أبيض وأسود <input type="number" min="0" step="0.25" data-rate="booklet.bw.duplex"></label>
+    <label>ألوان <input type="number" min="0" step="0.25" data-rate="booklet.color.duplex"></label>
   </div>
   <div class="pg-rates">
     <span class="pg-t">ملاءمة للمقاس</span>
-    <label>ملون <input type="number" min="0" step="0.25" data-rate="fit.color"></label>
-    <label>أبيض وأسود <input type="number" min="0" step="0.25" data-rate="fit.bw"></label>
+    <label>أبيض / وجه <input type="number" min="0" step="0.25" data-rate="fit.bw.simplex"></label>
+    <label>ألوان / وجه <input type="number" min="0" step="0.25" data-rate="fit.color.simplex"></label>
+    <label>أبيض / ورقة وجه وظهر <input type="number" min="0" step="0.25" data-rate="fit.bw.duplex"></label>
+    <label>ألوان / ورقة وجه وظهر <input type="number" min="0" step="0.25" data-rate="fit.color.duplex"></label>
   </div>
   <div class="pg-rates">
     <span class="pg-t">متعدد</span>
-    <label>ملون <input type="number" min="0" step="0.25" data-rate="multiple.color"></label>
-    <label>أبيض وأسود <input type="number" min="0" step="0.25" data-rate="multiple.bw"></label>
+    <label>أبيض / وجه <input type="number" min="0" step="0.25" data-rate="multiple.bw.simplex"></label>
+    <label>ألوان / وجه <input type="number" min="0" step="0.25" data-rate="multiple.color.simplex"></label>
+    <label>أبيض / ورقة وجه وظهر <input type="number" min="0" step="0.25" data-rate="multiple.bw.duplex"></label>
+    <label>ألوان / ورقة وجه وظهر <input type="number" min="0" step="0.25" data-rate="multiple.color.duplex"></label>
   </div>
   <div class="pg-actions">
     <span class="pg-msg" id="pgMsg"></span>
     <button type="button" class="pg-btn ok" onclick="pgSave()">💾 حفظ على الموقع</button>
     <button type="button" class="pg-btn" onclick="pgExit()">🚪 خروج</button>
   </div>
+</div>
 </div>
 </div>
 </div>
@@ -629,10 +643,7 @@ function updateSummary(plan){
   $('#sSides').textContent = plan.totalSides || 0;
   $('#sSheets').textContent = plan.totalSheets || 0;
   var grand = 0;
-  plan.groups.forEach(function(g){
-    if (g.error) return;
-    grand += rateOf(g.cfg.sizing, g.cfg.colour) * (g.sheets || 0);
-  });
+  plan.groups.forEach(function(g){ grand += cardTotal(g); });
   var t = $('#sumTotal');
   if (t){
     if (grand > 0){
@@ -659,15 +670,16 @@ function updateCardSummary(g){
     bs[1].textContent = g.sides.length || 0;
     bs[2].textContent = g.sheets || 0;
   }
-  var rate = rateOf(g.cfg.sizing, g.cfg.colour);
-  var units = g.sheets || 0;
+  var simplex = isSimplex(g.cfg);
+  var rate = rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex);
+  var units = simplex ? (g.sides.length || 0) : (g.sheets || 0);
   var rEl = card.querySelector('.fs-rate');
-  if (rEl) rEl.textContent = money(rate) + ' جنيه / ورقة';
+  if (rEl) rEl.textContent = money(rate) + (simplex ? ' جنيه / وجه' : ' جنيه / ورقة');
   var tot = card.querySelector('.fs-total');
   if (!tot) return;
   if (rate > 0 && units > 0){
     tot.textContent = 'الإجمالي = ' + money(rate * units) + ' جنيه';
-    tot.title = units + ' ورقة × ' + money(rate);
+    tot.title = units + (simplex ? ' وجه' : ' ورقة') + ' × ' + money(rate);
   } else {
     tot.textContent = '';
     tot.title = '';
@@ -1086,9 +1098,10 @@ function calcUpdate(){
   } else {
     html = P(pages) + ' = <b>' + W(sheetsPer) + '</b> = <b>' + D(sidesPer) + '</b>';
   }
-  var rate = rateOf(s.sizing, s.colour || 'color');
-  if (rate > 0 && totalSheets > 0){
-    html += '<div style="margin-top:6px;">الإجمالي = <b>' + money(rate * totalSheets) + ' جنيه</b><span style="font-size:11.5px;opacity:.75;"> (' + totalSheets + ' ورقة × ' + money(rate) + ')</span></div>';
+  var rate = rateOf(s.sizing, s.colour || 'color', s.duplex);
+  var units = (s.sizing !== 'booklet' && s.duplex === 'simplex') ? totalSides : totalSheets;
+  if (rate > 0 && units > 0){
+    html += '<div style="margin-top:6px;">الإجمالي = <b>' + money(rate * units) + ' جنيه</b><span style="font-size:11.5px;opacity:.75;"> (' + units + ' × ' + money(rate) + ')</span></div>';
   }
   html += '<div style="font-size:11.5px;opacity:.7;margin-top:3px;">حسب إعداد: ' + label + (duplex ? ' — وجه وظهر' : ' — وجه واحد')
        + (state.files.length > 1 ? ' (إعداد أول ملف)' : '') + '</div>';
@@ -1282,18 +1295,34 @@ window.__planTest = function(){
 
 
 /* ---------- أسعار الطباعة وقسم الشراء ---------- */
-var PRICES = { booklet:{ color:1, bw:1 }, fit:{ color:2, bw:1.5 }, multiple:{ color:1.5, bw:1 } };
+var PRICES = {
+  'booklet.bw.duplex': 1,   'booklet.color.duplex': 2,
+  'fit.bw.simplex': 1,      'fit.color.simplex': 2,
+  'fit.bw.duplex': 1.5,     'fit.color.duplex': 3,
+  'multiple.bw.simplex': 1, 'multiple.color.simplex': 2,
+  'multiple.bw.duplex': 1.5,'multiple.color.duplex': 3
+};
 var PRICE_FILE = 'print-prices.txt';
 var priceState = { loaded:false, missing:false, admin:false };
 
-function rateOf(mode, colour){
-  var r = PRICES[mode] || PRICES.fit;
-  return parseFloat(r[colour === 'bw' ? 'bw' : 'color']) || 0;
+function rateKey(sizing, colour, duplex){
+  return sizing + '.' + (colour === 'bw' ? 'bw' : 'color') + '.' + (duplex === 'simplex' ? 'simplex' : 'duplex');
+}
+function rateOf(sizing, colour, duplex){
+  return parseFloat(PRICES[rateKey(sizing, colour, duplex)]) || 0;
+}
+function isSimplex(s){ return (s.duplex === 'simplex' && s.sizing !== 'booklet'); }
+function cardTotal(g){
+  if (!g || g.error) return 0;
+  var rate = rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex);
+  var units = isSimplex(g.cfg) ? (g.sides.length || 0) : (g.sheets || 0);
+  return rate * units;
 }
 function pricesToText(){
   var out = [];
-  ['booklet','fit','multiple'].forEach(function(m){
-    ['color','bw'].forEach(function(k){ out.push(m + '|' + k + '|' + money(rateOf(m, k))); });
+  ['booklet.bw.duplex','booklet.color.duplex','fit.bw.simplex','fit.color.simplex','fit.bw.duplex','fit.color.duplex',
+   'multiple.bw.simplex','multiple.color.simplex','multiple.bw.duplex','multiple.color.duplex'].forEach(function(k){
+    out.push(k + '|' + money(PRICES[k] || 0));
   });
   return out.join('\n') + '\n';
 }
@@ -1301,10 +1330,10 @@ function applyPricesText(txt){
   var any = false;
   String(txt || '').split(/\r?\n/).forEach(function(line){
     var p = line.split('|');
-    if (p.length < 3) return;
-    var m = p[0].trim(), k = p[1].trim(), v = parseFloat(p[2]);
-    if (!PRICES[m] || (k !== 'color' && k !== 'bw') || !isFinite(v) || v < 0) return;
-    PRICES[m][k] = v; any = true;
+    if (p.length < 2) return;
+    var k = p[0].trim(), v = parseFloat(p[1]);
+    if (!(k in PRICES) || !isFinite(v) || v < 0) return;
+    PRICES[k] = v; any = true;
   });
   return any;
 }
@@ -1320,8 +1349,8 @@ function loadPrices(){
 function pgMsg(t){ var m = $('#pgMsg'); if (m) m.textContent = t || ''; }
 function fillRateInputs(){
   Array.prototype.forEach.call(document.querySelectorAll('#pgBar [data-rate]'), function(i){
-    var k = i.getAttribute('data-rate').split('.');
-    i.value = money(PRICES[k[0]][k[1]]);
+    var k = i.getAttribute('data-rate');
+    i.value = money(PRICES[k] || 0);
   });
 }
 window.pgGate = function(cb){
@@ -1401,9 +1430,9 @@ window.pgSave = function(){
 function boot(){
   Array.prototype.forEach.call(document.querySelectorAll('#pgBar [data-rate]'), function(i){
     i.addEventListener('input', function(){
-      var k = i.getAttribute('data-rate').split('.');
+      var k = i.getAttribute('data-rate');
       var v = parseFloat(i.value);
-      PRICES[k[0]][k[1]] = (isFinite(v) && v >= 0) ? v : 0;
+      PRICES[k] = (isFinite(v) && v >= 0) ? v : 0;
       refresh(); calcUpdate();
     });
   });
