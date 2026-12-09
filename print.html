@@ -179,6 +179,14 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   .pg-actions{flex-wrap:wrap;}
   .pg-msg{flex:1 1 100%;order:-1;}
 }
+
+/* x stays on the file-name line */
+.fhead{flex-wrap:nowrap;}
+.fhead .x{flex:0 0 auto;}
+@media(max-width:520px){
+  .fhead{flex-wrap:nowrap;gap:6px;}
+  .fhead .nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+}
 </style>
 </head>
 <body>
@@ -256,7 +264,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
       </select>
     </div>
   </div>
-  <p class="hint" style="margin-top:8px;">المقاس والدقة والقلب بيتطبقوا على كل الملفات. اتجاه القراءة العام هو اللي بيمشي عليه أي ملف مختار عليه «زي العام».</p>
+  <p class="hint" style="margin-top:8px;">المقاس والدقة والقلب بيتطبقوا على كل الملفات. اتجاه الورق واتجاه القراءة اللي هنا هما الافتراضي، وكل ملف فيه اختياره لوحده اللي بيغلب الافتراضي.</p>
 </section>
 
 <section class="sec">
@@ -353,8 +361,8 @@ var state = {
 
 /* ---------- settings ---------- */
 // إعدادات كل ملف لوحده
-var DEF = { dir:null, pageMode:'all', range:'', curPage:1, sizing:'booklet', nup:2, duplex:'duplex', colour:'color' };
-function newCfg(){ var c = {}, k; for (k in DEF) c[k] = DEF[k]; return c; }
+var DEF = { dir:'rtl', orient:null, pageMode:'all', range:'', curPage:1, sizing:'booklet', nup:2, duplex:'duplex', colour:'color' };
+function newCfg(){ var c = {}, k; for (k in DEF) c[k] = DEF[k]; c.dir = ($('#dir') || {}).value === 'ltr' ? 'ltr' : 'rtl'; return c; }
 function fileById(id){
   id = String(id);
   for (var i=0;i<state.files.length;i++) if (String(state.files[i].id) === id) return state.files[i];
@@ -383,7 +391,9 @@ function F(f){
     pageMode: c.pageMode, range: c.range, curPage: c.curPage,
     sizing: c.sizing, nup: c.nup, colour: (c.colour === 'bw') ? 'bw' : 'color',
     duplex: (c.sizing === 'booklet') ? 'duplex' : c.duplex,
-    flip: g.flip, paper: g.paper, orient: g.orient, staple: g.staple, dpi: g.dpi, logo: g.logo, priceBasis: g.priceBasis
+    flip: g.flip, paper: g.paper,
+    orient: (c.orient === 'landscape' || c.orient === 'portrait') ? c.orient : g.orient,
+    staple: g.staple, dpi: g.dpi, logo: g.logo, priceBasis: g.priceBasis
   };
 }
 
@@ -563,6 +573,7 @@ function getPageCanvas(fileIdx, pageNo, dpi){
 
 /* ---------- draw one printed side ---------- */
 function drawSide(canvas, side, o){
+  var bw = (o.colour === 'bw');
   var scale = o.dpi / 72;
   var size = sheetPt(o);
   var W = Math.round(size[0] * scale), H = Math.round(size[1] * scale);
@@ -583,7 +594,9 @@ function drawSide(canvas, side, o){
           var lh = lw * (state.logo.naturalHeight / state.logo.naturalWidth);
           if (lh > r.h * 0.70){ lh = r.h * 0.70; lw = lh * (state.logo.naturalWidth / state.logo.naturalHeight); }
           ctx.globalAlpha = 0.92;
+          if (bw) ctx.filter = 'grayscale(1)';
           ctx.drawImage(state.logo, r.x + (r.w - lw)/2, r.y + (r.h - lh)/2, lw, lh);
+          ctx.filter = 'none';
           ctx.globalAlpha = 1;
         }
         if (o.blankMark){
@@ -604,7 +617,9 @@ function drawSide(canvas, side, o){
         var box = fitRect(img.width, img.height, r);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
+        if (bw) ctx.filter = 'grayscale(1)';
         ctx.drawImage(img, box.x, box.y, box.w, box.h);
+        ctx.filter = 'none';
         if (o.dpi > 40){ img.width = 0; img.height = 0; }
       });
     });
@@ -660,10 +675,6 @@ function updateSummary(plan){
 function updateCardSummary(g){
   var card = document.getElementById('card-' + g.id);
   if (!card) return;
-  var meta = card.querySelector('.fmeta');
-  if (meta){
-    meta.textContent = g.error ? '' : (g.pages + ' صفحة — ' + g.pageCount + ' مختارة — ' + g.sides.length + ' وجه — ' + (g.sheets || 0) + ' ورقة');
-  }
   var bs = card.querySelectorAll('.fsum .fs-i b');
   if (bs.length >= 3){
     bs[0].textContent = g.pageCount || 0;
@@ -698,14 +709,14 @@ function segHTML(act, opts, cur){
 function cardHTML(f){
   var c = f.cfg || DEF;
   var h = '<div class="fhead"><span class="nm" title="' + esc(f.name) + '">' + esc(f.name) + '</span>';
-  h += '<span class="fmeta"></span>';
   h += '<button type="button" class="x" data-act="rm" title="إزالة">✕</button></div>';
   if (f.error){ return h + '<div class="fhint bad">' + esc(f.error) + '</div>'; }
   h += '<div class="fset">';
-  h += '<div class="fr"><span class="fl">اتجاه القراءة</span>' + segHTML('dir', [['rtl','من اليمين'],['ltr','من الشمال'],['','زي العام']], c.dir || '') + '</div>';
+  h += '<div class="fr"><span class="fl">اتجاه القراءة</span>' + segHTML('dir', [['rtl','من اليمين'],['ltr','من الشمال']], (c.dir === 'ltr' ? 'ltr' : 'rtl')) + '</div>';
   h += '<div class="fr"><span class="fl">الصفحات</span>' + segHTML('pageMode', [['all','الكل'],['range','نطاق محدد'],['current','الصفحة الحالية']], c.pageMode) + '</div>';
   h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','ملاءمة للمقاس'],['multiple','متعدد'],['booklet','كتيب']], c.sizing) + '</div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وجه واحد'],['duplex','وجه وظهر']], c.duplex) + '</div>';
+  h += '<div class="fr"><span class="fl">اتجاه الورق</span>' + segHTML('orient', [['landscape','أفقي'],['portrait','رأسي']], (c.orient === 'portrait' ? 'portrait' : (c.orient === 'landscape' ? 'landscape' : (($('#orient') || {}).value || 'landscape')))) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان'],['bw','أبيض وأسود']], c.colour) + '</div>';
   h += '</div>';
   h += '<div class="fld" data-show="range"><input type="text" data-fld="range" value="' + esc(c.range) + '" placeholder="مثال: 1-5, 8"></div>';
@@ -752,7 +763,8 @@ function syncCard(f){
   Array.prototype.forEach.call(card.querySelectorAll('.seg'), function(seg){
     var act = seg.getAttribute('data-act');
     var cur;
-    if (act === 'dir') cur = (c.dir || '');
+    if (act === 'dir') cur = (c.dir === 'ltr' ? 'ltr' : 'rtl');
+    else if (act === 'orient') cur = (c.orient === 'portrait' || c.orient === 'landscape') ? c.orient : (($('#orient') || {}).value || 'landscape');
     else if (act === 'duplex') cur = booklet ? 'duplex' : String(c.duplex);
     else cur = String(c[act]);
     Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){
@@ -815,7 +827,7 @@ function renderPreview(){
 
       chain = chain.then(function(){
         if (token !== state.token) return;
-        var o = { dpi:PREVIEW_DPI, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:true, logo:g.cfg.logo };
+        var o = { dpi:PREVIEW_DPI, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:true, logo:g.cfg.logo, colour:g.cfg.colour };
         return drawSide(cv, side, o).then(function(info){
           if (token !== state.token) return;
           var ctx = cv.getContext('2d');
@@ -936,7 +948,7 @@ function buildPdf(){
           inner = inner.then(function(){
             setStatus('info', 'الملف ' + (gi+1) + ' من ' + groups.length + ' — الصفحة ' + (i+1) + ' من ' + g.sides.length + ' <div style="font-size:12px;opacity:.8;margin-top:3px;">' + esc(g.name) + '</div>');
             var canvas = document.createElement('canvas');
-            var o = { dpi:g.cfg.dpi, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:false, logo:g.cfg.logo };
+            var o = { dpi:g.cfg.dpi, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:false, logo:g.cfg.logo, colour:g.cfg.colour };
             return drawSide(canvas, side, o).then(function(){
               return new Promise(function(res){ canvas.toBlob(res, 'image/jpeg', 0.93); });
             }).then(function(blob){
@@ -1124,7 +1136,7 @@ function changed(){
 
 // global (whole-batch) controls
 Array.prototype.forEach.call(document.querySelectorAll('#paper,#orient,#staple,#dpi,#dir,#flip,#logoBlank'), function(i){
-  i.addEventListener('change', function(){ changed(); });
+  i.addEventListener('change', function(){ changed(); syncCardsAll(); });
 });
 var stapleEl = $('#staple');
 if (stapleEl) stapleEl.addEventListener('input', function(){ changed(); });
@@ -1142,11 +1154,12 @@ $('#fileList').addEventListener('click', function(e){
   if (act === 'rm'){ removeFile(f); return; }
   if (act === 'next' || act === 'prev') return;
   var val = tgt.getAttribute('data-val');
-  if (act === 'dir') f.cfg.dir = (val === '' ? null : val);
+  if (act === 'dir') f.cfg.dir = (val === 'ltr' ? 'ltr' : 'rtl');
   else if (act === 'pageMode') f.cfg.pageMode = val;
   else if (act === 'sizing'){ f.cfg.sizing = val; if (val === 'booklet') f.cfg.duplex = 'duplex'; }
   else if (act === 'duplex') f.cfg.duplex = val;
   else if (act === 'colour') f.cfg.colour = val;
+  else if (act === 'orient') f.cfg.orient = (val === 'portrait' ? 'portrait' : 'landscape');
   else return;
   syncCard(f);
   changed();
