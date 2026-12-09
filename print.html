@@ -229,13 +229,6 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
       </select>
     </div>
     <div>
-      <label class="lbl">الاتجاه</label>
-      <select id="orient">
-        <option value="landscape" selected>أفقي</option>
-        <option value="portrait">رأسي</option>
-      </select>
-    </div>
-    <div>
       <label class="lbl">هامش التدبيس (مم)</label>
       <input type="number" id="staple" min="0" max="25" step="1" value="6">
     </div>
@@ -248,14 +241,6 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
       </select>
     </div>
   </div>
-  <div class="opt2" style="margin-top:10px;margin-bottom:0;">
-    <div>
-      <label class="lbl">اتجاه القراءة العام</label>
-      <select id="dir">
-        <option value="rtl" selected>من اليمين لليسار (عربي)</option>
-        <option value="ltr">من اليسار لليمين (إنجليزي)</option>
-      </select>
-    </div>
     <div>
       <label class="lbl">القلب عند الحافة</label>
       <select id="flip">
@@ -264,7 +249,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
       </select>
     </div>
   </div>
-  <p class="hint" style="margin-top:8px;">المقاس والدقة والقلب بيتطبقوا على كل الملفات. اتجاه الورق واتجاه القراءة اللي هنا هما الافتراضي، وكل ملف فيه اختياره لوحده اللي بيغلب الافتراضي.</p>
+  <p class="hint" style="margin-top:8px;">المقاس والدقة والقلب وهامش التدبيس بيتطبقوا على كل الملفات. اتجاه الورق واتجاه القراءة بقوا في كل ملف لوحده مع باقي إعداداته.</p>
 </section>
 
 <section class="sec">
@@ -362,7 +347,7 @@ var state = {
 /* ---------- settings ---------- */
 // إعدادات كل ملف لوحده
 var DEF = { dir:'rtl', orient:null, pageMode:'all', range:'', curPage:1, sizing:'booklet', nup:2, duplex:'duplex', colour:'color' };
-function newCfg(){ var c = {}, k; for (k in DEF) c[k] = DEF[k]; c.dir = ($('#dir') || {}).value === 'ltr' ? 'ltr' : 'rtl'; return c; }
+function newCfg(){ var c = {}, k; for (k in DEF) c[k] = DEF[k]; return c; }
 function fileById(id){
   id = String(id);
   for (var i=0;i<state.files.length;i++) if (String(state.files[i].id) === id) return state.files[i];
@@ -372,10 +357,8 @@ function fileById(id){
 // إعدادات مشتركة لكل الملفات: الورق، الدقة، القلب، اللوجو
 function G(){
   return {
-    dir: $('#dir').value,
     flip: $('#flip').value,
     paper: $('#paper').value,
-    orient: $('#orient').value,
     staple: Math.max(0, parseFloat($('#staple').value) || 0),
     dpi: parseInt($('#dpi').value,10) || 300,
     logo: $('#logoBlank').checked,
@@ -387,12 +370,12 @@ function G(){
 function F(f){
   var g = G(), c = f.cfg || DEF;
   return {
-    dir: (c.dir === 'rtl' || c.dir === 'ltr') ? c.dir : g.dir,
+    dir: (c.dir === 'ltr') ? 'ltr' : 'rtl',
     pageMode: c.pageMode, range: c.range, curPage: c.curPage,
     sizing: c.sizing, nup: c.nup, colour: (c.colour === 'bw') ? 'bw' : 'color',
     duplex: (c.sizing === 'booklet') ? 'duplex' : c.duplex,
     flip: g.flip, paper: g.paper,
-    orient: (c.orient === 'landscape' || c.orient === 'portrait') ? c.orient : g.orient,
+    orient: (c.orient === 'portrait') ? 'portrait' : 'landscape',
     staple: g.staple, dpi: g.dpi, logo: g.logo, priceBasis: g.priceBasis
   };
 }
@@ -716,7 +699,7 @@ function cardHTML(f){
   h += '<div class="fr"><span class="fl">الصفحات</span>' + segHTML('pageMode', [['all','الكل'],['range','نطاق محدد'],['current','الصفحة الحالية']], c.pageMode) + '</div>';
   h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','ملاءمة للمقاس'],['multiple','متعدد'],['booklet','كتيب']], c.sizing) + '</div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وجه واحد'],['duplex','وجه وظهر']], c.duplex) + '</div>';
-  h += '<div class="fr"><span class="fl">اتجاه الورق</span>' + segHTML('orient', [['landscape','أفقي'],['portrait','رأسي']], (c.orient === 'portrait' ? 'portrait' : (c.orient === 'landscape' ? 'landscape' : (($('#orient') || {}).value || 'landscape')))) + '</div>';
+  h += '<div class="fr"><span class="fl">اتجاه الورق</span>' + segHTML('orient', [['landscape','أفقي'],['portrait','رأسي']], (c.orient === 'portrait' ? 'portrait' : 'landscape')) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان'],['bw','أبيض وأسود']], c.colour) + '</div>';
   h += '</div>';
   h += '<div class="fld" data-show="range"><input type="text" data-fld="range" value="' + esc(c.range) + '" placeholder="مثال: 1-5, 8"></div>';
@@ -764,7 +747,7 @@ function syncCard(f){
     var act = seg.getAttribute('data-act');
     var cur;
     if (act === 'dir') cur = (c.dir === 'ltr' ? 'ltr' : 'rtl');
-    else if (act === 'orient') cur = (c.orient === 'portrait' || c.orient === 'landscape') ? c.orient : (($('#orient') || {}).value || 'landscape');
+    else if (act === 'orient') cur = (c.orient === 'portrait') ? 'portrait' : 'landscape';
     else if (act === 'duplex') cur = booklet ? 'duplex' : String(c.duplex);
     else cur = String(c[act]);
     Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){
@@ -1135,7 +1118,7 @@ function changed(){
 }
 
 // global (whole-batch) controls
-Array.prototype.forEach.call(document.querySelectorAll('#paper,#orient,#staple,#dpi,#dir,#flip,#logoBlank'), function(i){
+Array.prototype.forEach.call(document.querySelectorAll('#paper,#staple,#dpi,#flip,#logoBlank'), function(i){
   i.addEventListener('change', function(){ changed(); syncCardsAll(); });
 });
 var stapleEl = $('#staple');
