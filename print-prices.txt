@@ -1,6 +1,10 @@
-booklet|color|1
-booklet|bw|1
-fit|color|2
-fit|bw|1.5
-multiple|color|1.5
-multiple|bw|1
+booklet.bw.duplex|1
+booklet.color.duplex|2
+fit.bw.simplex|1
+fit.color.simplex|2
+fit.bw.duplex|1.5
+fit.color.duplex|3
+multiple.bw.simplex|1
+multiple.color.simplex|2
+multiple.bw.duplex|1.5
+multiple.color.duplex|3
