@@ -967,7 +967,7 @@ function syncControls(){
   $('#curPage').disabled = (s.pageMode !== 'current');
   $('#nup').disabled = (s.sizing !== 'multiple');
   var booklet = (s.sizing === 'booklet');
-  $('#dir').disabled = !booklet;
+  $('#dir').disabled = false;
   $('#flip').disabled = false;
   Array.prototype.forEach.call(document.querySelectorAll('.row'), function(r){
     var inp = r.querySelector('input[type=radio]');
