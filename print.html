@@ -22,7 +22,14 @@ h1{font-size:22px;text-align:center;margin-bottom:6px;}
 .drop.over{border-color:#059669;background:#ecfdf5;color:#065f46;}
 .drop b{color:#0f172a;}
 .files{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:8px;}
-.file{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:9px 11px;font-size:13.5px;}
+.file{display:flex;flex-direction:column;align-items:stretch;gap:7px;background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:8px 11px 9px;font-size:13.5px;}
+.fmain{display:flex;align-items:center;gap:10px;min-width:0;}
+.fdir{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#64748b;}
+.fdir .fl{font-weight:600;}
+.seg{display:flex;border:1.5px solid #cbd5e1;border-radius:99px;overflow:hidden;background:#f8fafc;}
+.seg button{border:0;background:transparent;font-family:inherit;font-size:11.5px;font-weight:700;color:#475569;padding:4px 10px;cursor:pointer;line-height:1.6;}
+.seg button.on{background:#059669;color:#fff;}
+.fdir .inh{font-size:11px;color:#94a3b8;}
 .file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
 .file .meta{color:#475569;font-size:12.5px;white-space:nowrap;}
 .file .pg{color:#059669;font-weight:700;white-space:nowrap;font-size:12.5px;}
@@ -46,7 +53,15 @@ select:focus,input:focus{outline:none;border-color:#059669;}
 input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .note{background:#fff;border:1.5px solid #bfdbfe;border-radius:12px;padding:11px 12px;font-size:12.5px;color:#1e3a8a;line-height:1.9;}
 .note b{color:#1e3a8a;}
-.preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.pvbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.pvcnt{font-size:12px;font-weight:700;color:#0f172a;background:#f1f5f9;border:1.5px solid #e2e8f0;border-radius:99px;padding:4px 11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;text-align:center;}
+.pvnav{direction:ltr;display:flex;gap:6px;flex:0 0 auto;}
+.pvb{width:34px;height:34px;border-radius:50%;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;font-size:17px;line-height:1;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+.pvb:hover{border-color:#059669;color:#059669;}
+.pvb:disabled{opacity:.3;cursor:default;border-color:#cbd5e1;color:#0f172a;}
+.preview{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin;padding:2px 2px 10px;}
+.preview>.sheet{flex:0 0 auto;width:min(100%,420px);scroll-snap-align:start;}
+@media(max-width:520px){.preview>.sheet{width:100%;padding:5px;}#preview .group{padding:10px 2px 10px;}#preview .preview{padding:2px 0 8px;}.pvcnt .pvface{display:none;}.fmain{flex-wrap:wrap;gap:4px 10px;}.fmain .nm{flex:1 1 auto;order:1;min-width:0;}.fmain .x{order:2;}.fmain .pg{flex:1 1 100%;order:3;white-space:normal;}}
 .group{border:1.5px solid #e2e8f0;border-radius:14px;padding:11px 11px 12px;background:#fff;margin-bottom:12px;}
 .group>h3{font-size:13.5px;color:#0f172a;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .group>.gm{font-size:12px;color:#64748b;margin-bottom:10px;}
@@ -146,9 +161,6 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <div class="opt"><label class="row"><input type="radio" name="pageMode" value="all" checked>الكل</label></div>
   <div class="opt"><label class="row"><input type="radio" name="pageMode" value="range">نطاق محدد</label><input type="text" id="rangeInput" placeholder="1-5, 8" disabled></div>
   <div class="opt"><label class="row"><input type="radio" name="pageMode" value="current">الصفحة الحالية</label><input type="number" id="curPage" min="1" value="1" placeholder="رقم الصفحة" disabled></div>
-  <div class="opt2"><label class="row"><input type="radio" name="pageMode" value="even">الصفحات الزوجية</label><label class="row"><input type="radio" name="pageMode" value="odd">الصفحات الفردية</label></div>
-  <label class="chk" style="margin-top:10px;"><input type="checkbox" id="rev">عكس ترتيب الصفحات</label>
-  <p class="hint" style="margin-top:8px;">لو فيه أكتر من ملف، الاختيار بيتطبق على كل ملف لوحده.</p>
 </section>
 
 <section class="sec">
@@ -274,7 +286,6 @@ function S(){
     pageMode: document.querySelector('input[name=pageMode]:checked').value,
     range: $('#rangeInput').value,
     curPage: parseInt($('#curPage').value,10) || 1,
-    reverse: $('#rev').checked,
     sizing: document.querySelector('input[name=sizing]:checked').value,
     nup: parseInt($('#nup').value,10) || 1,
     dir: $('#dir').value,
@@ -343,13 +354,8 @@ function selectPages(numPages, s){
     var n = Math.min(Math.max(1, s.curPage), numPages);
     list = [n];
   } else {
-    for (i = 1; i <= numPages; i++){
-      if (s.pageMode === 'even' && i % 2 !== 0) continue;
-      if (s.pageMode === 'odd' && i % 2 === 0) continue;
-      list.push(i);
-    }
+    for (i = 1; i <= numPages; i++) list.push(i);
   }
-  if (s.reverse) list = list.slice().reverse();
   return list;
 }
 
@@ -357,12 +363,13 @@ function selectPages(numPages, s){
 function buildPlan(s){
   var groups = [], sides = [], totalSheets = 0, totalPages = 0;
   state.files.forEach(function(f, idx){
-    if (f.error) { groups.push({ idx:idx, id:f.id, name:f.name, error:f.error, sides:[], sheetCount:0, pageCount:0 }); return; }
+    var fdir = (f.dir === 'rtl' || f.dir === 'ltr') ? f.dir : s.dir;
+    if (f.error) { groups.push({ idx:idx, id:f.id, name:f.name, dir:fdir, error:f.error, sides:[], sheetCount:0, pageCount:0 }); return; }
     var sel = selectPages(f.pages, s);
-    var g = { idx:idx, id:f.id, name:f.name, pages:f.pages, pageCount:sel.length, sides:[], sheetCount:0 };
+    var g = { idx:idx, id:f.id, name:f.name, pages:f.pages, pageCount:sel.length, dir:fdir, sides:[], sheetCount:0 };
     if (!sel.length){ groups.push(g); return; }
     if (s.sizing === 'booklet'){
-      var sheets = bookletSheets(sel.length, s.dir);
+      var sheets = bookletSheets(sel.length, fdir);
       sheets.forEach(function(sh, i){
         g.sides.push({ fileIdx:idx, kind:'front', label:'الوجه الأمامي', sheet:i+1, rot:false,
                        cells: sh.front.map(function(p){ return p ? sel[p-1] : null; }) });
@@ -580,16 +587,26 @@ function renderPreview(){
     var h = el('h3'); h.textContent = g.name; wrap.appendChild(h);
     var gm = el('div','gm');
     gm.textContent = g.error ? ('تعذّر فتح الملف — ' + g.error)
-      : (g.pages + ' صفحة — ' + g.pageCount + ' صفحة مختارة — ' + g.sides.length + ' وجه — ' + g.sheets + ' ورقة');
+      : (g.pages + ' صفحة — ' + g.pageCount + ' صفحة مختارة — ' + g.sides.length + ' وجه — ' + g.sheets + ' ورقة' + (g.dir ? (' — ' + (g.dir === 'ltr' ? 'من الشمال لليمين' : 'من اليمين لليسار')) : ''));
     wrap.appendChild(gm);
+    var bar = el('div','pvbar');
+    var cnt = el('span','pvcnt');
+    var nav = el('div','pvnav');
+    var bNext = el('button','pvb'); bNext.type = 'button'; bNext.textContent = '\u2039'; bNext.setAttribute('aria-label','التالي');
+    var bPrev = el('button','pvb'); bPrev.type = 'button'; bPrev.textContent = '\u203A'; bPrev.setAttribute('aria-label','السابق');
+    nav.appendChild(bNext); nav.appendChild(bPrev);
+    bar.appendChild(cnt); bar.appendChild(nav);
+    wrap.appendChild(bar);
     var grid = el('div','preview');
     wrap.appendChild(grid);
     box.appendChild(wrap);
 
+    var cells = [];
     g.sides.forEach(function(side){
       if (shown >= CAP) return;
       shown++;
       var cell = el('div','sheet');
+      cells.push({ el:cell, side:side });
       var c = document.createElement('canvas');
       cell.appendChild(c);
       var cap = el('div','cap');
@@ -599,7 +616,7 @@ function renderPreview(){
 
       chain = chain.then(function(){
         if (token !== state.token) return;
-        var o = { dpi:PREVIEW_DPI, sizing:s.sizing, dir:s.dir, staple:s.staple, paper:s.paper, orient:s.orient, blankMark:true, logo:s.logo };
+        var o = { dpi:PREVIEW_DPI, sizing:s.sizing, dir:g.dir, staple:s.staple, paper:s.paper, orient:s.orient, blankMark:true, logo:s.logo };
         return drawSide(c, side, o).then(function(info){
           if (token !== state.token) return;
           var ctx = c.getContext('2d');
@@ -613,6 +630,53 @@ function renderPreview(){
         });
       });
     });
+
+    (function(){
+      var isLtr = (g.dir === 'ltr');
+      grid.style.direction = isLtr ? 'ltr' : 'rtl';
+      bNext.textContent = isLtr ? '\u203A' : '\u2039';
+      bPrev.textContent = isLtr ? '\u2039' : '\u203A';
+      if (!cells.length){ cnt.textContent = 'مفيش أوجه'; bNext.disabled = true; bPrev.disabled = true; return; }
+      function labelAt(i){
+        var side = cells[i].side;
+        if (side.kind === 'side') return { pos:'وجه ' + side.sheet + ' من ' + g.sides.length, face:(side.pad ? ' — فاضي' : '') };
+        return { pos:'الورقة ' + side.sheet + ' من ' + g.sheets, face:(side.label ? ' — ' + (side.label === 'الوجه الأمامي' ? 'أمامي' : 'ظهر') : '') };
+      }
+      function cur(){
+        var sr = grid.getBoundingClientRect(), best = 0, bd = 1e9;
+        var edge = isLtr ? (sr.left + 2) : (sr.right - 2);
+        for (var i=0;i<cells.length;i++){
+          var r = cells[i].el.getBoundingClientRect();
+          var d = Math.abs((isLtr ? r.left : r.right) - edge);
+          if (d < bd){ bd = d; best = i; }
+        }
+        return best;
+      }
+      var raf = 0;
+      function paint(){
+        raf = 0;
+        var i = cur(), L = labelAt(i);
+        cnt.textContent = L.pos;
+        if (L.face){ var sp = el('span','pvface'); sp.textContent = L.face; cnt.appendChild(sp); }
+        cnt.title = L.pos + L.face;
+        bPrev.disabled = (i <= 0);
+        bNext.disabled = (i >= cells.length - 1);
+      }
+      function kick(){ if (!raf) raf = requestAnimationFrame(paint); }
+      grid.addEventListener('scroll', kick, { passive:true });
+      window.addEventListener('resize', kick);
+      function go(dir){
+        var i = cur() + dir;
+        if (i < 0) i = 0;
+        if (i > cells.length - 1) i = cells.length - 1;
+        var gr = grid.getBoundingClientRect(), tr = cells[i].el.getBoundingClientRect();
+        grid.scrollBy({ left: isLtr ? (tr.left - gr.left) : (tr.right - gr.right), behavior:'smooth' });
+        kick();
+      }
+      bNext.addEventListener('click', function(){ go(1); });
+      bPrev.addEventListener('click', function(){ go(-1); });
+      kick();
+    })();
   });
   if (shown >= CAP) box.appendChild((function(){ var p = el('p','hint'); p.textContent = 'المعاينة بتعرض أول ' + CAP + ' وجه. الملف الكامل بيتصدّر كله.'; return p; })());
   return chain;
@@ -675,7 +739,7 @@ function buildPdf(){
           inner = inner.then(function(){
             setStatus('info', 'الملف ' + (gi+1) + ' من ' + groups.length + ' — الصفحة ' + (i+1) + ' من ' + g.sides.length + ' <div style="font-size:12px;opacity:.8;margin-top:3px;">' + g.name + '</div>');
             var canvas = document.createElement('canvas');
-            var o = { dpi:s.dpi, sizing:s.sizing, dir:s.dir, staple:s.staple, paper:s.paper, orient:s.orient, blankMark:false, logo:s.logo };
+            var o = { dpi:s.dpi, sizing:s.sizing, dir:g.dir, staple:s.staple, paper:s.paper, orient:s.orient, blankMark:false, logo:s.logo };
             return drawSide(canvas, side, o).then(function(){
               return new Promise(function(res){ canvas.toBlob(res, 'image/jpeg', 0.93); });
             }).then(function(blob){
@@ -763,7 +827,7 @@ function addFiles(fileList){
   var chain = Promise.resolve();
   arr.forEach(function(file){
     chain = chain.then(function(){
-      var rec = { id: ++state.seq, name:file.name, pages:0, pdf:null, error:null };
+      var rec = { id: ++state.seq, name:file.name, pages:0, pdf:null, error:null, dir:null };
       state.files.push(rec);
       renderFiles();
       setStatus('info', 'جاري قراءة: ' + file.name);
@@ -798,7 +862,29 @@ function renderFiles(){
       state.files = state.files.filter(function(o){ return o.id !== f.id; });
       refresh(); renderPreview();
     };
-    li.appendChild(nm); li.appendChild(pg); li.appendChild(x);
+    var fdir = el('div','fdir');
+    var fl = el('span','fl'); fl.textContent = 'اتجاه الملف';
+    fdir.appendChild(fl);
+    var seg = el('div','seg');
+    var eff = f.dir || S().dir;
+    [['rtl','من اليمين'],['ltr','من الشمال']].forEach(function(pair){
+      var b = el('button','sg' + (eff === pair[0] ? ' on' : ''));
+      b.type = 'button'; b.textContent = pair[1];
+      b.onclick = function(){
+        if (f.dir === pair[0]) return;
+        f.dir = pair[0];
+        refresh(); renderPreview();
+      };
+      seg.appendChild(b);
+    });
+    fdir.appendChild(seg);
+    if (!f.dir){
+      var inh = el('span','inh'); inh.textContent = 'زي العام';
+      fdir.appendChild(inh);
+    }
+    var fmain = el('div','fmain');
+    fmain.appendChild(nm); fmain.appendChild(pg); fmain.appendChild(x);
+    li.appendChild(fdir); li.appendChild(fmain);
     ul.appendChild(li);
   });
 }
