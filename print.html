@@ -147,6 +147,29 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .seg.locked button{opacity:.5;cursor:not-allowed;}
 .seg.locked button.on{opacity:1;}
 .sec .sum{position:static;top:auto;margin-bottom:0;}
+
+/* --- أسعار وشراء --- */
+.pgate{display:flex;justify-content:flex-end;margin-top:2px;}
+.pgate label{display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;}
+.pgate input{width:13px;height:13px;accent-color:#94a3b8;}
+#pgOverlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99999;align-items:center;justify-content:center;padding:20px;}
+#pgOverlay.on{display:flex;}
+.pg-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:340px;}
+.pg-box h3{font-size:16px;margin-bottom:6px;}
+.pg-box p{font-size:12.5px;color:#64748b;margin-bottom:12px;}
+.pg-box input{width:100%;margin-bottom:9px;}
+.pg-btns{display:flex;gap:8px;margin-top:4px;}
+.pg-btn{flex:1;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;font-family:inherit;font-size:13px;font-weight:700;padding:9px;border-radius:10px;cursor:pointer;}
+.pg-btn.ok{background:#059669;border-color:#059669;color:#fff;}
+#pgBar{display:none;margin-top:10px;border:1.5px solid #facc15;background:#fffbeb;border-radius:12px;padding:10px;}
+#pgBar.on{display:block;}
+.pg-rates{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:11.5px;color:#713f12;}
+.pg-rates .pg-t{font-weight:700;min-width:150px;}
+.pg-rates label{display:flex;align-items:center;gap:4px;}
+.pg-rates input{width:70px;padding:4px 6px;font-size:12px;border:1px solid #fcd34d;border-radius:7px;font-family:inherit;}
+.pg-actions{display:flex;align-items:center;gap:8px;margin-top:6px;}
+.pg-msg{flex:1;font-size:11.5px;color:#92400e;}
+.pg-actions .pg-btn{flex:0 0 auto;padding:7px 12px;font-size:12px;}
 </style>
 </head>
 <body>
@@ -173,16 +196,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <div class="sum-i"><b id="sPages">0</b><span>إجمالي الصفحات</span></div>
   <div class="sum-i"><b id="sSides">0</b><span>عدد الأوجه اللي هتتطبع</span></div>
   <div class="sum-i big"><b id="sSheets">0</b><span>عدد الورق من المكنة</span></div>
-  <div class="sum-row2">
-    <label class="sp-lbl" for="sumPrice">السعر</label>
-    <input type="number" id="sumPrice" min="0" step="0.25" placeholder="0">
-    <span class="sp-cur">(جنيه)</span>
-    <select id="priceBasis" title="السعر محسوب على إيه">
-      <option value="sheet" selected>لكل ورقة</option>
-      <option value="side">لكل وجه</option>
-    </select>
-    <span class="sum-total" id="sumTotal"></span>
-  </div>
+  <div class="sum-row2"><span class="sp-lbl">إجمالي الحساب</span><span class="sum-total" id="sumTotal"></span></div>
 </div>
 </section>
 
@@ -256,6 +270,44 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <div class="fails" id="fails"></div>
 <p class="hint" style="text-align:center;margin-top:12px;">هيتعمل ملف واحد فيه كل الملفات — نافذة طباعة واحدة.</p>
 <label class="chk quiet"><input type="checkbox" id="logoBlank" checked>حط اللوجو في الصفحات الفاضية</label>
+
+<div class="pgate">
+  <label><input type="checkbox" id="buyGate" onchange="pgGate(this)"> شراء</label>
+</div>
+<div id="pgOverlay">
+  <div class="pg-box">
+    <h3>تسجيل دخول قسم الشراء</h3>
+    <p>يرجى إدخال اسم المستخدم وكلمة المرور</p>
+    <input type="text" id="pgUser" placeholder="اسم المستخدم">
+    <input type="password" id="pgPass" placeholder="كلمة المرور">
+    <div class="pg-btns">
+      <button type="button" class="pg-btn ok" onclick="pgLogin()">دخول</button>
+      <button type="button" class="pg-btn" onclick="pgCancel()">إلغاء</button>
+    </div>
+  </div>
+</div>
+<div id="pgBar">
+  <div class="pg-rates">
+    <span class="pg-t">كتيب — ثابت 1 جنيه للورقة</span>
+    <label>ملون <input type="number" min="0" step="0.25" data-rate="booklet.color"></label>
+    <label>أبيض وأسود <input type="number" min="0" step="0.25" data-rate="booklet.bw"></label>
+  </div>
+  <div class="pg-rates">
+    <span class="pg-t">ملاءمة للمقاس</span>
+    <label>ملون <input type="number" min="0" step="0.25" data-rate="fit.color"></label>
+    <label>أبيض وأسود <input type="number" min="0" step="0.25" data-rate="fit.bw"></label>
+  </div>
+  <div class="pg-rates">
+    <span class="pg-t">متعدد</span>
+    <label>ملون <input type="number" min="0" step="0.25" data-rate="multiple.color"></label>
+    <label>أبيض وأسود <input type="number" min="0" step="0.25" data-rate="multiple.bw"></label>
+  </div>
+  <div class="pg-actions">
+    <span class="pg-msg" id="pgMsg"></span>
+    <button type="button" class="pg-btn ok" onclick="pgSave()">💾 حفظ على الموقع</button>
+    <button type="button" class="pg-btn" onclick="pgExit()">🚪 خروج</button>
+  </div>
+</div>
 </div>
 </div>
 
@@ -287,7 +339,7 @@ var state = {
 
 /* ---------- settings ---------- */
 // إعدادات كل ملف لوحده
-var DEF = { dir:null, pageMode:'all', range:'', curPage:1, sizing:'booklet', nup:2, duplex:'duplex', price:0, basis:'sheet' };
+var DEF = { dir:null, pageMode:'all', range:'', curPage:1, sizing:'booklet', nup:2, duplex:'duplex', colour:'color' };
 function newCfg(){ var c = {}, k; for (k in DEF) c[k] = DEF[k]; return c; }
 function fileById(id){
   id = String(id);
@@ -315,7 +367,7 @@ function F(f){
   return {
     dir: (c.dir === 'rtl' || c.dir === 'ltr') ? c.dir : g.dir,
     pageMode: c.pageMode, range: c.range, curPage: c.curPage,
-    sizing: c.sizing, nup: c.nup,
+    sizing: c.sizing, nup: c.nup, colour: (c.colour === 'bw') ? 'bw' : 'color',
     duplex: (c.sizing === 'booklet') ? 'duplex' : c.duplex,
     flip: g.flip, paper: g.paper, orient: g.orient, staple: g.staple, dpi: g.dpi, logo: g.logo, priceBasis: g.priceBasis
   };
@@ -576,17 +628,20 @@ function updateSummary(plan){
   $('#sPages').textContent = plan.totalPages || 0;
   $('#sSides').textContent = plan.totalSides || 0;
   $('#sSheets').textContent = plan.totalSheets || 0;
-  var price = parseFloat($('#sumPrice').value);
-  var perSide = (($('#priceBasis') || {}).value === 'side');
-  var units = perSide ? (plan.totalSides || 0) : (plan.totalSheets || 0);
+  var grand = 0;
+  plan.groups.forEach(function(g){
+    if (g.error) return;
+    grand += rateOf(g.cfg.sizing, g.cfg.colour) * (g.sheets || 0);
+  });
   var t = $('#sumTotal');
-  if (price > 0 && units > 0){
-    var full = 'الإجمالي = ' + money(price * units) + ' جنيه (' + units + (perSide ? ' وجه' : ' ورقة') + ' × ' + money(price) + ')';
-    t.innerHTML = '<span class="st-lbl">الإجمالي = </span>' + money(price * units) + ' جنيه<small class="sum-bd"> (' + units + (perSide ? ' وجه' : ' ورقة') + ' × ' + money(price) + ')</small>';
-    t.title = full;
-  } else {
-    t.innerHTML = '';
-    t.title = '';
+  if (t){
+    if (grand > 0){
+      t.innerHTML = '<span class="st-lbl">الإجمالي = </span>' + money(grand) + ' جنيه';
+      t.title = 'مجموع إجمالي الملفات';
+    } else {
+      t.innerHTML = '';
+      t.title = '';
+    }
   }
   plan.groups.forEach(updateCardSummary);
 }
@@ -604,16 +659,15 @@ function updateCardSummary(g){
     bs[1].textContent = g.sides.length || 0;
     bs[2].textContent = g.sheets || 0;
   }
+  var rate = rateOf(g.cfg.sizing, g.cfg.colour);
+  var units = g.sheets || 0;
+  var rEl = card.querySelector('.fs-rate');
+  if (rEl) rEl.textContent = money(rate) + ' جنيه / ورقة';
   var tot = card.querySelector('.fs-total');
   if (!tot) return;
-  var pr = card.querySelector('[data-fld=price]');
-  var ba = card.querySelector('[data-fld=basis]');
-  var p = pr ? (parseFloat(pr.value) || 0) : 0;
-  var perSide = ba ? (ba.value === 'side') : false;
-  var units = perSide ? (g.sides.length || 0) : (g.sheets || 0);
-  if (p > 0 && units > 0){
-    tot.textContent = 'الإجمالي = ' + money(p * units) + ' جنيه';
-    tot.title = units + (perSide ? ' وجه' : ' ورقة') + ' × ' + money(p);
+  if (rate > 0 && units > 0){
+    tot.textContent = 'الإجمالي = ' + money(rate * units) + ' جنيه';
+    tot.title = units + ' ورقة × ' + money(rate);
   } else {
     tot.textContent = '';
     tot.title = '';
@@ -640,6 +694,7 @@ function cardHTML(f){
   h += '<div class="fr"><span class="fl">الصفحات</span>' + segHTML('pageMode', [['all','الكل'],['range','نطاق محدد'],['current','الصفحة الحالية']], c.pageMode) + '</div>';
   h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','ملاءمة للمقاس'],['multiple','متعدد'],['booklet','كتيب']], c.sizing) + '</div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وجه واحد'],['duplex','وجه وظهر']], c.duplex) + '</div>';
+  h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان'],['bw','أبيض وأسود']], c.colour) + '</div>';
   h += '</div>';
   h += '<div class="fld" data-show="range"><input type="text" data-fld="range" value="' + esc(c.range) + '" placeholder="مثال: 1-5, 8"></div>';
   h += '<div class="fld" data-show="current"><input type="number" min="1" data-fld="curPage" value="' + c.curPage + '" placeholder="رقم الصفحة"></div>';
@@ -655,11 +710,7 @@ function cardHTML(f){
      + '<div class="fs-i"><b>0</b><span>إجمالي الصفحات</span></div>'
      + '<div class="fs-i"><b>0</b><span>عدد الأوجه</span></div>'
      + '<div class="fs-i"><b>0</b><span>عدد الورق من المكنة</span></div>'
-     + '<div class="fs-row"><label>السعر</label>'
-     + '<input type="number" min="0" step="0.25" data-fld="price" placeholder="0">'
-     + '<span>(جنيه)</span>'
-     + '<select data-fld="basis"><option value="sheet">لكل ورقة</option><option value="side">لكل وجه</option></select>'
-     + '<span class="fs-total"></span></div>'
+     + '<div class="fs-row"><span class="fs-rate"></span><span class="fs-total"></span></div>'
      + '</div>';
   return h;
 }
@@ -1016,7 +1067,7 @@ function calcUpdate(){
   var files = Math.max(1, parseInt($('#calcFiles').value, 10) || 1);
   var s = state.files.length
     ? F(state.files[0])
-    : { sizing:DEF.sizing, nup:DEF.nup, duplex:DEF.duplex, priceBasis:G().priceBasis };
+    : { sizing:DEF.sizing, nup:DEF.nup, duplex:DEF.duplex, colour:DEF.colour };
   var sidesPer, label;
   if (s.sizing === 'booklet'){ sidesPer = Math.ceil(pages/4) * 2; label = 'كتيب (بوكليت)'; }
   else if (s.sizing === 'multiple'){ sidesPer = Math.ceil(pages/s.nup); label = 'متعدد — ' + s.nup + ' صفحة في الورقة'; }
@@ -1035,11 +1086,9 @@ function calcUpdate(){
   } else {
     html = P(pages) + ' = <b>' + W(sheetsPer) + '</b> = <b>' + D(sidesPer) + '</b>';
   }
-  var pr = parseFloat($('#calcPrice').value);
-  var perSide = (G().priceBasis === 'side');
-  var units = perSide ? totalSides : totalSheets;
-  if (pr > 0){
-    html += '<div style="margin-top:6px;">الإجمالي = <b>' + money(pr * units) + ' جنيه</b><span style="font-size:11.5px;opacity:.75;"> (' + units + (perSide ? ' وجه' : ' ورقة') + ' × ' + money(pr) + ')</span></div>';
+  var rate = rateOf(s.sizing, s.colour || 'color');
+  if (rate > 0 && totalSheets > 0){
+    html += '<div style="margin-top:6px;">الإجمالي = <b>' + money(rate * totalSheets) + ' جنيه</b><span style="font-size:11.5px;opacity:.75;"> (' + totalSheets + ' ورقة × ' + money(rate) + ')</span></div>';
   }
   html += '<div style="font-size:11.5px;opacity:.7;margin-top:3px;">حسب إعداد: ' + label + (duplex ? ' — وجه وظهر' : ' — وجه واحد')
        + (state.files.length > 1 ? ' (إعداد أول ملف)' : '') + '</div>';
@@ -1084,6 +1133,7 @@ $('#fileList').addEventListener('click', function(e){
   else if (act === 'pageMode') f.cfg.pageMode = val;
   else if (act === 'sizing'){ f.cfg.sizing = val; if (val === 'booklet') f.cfg.duplex = 'duplex'; }
   else if (act === 'duplex') f.cfg.duplex = val;
+  else if (act === 'colour') f.cfg.colour = val;
   else return;
   syncCard(f);
   changed();
@@ -1098,7 +1148,6 @@ $('#fileList').addEventListener('input', function(e){
   if (!li) return;
   var f = fileById(li.id.replace('card-',''));
   if (!f) return;
-  if (fld === 'price'){ f.cfg.price = parseFloat(inp.value) || 0; updateSummary(state.plan); return; }
   if (fld === 'range') f.cfg.range = inp.value;
   else if (fld === 'curPage') f.cfg.curPage = parseInt(inp.value,10) || 1;
   else if (fld === 'nup') f.cfg.nup = parseInt(inp.value,10) || 1;
@@ -1114,7 +1163,6 @@ $('#fileList').addEventListener('change', function(e){
   if (!li) return;
   var f = fileById(li.id.replace('card-',''));
   if (!f) return;
-  if (fld === 'basis'){ f.cfg.basis = inp.value; updateSummary(state.plan); return; }
   if (fld === 'nup'){ f.cfg.nup = parseInt(inp.value,10) || 1; changed(); return; }
 });
 
@@ -1232,21 +1280,143 @@ window.__planTest = function(){
   };
 };
 
+
+/* ---------- أسعار الطباعة وقسم الشراء ---------- */
+var PRICES = { booklet:{ color:1, bw:1 }, fit:{ color:2, bw:1.5 }, multiple:{ color:1.5, bw:1 } };
+var PRICE_FILE = 'print-prices.txt';
+var priceState = { loaded:false, missing:false, admin:false };
+
+function rateOf(mode, colour){
+  var r = PRICES[mode] || PRICES.fit;
+  return parseFloat(r[colour === 'bw' ? 'bw' : 'color']) || 0;
+}
+function pricesToText(){
+  var out = [];
+  ['booklet','fit','multiple'].forEach(function(m){
+    ['color','bw'].forEach(function(k){ out.push(m + '|' + k + '|' + money(rateOf(m, k))); });
+  });
+  return out.join('\n') + '\n';
+}
+function applyPricesText(txt){
+  var any = false;
+  String(txt || '').split(/\r?\n/).forEach(function(line){
+    var p = line.split('|');
+    if (p.length < 3) return;
+    var m = p[0].trim(), k = p[1].trim(), v = parseFloat(p[2]);
+    if (!PRICES[m] || (k !== 'color' && k !== 'bw') || !isFinite(v) || v < 0) return;
+    PRICES[m][k] = v; any = true;
+  });
+  return any;
+}
+function loadPrices(){
+  return fetch(PRICE_FILE + '?t=' + Date.now(), { cache:'no-store' }).then(function(r){
+    if (!r.ok) throw new Error('missing');
+    return r.text();
+  }).then(function(t){
+    if (applyPricesText(t)){ priceState.loaded = true; priceState.missing = false; }
+    else { priceState.missing = true; }
+  }).catch(function(){ priceState.missing = true; });
+}
+function pgMsg(t){ var m = $('#pgMsg'); if (m) m.textContent = t || ''; }
+function fillRateInputs(){
+  Array.prototype.forEach.call(document.querySelectorAll('#pgBar [data-rate]'), function(i){
+    var k = i.getAttribute('data-rate').split('.');
+    i.value = money(PRICES[k[0]][k[1]]);
+  });
+}
+window.pgGate = function(cb){
+  if (!cb.checked) return;
+  cb.checked = false;
+  $('#pgOverlay').classList.add('on');
+  $('#pgUser').value = ''; $('#pgPass').value = '';
+  $('#pgUser').focus();
+};
+window.pgCancel = function(){ $('#pgOverlay').classList.remove('on'); };
+window.pgLogin = function(){
+  var u = $('#pgUser').value.trim(), p = $('#pgPass').value.trim();
+  if (u === 'admin' && p === 'admin'){
+    priceState.admin = true;
+    $('#pgOverlay').classList.remove('on');
+    $('#pgBar').classList.add('on');
+    fillRateInputs();
+    pgMsg(priceState.missing ? 'ملف الأسعار مش موجود على الموقع — الأسعار الحالية افتراضية، احفظها عشان تتثبت.' : 'الأسعار مفتوحة للتعديل.');
+    refresh();
+  } else {
+    alert('اسم المستخدم أو كلمة المرور غير صحيحة!');
+  }
+};
+window.pgExit = function(){
+  priceState.admin = false;
+  $('#pgBar').classList.remove('on');
+  refresh();
+};
+function b64utf8(str){
+  var bytes = new TextEncoder().encode(str), bin = '';
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+window.pgSave = function(){
+  var token = '';
+  try { token = localStorage.getItem('printPricesGhToken') || ''; } catch(e){}
+  if (!token){
+    token = (prompt('الصق مفتاح الحفظ (مرة واحدة بس على الجهاز ده):') || '').trim();
+    if (!token) return;
+    try { localStorage.setItem('printPricesGhToken', token); } catch(e){}
+  }
+  var api = 'https://api.github.com/repos/mktbmix/mktbtmix/contents/' + PRICE_FILE;
+  var headers = { 'Authorization':'Bearer ' + token, 'Accept':'application/vnd.github+json', 'Content-Type':'application/json' };
+  pgMsg('جارٍ الحفظ على الموقع…');
+  fetch(api + '?ref=main&t=' + Date.now(), { headers: headers })
+    .then(function(r){
+      if (r.status === 401 || r.status === 403) throw new Error('auth');
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('read ' + r.status);
+      return r.json();
+    })
+    .then(function(meta){
+      var body = { message:'تحديث أسعار الطباعة من لوحة الشراء', content:b64utf8(pricesToText()), branch:'main' };
+      if (meta && meta.sha) body.sha = meta.sha;
+      return fetch(api, { method:'PUT', headers:headers, body:JSON.stringify(body) });
+    })
+    .then(function(r){
+      if (r.status === 401 || r.status === 403) throw new Error('auth');
+      if (!r.ok) return r.text().then(function(t){ throw new Error('write ' + r.status + ' ' + t.slice(0,120)); });
+      return r.json();
+    })
+    .then(function(){
+      priceState.loaded = true; priceState.missing = false;
+      pgMsg('اتحفظ على الموقع ✅ — الصفحة بتتحدث للزباين خلال دقيقة تقريبًا.');
+    })
+    .catch(function(err){
+      if (err && err.message === 'auth'){
+        try { localStorage.removeItem('printPricesGhToken'); } catch(e){}
+        pgMsg('مفتاح الحفظ مش مقبول. اتمسح، هيتحط من جديد لما تحفظ.');
+      } else {
+        pgMsg('الحفظ فشل: ' + (err && err.message ? err.message : 'خطأ غير معروف'));
+      }
+    });
+};
+
 /* ---------- boot ---------- */
 function boot(){
+  Array.prototype.forEach.call(document.querySelectorAll('#pgBar [data-rate]'), function(i){
+    i.addEventListener('input', function(){
+      var k = i.getAttribute('data-rate').split('.');
+      var v = parseFloat(i.value);
+      PRICES[k[0]][k[1]] = (isFinite(v) && v >= 0) ? v : 0;
+      refresh(); calcUpdate();
+    });
+  });
   renderCards();
   syncCardsAll();
   calcUpdate();
-  loadLogo().then(function(img){
-    if (img) renderPreview();
+  loadPrices().then(function(){
+    loadLogo().then(function(img){ if (img) renderPreview(); });
+    refresh(); calcUpdate();
   });
   ['#calcPages','#calcFiles','#calcPrice'].forEach(function(sel){
     var i = $(sel); if (i) i.addEventListener('input', function(){ calcUpdate(); updateSummary(state.plan || buildPlan()); });
   });
-  var sp = $('#sumPrice');
-  if (sp) sp.addEventListener('input', function(){ updateSummary(state.plan || buildPlan()); });
-  var pb = $('#priceBasis');
-  if (pb) pb.addEventListener('change', function(){ updateSummary(state.plan || buildPlan()); calcUpdate(); });
   if (typeof pdfjsLib === 'undefined' || typeof PDFLib === 'undefined'){
     setStatus('err', 'تعذّر تحميل مكتبات المعالجة (pdf.js / pdf-lib). تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة.');
     $('#btnDl').disabled = true; $('#btnOpen').disabled = true;
