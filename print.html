@@ -281,6 +281,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
       <select id="paper">
         <option value="A4" selected>A4</option>
         <option value="A5">A5</option>
+        <option value="F13">8.5 × 13 (216 × 330 مم)</option>
         <option value="Letter">Letter</option>
       </select>
     </div>
@@ -374,7 +375,7 @@ function el(t,c){ var n=document.createElement(t); if(c) n.className=c; return n
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(ch){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[ch]; }); }
 function tick(){ return new Promise(function(r){ setTimeout(r,0); }); }
 
-var PAPER = { A4:[595.28,841.89], A5:[419.53,595.28], Letter:[612,792] };
+var PAPER = { A4:[595.28,841.89], A5:[419.53,595.28], F13:[612.28,935.43], Letter:[612,792] };
 var MM = 72/25.4;
 
 if (typeof pdfjsLib !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
