@@ -45,7 +45,9 @@ h1{font-size:22px;text-align:center;margin-bottom:6px;}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;align-items:center;}
 .pro{margin-top:10px;border:1.5px solid #e2e8f0;border-radius:14px;padding:9px 10px 10px;background:#f8fafc;}
 .pro-h{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#64748b;margin-bottom:8px;}
-.pro-h:before{content:"";width:6px;height:6px;border-radius:99px;background:#059669;flex:0 0 auto;}
+.pro-h label{display:flex;align-items:center;gap:7px;cursor:pointer;}
+.pro-h input[type=checkbox]{accent-color:#059669;width:15px;height:15px;flex:0 0 auto;cursor:pointer;}
+.pro.off .grid2{opacity:.5;}
 .grid2>div{display:flex;align-items:center;gap:8px;min-width:0;}
 .grid2 label.lbl{display:block;flex:0 0 auto;margin:0;font-size:11.5px;font-weight:700;color:#64748b;white-space:nowrap;}
 .grid2 select,.grid2 input[type=number]{flex:1 1 auto;width:auto;min-width:0;max-width:none;height:30px;padding:0 12px;font-size:11.5px;font-weight:700;color:#475569;border-radius:99px;line-height:1.6;}
@@ -277,7 +279,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان</button><button type="button" data-val="bw">أبيض وأسود</button></div></div>
   </div>
   <div class="pro">
-    <div class="pro-h">إعدادات إضافية للمحترفين</div>
+    <div class="pro-h"><label for="proOn"><input type="checkbox" id="proOn"><span>إعدادات إضافية للمحترفين</span></label></div>
     <div class="grid2">
     <div>
       <label class="lbl">مقاس الورق</label>
@@ -1626,6 +1628,18 @@ Array.prototype.forEach.call(document.querySelectorAll('#paper,#staple,#dpi,#fli
 });
 var stapleEl = $('#staple');
 if (stapleEl) stapleEl.addEventListener('input', function(){ changed(); });
+
+/* إعدادات إضافية للمحترفين: مقفولة لحد ما يتعلّم المربع */
+function syncPro(){
+  var cb = $('#proOn');
+  if (!cb) return;
+  var on = !!cb.checked;
+  var box = cb.closest ? cb.closest('.pro') : null;
+  if (box) box.classList.toggle('off', !on);
+  ['paper','staple','dpi','flip'].forEach(function(id){ var e = document.getElementById(id); if (e) e.disabled = !on; });
+}
+if ($('#proOn')) $('#proOn').addEventListener('change', syncPro);
+syncPro();
 
 // per-file controls (delegated inside the cards)
 $('#fileList').addEventListener('click', function(e){
