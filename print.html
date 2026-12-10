@@ -128,6 +128,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .fhead .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:13.5px;}
 .fhead .fmeta{flex:0 1 auto;font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%;}
 .fset{display:flex;flex-direction:column;gap:7px;margin-top:8px;}
+.fset .fld{margin-top:0;}
 .fr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .fr input.rg-inline{flex:1 1 110px;width:auto;min-width:96px;max-width:190px;padding:4px 9px;border:1.5px solid #cbd5e1;border-radius:99px;font-size:12.5px;line-height:1.7;font-family:inherit;background:#fff;color:#0f172a;text-align:center;}
 .fr input.rg-inline:focus{outline:2px solid #059669;outline-offset:1px;}
@@ -267,11 +268,11 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <div class="fr"><span class="fl">اتجاه القراءة</span><div class="seg" data-bact="dir"><button type="button" data-val="rtl">من اليمين</button><button type="button" data-val="ltr">من الشمال</button></div></div>
     <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button></div><input type="text" id="bRange" class="rg-inline" placeholder="مثال: 1-5, 8" hidden></div>
     <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كامله</button><button type="button" data-val="multiple">متعدد</button><button type="button" data-val="booklet">كتيب</button></div></div>
+    <div class="fld" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
     <div class="fr"><span class="fl">الطباعة</span><div class="seg" data-bact="duplex"><button type="button" data-val="simplex">وجه واحد</button><button type="button" data-val="duplex">وجه وظهر</button></div></div>
     <div class="fr"><span class="fl">اتجاه الورق</span><div class="seg" data-bact="orient"><button type="button" data-val="landscape">أفقي</button><button type="button" data-val="portrait">رأسي</button></div></div>
     <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان</button><button type="button" data-val="bw">أبيض وأسود</button></div></div>
   </div>
-  <div class="fld" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
   <div class="grid2">
     <div>
       <label class="lbl">مقاس الورق</label>
@@ -761,13 +762,13 @@ function cardHTML(f){
   h += '<div class="fr"><span class="fl">اتجاه القراءة</span>' + segHTML('dir', [['rtl','من اليمين'],['ltr','من الشمال']], (c.dir === 'ltr' ? 'ltr' : 'rtl')) + '</div>';
   h += '<div class="fr"><span class="fl">الصفحات</span>' + segHTML('pageMode', [['all','الكل'],['range','نطاق محدد']], (c.pageMode === 'range' ? 'range' : 'all')) + '<input type="text" class="rg-inline" data-fld="range" value="' + esc(c.range) + '" placeholder="مثال: 1-5, 8"' + (c.pageMode === 'range' ? '' : ' hidden') + '></div>';
   h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كامله'],['multiple','متعدد'],['booklet','كتيب']], c.sizing) + '</div>';
+  h += '<div class="fld" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
+     + '<option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option>'
+     + '</select></div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وجه واحد'],['duplex','وجه وظهر']], c.duplex) + '</div>';
   h += '<div class="fr"><span class="fl">اتجاه الورق</span>' + segHTML('orient', [['landscape','أفقي'],['portrait','رأسي']], (c.orient === 'portrait' ? 'portrait' : 'landscape')) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان'],['bw','أبيض وأسود']], c.colour) + '</div>';
   h += '</div>';
-  h += '<div class="fld" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
-     + '<option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option>'
-     + '</select></div>';
   h += '<div class="pvbar"><span class="pvcnt"></span><div class="pvnav">'
      + '<button type="button" class="pvb" data-act="next" aria-label="التالي">\u2039</button>'
      + '<button type="button" class="pvb" data-act="prev" aria-label="السابق">\u203A</button>'
