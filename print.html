@@ -43,6 +43,9 @@ h1{font-size:22px;text-align:center;margin-bottom:6px;}
 .x{width:30px;height:30px;border-radius:9px;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-size:16px;line-height:1;cursor:pointer;flex:0 0 auto;transition:.18s;}
 .x:hover{border-color:#ef4444;color:#ef4444;background:#fef2f2;}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;align-items:center;}
+.pro{margin-top:10px;border:1.5px solid #e2e8f0;border-radius:14px;padding:9px 10px 10px;background:#f8fafc;}
+.pro-h{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#64748b;margin-bottom:8px;}
+.pro-h:before{content:"";width:6px;height:6px;border-radius:99px;background:#059669;flex:0 0 auto;}
 .grid2>div{display:flex;align-items:center;gap:8px;min-width:0;}
 .grid2 label.lbl{display:block;flex:0 0 auto;margin:0;font-size:11.5px;font-weight:700;color:#64748b;white-space:nowrap;}
 .grid2 select,.grid2 input[type=number]{flex:1 1 auto;width:auto;min-width:0;max-width:none;height:30px;padding:0 12px;font-size:11.5px;font-weight:700;color:#475569;border-radius:99px;line-height:1.6;}
@@ -273,7 +276,9 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <div class="fr"><span class="fl">اتجاه الورق</span><div class="seg" data-bact="orient"><button type="button" data-val="landscape">أفقي</button><button type="button" data-val="portrait">رأسي</button></div></div>
     <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان</button><button type="button" data-val="bw">أبيض وأسود</button></div></div>
   </div>
-  <div class="grid2">
+  <div class="pro">
+    <div class="pro-h">إعدادات إضافية للمحترفين</div>
+    <div class="grid2">
     <div>
       <label class="lbl">مقاس الورق</label>
       <select id="paper">
@@ -301,6 +306,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
         <option value="short" selected>الحافة القصيرة (للبوكليت)</option>
         <option value="long">الحافة الطويلة</option>
       </select>
+    </div>
     </div>
   </div>
 </section>
