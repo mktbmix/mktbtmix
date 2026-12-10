@@ -405,7 +405,7 @@ var state = {
 
 /* ---------- settings ---------- */
 // إعدادات كل ملف لوحده
-var DEF = { dir:'rtl', orient:null, pageMode:'all', range:'', curPage:1, sizing:'booklet', nup:2, duplex:'duplex', colour:'color' };
+var DEF = { dir:'rtl', orient:'portrait', pageMode:'all', range:'', curPage:1, sizing:'fit', nup:2, duplex:'duplex', colour:'bw' };
 function newCfg(){ var c = {}, k; for (k in DEF) c[k] = DEF[k]; return c; }
 function fileById(id){
   id = String(id);
