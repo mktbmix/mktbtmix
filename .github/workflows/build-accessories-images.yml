@@ -40,6 +40,10 @@ jobs:
       - name: Enhance and write WebP files
         run: python3 tools/enhance-accessories-images.py /tmp/src images/catalog/accessories
 
+      # الصنف 052 هو نفس الحلق الطبي في عرض ٣ قطع، وصورته لازم تفضل عليها كلمة «عرض».
+      - name: Put the عرض badge back on the 052 offer image
+        run: base64 -d tools/052-offer-image.b64 > images/catalog/accessories/052.webp
+
       - name: Commit the images
         run: |
           git config user.name "mktbmix"
