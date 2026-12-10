@@ -846,7 +846,7 @@ function bulkCommon(key){
 }
 function bulkSet(key, val){
   state.files.forEach(function(f){ if (!f.cfg) f.cfg = newCfg(); f.cfg[key] = val; });
-  if (key === 'sizing' && val === 'booklet') state.files.forEach(function(f){ f.cfg.orient = 'landscape'; });
+  if (key === 'sizing') state.files.forEach(function(f){ f.cfg.orient = (val === 'booklet') ? 'landscape' : 'portrait'; });
   syncBulk(); syncCardsAll(); changed();
 }
 function syncBulk(){
@@ -1590,7 +1590,11 @@ $('#fileList').addEventListener('click', function(e){
   var val = tgt.getAttribute('data-val');
   if (act === 'dir') f.cfg.dir = (val === 'ltr' ? 'ltr' : 'rtl');
   else if (act === 'pageMode') f.cfg.pageMode = val;
-  else if (act === 'sizing'){ f.cfg.sizing = val; if (val === 'booklet'){ f.cfg.duplex = 'duplex'; f.cfg.orient = 'landscape'; } }
+  else if (act === 'sizing'){
+    f.cfg.sizing = val;
+    if (val === 'booklet'){ f.cfg.duplex = 'duplex'; f.cfg.orient = 'landscape'; }
+    else { f.cfg.orient = 'portrait'; }
+  }
   else if (act === 'duplex') f.cfg.duplex = val;
   else if (act === 'colour') f.cfg.colour = val;
   else if (act === 'orient') f.cfg.orient = (val === 'portrait' ? 'portrait' : 'landscape');
