@@ -1,0 +1,39 @@
+name: Apply the عرض badge to the 052 offer image
+
+# الصنف 052 هو نفس الحلق الطبي بس في عرض ٣ قطع، واتفقنا إن صورته
+# تبقى نفس صورة 051 مكتوب عليها «عرض». الصورة النهائية محفوظة كنص
+# base64 في tools/052-offer-image.b64 والسطر اللي تحت بيرجّعها مكانها
+# في images/catalog/accessories/052.webp.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/052-offer-image.b64'
+      - '.github/workflows/apply-offer-badge.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the image back
+        run: |
+          base64 -d tools/052-offer-image.b64 > images/catalog/accessories/052.webp
+          ls -l images/catalog/accessories/052.webp
+
+      - name: Commit the image
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add images/catalog/accessories/052.webp
+          if git diff --cached --quiet; then
+            echo "No image change."
+          else
+            git commit -m "Accessories: عرض badge on the 052 offer image"
+            git push
+          fi
