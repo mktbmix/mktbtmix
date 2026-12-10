@@ -187,6 +187,23 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   .fhead{flex-wrap:nowrap;gap:6px;}
   .fhead .nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 }
+
+/* section 5: automatic totals */
+.calcres .calcgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.calcres .ci{text-align:center;}
+.calcres .ci b{display:block;font-size:22px;line-height:1.35;}
+.calcres .ci span{display:block;font-size:10.5px;opacity:.85;line-height:1.3;}
+.calcres .calcrows{margin-top:10px;border-top:1px solid rgba(255,255,255,.14);padding-top:8px;font-size:12.5px;line-height:1.9;}
+.calcres .cr{display:flex;align-items:center;gap:8px;}
+.calcres .cr .crn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;opacity:.9;}
+.calcres .cr .cru{flex:0 0 auto;opacity:.75;font-size:11.5px;}
+.calcres .cr .crv{flex:0 0 auto;color:#34d399;font-weight:700;}
+.calcres .calctotal{margin-top:8px;border-top:1px solid rgba(255,255,255,.14);padding-top:8px;font-weight:700;}
+.calcres .calctotal b{font-size:18px;}
+.calcres .calc-empty{font-size:13px;line-height:1.9;opacity:.85;font-weight:400;}
+.calcres .calcwarn{margin-top:6px;font-size:11.5px;color:#fca5a5;}
+@media(max-width:520px){.calcres .calcgrid{grid-template-columns:1fr 1fr;gap:8px 6px;}.calcres .ci b{font-size:19px;}}
+.calcres .calctotal:only-child{margin-top:0;border-top:0;padding-top:0;}
 </style>
 </head>
 <body>
@@ -253,13 +270,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 </section>
 
 <section class="sec">
-  <h2><span class="n">5</span>خامسا: آلة حاسبة للأوراق</h2>
-  <p class="hint" style="margin-bottom:10px;">من غير ما ترفع أي ملف — اكتب عدد صفحات الملف وعدد الملفات.</p>
-  <div class="opt2">
-    <div><label class="lbl">عدد صفحات الملف</label><input type="number" id="calcPages" min="1" max="5000" value="6"></div>
-    <div><label class="lbl">عدد الملفات</label><input type="number" id="calcFiles" min="1" max="200" value="1"></div>
-    <div><label class="lbl">سعر الورقة (جنيه) — اختياري</label><input type="number" id="calcPrice" min="0" step="0.25" placeholder="اختياري"></div>
-  </div>
+  <h2><span class="n">5</span>خامسا: إجمالي عدد الأوراق المطبوعه لكل الملفات</h2>
   <div class="calcres" id="calcRes"></div>
 </section>
 
@@ -361,8 +372,7 @@ function G(){
     paper: $('#paper').value,
     staple: Math.max(0, parseFloat($('#staple').value) || 0),
     dpi: parseInt($('#dpi').value,10) || 300,
-    logo: $('#logoBlank').checked,
-    priceBasis: ($('#priceBasis') || {}).value || 'sheet'
+    logo: $('#logoBlank').checked
   };
 }
 
@@ -376,7 +386,7 @@ function F(f){
     duplex: (c.sizing === 'booklet') ? 'duplex' : c.duplex,
     flip: g.flip, paper: g.paper,
     orient: (c.orient === 'portrait') ? 'portrait' : 'landscape',
-    staple: g.staple, dpi: g.dpi, logo: g.logo, priceBasis: g.priceBasis
+    staple: g.staple, dpi: g.dpi, logo: g.logo
   };
 }
 
@@ -1070,37 +1080,26 @@ function arPl(n, one, two, few, many){
   return n + ' ' + many;
 }
 function calcUpdate(){
-  var pages = Math.max(1, parseInt($('#calcPages').value, 10) || 1);
-  var files = Math.max(1, parseInt($('#calcFiles').value, 10) || 1);
-  var s = state.files.length
-    ? F(state.files[0])
-    : { sizing:DEF.sizing, nup:DEF.nup, duplex:DEF.duplex, colour:DEF.colour };
-  var sidesPer, label;
-  if (s.sizing === 'booklet'){ sidesPer = Math.ceil(pages/4) * 2; label = 'كتيب (بوكليت)'; }
-  else if (s.sizing === 'multiple'){ sidesPer = Math.ceil(pages/s.nup); label = 'متعدد — ' + s.nup + ' صفحة في الورقة'; }
-  else { sidesPer = pages; label = 'ملاءمة للمقاس — صفحة في الورقة'; }
-  var duplex = (s.duplex !== 'simplex');
-  sidesPer = padSides(sidesPer, duplex);
-  var sheetsPer = duplex ? sidesPer / 2 : sidesPer;
-  var totalSheets = sheetsPer * files, totalSides = sidesPer * files;
-  var P = function(n){ return arPl(n, 'صفحة واحدة', 'صفحتين', 'صفحات', 'صفحة'); };
-  var W = function(n){ return arPl(n, 'ورقة واحدة', 'ورقتين', 'ورقات', 'ورقة'); };
-  var D = function(n){ return arPl(n, 'وجه واحد', 'وجهين', 'أوجه', 'وجه'); };
-  var html;
-  if (files > 1){
-    html = 'كل ملف: ' + P(pages) + ' = <b>' + W(sheetsPer) + '</b> = <b>' + D(sidesPer) + '</b>'
-         + '<br>الإجمالي (' + files + ' ملف): <b>' + W(totalSheets) + '</b> = <b>' + D(totalSides) + '</b>';
+  var box = $('#calcRes');
+  if (!box) return;
+  if (!state.files.length){
+    box.innerHTML = '<div class="calc-empty">لسه مفيش ملفات. أضف ملفاتك فوق، وهنا هيظهر الإجمالي لوحده.</div>';
+    return;
+  }
+  var plan = state.plan || buildPlan();
+  var total = 0;
+  plan.groups.forEach(function(g){ total += cardTotal(g); });
+  var html = '';
+  if (total > 0){
+    html = '<div class="calctotal">الإجمالي = <b>' + money(total) + ' جنيه</b></div>';
   } else {
-    html = P(pages) + ' = <b>' + W(sheetsPer) + '</b> = <b>' + D(sidesPer) + '</b>';
+    html = '<div class="calc-empty">مفيش مبلغ محسوب لحد الآن.</div>';
   }
-  var rate = rateOf(s.sizing, s.colour || 'color', s.duplex);
-  var units = (s.sizing !== 'booklet' && s.duplex === 'simplex') ? totalSides : totalSheets;
-  if (rate > 0 && units > 0){
-    html += '<div style="margin-top:6px;">الإجمالي = <b>' + money(rate * units) + ' جنيه</b><span style="font-size:11.5px;opacity:.75;"> (' + units + ' × ' + money(rate) + ')</span></div>';
+  var bad = plan.groups.filter(function(g){ return g.error; }).length;
+  if (bad){
+    html += '<div class="calcwarn">فيه ' + bad + ' ملف مش مقروء ومش داخل في الحساب.</div>';
   }
-  html += '<div style="font-size:11.5px;opacity:.7;margin-top:3px;">حسب إعداد: ' + label + (duplex ? ' — وجه وظهر' : ' — وجه واحد')
-       + (state.files.length > 1 ? ' (إعداد أول ملف)' : '') + '</div>';
-  $('#calcRes').innerHTML = html;
+  box.innerHTML = html;
 }
 
 /* ---------- wiring ---------- */
@@ -1109,6 +1108,7 @@ function refresh(){
   invalidate();
   state.plan = buildPlan();
   updateSummary(state.plan);
+  calcUpdate();
 }
 function changed(){
   refresh();
@@ -1439,9 +1439,7 @@ function boot(){
     loadLogo().then(function(img){ if (img) renderPreview(); });
     refresh(); calcUpdate();
   });
-  ['#calcPages','#calcFiles','#calcPrice'].forEach(function(sel){
-    var i = $(sel); if (i) i.addEventListener('input', function(){ calcUpdate(); updateSummary(state.plan || buildPlan()); });
-  });
+
   if (typeof pdfjsLib === 'undefined' || typeof PDFLib === 'undefined'){
     setStatus('err', 'تعذّر تحميل مكتبات المعالجة (pdf.js / pdf-lib). تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة.');
     $('#btnDl').disabled = true; $('#btnOpen').disabled = true;
