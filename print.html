@@ -217,6 +217,20 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .wap .wainfo b{display:block;font-size:12.5px;}
 .wap .wainfo span{display:block;color:#475569;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 @media(max-width:520px){.wap .war{flex-wrap:wrap;}.wap .wainfo span{white-space:normal;}}
+.wnote{display:none;margin-top:10px;border:1.5px solid #f59e0b;background:#fffbeb;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.9;color:#78350f;}
+.wnote.on{display:block;}
+.wnote.ok{border-color:#25d366;background:#f0fdf4;color:#065f46;}
+.wnote b{display:block;font-size:13px;margin-bottom:3px;}
+.wnote .wnfile{direction:ltr;unicode-bidi:embed;text-align:left;background:#fff;border:1px solid #fde68a;border-radius:8px;padding:3px 7px;margin:4px 0;font-size:12px;word-break:break-all;}
+.wnote.ok .wnfile{border-color:#bbf7d0;}
+.wnote .wnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.mergebar{display:flex;align-items:center;gap:10px;margin:16px 0 10px;padding:11px 13px;border:1.5px solid #059669;border-radius:12px;background:#ecfdf5;font-size:13.5px;font-weight:600;line-height:1.7;color:#065f46;cursor:pointer;}
+.mergebar input{margin:0;flex:0 0 auto;width:18px;height:18px;accent-color:#059669;}
+.seg.mixed{outline:1.5px dashed #f59e0b;outline-offset:2px;}
+.file.updating .preview{opacity:.32;transition:opacity .15s;}
+.file.updating .pvbar{position:relative;}
+.file.updating .pvbar::after{content:'جاري تحديث المعاينة…';position:absolute;inset-inline-start:4px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:999px;padding:1px 8px;white-space:nowrap;}
+.wnote .btn.plain{background:#fff;color:#78350f;border:1.5px solid #f59e0b;font-size:13.5px;padding:9px 14px;flex:0 0 auto;min-width:0;}
 </style>
 </head>
 <body>
@@ -247,8 +261,20 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 </div>
 </section>
 
-<section class="sec">
-  <h2><span class="n">4</span>رابعا: الورق والطباعة</h2>
+<section class="sec" id="secBulk">
+  <h2><span class="n">4</span>رابعا: إعدادات طباعة كل الملفات بطريقة واحدة</h2>
+  <p class="hint" style="margin:0 0 10px;">أي حاجة تختارها هنا بتتطبق على كل الملفات المفتوحة مرة واحدة. ولو عايز تظبط ملف لوحده، من جوه كارته في «ثانيا».</p>
+  <div class="fset" id="bulkSet">
+    <div class="fr"><span class="fl">اتجاه القراءة</span><div class="seg" data-bact="dir"><button type="button" data-val="rtl">من اليمين</button><button type="button" data-val="ltr">من الشمال</button></div></div>
+    <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button><button type="button" data-val="current">الصفحة الحالية</button></div></div>
+    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">ملاءمة للمقاس</button><button type="button" data-val="multiple">متعدد</button><button type="button" data-val="booklet">كتيب</button></div></div>
+    <div class="fr"><span class="fl">الطباعة</span><div class="seg" data-bact="duplex"><button type="button" data-val="simplex">وجه واحد</button><button type="button" data-val="duplex">وجه وظهر</button></div></div>
+    <div class="fr"><span class="fl">اتجاه الورق</span><div class="seg" data-bact="orient"><button type="button" data-val="landscape">أفقي</button><button type="button" data-val="portrait">رأسي</button></div></div>
+    <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان</button><button type="button" data-val="bw">أبيض وأسود</button></div></div>
+  </div>
+  <div class="fld" id="bRangeRow" hidden><input type="text" id="bRange" placeholder="مثال: 1-5, 8"></div>
+  <div class="fld" id="bCurRow" hidden><input type="number" min="1" id="bCurPage" placeholder="رقم الصفحة"></div>
+  <div class="fld" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
   <div class="grid2">
     <div>
       <label class="lbl">مقاس الورق</label>
@@ -278,15 +304,16 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
       </select>
     </div>
   </div>
-  <p class="hint" style="margin-top:8px;">المقاس والدقة والقلب وهامش التدبيس بيتطبقوا على كل الملفات. اتجاه الورق واتجاه القراءة بقوا في كل ملف لوحده مع باقي إعداداته.</p>
 </section>
 
+<label class="mergebar"><input type="checkbox" id="mergeAll"> ملف واحد مجمع لكل الملفات — تنزيل وإرسال بملف واحد ورسالة واحدة فيها الإجمالي</label>
 <div class="actions">
   <button class="btn primary" id="btnDl">⬇️ تنزيل PDF</button>
   <button class="btn dark" id="btnOpen">🖨️ فتح وطباعة</button>
   <button class="btn wa" id="btnWa">📤 إرسال إلى واتساب المكتبة</button>
 </div>
 <div class="wap" id="waPanel"></div>
+<div class="wnote" id="waNote"></div>
 <div class="status" id="status"></div>
 <div class="bar" id="bar"><i></i></div>
 <div class="fails" id="fails"></div>
@@ -790,12 +817,61 @@ function syncCard(f){
 
 function syncCardsAll(){ state.files.forEach(syncCard); }
 
+/* ---------- section 4: one set of settings for every file ---------- */
+var BULK_KEYS = ['dir','pageMode','sizing','duplex','orient','colour'];
+function bulkNorm(key, v){
+  if (key === 'orient') return (v === 'portrait') ? 'portrait' : 'landscape';
+  if (key === 'dir') return (v === 'ltr') ? 'ltr' : 'rtl';
+  return String(v == null ? DEF[key] : v);
+}
+function bulkCommon(key){
+  if (!state.files.length) return bulkNorm(key, DEF[key]);
+  var v = bulkNorm(key, state.files[0].cfg[key]), mixed = false;
+  state.files.forEach(function(f){ if (bulkNorm(key, f.cfg[key]) !== v) mixed = true; });
+  return mixed ? null : v;
+}
+function bulkSet(key, val){
+  state.files.forEach(function(f){ if (!f.cfg) f.cfg = newCfg(); f.cfg[key] = val; });
+  syncBulk(); syncCardsAll(); changed();
+}
+function syncBulk(){
+  var set = $('#bulkSet');
+  if (!set) return;
+  Array.prototype.forEach.call(set.querySelectorAll('.seg'), function(seg){
+    var key = seg.getAttribute('data-bact');
+    var cur = bulkCommon(key);
+    if (key === 'duplex' && bulkCommon('sizing') === 'booklet') cur = 'duplex';
+    seg.classList.toggle('mixed', cur === null);
+    seg.title = (cur === null) ? 'الملفات مختلفة في الإعداد ده — أي اختيار هنا بيتطبق على الكل' : '';
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){
+      b.classList.toggle('on', cur !== null && b.getAttribute('data-val') === cur);
+    });
+    if (key === 'duplex'){
+      var lock = (bulkCommon('sizing') === 'booklet');
+      seg.classList.toggle('locked', lock);
+      Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.disabled = lock; });
+      if (lock) seg.title = 'الكتيب بيتطبع وجه وظهر إجباري';
+    }
+  });
+  var pm = bulkCommon('pageMode'), sz = bulkCommon('sizing');
+  if ($('#bRangeRow')) $('#bRangeRow').hidden = (pm !== 'range');
+  if ($('#bCurRow')) $('#bCurRow').hidden = (pm !== 'current');
+  if ($('#bNupRow')) $('#bNupRow').hidden = (sz !== 'multiple');
+  var rg = bulkCommon('range');
+  if ($('#bRange') && $('#bRange').value !== (rg === null ? $('#bRange').value : rg)) $('#bRange').value = (rg === null ? '' : rg);
+  var cp = bulkCommon('curPage');
+  if ($('#bCurPage') && cp !== null && String(cp) !== $('#bCurPage').value) $('#bCurPage').value = cp;
+  var np = bulkCommon('nup');
+  if ($('#bNup') && np !== null) $('#bNup').value = String(np);
+}
+
 /* ---------- preview strips (one per file) ---------- */
 function renderPreview(){
   var token = ++state.token;
   var plan = state.plan || buildPlan();
   var PREVIEW_DPI = 40, CAP = 80, shown = 0;
   var chain = Promise.resolve();
+  var swaps = [];
   plan.groups.forEach(function(g){
     var card = document.getElementById('card-' + g.id);
     if (!card) return;
@@ -804,9 +880,10 @@ function renderPreview(){
     var bNext = card.querySelector('[data-act=next]');
     var bPrev = card.querySelector('[data-act=prev]');
     if (!grid || !cnt || !bNext || !bPrev) return;
-    grid.innerHTML = '';
-    grid.__kick = null;
     if (g.error || !g.sides.length){
+      card.classList.remove('updating');
+      grid.innerHTML = '';
+      grid.__kick = null;
       var hp = el('p','fhint');
       hp.textContent = g.error ? 'تعذّر فتح الملف' : 'مفيش أوجه بالإعداد الحالي';
       grid.appendChild(hp);
@@ -814,6 +891,16 @@ function renderPreview(){
       bNext.disabled = true; bPrev.disabled = true;
       return;
     }
+    // المعاينة القديمة تفضل ظاهرة (باهتة) لحد ما الجديدة تخلص، فمفيش لحظة بتختفي فيها
+    card.classList.add('updating');
+    if (!grid.childElementCount){
+      var ph = el('p','fhint');
+      ph.textContent = 'جاري تجهيز المعاينة…';
+      grid.appendChild(ph);
+    }
+    var stage = document.createElement('div');
+    stage.className = grid.className;
+    stage.style.direction = grid.style.direction;
     var cells = [];
     g.sides.forEach(function(side){
       if (shown >= CAP) return;
@@ -825,7 +912,7 @@ function renderPreview(){
       var cap = el('div','cap');
       cap.textContent = (side.kind === 'side') ? ('وجه ' + side.sheet + (side.pad ? ' — فاضي' : '')) : ('الورقة ' + side.sheet + ' — ' + side.label);
       cell.appendChild(cap);
-      grid.appendChild(cell);
+      stage.appendChild(cell);
 
       chain = chain.then(function(){
         if (token !== state.token) return;
@@ -843,9 +930,10 @@ function renderPreview(){
       });
     });
 
+    swaps.push({ card:card, grid:grid, stage:stage });
     (function(){
       var isLtr = (g.dir === 'ltr');
-      grid.style.direction = isLtr ? 'ltr' : 'rtl';
+      stage.style.direction = isLtr ? 'ltr' : 'rtl';
       bNext.textContent = isLtr ? '\u203A' : '\u2039';
       bPrev.textContent = isLtr ? '\u2039' : '\u203A';
       if (!cells.length){ cnt.textContent = 'مفيش أوجه'; bNext.disabled = true; bPrev.disabled = true; return; }
@@ -890,10 +978,20 @@ function renderPreview(){
       }
       bNext.onclick = function(){ go(1); };
       bPrev.onclick = function(){ go(-1); };
-      kick();
     })();
   });
-  return chain;
+  return chain.then(function(){
+    if (token !== state.token) return;
+    swaps.forEach(function(sw){
+      sw.grid.innerHTML = '';
+      while (sw.stage.firstChild) sw.grid.appendChild(sw.stage.firstChild);
+      sw.card.classList.remove('updating');
+      if (sw.grid.__kick) sw.grid.__kick();
+    });
+  }, function(err){
+    swaps.forEach(function(sw){ sw.card.classList.remove('updating'); });
+    throw err;
+  });
 }
 
 /* ---------- status ---------- */
@@ -1040,7 +1138,7 @@ function addFiles(fileList){
   var chain = Promise.resolve();
   arr.forEach(function(file){
     chain = chain.then(function(){
-      var rec = { id: ++state.seq, name:file.name, pages:0, pdf:null, error:null, cfg:newCfg() };
+      var rec = { id: ++state.seq, name:(cleanName(file.name) || ('ملف ' + state.seq)), pages:0, pdf:null, error:null, cfg:newCfg() };
       state.files.push(rec);
       renderCards(); syncCard(rec);
       setStatus('info', 'جاري قراءة: ' + esc(file.name));
@@ -1094,8 +1192,69 @@ function arPl(n, one, two, few, many){
 // رقم واتساب المكتبة بالصيغة الدولية بدون + (مثال: 201555229339). سيبها فاضية لحد ما يتحدد.
 var SHOP_WA = '201093393975';
 
+/* Which browsers can hand the PDF itself to WhatsApp.
+   Samsung Internet and a few others share the text only, so we say so instead of pretending. */
+function waUA(){ return navigator.userAgent || ''; }
+function waIsAndroid(){ return /Android/i.test(waUA()); }
+function waNeedsChrome(){ return /SamsungBrowser|UCBrowser|Opera Mini|YaBrowser|MiuiBrowser/i.test(waUA()); }
+function waCanOfferChrome(){
+  if (!waIsAndroid()) return false;
+  if (waNeedsChrome()) return true;
+  return !/Chrome\/|CriOS/i.test(waUA());
+}
+function waChromeUrl(){
+  var page = location.origin + location.pathname;
+  return 'intent://' + page.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;'
+       + 'S.browser_fallback_url=' + encodeURIComponent(page) + ';end';
+}
+
 function waGroupKey(g){
   return (g.cfg.duplex === 'simplex' ? 'simplex' : 'duplex') + '|' + (g.cfg.colour === 'bw' ? 'bw' : 'color');
+}
+
+/* file names must reach WhatsApp as clean UTF-8: drop lone surrogates,
+   replacement characters and invisible bidi/format marks, then NFC. */
+function cleanName(s){
+  s = String(s == null ? '' : s);
+  var hadBad = /[\uFFFD\uFFFC]/.test(s);
+  try { if (s.normalize) s = s.normalize('NFC'); } catch(e){}
+  s = s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, '');
+  s = s.replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '$1');
+  s = s.replace(/[\uFFFD\uFFFC]/g, '');
+  s = s.replace(/[\u0000-\u001F\u007F-\u009F]/g, '');
+  s = s.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '');
+  s = s.replace(/\s+/g, ' ').trim();
+  if (hadBad) s = s.replace(/^[\s_\-.–—]+/, '');
+  return s;
+}
+function waLabel(name, i){
+  var n = cleanName(name);
+  if (!n) return 'ملف ' + ((i || 0) + 1);
+  return n;
+}
+
+function waAllGroup(){
+  var plan = state.plan || buildPlan();
+  var ids = [], names = [], amount = 0;
+  plan.groups.forEach(function(g){
+    if (g.error || !g.sides.length) return;
+    ids.push(g.id); names.push(waLabel(g.name, names.length)); amount += cardTotal(g);
+  });
+  return { key:'__all__', ids:ids, names:names, sheets:plan.totalSheets, sides:plan.totalSides,
+           amount:amount, merged:true };
+}
+
+function waModeLabel(g){
+  var c = g.cfg || DEF;
+  var sz = (c.sizing === 'booklet') ? 'كتيب' : (c.sizing === 'multiple' ? ('متعدد ' + c.nup) : 'ملاءمة');
+  var du = (c.sizing === 'booklet') ? 'وجه وظهر' : (c.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر');
+  return sz + '، ' + (c.colour === 'bw' ? 'أبيض وأسود' : 'ألوان') + '، ' + du;
+}
+
+function waSettingsSummary(){
+  var plan = state.plan || buildPlan();
+  return plan.groups.filter(function(g){ return !g.error && g.sides.length; })
+    .map(function(g, i){ return waLabel(g.name, i) + ' — ' + waModeLabel(g); }).join(' • ');
 }
 
 function waGroups(){
@@ -1112,7 +1271,7 @@ function waGroups(){
     }
     var grp = map[k];
     grp.ids.push(g.id);
-    grp.names.push(g.name);
+    grp.names.push(waLabel(g.name, grp.names.length));
     grp.sheets += (g.sheets || 0);
     grp.sides += (g.sides.length || 0);
     grp.amount += cardTotal(g);
@@ -1120,19 +1279,32 @@ function waGroups(){
   return order.map(function(k){ return map[k]; });
 }
 
-function waCaption(grp){
+function waCaption(grp, fallback){
   var lines = [];
+  if (grp.merged){
+    lines.push('طلب طباعة — مكتبة مكس');
+    lines.push('الملفات: ' + grp.names.join('، '));
+    lines.push('عدد الورق المطبوع: ' + grp.sheets + ' ورقة (' + grp.sides + ' وجه)');
+    lines.push('الإعدادات: ' + waSettingsSummary());
+    lines.push('السعر: ' + money(grp.amount) + ' جنيه');
+    if (fallback) lines.push('⚠️ الملف اتحمّل على الجهاز — لازم يترفق في المحادثة دي');
+    return lines.join('\n');
+  }
   lines.push('طلب طباعة — مكتبة مكس');
   lines.push('الملفات: ' + grp.names.join('، '));
   lines.push('عدد الورق المطبوع: ' + grp.sheets + ' ورقة (' + grp.sides + ' وجه)');
   lines.push('طريقة الطباعة: ' + (grp.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر'));
   lines.push('الألوان: ' + (grp.colour === 'bw' ? 'أبيض وأسود' : 'ألوان'));
   lines.push('السعر: ' + money(grp.amount) + ' جنيه');
+  if (fallback) lines.push('⚠️ الملف اتحمّل على الجهاز — لازم يترفق في المحادثة دي');
   return lines.join('\n');
 }
 
 function waFileName(grp){
-  var base = grp.names.length === 1 ? grp.names[0].replace(/\.pdf$/i, '') : 'maktab-mix';
+  if (grp.merged) return 'maktab-mix-merged.pdf';
+  var base = grp.names.length === 1 ? cleanName(grp.names[0]).replace(/\.pdf$/i, '') : '';
+  base = base.replace(/[\\/:*?"<>|]+/g, '-').replace(/[\s]+/g, '_').replace(/^[_.\-]+|[_.\-]+$/g, '');
+  if (!base) base = 'maktab-mix';
   return base + '-' + (grp.colour === 'bw' ? 'bw' : 'color') + '-' + (grp.duplex === 'simplex' ? 'simplex' : 'duplex') + '.pdf';
 }
 
@@ -1146,32 +1318,124 @@ function waSaveFile(file){
 
 function waOpenChat(caption){
   var base = SHOP_WA ? ('https://wa.me/' + SHOP_WA) : 'https://wa.me/';
-  window.open(base + '?text=' + encodeURIComponent(caption), '_blank');
+  var txt;
+  try { txt = encodeURIComponent(caption); } catch(e){ txt = encodeURIComponent(cleanName(caption)); }
+  window.open(base + '?text=' + txt, '_blank');
+}
+
+/* the prepared PDF of each group, kept so a second tap can send it straight away */
+var waBuilt = {};
+
+function waNoteClear(){
+  var p = $('#waNote');
+  if (!p) return;
+  p.className = 'wnote'; p.innerHTML = '';
+}
+
+function waNoteShow(html, ok){
+  var p = $('#waNote');
+  if (!p) return;
+  p.className = 'wnote on' + (ok ? ' ok' : '');
+  p.innerHTML = html;
+}
+
+function waNoteWire(grp){
+  var p = $('#waNote'); if (!p) return;
+  Array.prototype.forEach.call(p.querySelectorAll('[data-wn]'), function(b){
+    b.onclick = function(){
+      var built = waBuilt[grp.key];
+      if (!built) return;
+      var act = b.getAttribute('data-wn');
+      if (act === 'save'){ waSaveFile(built.file); return; }
+      if (act === 'chat'){ waOpenChat(built.captionFallback); return; }
+      if (act === 'share'){ shareNow(built); }
+    };
+  });
+}
+
+function waNoteFallback(grp, file, why, canRetry){
+  var head = why || 'المتصفح ده مش بيبعت الملف نفسه، فالرسالة بس اللي بتوصل.';
+  var html = '<b>⚠️ ' + head + '</b>'
+    + '<div>الملف اتحمّل على جهازك باسم:</div>'
+    + '<div class="wnfile">' + esc(file.name) + '</div>'
+    + '<div>أسرع حل: افتح محادثة واتساب المكتبة اللي اتفتحت، دوس على 📎 ← «مستند»، واختار الملف ده، وبعدها ابعت.</div>';
+  if (waCanOfferChrome()){
+    html += '<div>ولو عايز الملف يتبعت لوحده مع الرسالة، افتح نفس الصفحة في كروم — بس هتحتاج تضيف الملفات تاني هناك.</div>'
+         +  '<div class="wnrow"><a class="btn wa sm" id="wnChrome" href="' + esc(waChromeUrl()) + '">🌐 افتح الصفحة في كروم</a></div>';
+  } else if (!waIsAndroid()){
+    html += '<div>المشاركة بالملف نفسه متاحة على كروم للموبايل. على الكمبيوتر بيتم تحميل الملف ورفعه يدوي في المحادثة.</div>';
+  }
+  html += '<div class="wnrow">'
+    + (canRetry ? '<button type="button" class="btn wa sm" data-wn="share">📤 جرّب إرسال الملف</button>' : '')
+    + '<button type="button" class="btn dark sm" data-wn="save">⬇️ تحميل الملف تاني</button>'
+    + '<button type="button" class="btn plain sm" data-wn="chat">💬 فتح واتساب</button>'
+    + '</div>';
+  waNoteShow(html, false);
+  waNoteWire(grp);
+}
+
+function waNoteShared(grp, file){
+  var html = '<b>✅ اتفتحت قائمة المشاركة.</b>'
+    + '<div>لو الملف مش ظاهر في المحادثة، حمّله وارفقه بنفسك من 📎.</div>'
+    + '<div class="wnrow">'
+    + '<button type="button" class="btn dark sm" data-wn="save">⬇️ تحميل الملف</button>'
+    + '</div>';
+  waNoteShow(html, true);
+  waNoteWire(grp);
+}
+
+/* runs straight from the click, so the browser still counts it as a user gesture */
+function shareNow(built){
+  if (!navigator.share) return Promise.resolve('no');
+  setStatus('info', 'جاري فتح قائمة المشاركة…');
+  return navigator.share({ files:[built.file], text:built.caption, title:'طلب طباعة — مكتبة مكس' })
+    .then(function(){ setStatus(null); waNoteClear(); return 'shared'; })
+    .catch(function(err){
+      setStatus(null);
+      if (err && err.name === 'AbortError') return 'cancelled';
+      waNoteFallback(built.grp, built.file, 'المشاركة بالملف مش شغالة على المتصفح ده، فالرسالة بس اللي بتوصل.', false);
+      return 'fallback';
+    });
 }
 
 function waShare(grp){
-  var caption = waCaption(grp);
   if (!state.files.length) return Promise.reject(new Error('لسه مفيش ملفات.'));
+  waNoteClear();
   setStatus('info', 'جاري تجهيز ملف واتساب…');
   setProgress(0);
   return loadLogo().then(function(){ return buildPdf(grp.ids); }).then(function(res){
     setProgress(null);
     if (res.fails && res.fails.length) showFails(res.fails);
     var file = new File([res.blob], waFileName(grp), { type:'application/pdf' });
-    if (navigator.canShare && navigator.canShare({ files:[file] }) && navigator.share){
-      setStatus('ok', 'اختار واتساب المكتبة من قائمة المشاركة.');
-      return navigator.share({ files:[file], text:caption, title:'طلب طباعة — مكتبة مكس' })
-        .then(function(){ setStatus('ok', 'تم فتح المشاركة — ابعت الرسالة من واتساب.'); return 'shared'; })
-        .catch(function(err){
-          if (err && err.name === 'AbortError'){ setStatus(null); return 'cancelled'; }
-          waSaveFile(file); waOpenChat(caption);
-          setStatus('info', 'المشاركة مش متاحة هنا — الملف اتحمّل على جهازك، ارفقه في محادثة واتساب اللي اتفتحت.');
-          return 'fallback';
-        });
+    var built = { grp:grp, file:file, caption:waCaption(grp), captionFallback:waCaption(grp, true) };
+    waBuilt[grp.key] = built;
+    var canFiles = false;
+    try { canFiles = !!(navigator.share && navigator.canShare && navigator.canShare({ files:[file] })); } catch(e){ canFiles = false; }
+    if (waNeedsChrome() || !canFiles){
+      waSaveFile(file);
+      waOpenChat(built.captionFallback);
+      setStatus(null);
+      waNoteFallback(grp, file,
+        waNeedsChrome() ? 'إرسال الملف نفسه بيشتغل على كروم بس. المتصفح ده بيبعت الرسالة لوحدها من غير الملف.'
+                        : 'المتصفح ده مش بيبعت الملف نفسه، فالرسالة بس اللي بتوصل.',
+        !waNeedsChrome() && !!(navigator.share && navigator.canShare));
+      return 'fallback';
     }
-    waSaveFile(file); waOpenChat(caption);
-    setStatus('info', 'المتصفح ده مش بيدعم مشاركة الملفات — الملف اتحمّل على جهازك، ارفقه في محادثة واتساب اللي اتفتحت.');
-    return 'fallback';
+    setStatus('info', 'اختار واتساب المكتبة من قائمة المشاركة.');
+    return navigator.share({ files:[file], text:built.caption, title:'طلب طباعة — مكتبة مكس' })
+      .then(function(){
+        setStatus(null);
+        waNoteShared(grp, file);
+        return 'shared';
+      })
+      .catch(function(err){
+        if (err && err.name === 'AbortError'){ setStatus(null); return 'cancelled'; }
+        waSaveFile(file);
+        waOpenChat(built.captionFallback);
+        setStatus(null);
+        waNoteFallback(grp, file, 'المتصفح مش عارف يبعت الملف نفسه، فالرسالة بس اللي بتوصل.', true);
+        return 'fallback';
+      });
   }).catch(function(err){
     setProgress(null);
     setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
@@ -1188,7 +1452,7 @@ function waPanelShow(grps){
     html += '<div class="war">'
          + '<div class="wainfo"><b>' + (grp.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر') + ' — '
          + (grp.colour === 'bw' ? 'أبيض وأسود' : 'ألوان') + '</b>'
-         + '<span>' + grp.names.join('، ') + ' • ' + grp.sheets + ' ورقة • ' + money(grp.amount) + ' جنيه</span></div>'
+         + '<span>' + esc(grp.names.join('، ')) + ' • ' + grp.sheets + ' ورقة • ' + money(grp.amount) + ' جنيه</span></div>'
          + '<button type="button" class="btn wa sm" data-wa="' + i + '">📤 إرسال</button></div>';
   });
   p.innerHTML = html;
@@ -1204,6 +1468,15 @@ function waPanelShow(grps){
 function waSend(){
   var grps = waGroups();
   if (!grps.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
+  waNoteClear();
+  var mergeEl = $('#mergeAll');
+  if (mergeEl && mergeEl.checked){
+    var all = waAllGroup();
+    if (!all.ids.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
+    waPanelShow([]);
+    waShare(all).catch(function(){});
+    return;
+  }
   waPanelShow(grps);
   if (grps.length === 1) waShare(grps[0]).catch(function(){});
 }
@@ -1214,10 +1487,19 @@ function refresh(){
   invalidate();
   state.plan = buildPlan();
   updateSummary(state.plan);
+  syncBulk();
+}
+function markUpdating(){
+  Array.prototype.forEach.call(document.querySelectorAll('#fileList li.file'), function(li){
+    var pv = li.querySelector('.preview');
+    if (pv && pv.childElementCount) li.classList.add('updating');
+  });
 }
 function changed(){
+  markUpdating();
   refresh();
   if ($('#waPanel') && $('#waPanel').classList.contains('on')) waPanelShow(waGroups());
+  waNoteClear();
   clearTimeout(timer);
   timer = setTimeout(function(){ renderPreview(); }, 220);
 }
@@ -1310,6 +1592,25 @@ $('#btnDl').onclick = function(){
 };
 
 $('#btnWa').onclick = function(){ waSend(); };
+
+$('#bulkSet').addEventListener('click', function(e){
+  var b = e.target && e.target.closest ? e.target.closest('button[data-val]') : null;
+  if (!b || b.disabled) return;
+  var seg = b.parentNode;
+  var key = seg ? seg.getAttribute('data-bact') : null;
+  if (!key) return;
+  bulkSet(key, b.getAttribute('data-val'));
+});
+if ($('#bRange')) $('#bRange').addEventListener('change', function(){ bulkSet('range', this.value); });
+if ($('#bCurPage')) $('#bCurPage').addEventListener('change', function(){ bulkSet('curPage', Math.max(1, parseInt(this.value,10) || 1)); });
+if ($('#bNup')) $('#bNup').addEventListener('change', function(){ bulkSet('nup', parseInt(this.value,10) || 2); });
+var mergeEl = $('#mergeAll');
+if (mergeEl) mergeEl.addEventListener('change', function(){
+  waNoteClear();
+  waPanelShow([]);
+  if (this.checked) setStatus('info', 'هيتعمل ملف واحد فيه كل الملفات، والرسالة هتكون واحدة فيها الإجمالي.');
+  else setStatus(null);
+});
 
 $('#btnOpen').onclick = function(){
   var win = window.open('', '_blank');
