@@ -224,8 +224,6 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .wnote .wnfile{direction:ltr;unicode-bidi:embed;text-align:left;background:#fff;border:1px solid #fde68a;border-radius:8px;padding:3px 7px;margin:4px 0;font-size:12px;word-break:break-all;}
 .wnote.ok .wnfile{border-color:#bbf7d0;}
 .wnote .wnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
-.mergebar{display:flex;align-items:center;gap:10px;margin:16px 0 10px;padding:11px 13px;border:1.5px solid #059669;border-radius:12px;background:#ecfdf5;font-size:13.5px;font-weight:600;line-height:1.7;color:#065f46;cursor:pointer;}
-.mergebar input{margin:0;flex:0 0 auto;width:18px;height:18px;accent-color:#059669;}
 .seg.mixed{outline:1.5px dashed #f59e0b;outline-offset:2px;}
 .file.updating .preview{opacity:.32;transition:opacity .15s;}
 .file.updating .pvbar{position:relative;}
@@ -307,7 +305,6 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   </div>
 </section>
 
-<label class="mergebar"><input type="checkbox" id="mergeAll"> ملف واحد مجمع لكل الملفات — تنزيل وإرسال بملف واحد ورسالة واحدة فيها الإجمالي</label>
 <div class="actions">
   <button class="btn primary" id="btnDl">⬇️ تنزيل PDF</button>
   <button class="btn dark" id="btnOpen">🖨️ فتح وطباعة</button>
@@ -1234,30 +1231,6 @@ function waLabel(name, i){
   return n;
 }
 
-function waAllGroup(){
-  var plan = state.plan || buildPlan();
-  var ids = [], names = [], amount = 0;
-  plan.groups.forEach(function(g){
-    if (g.error || !g.sides.length) return;
-    ids.push(g.id); names.push(waLabel(g.name, names.length)); amount += cardTotal(g);
-  });
-  return { key:'__all__', ids:ids, names:names, sheets:plan.totalSheets, sides:plan.totalSides,
-           amount:amount, merged:true };
-}
-
-function waModeLabel(g){
-  var c = g.cfg || DEF;
-  var sz = (c.sizing === 'booklet') ? 'كتيب' : (c.sizing === 'multiple' ? ('متعدد ' + c.nup) : 'ملاءمة');
-  var du = (c.sizing === 'booklet') ? 'وجه وظهر' : (c.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر');
-  return sz + '، ' + (c.colour === 'bw' ? 'أبيض وأسود' : 'ألوان') + '، ' + du;
-}
-
-function waSettingsSummary(){
-  var plan = state.plan || buildPlan();
-  return plan.groups.filter(function(g){ return !g.error && g.sides.length; })
-    .map(function(g, i){ return waLabel(g.name, i) + ' — ' + waModeLabel(g); }).join(' • ');
-}
-
 function waGroups(){
   var plan = state.plan || buildPlan();
   var order = [], map = {};
@@ -1282,15 +1255,6 @@ function waGroups(){
 
 function waCaption(grp, fallback){
   var lines = [];
-  if (grp.merged){
-    lines.push('طلب طباعة — مكتبة مكس');
-    lines.push('الملفات: ' + grp.names.join('، '));
-    lines.push('عدد الورق المطبوع: ' + grp.sheets + ' ورقة (' + grp.sides + ' وجه)');
-    lines.push('الإعدادات: ' + waSettingsSummary());
-    lines.push('السعر: ' + money(grp.amount) + ' جنيه');
-    if (fallback) lines.push('⚠️ الملف اتحمّل على الجهاز — لازم يترفق في المحادثة دي');
-    return lines.join('\n');
-  }
   lines.push('طلب طباعة — مكتبة مكس');
   lines.push('الملفات: ' + grp.names.join('، '));
   lines.push('عدد الورق المطبوع: ' + grp.sheets + ' ورقة (' + grp.sides + ' وجه)');
@@ -1302,7 +1266,6 @@ function waCaption(grp, fallback){
 }
 
 function waFileName(grp){
-  if (grp.merged) return 'maktab-mix-merged.pdf';
   var base = grp.names.length === 1 ? cleanName(grp.names[0]).replace(/\.pdf$/i, '') : '';
   base = base.replace(/[\\/:*?"<>|]+/g, '-').replace(/[\s]+/g, '_').replace(/^[_.\-]+|[_.\-]+$/g, '');
   if (!base) base = 'maktab-mix';
@@ -1470,14 +1433,6 @@ function waSend(){
   var grps = waGroups();
   if (!grps.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
   waNoteClear();
-  var mergeEl = $('#mergeAll');
-  if (mergeEl && mergeEl.checked){
-    var all = waAllGroup();
-    if (!all.ids.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
-    waPanelShow([]);
-    waShare(all).catch(function(){});
-    return;
-  }
   waPanelShow(grps);
   if (grps.length === 1) waShare(grps[0]).catch(function(){});
 }
@@ -1605,13 +1560,6 @@ $('#bulkSet').addEventListener('click', function(e){
 if ($('#bRange')) $('#bRange').addEventListener('change', function(){ bulkSet('range', this.value); });
 if ($('#bCurPage')) $('#bCurPage').addEventListener('change', function(){ bulkSet('curPage', Math.max(1, parseInt(this.value,10) || 1)); });
 if ($('#bNup')) $('#bNup').addEventListener('change', function(){ bulkSet('nup', parseInt(this.value,10) || 2); });
-var mergeEl = $('#mergeAll');
-if (mergeEl) mergeEl.addEventListener('change', function(){
-  waNoteClear();
-  waPanelShow([]);
-  if (this.checked) setStatus('info', 'هيتعمل ملف واحد فيه كل الملفات، والرسالة هتكون واحدة فيها الإجمالي.');
-  else setStatus(null);
-});
 
 $('#btnOpen').onclick = function(){
   var win = window.open('', '_blank');
