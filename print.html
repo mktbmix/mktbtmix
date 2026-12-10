@@ -126,6 +126,8 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .fhead .fmeta{flex:0 1 auto;font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%;}
 .fset{display:flex;flex-direction:column;gap:7px;margin-top:8px;}
 .fr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.fr input.rg-inline{flex:1 1 110px;width:auto;min-width:96px;max-width:190px;padding:4px 9px;border:1.5px solid #cbd5e1;border-radius:99px;font-size:12.5px;line-height:1.7;font-family:inherit;background:#fff;color:#0f172a;text-align:center;}
+.fr input.rg-inline:focus{outline:2px solid #059669;outline-offset:1px;}
 .fr .fl{font-size:11.5px;font-weight:700;color:#64748b;flex:0 0 auto;min-width:76px;}
 .fr .seg{flex:1 1 auto;}
 .fr .seg button{flex:1 1 auto;padding:5px 7px;font-size:11.5px;white-space:nowrap;}
@@ -259,14 +261,12 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <p class="hint" style="margin:0 0 10px;">أي حاجة تختارها هنا بتتطبق على كل الملفات المفتوحة مرة واحدة. ولو عايز تظبط ملف لوحده، من جوه كارته في «ثالثا».</p>
   <div class="fset" id="bulkSet">
     <div class="fr"><span class="fl">اتجاه القراءة</span><div class="seg" data-bact="dir"><button type="button" data-val="rtl">من اليمين</button><button type="button" data-val="ltr">من الشمال</button></div></div>
-    <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button><button type="button" data-val="current">الصفحة الحالية</button></div></div>
-    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">ملاءمة للمقاس</button><button type="button" data-val="multiple">متعدد</button><button type="button" data-val="booklet">كتيب</button></div></div>
+    <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button></div><input type="text" id="bRange" class="rg-inline" placeholder="مثال: 1-5, 8" hidden></div>
+    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كامله</button><button type="button" data-val="multiple">متعدد</button><button type="button" data-val="booklet">كتيب</button></div></div>
     <div class="fr"><span class="fl">الطباعة</span><div class="seg" data-bact="duplex"><button type="button" data-val="simplex">وجه واحد</button><button type="button" data-val="duplex">وجه وظهر</button></div></div>
     <div class="fr"><span class="fl">اتجاه الورق</span><div class="seg" data-bact="orient"><button type="button" data-val="landscape">أفقي</button><button type="button" data-val="portrait">رأسي</button></div></div>
     <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان</button><button type="button" data-val="bw">أبيض وأسود</button></div></div>
   </div>
-  <div class="fld" id="bRangeRow" hidden><input type="text" id="bRange" placeholder="مثال: 1-5, 8"></div>
-  <div class="fld" id="bCurRow" hidden><input type="number" min="1" id="bCurPage" placeholder="رقم الصفحة"></div>
   <div class="fld" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
   <div class="grid2">
     <div>
@@ -354,7 +354,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <label>ألوان <input type="number" min="0" step="0.25" data-rate="booklet.color.duplex"></label>
   </div>
   <div class="pg-rates">
-    <span class="pg-t">ملاءمة للمقاس</span>
+    <span class="pg-t">بطول الصفحة كامله</span>
     <label>أبيض / وجه <input type="number" min="0" step="0.25" data-rate="fit.bw.simplex"></label>
     <label>ألوان / وجه <input type="number" min="0" step="0.25" data-rate="fit.color.simplex"></label>
     <label>أبيض / ورقة وجه وظهر <input type="number" min="0" step="0.25" data-rate="fit.bw.duplex"></label>
@@ -754,14 +754,12 @@ function cardHTML(f){
   if (f.error){ return h + '<div class="fhint bad">' + esc(f.error) + '</div>'; }
   h += '<div class="fset">';
   h += '<div class="fr"><span class="fl">اتجاه القراءة</span>' + segHTML('dir', [['rtl','من اليمين'],['ltr','من الشمال']], (c.dir === 'ltr' ? 'ltr' : 'rtl')) + '</div>';
-  h += '<div class="fr"><span class="fl">الصفحات</span>' + segHTML('pageMode', [['all','الكل'],['range','نطاق محدد'],['current','الصفحة الحالية']], c.pageMode) + '</div>';
-  h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','ملاءمة للمقاس'],['multiple','متعدد'],['booklet','كتيب']], c.sizing) + '</div>';
+  h += '<div class="fr"><span class="fl">الصفحات</span>' + segHTML('pageMode', [['all','الكل'],['range','نطاق محدد']], (c.pageMode === 'range' ? 'range' : 'all')) + '<input type="text" class="rg-inline" data-fld="range" value="' + esc(c.range) + '" placeholder="مثال: 1-5, 8"' + (c.pageMode === 'range' ? '' : ' hidden') + '></div>';
+  h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كامله'],['multiple','متعدد'],['booklet','كتيب']], c.sizing) + '</div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وجه واحد'],['duplex','وجه وظهر']], c.duplex) + '</div>';
   h += '<div class="fr"><span class="fl">اتجاه الورق</span>' + segHTML('orient', [['landscape','أفقي'],['portrait','رأسي']], (c.orient === 'portrait' ? 'portrait' : 'landscape')) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان'],['bw','أبيض وأسود']], c.colour) + '</div>';
   h += '</div>';
-  h += '<div class="fld" data-show="range"><input type="text" data-fld="range" value="' + esc(c.range) + '" placeholder="مثال: 1-5, 8"></div>';
-  h += '<div class="fld" data-show="current"><input type="number" min="1" data-fld="curPage" value="' + c.curPage + '" placeholder="رقم الصفحة"></div>';
   h += '<div class="fld" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
      + '<option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option>'
      + '</select></div>';
@@ -817,8 +815,7 @@ function syncCard(f){
       Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.disabled = booklet; });
     }
   });
-  var rw = card.querySelector('[data-show=range]'); if (rw) rw.hidden = (c.pageMode !== 'range');
-  var cw = card.querySelector('[data-show=current]'); if (cw) cw.hidden = (c.pageMode !== 'current');
+  var rgEl = card.querySelector('[data-fld=range]'); if (rgEl) rgEl.hidden = (c.pageMode !== 'range');
   var mw = card.querySelector('[data-show=multiple]'); if (mw) mw.hidden = (c.sizing !== 'multiple');
   var nup = card.querySelector('[data-fld=nup]'); if (nup) nup.value = String(c.nup);
   var rg = card.querySelector('[data-fld=range]'); if (rg && rg.value !== c.range) rg.value = c.range;
@@ -866,8 +863,7 @@ function syncBulk(){
     }
   });
   var pm = bulkCommon('pageMode'), sz = bulkCommon('sizing');
-  if ($('#bRangeRow')) $('#bRangeRow').hidden = (pm !== 'range');
-  if ($('#bCurRow')) $('#bCurRow').hidden = (pm !== 'current');
+  if ($('#bRange')) $('#bRange').hidden = (pm !== 'range');
   if ($('#bNupRow')) $('#bNupRow').hidden = (sz !== 'multiple');
   var rg = bulkCommon('range');
   if ($('#bRange') && $('#bRange').value !== (rg === null ? $('#bRange').value : rg)) $('#bRange').value = (rg === null ? '' : rg);
@@ -1029,12 +1025,23 @@ function showFails(list){
 }
 
 /* ---------- generate ---------- */
+function sizingWord(s){ return s === 'booklet' ? 'كتيب' : (s === 'multiple' ? 'متعدد' : 'بطول الصفحة كامله'); }
+/* اسم الملف من إعداداته: طباعه + اللون - طريقة الطباعة - التحجيم */
+function settingsName(cfg){
+  cfg = cfg || {};
+  var colour = (cfg.colour === 'bw') ? 'ابيض واسود' : 'ألوان';
+  var duplex = (cfg.duplex === 'simplex') ? 'وجه واحد' : 'وش وظهر';
+  return 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizingWord(cfg.sizing);
+}
 function outName(){
-  var base = state.files.length === 1
-    ? state.files[0].name.replace(/\.pdf$/i, '')
-    : 'maktab-mix';
-  var sizing = state.files.length ? (state.files[0].cfg.sizing || 'booklet') : 'booklet';
-  return base + (sizing === 'booklet' ? '-booklet' : '-print') + '.pdf';
+  var plan = state.plan || buildPlan();
+  var ready = plan.groups.filter(function(g){ return !g.error && g.sides.length; });
+  if (!ready.length) return 'ملف الطباعة.pdf';
+  var names = ready.map(function(g){ return settingsName(g.cfg); });
+  var same = names.every(function(n){ return n === names[0]; });
+  var base = same ? names[0] : 'إعدادات مختلفة';
+  if (ready.length > 1) base = 'ملف مجمع - ' + base;
+  return cleanName(base) + '.pdf';
 }
 
 function buildPdf(onlyIds){
@@ -1256,13 +1263,14 @@ function waGroups(){
     if (g.error || !g.sides.length) return;
     var k = waGroupKey(g);
     if (!map[k]){
-      map[k] = { key:k, ids:[], names:[], sheets:0, sides:0, amount:0,
+      map[k] = { key:k, ids:[], names:[], sheets:0, sides:0, amount:0, sizings:[],
                  duplex:(g.cfg.duplex === 'simplex' ? 'simplex' : 'duplex'),
                  colour:(g.cfg.colour === 'bw' ? 'bw' : 'color') };
       order.push(k);
     }
     var grp = map[k];
     grp.ids.push(g.id);
+    if (grp.sizings.indexOf(g.cfg.sizing) < 0) grp.sizings.push(g.cfg.sizing);
     grp.names.push(waLabel(g.name, grp.names.length));
     grp.sheets += (g.sheets || 0);
     grp.sides += (g.sides.length || 0);
@@ -1284,10 +1292,13 @@ function waCaption(grp, fallback){
 }
 
 function waFileName(grp){
-  var base = grp.names.length === 1 ? cleanName(grp.names[0]).replace(/\.pdf$/i, '') : '';
-  base = base.replace(/[\\/:*?"<>|]+/g, '-').replace(/[\s]+/g, '_').replace(/^[_.\-]+|[_.\-]+$/g, '');
-  if (!base) base = 'maktab-mix';
-  return base + '-' + (grp.colour === 'bw' ? 'bw' : 'color') + '-' + (grp.duplex === 'simplex' ? 'simplex' : 'duplex') + '.pdf';
+  var sizing = (grp.sizings && grp.sizings.length === 1) ? sizingWord(grp.sizings[0]) : 'إعدادات مختلفة';
+  var colour = (grp.colour === 'bw') ? 'ابيض واسود' : 'ألوان';
+  var duplex = (grp.duplex === 'simplex') ? 'وجه واحد' : 'وش وظهر';
+  var base = 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizing;
+  if (grp.ids.length > 1) base = 'ملف مجمع - ' + base;
+  base = cleanName(base).replace(/[\\/:*?"<>|]+/g, '-').replace(/^[.\s]+|[.\s]+$/g, '');
+  return (base || 'ملف الطباعة') + '.pdf';
 }
 
 function waSaveFile(file){
