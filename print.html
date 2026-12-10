@@ -156,7 +156,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .sec .sum{position:static;top:auto;margin-bottom:0;}
 
 /* --- أسعار وشراء --- */
-.pgate{display:flex;justify-content:flex-end;margin-top:2px;}
+.pgate{display:flex;justify-content:flex-end;align-items:center;gap:14px;flex-wrap:wrap;margin-top:2px;}
 .pgate label{display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;}
 .pgate input{width:13px;height:13px;accent-color:#94a3b8;}
 #pgOverlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99999;align-items:center;justify-content:center;padding:20px;}
@@ -329,11 +329,11 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <div class="bar" id="bar"><i></i></div>
 <div class="fails" id="fails"></div>
 <p class="hint" style="text-align:center;margin-top:12px;">هيتعمل ملف واحد فيه كل الملفات — نافذة طباعة واحدة.</p>
-<label class="chk quiet"><input type="checkbox" id="logoBlank" checked>حط اللوجو في الصفحات الفاضية</label>
 </section>
 
 <div class="pgate">
   <label><input type="checkbox" id="buyGate" onchange="pgGate(this)"> شراء</label>
+  <label><input type="checkbox" id="logoBlank" checked>حط اللوجو في الصفحات الفاضية</label>
 </div>
 <div id="pgOverlay">
   <div class="pg-box">
