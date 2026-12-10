@@ -21,6 +21,8 @@ h1{font-size:22px;text-align:center;margin-bottom:6px;}
 .drop{border:2px dashed #94a3b8;border-radius:14px;padding:20px 12px;text-align:center;color:#475569;font-size:14px;cursor:pointer;background:#fff;transition:.2s;line-height:1.8;}
 .drop.over{border-color:#059669;background:#ecfdf5;color:#065f46;}
 .drop b{color:#0f172a;}
+.drop-loaded{display:none;margin:0 auto 7px;width:max-content;max-width:100%;font-size:12px;font-weight:700;letter-spacing:.3px;color:#3dff2f;background:#08210f;border:1px solid #1d7a3d;border-radius:999px;padding:2px 12px;line-height:1.7;text-shadow:0 0 7px rgba(61,255,47,.65),0 0 14px rgba(61,255,47,.35);}
+.drop-loaded.on{display:block;}
 .files{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:8px;}
 .file{display:flex;flex-direction:column;align-items:stretch;gap:7px;background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:8px 11px 9px;font-size:13.5px;}
 .fmain{display:flex;align-items:center;gap:10px;min-width:0;}
@@ -242,6 +244,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <section class="sec" id="secFiles">
   <h2><span class="n">1</span>أولا: الملفات</h2>
   <div class="drop" id="drop">
+    <div class="drop-loaded" id="dropLoaded"></div>
     <div id="dropText">اسحب ملفات PDF هنا أو <b>اضغط للاختيار</b> — تقدر تختار كذا ملف مرة واحدة</div>
     <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden>
   </div>
@@ -1449,6 +1452,21 @@ function refresh(){
   updateSummary(state.plan);
   syncBulk();
   syncMergeNote();
+  syncLoaded();
+}
+
+/* سطر فسفوري جوه مربع «أولا» بيقول كام ملف اتحمّل */
+function syncLoaded(){
+  var el = $('#dropLoaded');
+  if (!el) return;
+  var total = state.files.length;
+  if (!total){ el.textContent = ''; el.classList.remove('on'); return; }
+  var ok = state.files.filter(function(f){ return !f.error; }).length;
+  var bad = total - ok;
+  var t = ok ? ('تم تحميل ' + arPl(ok, 'ملف واحد', 'ملفين', 'ملفات', 'ملف')) : 'مفيش ملف اتقرأ';
+  if (bad) t += ' · ' + bad + ' مش صالح';
+  el.textContent = t;
+  el.classList.add('on');
 }
 
 /* تنويه بيظهر بس لما الإرسال فعلاً بيدمج الملفات في ملف واحد */
