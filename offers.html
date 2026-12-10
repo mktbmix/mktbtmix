@@ -83,9 +83,23 @@
       }
 
       .games-grid{
-      display:grid;
-      grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+      display:flex;
+      flex-wrap:nowrap;
       gap:18px;
+      overflow-x:auto;
+      overflow-y:hidden;
+      scroll-snap-type:x proximity;
+      scroll-behavior:smooth;
+      overscroll-behavior-x:contain;
+      -webkit-overflow-scrolling:touch;
+      padding:4px 2px 12px;
+      scrollbar-width:thin;
+      scrollbar-color:#16a34a #e3eee7;
+      }
+      .games-grid > *{
+      flex:0 0 210px;
+      width:210px;
+      scroll-snap-align:start;
       }
       .game-card{
       background:#f7fbf8;
@@ -290,6 +304,58 @@
       .game-card.admin-hidden{
         background:#fef2f2 !important; outline:3px dashed #dc2626; outline-offset:2px;
         opacity:.55;
+      }
+      /* ===== سكرول أفقي لكل قسم ===== */
+      .row-wrap{
+      position:relative;
+      }
+      .cards-container{
+      scroll-snap-type:x proximity;
+      scroll-behavior:smooth;
+      overscroll-behavior-x:contain;
+      scrollbar-width:thin;
+      scrollbar-color:#16a34a #e3eee7;
+      }
+      .games-grid::-webkit-scrollbar,
+      .cards-container::-webkit-scrollbar{
+      height:10px;
+      }
+      .games-grid::-webkit-scrollbar-track,
+      .cards-container::-webkit-scrollbar-track{
+      background:#e3eee7;
+      border-radius:10px;
+      }
+      .games-grid::-webkit-scrollbar-thumb,
+      .cards-container::-webkit-scrollbar-thumb{
+      background:#16a34a;
+      border-radius:10px;
+      }
+      .row-arrow{
+      position:absolute;
+      top:50%;
+      transform:translateY(-50%);
+      z-index:6;
+      width:42px;
+      height:42px;
+      border-radius:50%;
+      border:none;
+      background:rgba(22,163,74,.94);
+      color:#fff;
+      font-size:24px;
+      line-height:1;
+      font-weight:700;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      box-shadow:0 4px 14px rgba(0,0,0,.22);
+      }
+      .row-arrow:hover{background:#15803d;}
+      .row-arrow:disabled{opacity:.28;cursor:default;background:#16a34a;}
+      .row-arrow.prev{inset-inline-start:-8px;}
+      .row-arrow.next{inset-inline-end:-8px;}
+      @media (min-width:641px){
+        .row-arrow{display:flex;}
       }
     </style>
   </head>
@@ -1579,6 +1645,62 @@
   });
 })();
 </script>
+<script>
+/* سكرول أفقي لكل قسم: أسهم على الكمبيوتر، سحب بالإصبع على الموبايل */
+(function(){
+  function setup(row){
+    if(!row || row.dataset.hscroll){ return; }
+    row.dataset.hscroll='1';
+    var wrap=document.createElement('div');
+    wrap.className='row-wrap';
+    row.parentNode.insertBefore(wrap,row);
+    wrap.appendChild(row);
+    var prev=document.createElement('button');
+    prev.type='button'; prev.className='row-arrow prev';
+    prev.setAttribute('aria-label','السابق'); prev.innerHTML='&#8250;';
+    var next=document.createElement('button');
+    next.type='button'; next.className='row-arrow next';
+    next.setAttribute('aria-label','التالي'); next.innerHTML='&#8249;';
+    wrap.appendChild(prev); wrap.appendChild(next);
+    function cards(){ return Array.prototype.slice.call(row.children); }
+    function stepWidth(){
+      var k=cards();
+      if(!k.length){ return 220; }
+      var gap=parseFloat(getComputedStyle(row).columnGap||getComputedStyle(row).gap||18)||18;
+      return k[0].getBoundingClientRect().width + gap;
+    }
+    function go(dir){
+      var k=cards();
+      if(!k.length){ return; }
+      var step=stepWidth();
+      var max=row.scrollWidth-row.clientWidth;
+      var pos=Math.abs(row.scrollLeft);
+      var idx=Math.round(pos/Math.max(step,1));
+      var target=idx+dir*2;
+      if(target<0){ target=0; }
+      if(target>k.length-1){ target=k.length-1; }
+      if(dir>0 && pos>=max-2){ return; }
+      if(dir<0 && pos<=2){ return; }
+      k[target].scrollIntoView({behavior:'smooth', inline:'start', block:'nearest'});
+    }
+    function update(){
+      var max=row.scrollWidth-row.clientWidth;
+      var pos=Math.abs(row.scrollLeft);
+      prev.disabled=(pos<=2);
+      next.disabled=(pos>=max-2);
+    }
+    prev.addEventListener('click',function(){ go(-1); });
+    next.addEventListener('click',function(){ go(1); });
+    row.addEventListener('scroll',update,{passive:true});
+    window.addEventListener('resize',update);
+    setTimeout(update,400);
+  }
+  function init(){
+    Array.prototype.forEach.call(document.querySelectorAll('.games-grid, .cards-container'), setup);
+  }
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',init); } else { init(); }
+})();
+</script>
 </body>
 
-  </html>
+        </html>
