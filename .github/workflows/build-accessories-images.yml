@@ -1,0 +1,53 @@
+name: Build accessories images
+
+# Downloads the catalog photos listed in tools/accessories-image-sources.txt,
+# runs tools/enhance-accessories-images.py over them and commits the results
+# to images/catalog/accessories/. Re-run it after editing STRENGTH in the script.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/accessories-image-sources.txt'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install image libraries
+        run: pip install --quiet pillow numpy
+
+      - name: Download the source photos
+        run: |
+          mkdir -p /tmp/src
+          while IFS='|' read -r id url; do
+            id="$(echo "$id" | tr -d '[:space:]')"
+            [ -z "$id" ] && continue
+            case "$id" in \#*) continue ;; esac
+            curl -sSL --max-time 90 -o "/tmp/src/$id.jpg" "$url"
+          done < tools/accessories-image-sources.txt
+          ls -l /tmp/src | tail -3
+
+      - name: Enhance and write WebP files
+        run: python3 tools/enhance-accessories-images.py /tmp/src images/catalog/accessories
+
+      - name: Commit the images
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add images/catalog/accessories
+          if git diff --cached --quiet; then
+            echo "No image changes."
+          else
+            git commit -m "Accessories photos: brighter, clearer versions built from the catalog"
+            git push
+          fi
