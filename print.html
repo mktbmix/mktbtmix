@@ -397,6 +397,7 @@ var state = {
   files: [],        // {id,name,pages,pdf,error,cfg}
   plan: null,       // {groups:[{idx,id,name,pages,pageCount,dir,cfg,sides,sheets}], sides:[], totalSheets, totalSides, totalPages}
   built: null,      // {blob,url,name}
+  builts: null,     // ملف لكل طريقة طباعة لما الإعدادات تختلف
   thumbs: new Map(),
   token: 0,
   busy: false,
@@ -1046,15 +1047,34 @@ function settingsName(cfg){
   var duplex = (cfg.duplex === 'simplex') ? 'وجه واحد' : 'وش وظهر';
   return 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizingWord(cfg.sizing);
 }
-function outName(){
+/* بصمة إعدادات الطباعة: كل ملفات بنفس البصمة بتتجمع في ملف واحد */
+function settingsSig(cfg){
+  cfg = cfg || {};
+  var colour = (cfg.colour === 'bw') ? 'bw' : 'color';
+  var duplex = (cfg.duplex === 'simplex') ? 'simplex' : 'duplex';
+  var orient = (cfg.sizing === 'booklet') ? 'landscape' : ((cfg.orient === 'portrait') ? 'portrait' : 'landscape');
+  return colour + '|' + duplex + '|' + cfg.sizing + '|' + orient;
+}
+/* ملف واحد لكل طريقة طباعة: اسمه عدد الملفات اللي جواه لو أكتر من واحد */
+function outSets(){
   var plan = state.plan || buildPlan();
   var ready = plan.groups.filter(function(g){ return !g.error && g.sides.length; });
-  if (!ready.length) return 'ملف الطباعة.pdf';
-  var names = ready.map(function(g){ return settingsName(g.cfg); });
-  var same = names.every(function(n){ return n === names[0]; });
-  var base = same ? names[0] : 'إعدادات مختلفة';
-  if (ready.length > 1) base = 'ملف مجمع - ' + base;
-  return cleanName(base) + '.pdf';
+  var order = [], map = {};
+  ready.forEach(function(g){
+    var k = settingsSig(g.cfg);
+    if (!map[k]){ map[k] = { key:k, ids:[], cfg:g.cfg }; order.push(k); }
+    map[k].ids.push(g.id);
+  });
+  return order.map(function(k){
+    var set = map[k];
+    var base = settingsName(set.cfg);
+    if (set.ids.length > 1) base = 'ملف مجمع به عدد ' + set.ids.length + ' ملف - ' + base;
+    return { key:k, ids:set.ids, name: cleanName(base) + '.pdf' };
+  });
+}
+function outName(){
+  var sets = outSets();
+  return sets.length ? sets[0].name : 'ملف الطباعة.pdf';
 }
 
 function buildPdf(onlyIds){
@@ -1141,13 +1161,29 @@ function ensureBuilt(){
   setBusy(true);
   setStatus('info', 'جاري التجهيز…');
   showFails([]);
-  return loadLogo().then(function(){ return buildPdf(); }).then(function(res){
-    if (state.built && state.built.url) URL.revokeObjectURL(state.built.url);
-    var url = URL.createObjectURL(res.blob);
-    state.built = { blob:res.blob, url:url, name:outName() };
+  return loadLogo().then(function(){
+    var sets = outSets();
+    var list = [], fails = [];
+    var chain = Promise.resolve();
+    sets.forEach(function(set){
+      chain = chain.then(function(){
+        return buildPdf(set.ids).then(function(res){
+          list.push({ blob:res.blob, url:URL.createObjectURL(res.blob), name:set.name });
+          if (res.fails && res.fails.length) fails = fails.concat(res.fails);
+        });
+      });
+    });
+    return chain.then(function(){ return { list:list, fails:fails }; });
+  }).then(function(res){
+    revokeBuilt();
+    state.builts = res.list;
+    state.built = res.list[0];
     showFails(res.fails || []);
     setProgress(null);
-    setStatus('ok', 'الملف جاهز — ' + state.plan.totalSheets + ' ورقة (' + state.plan.totalSides + ' وجه)، حجم ' + (res.blob.size/1048576).toFixed(1) + ' ميجا.');
+    var mb = res.list.reduce(function(a,b){ return a + b.blob.size; }, 0) / 1048576;
+    var many = res.list.length > 1;
+    setStatus('ok', (many ? ('الملفات جاهزة — ' + res.list.length + ' ملف') : 'الملف جاهز')
+      + ' — ' + state.plan.totalSheets + ' ورقة (' + state.plan.totalSides + ' وجه)، حجم ' + mb.toFixed(1) + ' ميجا.');
     return state.built;
   }).catch(function(err){
     setProgress(null);
@@ -1200,9 +1236,14 @@ function removeFile(f){
   renderPreview();
 }
 
-function invalidate(){
+function revokeBuilt(){
+  if (state.builts) state.builts.forEach(function(b){ if (b && b.url) URL.revokeObjectURL(b.url); });
   if (state.built && state.built.url) URL.revokeObjectURL(state.built.url);
+  state.builts = null;
   state.built = null;
+}
+function invalidate(){
+  revokeBuilt();
   state.thumbs.clear();
 }
 
@@ -1245,7 +1286,7 @@ function waChromeUrl(){
 }
 
 function waGroupKey(g){
-  return (g.cfg.duplex === 'simplex' ? 'simplex' : 'duplex') + '|' + (g.cfg.colour === 'bw' ? 'bw' : 'color');
+  return settingsSig(g.cfg);
 }
 
 /* file names must reach WhatsApp as clean UTF-8: drop lone surrogates,
@@ -1309,7 +1350,7 @@ function waFileName(grp){
   var colour = (grp.colour === 'bw') ? 'ابيض واسود' : 'ألوان';
   var duplex = (grp.duplex === 'simplex') ? 'وجه واحد' : 'وش وظهر';
   var base = 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizing;
-  if (grp.ids.length > 1) base = 'ملف مجمع - ' + base;
+  if (grp.ids.length > 1) base = 'ملف مجمع به عدد ' + grp.ids.length + ' ملف - ' + base;
   base = cleanName(base).replace(/[\\/:*?"<>|]+/g, '-').replace(/^[.\s]+|[.\s]+$/g, '');
   return (base || 'ملف الطباعة') + '.pdf';
 }
@@ -1653,9 +1694,14 @@ window.addEventListener('resize', function(){
 
 $('#btnDl').onclick = function(){
   ensureBuilt().then(function(b){
-    var a = document.createElement('a');
-    a.href = b.url; a.download = b.name;
-    document.body.appendChild(a); a.click(); a.remove();
+    var list = (state.builts && state.builts.length) ? state.builts : [b];
+    list.forEach(function(item, i){
+      setTimeout(function(){
+        var a = document.createElement('a');
+        a.href = item.url; a.download = item.name;
+        document.body.appendChild(a); a.click(); a.remove();
+      }, i * 800);
+    });
   }).catch(function(){});
 };
 
@@ -1678,6 +1724,7 @@ $('#btnOpen').onclick = function(){
   ensureBuilt().then(function(b){
     if (win) { try { win.location.href = b.url; } catch(e){ win.close(); setStatus('err','المتصفح منع فتح النافذة. استخدم «تنزيل PDF» وافتح الملف بنفسك.'); } }
     else setStatus('err', 'المتصفح منع فتح النافذة. استخدم «تنزيل PDF» وافتح الملف بنفسك.');
+    if (state.builts && state.builts.length > 1) setStatus('info', 'فتحت أول ملف — فيه ' + state.builts.length + ' ملفات لطرق طباعة مختلفة، نزّلهم كلهم من «تنزيل PDF».');
   }).catch(function(){ if (win) win.close(); });
 };
 
