@@ -225,6 +225,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .wnote.ok .wnfile{border-color:#bbf7d0;}
 .wnote .wnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
 .seg.mixed{outline:1.5px dashed #f59e0b;outline-offset:2px;}
+.mergenote{margin:14px 0 10px;padding:9px 12px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:11px;font-size:12.5px;line-height:1.8;color:#1e3a8a;}
 .file.updating .preview{opacity:.32;transition:opacity .15s;}
 .file.updating .pvbar{position:relative;}
 .file.updating .pvbar::after{content:'جاري تحديث المعاينة…';position:absolute;inset-inline-start:4px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:999px;padding:1px 8px;white-space:nowrap;}
@@ -305,6 +306,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   </div>
 </section>
 
+<div class="mergenote" id="mergeNote" hidden>ℹ️ كل الملفات اندمجت في ملف PDF واحد للإرسال. المكتبة بتسلّم كل ملف لوحده عادي زي المعتاد، وكل ملف بيتطبع بمواصفاته.</div>
 <div class="actions">
   <button class="btn primary" id="btnDl">⬇️ تنزيل PDF</button>
   <button class="btn dark" id="btnOpen">🖨️ فتح وطباعة</button>
@@ -1444,6 +1446,16 @@ function refresh(){
   state.plan = buildPlan();
   updateSummary(state.plan);
   syncBulk();
+  syncMergeNote();
+}
+
+/* تنويه بيظهر بس لما الإرسال فعلاً بيدمج الملفات في ملف واحد */
+function syncMergeNote(){
+  var el = $('#mergeNote');
+  if (!el) return;
+  var plan = state.plan || buildPlan();
+  var ready = plan.groups.filter(function(g){ return !g.error && g.sides.length; });
+  el.hidden = !(ready.length > 1 && waGroups().length === 1);
 }
 function markUpdating(){
   Array.prototype.forEach.call(document.querySelectorAll('#fileList li.file'), function(li){
