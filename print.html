@@ -204,6 +204,19 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .calcres .calcwarn{margin-top:6px;font-size:11.5px;color:#fca5a5;}
 @media(max-width:520px){.calcres .calcgrid{grid-template-columns:1fr 1fr;gap:8px 6px;}.calcres .ci b{font-size:19px;}}
 .calcres .calctotal:only-child{margin-top:0;border-top:0;padding-top:0;}
+
+/* send to the shop's WhatsApp */
+.btn.wa{background:#25d366;color:#06331a;}
+.btn.wa.sm{flex:0 0 auto;min-width:0;padding:9px 14px;font-size:13.5px;}
+.wap{display:none;margin-top:10px;border:1.5px solid #25d366;background:#f0fdf4;border-radius:12px;padding:10px 11px;}
+.wap.on{display:block;}
+.wap .wah{font-size:12px;color:#065f46;line-height:1.8;margin-bottom:8px;}
+.wap .war{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #bbf7d0;border-radius:10px;padding:8px 10px;margin-bottom:6px;}
+.wap .war:last-child{margin-bottom:0;}
+.wap .wainfo{flex:1 1 auto;min-width:0;font-size:12.5px;color:#0f172a;line-height:1.7;}
+.wap .wainfo b{display:block;font-size:12.5px;}
+.wap .wainfo span{display:block;color:#475569;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+@media(max-width:520px){.wap .war{flex-wrap:wrap;}.wap .wainfo span{white-space:normal;}}
 </style>
 </head>
 <body>
@@ -271,7 +284,9 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <div class="actions">
   <button class="btn primary" id="btnDl">⬇️ تنزيل PDF</button>
   <button class="btn dark" id="btnOpen">🖨️ فتح وطباعة</button>
+  <button class="btn wa" id="btnWa">📤 إرسال إلى واتساب المكتبة</button>
 </div>
+<div class="wap" id="waPanel"></div>
 <div class="status" id="status"></div>
 <div class="bar" id="bar"><i></i></div>
 <div class="fails" id="fails"></div>
@@ -912,10 +927,11 @@ function outName(){
   return base + (sizing === 'booklet' ? '-booklet' : '-print') + '.pdf';
 }
 
-function buildPdf(){
+function buildPdf(onlyIds){
   var plan = buildPlan();
   state.plan = plan;
   var groups = plan.groups.filter(function(g){ return !g.error && g.sides.length; });
+  if (onlyIds && onlyIds.length) groups = groups.filter(function(g){ return onlyIds.indexOf(g.id) >= 0; });
   if (!groups.length) return Promise.reject(new Error('مفيش صفحات جاهزة للتصدير.'));
 
   var PDFLibRef = PDFLib;
@@ -1014,6 +1030,7 @@ function ensureBuilt(){
 function setBusy(b){
   $('#btnDl').disabled = b;
   $('#btnOpen').disabled = b;
+  var w = $('#btnWa'); if (w) w.disabled = b;
 }
 
 /* ---------- files ---------- */
@@ -1073,6 +1090,124 @@ function arPl(n, one, two, few, many){
   if (n >= 3 && n <= 10) return n + ' ' + few;
   return n + ' ' + many;
 }
+/* ---------- send to the shop's WhatsApp ---------- */
+// رقم واتساب المكتبة بالصيغة الدولية بدون + (مثال: 201555229339). سيبها فاضية لحد ما يتحدد.
+var SHOP_WA = '201093393975';
+
+function waGroupKey(g){
+  return (g.cfg.duplex === 'simplex' ? 'simplex' : 'duplex') + '|' + (g.cfg.colour === 'bw' ? 'bw' : 'color');
+}
+
+function waGroups(){
+  var plan = state.plan || buildPlan();
+  var order = [], map = {};
+  plan.groups.forEach(function(g){
+    if (g.error || !g.sides.length) return;
+    var k = waGroupKey(g);
+    if (!map[k]){
+      map[k] = { key:k, ids:[], names:[], sheets:0, sides:0, amount:0,
+                 duplex:(g.cfg.duplex === 'simplex' ? 'simplex' : 'duplex'),
+                 colour:(g.cfg.colour === 'bw' ? 'bw' : 'color') };
+      order.push(k);
+    }
+    var grp = map[k];
+    grp.ids.push(g.id);
+    grp.names.push(g.name);
+    grp.sheets += (g.sheets || 0);
+    grp.sides += (g.sides.length || 0);
+    grp.amount += cardTotal(g);
+  });
+  return order.map(function(k){ return map[k]; });
+}
+
+function waCaption(grp){
+  var lines = [];
+  lines.push('طلب طباعة — مكتبة مكس');
+  lines.push('الملفات: ' + grp.names.join('، '));
+  lines.push('عدد الورق المطبوع: ' + grp.sheets + ' ورقة (' + grp.sides + ' وجه)');
+  lines.push('طريقة الطباعة: ' + (grp.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر'));
+  lines.push('الألوان: ' + (grp.colour === 'bw' ? 'أبيض وأسود' : 'ألوان'));
+  lines.push('السعر: ' + money(grp.amount) + ' جنيه');
+  return lines.join('\n');
+}
+
+function waFileName(grp){
+  var base = grp.names.length === 1 ? grp.names[0].replace(/\.pdf$/i, '') : 'maktab-mix';
+  return base + '-' + (grp.colour === 'bw' ? 'bw' : 'color') + '-' + (grp.duplex === 'simplex' ? 'simplex' : 'duplex') + '.pdf';
+}
+
+function waSaveFile(file){
+  var url = URL.createObjectURL(file);
+  var a = document.createElement('a');
+  a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 20000);
+}
+
+function waOpenChat(caption){
+  var base = SHOP_WA ? ('https://wa.me/' + SHOP_WA) : 'https://wa.me/';
+  window.open(base + '?text=' + encodeURIComponent(caption), '_blank');
+}
+
+function waShare(grp){
+  var caption = waCaption(grp);
+  if (!state.files.length) return Promise.reject(new Error('لسه مفيش ملفات.'));
+  setStatus('info', 'جاري تجهيز ملف واتساب…');
+  setProgress(0);
+  return loadLogo().then(function(){ return buildPdf(grp.ids); }).then(function(res){
+    setProgress(null);
+    if (res.fails && res.fails.length) showFails(res.fails);
+    var file = new File([res.blob], waFileName(grp), { type:'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files:[file] }) && navigator.share){
+      setStatus('ok', 'اختار واتساب المكتبة من قائمة المشاركة.');
+      return navigator.share({ files:[file], text:caption, title:'طلب طباعة — مكتبة مكس' })
+        .then(function(){ setStatus('ok', 'تم فتح المشاركة — ابعت الرسالة من واتساب.'); return 'shared'; })
+        .catch(function(err){
+          if (err && err.name === 'AbortError'){ setStatus(null); return 'cancelled'; }
+          waSaveFile(file); waOpenChat(caption);
+          setStatus('info', 'المشاركة مش متاحة هنا — الملف اتحمّل على جهازك، ارفقه في محادثة واتساب اللي اتفتحت.');
+          return 'fallback';
+        });
+    }
+    waSaveFile(file); waOpenChat(caption);
+    setStatus('info', 'المتصفح ده مش بيدعم مشاركة الملفات — الملف اتحمّل على جهازك، ارفقه في محادثة واتساب اللي اتفتحت.');
+    return 'fallback';
+  }).catch(function(err){
+    setProgress(null);
+    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
+    throw err;
+  });
+}
+
+function waPanelShow(grps){
+  var p = $('#waPanel');
+  if (!p) return;
+  if (grps.length <= 1){ p.classList.remove('on'); p.innerHTML = ''; return; }
+  var html = '<div class="wah">الملفات مختلفة في طريقة الطباعة أو اللون، فهتتبعت ملفات منفصلة، كل واحد برسالته:</div>';
+  grps.forEach(function(grp, i){
+    html += '<div class="war">'
+         + '<div class="wainfo"><b>' + (grp.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر') + ' — '
+         + (grp.colour === 'bw' ? 'أبيض وأسود' : 'ألوان') + '</b>'
+         + '<span>' + grp.names.join('، ') + ' • ' + grp.sheets + ' ورقة • ' + money(grp.amount) + ' جنيه</span></div>'
+         + '<button type="button" class="btn wa sm" data-wa="' + i + '">📤 إرسال</button></div>';
+  });
+  p.innerHTML = html;
+  p.classList.add('on');
+  Array.prototype.forEach.call(p.querySelectorAll('[data-wa]'), function(b){
+    b.onclick = function(){
+      var i = parseInt(b.getAttribute('data-wa'), 10) || 0;
+      waShare(grps[i]).catch(function(){});
+    };
+  });
+}
+
+function waSend(){
+  var grps = waGroups();
+  if (!grps.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
+  waPanelShow(grps);
+  if (grps.length === 1) waShare(grps[0]).catch(function(){});
+}
+
 /* ---------- wiring ---------- */
 var timer = null;
 function refresh(){
@@ -1082,6 +1217,7 @@ function refresh(){
 }
 function changed(){
   refresh();
+  if ($('#waPanel') && $('#waPanel').classList.contains('on')) waPanelShow(waGroups());
   clearTimeout(timer);
   timer = setTimeout(function(){ renderPreview(); }, 220);
 }
@@ -1172,6 +1308,8 @@ $('#btnDl').onclick = function(){
     document.body.appendChild(a); a.click(); a.remove();
   }).catch(function(){});
 };
+
+$('#btnWa').onclick = function(){ waSend(); };
 
 $('#btnOpen').onclick = function(){
   var win = window.open('', '_blank');
