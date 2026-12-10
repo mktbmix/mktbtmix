@@ -257,7 +257,6 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
         <option value="400">400 DPI (أعلى جودة)</option>
       </select>
     </div>
-  </div>
     <div>
       <label class="lbl">القلب عند الحافة</label>
       <select id="flip">
@@ -267,11 +266,6 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     </div>
   </div>
   <p class="hint" style="margin-top:8px;">المقاس والدقة والقلب وهامش التدبيس بيتطبقوا على كل الملفات. اتجاه الورق واتجاه القراءة بقوا في كل ملف لوحده مع باقي إعداداته.</p>
-</section>
-
-<section class="sec">
-  <h2><span class="n">5</span>خامسا: إجمالي عدد الأوراق المطبوعه لكل الملفات</h2>
-  <div class="calcres" id="calcRes"></div>
 </section>
 
 <div class="actions">
@@ -1079,69 +1073,15 @@ function arPl(n, one, two, few, many){
   if (n >= 3 && n <= 10) return n + ' ' + few;
   return n + ' ' + many;
 }
-function calcUpdate(){
-  var box = $('#calcRes');
-  if (!box) return;
-  if (!state.files.length){
-    box.innerHTML = '<div class="calc-empty">لسه مفيش ملفات. أضف ملفاتك فوق، وهنا هيتحسب الإجمالي من إعدادات كل ملف لوحده.</div>';
-    return;
-  }
-  var plan = state.plan || buildPlan();
-  var groups = plan.groups.filter(function(g){ return !g.error && g.sides.length; });
-  var pages = plan.totalPages || 0, sides = plan.totalSides || 0, sheets = plan.totalSheets || 0;
-  var P = function(n){ return arPl(n, 'صفحة واحدة', 'صفحتين', 'صفحات', 'صفحة'); };
-  var W = function(n){ return arPl(n, 'ورقة واحدة', 'ورقتين', 'ورقات', 'ورقة'); };
-  var D = function(n){ return arPl(n, 'وجه واحد', 'وجهين', 'أوجه', 'وجه'); };
-  var html = P(pages) + ' = <b>' + W(sheets) + '</b> = <b>' + D(sides) + '</b>';
-  var total = 0;
-  groups.forEach(function(g){ total += cardTotal(g); });
-  if (groups.length === 1){
-    var g = groups[0];
-    var simplex = isSimplex(g.cfg);
-    var rate = rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex);
-    var units = simplex ? (g.sides.length || 0) : (g.sheets || 0);
-    if (rate > 0 && units > 0){
-      html += '<div style="margin-top:6px;">الإجمالي = <b>' + money(rate * units) + ' جنيه</b>'
-           + '<span style="font-size:11.5px;opacity:.75;"> (' + money(rate) + ' × ' + units + ')</span></div>';
-    }
-    var label = (g.cfg.sizing === 'booklet') ? 'كتيب (بوكليت)'
-      : (g.cfg.sizing === 'multiple' ? 'متعدد — ' + g.cfg.nup + ' صفحة في الورقة' : 'ملاءمة للمقاس — صفحة في الورقة');
-    html += '<div style="font-size:11.5px;opacity:.7;margin-top:3px;">حسب إعداد: ' + label
-         + (g.cfg.duplex === 'simplex' ? ' — وجه واحد' : ' — وجه وظهر') + '</div>';
-  } else if (groups.length > 1){
-    html += '<div class="calcrows">';
-    groups.forEach(function(g){
-      var simplex = isSimplex(g.cfg);
-      var rate = rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex);
-      var units = simplex ? (g.sides.length || 0) : (g.sheets || 0);
-      html += '<div class="cr"><span class="crn" title="' + esc(g.name) + '">' + esc(g.name) + '</span>'
-           + '<span class="cru">' + units + (simplex ? ' وجه' : ' ورقة') + ' × ' + money(rate) + '</span>'
-           + '<span class="crv">' + money(cardTotal(g)) + ' جنيه</span></div>';
-    });
-    html += '</div>';
-    if (total > 0){
-      html += '<div class="calctotal">الإجمالي = <b>' + money(total) + ' جنيه</b></div>';
-    }
-    html += '<div style="font-size:11.5px;opacity:.7;margin-top:3px;">حسب إعداد كل ملف لوحده (نوع الطباعة واللون والسعر).</div>';
-  }
-  var bad = plan.groups.filter(function(g){ return g.error; }).length;
-  if (bad){
-    html += '<div class="calcwarn">فيه ' + bad + ' ملف مش مقروء ومش داخل في الحساب.</div>';
-  }
-  box.innerHTML = html;
-}
-
 /* ---------- wiring ---------- */
 var timer = null;
 function refresh(){
   invalidate();
   state.plan = buildPlan();
   updateSummary(state.plan);
-  calcUpdate();
 }
 function changed(){
   refresh();
-  calcUpdate();
   clearTimeout(timer);
   timer = setTimeout(function(){ renderPreview(); }, 220);
 }
@@ -1458,15 +1398,14 @@ function boot(){
       var k = i.getAttribute('data-rate');
       var v = parseFloat(i.value);
       PRICES[k] = (isFinite(v) && v >= 0) ? v : 0;
-      refresh(); calcUpdate();
+      refresh();
     });
   });
   renderCards();
   syncCardsAll();
-  calcUpdate();
   loadPrices().then(function(){
     loadLogo().then(function(img){ if (img) renderPreview(); });
-    refresh(); calcUpdate();
+    refresh();
   });
 
   if (typeof pdfjsLib === 'undefined' || typeof PDFLib === 'undefined'){
