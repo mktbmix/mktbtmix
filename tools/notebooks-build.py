@@ -186,6 +186,24 @@ NB8_NEW = (
     '        '
 )
 
+NB9_NEW = (
+    '        <div class="game-card nb-card" data-offer-id="notebooks-9" data-line="كشكول سلك قصير A5 مسطر">\n'
+    '          <h3>كشكول سلك قصير A5 مسطر</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-9.svg" alt="كشكول سلك قصير A5 مسطر" loading="lazy" decoding="async" width="400" height="400">\n'
+    '          <select class="nb-select" aria-label="اختار عدد الورق" onchange="nbPick(this)">\n'
+    '            <option value="40" data-price="15" data-qty="1" data-label="40 ورقة" data-show="15">40 ورقة — 15 جنيه</option>\n'
+    '            <option value="60" data-price="20" data-qty="1" data-label="60 ورقة" data-show="20">60 ورقة — 20 جنيه</option>\n'
+    '            <option value="80" data-price="25" data-qty="1" data-label="80 ورقة" data-show="25">80 ورقة — 25 جنيه</option>\n'
+    '            <option value="100" data-price="30" data-qty="1" data-label="100 ورقة" data-show="30">100 ورقة — 30 جنيه</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb9price">15 جنيه</div>\n'
+    '          <div class="nb-note">كشكول سلك قصير مقاس A5 · مسطر</div>\n'
+    '          <div class="nb-note nb-note2">40 / 60 / 80 / 100 ورقة — 15 / 20 / 25 / 30 جنيه</div>\n'
+    '          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%B3%D9%84%D9%83%20%D9%82%D8%B5%D9%8A%D8%B1%20A5" target="_blank" rel="noopener">اطلب</a>\n'
+    '        </div>\n'
+    '        '
+)
+
 PRODUCTS = [
     {
         'key': 'nb-1',
@@ -409,6 +427,7 @@ def patch_page():
     html = swap(html, NB5_NEW, NB5_NEW + '\n' + NB6_NEW, 'nb-6 card', 'id="nb6price"')
     html = swap(html, NB6_NEW, NB6_NEW + '\n' + NB7_NEW, 'nb-7 card', 'id="nb7price"')
     html = swap(html, NB7_NEW, NB7_NEW + '\n' + NB8_NEW, 'nb-8 card', 'id="nb8price"')
+    html = swap(html, NB8_NEW, NB8_NEW + '\n' + NB9_NEW, 'nb-9 card', 'id="nb9price"')
     for p in PRODUCTS:
         html = swap(html, p['block_old'], p['block_new'], p['key'] + ' card', p['sentinel'])
         if p.get('price_line'):
