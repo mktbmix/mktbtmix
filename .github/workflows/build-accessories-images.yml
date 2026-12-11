@@ -40,6 +40,18 @@ jobs:
       - name: Enhance and write WebP files
         run: python3 tools/enhance-accessories-images.py /tmp/src images/catalog/accessories
 
+      # 010, 035 and 045 came out too faint on the white background, so Hamdi
+      # kept their original photos. tools/keep-original holds those files.
+      - name: Keep the three original photos
+        run: |
+          if [ -d tools/keep-original ]; then
+            for f in tools/keep-original/*.webp; do
+              [ -e "$f" ] || continue
+              cp "$f" "images/catalog/accessories/$(basename "$f")"
+            done
+            ls -l images/catalog/accessories | tail -3
+          fi
+
       # الصنف 052 هو نفس الحلق الطبي في عرض ٣ قطع، وصورته لازم تفضل عليها كلمة «عرض».
       - name: Put the عرض badge back on the 052 offer image
         run: base64 -d tools/052-offer-image.b64 > images/catalog/accessories/052.webp
