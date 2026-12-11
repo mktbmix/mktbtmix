@@ -1,0 +1,32 @@
+name: Print one file at a time
+
+# print.html prints one file at a time: one current file, its print window opens
+# on a tap, «الملف التالي» only after it, and a counter of which file of how many.
+# Safe to re-run.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/patch-print-seq.py'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch the print page
+        run: python3 tools/patch-print-seq.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Print one file at a time: current file, its print window, then next"
+          git push
