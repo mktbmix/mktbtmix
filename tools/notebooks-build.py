@@ -1,13 +1,15 @@
-"""Notebook offers: one merged card photo per product, his text, choice box.
+"""Notebook offers: one merged card photo per product, his text, choice boxes.
 
 For each product in PRODUCTS this script
   1. writes the two source photos from their .b64 carriers, if missing,
   2. combines the cover photo (top) and the inside page (bottom) into one
      square image used by the card,
-  3. replaces the card's price line with a قطاعي / دستة choice box.
+  3. replaces the card's price line with the buying-mode box (قطاعي / دستة)
+     and puts the paper-type box under it.
 
 The basket script on offers.html is patched once, for all products: it reads
-data-price / data-qty / data-label / data-show from the chosen option.
+data-price / data-qty / data-label / data-show from the chosen option, and adds
+the chosen paper type to the item name and to the line id.
 
 Run from the repository root by .github/workflows/notebooks-build.yml.
 Safe to re-run: every step checks whether it already ran.
@@ -106,6 +108,9 @@ PRODUCTS = [
         'block_old': NB1_OLD,
         'block_new': NB1_NEW,
         'sentinel': 'aria-label="اختار قطاعي ولا جملة"',
+        'price_line': '          <div class="acc-price" id="nb1price">15 جنيه</div>\n',
+        'type_id': 'nb1type',
+        'type_options': ['مسطر', 'إنجليزي'],
     },
     {
         'key': 'nb-2',
@@ -116,6 +121,9 @@ PRODUCTS = [
         'block_old': NB2_OLD,
         'block_new': NB2_NEW,
         'sentinel': 'aria-label="اختار قطاعي ولا دستة"',
+        'price_line': '          <div class="acc-price" id="nb2price">10 جنيه</div>\n',
+        'type_id': 'nb2type',
+        'type_options': ['مسطر', 'إنجليزي', 'مربعات', '9 سطور'],
     },
     {
         'key': 'nb-3',
@@ -124,6 +132,9 @@ PRODUCTS = [
         'block_old': NB3_OLD,
         'block_new': NB3_NEW,
         'sentinel': 'id="nb3price"',
+        'price_line': '          <div class="acc-price" id="nb3price">15 جنيه</div>\n',
+        'type_id': 'nb3type',
+        'type_options': ['مسطر', 'إنجليزي', 'مربعات', '9 سطور'],
     },
     {
         'key': 'nb-4',
@@ -134,6 +145,9 @@ PRODUCTS = [
         'block_old': NB4_OLD,
         'block_new': NB4_NEW,
         'sentinel': 'id="nb4price"',
+        'price_line': '          <div class="acc-price" id="nb4price">5 جنيه</div>\n',
+        'type_id': 'nb4type',
+        'type_options': ['مسطر', 'إنجليزي', 'مربعات', '9 سطور'],
     },
 ]
 
@@ -190,6 +204,9 @@ PICK_NEW = (
     "}"
 )
 
+PRICE_OLD_JS = "          cur.price=parseInt(o.getAttribute('data-price'),10)||it.price;"
+PRICE_NEW_JS = "          cur.price=parseFloat(o.getAttribute('data-price'))||it.price;"
+
 BRANCH_OLD = (
     "        var sel=card.querySelector('.nb-select');\n"
     "        if(sel&&sel.options.length){var o=sel.options[sel.selectedIndex];\n"
@@ -202,13 +219,26 @@ BRANCH_NEW = (
     "        var sel=card.querySelector('.nb-select');\n"
     "        if(sel&&sel.options.length){var o=sel.options[sel.selectedIndex],lbl=o.getAttribute('data-label');\n"
     "          cur.id=it.id+'-'+o.value;\n"
-    "          cur.price=parseInt(o.getAttribute('data-price'),10)||it.price;\n"
+    "          cur.price=parseFloat(o.getAttribute('data-price'))||it.price;\n"
     "          cur.q=parseInt(o.getAttribute('data-qty'),10)||1;\n"
+    "          cur.name=(lbl?it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+lbl:it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+o.value+' ورقة');}\n"
+    "        var ty=card.querySelector('.nb-type');\n"
+    "        if(ty&&ty.options.length){var tv=ty.options[ty.selectedIndex].value;\n"
+    "          cur.id=cur.id+'-'+tv;\n"
+    "          cur.name=cur.name+' — '+tv;}"
+)
+
+TYPE_APPEND_OLD = (
     "          cur.name=(lbl?it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+lbl:it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+o.value+' ورقة');}"
 )
 
-PRICE_OLD_JS = "          cur.price=parseInt(o.getAttribute('data-price'),10)||it.price;"
-PRICE_NEW_JS = "          cur.price=parseFloat(o.getAttribute('data-price'))||it.price;"
+TYPE_APPEND_NEW = (
+    "          cur.name=(lbl?it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+lbl:it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+o.value+' ورقة');}\n"
+    "        var ty=card.querySelector('.nb-type');\n"
+    "        if(ty&&ty.options.length){var tv=ty.options[ty.selectedIndex].value;\n"
+    "          cur.id=cur.id+'-'+tv;\n"
+    "          cur.name=cur.name+' — '+tv;}"
+)
 
 ADD_OLD = "    if(f){f.q+=1}else{c.push(it)}"
 ADD_NEW = "    if(f){f.q+=(it.q||1)}else{c.push(it)}"
@@ -217,6 +247,7 @@ JS_STEPS = [
     (PICK_OLD, PICK_NEW, 'nbPick price', "var v=o.getAttribute('data-show')"),
     (PRICE_OLD_JS, PRICE_NEW_JS, 'option price', "cur.price=parseFloat(o.getAttribute('data-price'))"),
     (BRANCH_OLD, BRANCH_NEW, 'basket line', "cur.q=parseInt(o.getAttribute('data-qty')"),
+    (TYPE_APPEND_OLD, TYPE_APPEND_NEW, 'paper type on the line', "var ty=card.querySelector('.nb-type')"),
     (ADD_OLD, ADD_NEW, 'basket quantity', 'f.q+=(it.q||1)'),
 ]
 
@@ -232,6 +263,15 @@ def swap(html, old, new, label, sentinel):
     raise SystemExit('cannot patch %s: found %d copies' % (label, n))
 
 
+def type_select(p):
+    opts = ''.join('            <option value="%s">%s</option>\n' % (o, o) for o in p['type_options'])
+    return (
+        '          <select class="nb-select nb-type" id="%s" aria-label="اختار النوع">\n' % p['type_id']
+        + opts
+        + '          </select>\n'
+    )
+
+
 def patch_page():
     with open(PAGE, encoding='utf-8') as f:
         html = f.read()
@@ -240,6 +280,8 @@ def patch_page():
         html = swap(html, old, new, label, sentinel)
     for p in PRODUCTS:
         html = swap(html, p['block_old'], p['block_new'], p['key'] + ' card', p['sentinel'])
+        html = swap(html, p['price_line'], type_select(p) + p['price_line'],
+                    p['key'] + ' type box', 'id="%s"' % p['type_id'])
     if html != before:
         with open(PAGE, 'w', encoding='utf-8') as f:
             f.write(html)
