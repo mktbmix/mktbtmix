@@ -1,0 +1,31 @@
+name: Offers header
+
+# Shortens the line at the top of offers.html and shrinks its font.
+# Safe to re-run: the patch script checks whether it already ran.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/patch-offers-head.py'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch the offers header
+        run: python3 tools/patch-offers-head.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Offers header: short small line, icons stay as the top bar"
+          git push
