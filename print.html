@@ -1145,7 +1145,6 @@ function settingsName(cfg){
   var duplex = (cfg.duplex === 'simplex') ? 'وجه واحد' : 'وش وظهر';
   return 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizingWord(cfg.sizing);
 }
-
 /* ذيل الاسم: اللون - الطباعة - التحجيم، وبعدها المقاس أو النطاق لو مش افتراضي */
 function printSettingsTail(cfg){
   cfg = cfg || {};
@@ -1167,44 +1166,6 @@ function printSetBase(count, cfg){
   return 'عدد ' + count + ' ملف - ' + printSettingsTail(cfg);
 }
 
-/* اسم الملف: الاسم الأصلي - طريقة الطباعة - اللون - مقاس الورق - الصفحات لو نطاق */
-function printFileBase(name, cfg){
-  cfg = cfg || {};
-  var parts = [];
-  var nm = cleanName(name) || 'ملف الطباعة';
-  parts.push(nm.replace(/\.pdf$/i, ''));
-  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر');
-  parts.push(cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان');
-  parts.push(cfg.paper || 'A4');
-  if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
-  return parts.join(' - ');
-}
-
-/* اسم الملف: الاسم الأصلي - طريقة الطباعة - اللون - مقاس الورق - الصفحات لو نطاق */
-function printFileBase(name, cfg){
-  cfg = cfg || {};
-  var parts = [];
-  var nm = cleanName(name) || 'ملف الطباعة';
-  parts.push(nm.replace(/\.pdf$/i, ''));
-  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر');
-  parts.push(cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان');
-  parts.push(cfg.paper || 'A4');
-  if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
-  return parts.join(' - ');
-}
-
-/* اسم الملف: الاسم الأصلي - طريقة الطباعة - اللون - مقاس الورق - الصفحات لو نطاق */
-function printFileBase(name, cfg){
-  cfg = cfg || {};
-  var parts = [];
-  var nm = cleanName(name) || 'ملف الطباعة';
-  parts.push(nm.replace(/\.pdf$/i, ''));
-  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر');
-  parts.push(cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان');
-  parts.push(cfg.paper || 'A4');
-  if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
-  return parts.join(' - ');
-}
 /* بصمة إعدادات الطباعة: كل ملفات بنفس البصمة بتتجمع في ملف واحد */
 function settingsSig(cfg){
   cfg = cfg || {};
@@ -2005,7 +1966,6 @@ window.__planTest = function(){
     })
   };
 };
-
 
 /* ---------- أسعار الطباعة وقسم الشراء ---------- */
 var PRICES = {
