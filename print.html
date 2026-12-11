@@ -2149,6 +2149,7 @@ else boot();
 
 /*printseq-js-start*/
 /* ---------- الطباعة ملف ملف بالترتيب ---------- */
+/*printfix-v2*/
 var pseq = { busy:false, total:0, printed:0 };
 
 /* كل ملف لوحده، بترتيب الملفات، وكل واحد بإعداداته */
@@ -2243,7 +2244,7 @@ function pseqPrintOne(g){
         }
         function onFocus(){ setTimeout(finish, 800); }
         window.addEventListener('focus', onFocus);
-        var guard = setTimeout(finish, 12000);
+        var guard = setTimeout(finish, 4000);
       }, 1500);
     }).catch(function(){
       setProgress(null);
