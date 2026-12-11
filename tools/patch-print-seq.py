@@ -570,9 +570,43 @@ function printFileBase(name, cfg){
 function printSetBase(count, cfg){
   return 'عدد ' + count + ' ملف - ' + printSettingsTail(cfg);
 }
+/* تركيب الملف المجمع: بلوك لكل إعدادات، وبداية كل بلوك بصفحته في الملف */
+function mergedBlocks(){
+  var plan = state.plan || buildPlan();
+  var gs = (plan.groups || []).filter(function(g){ return !g.error && g.sides && g.sides.length; });
+  var blocks = [];
+  gs.forEach(function(g){
+    var sig = settingsSig(g.cfg) + '|' + (g.cfg.paper || 'A4');
+    var last = blocks[blocks.length - 1];
+    if (last && last.sig === sig){ last.n++; last.sheets += (g.sheets || 0); }
+    else blocks.push({ sig:sig, n:1, sheets:(g.sheets || 0), cfg:g.cfg });
+  });
+  return blocks;
+}
+
+function mergedComposition(){
+  var blocks = mergedBlocks();
+  if (!blocks.length) return '';
+  var out = [], startSheet = 1;
+  blocks.forEach(function(b, i){
+    var tail = printSettingsTail(b.cfg);
+    if (i === 0) out.push('عدد ' + b.n + ' ملف - ' + tail);
+    else out.push('ثم من صفحة ' + startSheet + ' - ' + b.n + ' ملف - ' + tail);
+    startSheet += b.sheets;
+  });
+  return out.join(' ');
+}
+
+function mergedShortName(){
+  var blocks = mergedBlocks();
+  var files = state.files.filter(function(f){ return !f.error; });
+  if (!blocks.length) return 'ملف الطباعة.pdf';
+  if (blocks.length === 1) return printSetBase(files.length, blocks[0].cfg) + '.pdf';
+  return 'عدد ' + files.length + ' ملف - إعدادات مختلفة.pdf';
+}
 """
 
-DL_JS = r"""/* تنزيل الملفات: كلها بنفس الإعدادات = ملف واحد مجمع، وإلا كل ملف لوحده */
+DL_JS = r"""/* التنزيل: كل الملفات في ملف واحد دايمًا، بالترتيب، وكل ملف بإعداداته */
 function dlSave(name, blob){
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
@@ -585,62 +619,27 @@ function dlAll(){
   if (state.busyDl) return;
   var files = state.files.filter(function(f){ return !f.error; });
   if (!files.length){ setStatus('err', 'لسه مفيش ملفات. ارفع ملف PDF الأول.'); return; }
-  var sig = files.map(function(f){
-    return settingsSig(f.cfg) + '|' + (f.cfg.paper || 'A4') + '|' + (f.cfg.pageMode === 'range' ? String(f.cfg.range || '') : '');
-  });
-  var same = sig.every(function(x){ return x === sig[0]; });
-
   state.busyDl = true;
   setBusy(true);
-
-  if (same && files.length > 1){
-    setStatus('info', 'جاري تجهيز ملف واحد فيه ' + files.length + ' ملفات…');
-    setProgress(0);
-    buildPdf(files.map(function(f){ return f.id; })).then(function(res){
-      if (res.fails && res.fails.length) showFails(res.fails);
-      var name = printSetBase(files.length, files[0].cfg) + '.pdf';
-      dlSave(name, res.blob);
-      setProgress(null);
-      state.busyDl = false;
-      setBusy(false);
-      setStatus('ok', 'اتنزّل ملف واحد باسم «' + esc(name) + '» فيه ' + files.length + ' ملفات.');
-    }).catch(function(err){
-      setProgress(null);
-      state.busyDl = false;
-      setBusy(false);
-      setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
-    });
-    return;
-  }
-
-  var done = [], failed = [], i = 0;
-  function step(){
-    if (i >= files.length){
-      state.busyDl = false;
-      setBusy(false);
-      setProgress(null);
-      var msg = 'اتنزّل ' + done.length + ' من ' + files.length + ' ملف';
-      if (failed.length) msg += ' · ' + failed.length + ' مش جاهز: ' + failed.join('، ');
-      setStatus(done.length ? 'ok' : 'err', msg + '.');
-      return;
-    }
-    var f = files[i++];
-    var n = i;
-    setStatus('info', 'جاري تجهيز الملف ' + n + ' من ' + files.length + '…');
-    setProgress((n - 1) / files.length);
-    buildPdf([f.id]).then(function(res){
-      if (res.fails && res.fails.length) showFails(res.fails);
-      var name = printFileBase(f.name || ('ملف ' + n), f.cfg || DEF) + '.pdf';
-      dlSave(name, res.blob);
-      done.push(name);
-      setStatus('info', 'اتنزّل ' + done.length + ' من ' + files.length + '…');
-      setTimeout(step, 700);
-    }).catch(function(){
-      failed.push(cleanName(f.name) || ('ملف ' + n));
-      setTimeout(step, 300);
-    });
-  }
-  step();
+  setStatus('info', 'جاري تجهيز ملف واحد فيه ' + files.length + ' ملفات…');
+  setProgress(0);
+  buildPdf(files.map(function(f){ return f.id; })).then(function(res){
+    if (res.fails && res.fails.length) showFails(res.fails);
+    var name = mergedShortName();
+    var comp = mergedComposition();
+    dlSave(name, res.blob);
+    setProgress(null);
+    state.busyDl = false;
+    setBusy(false);
+    var blocksN = mergedBlocks().length;
+    setStatus('ok', 'اتنزّل ملف واحد باسم «' + esc(name) + '» فيه ' + files.length + ' ملفات.'
+      + (blocksN > 1 ? ('<div style="margin-top:4px;font-size:12px;">التركيب: ' + esc(comp) + '</div>') : ''));
+  }).catch(function(err){
+    setProgress(null);
+    state.busyDl = false;
+    setBusy(false);
+    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
+  });
 }
 
 $('#btnDl').onclick = function(){ dlAll(); };"""
@@ -746,11 +745,41 @@ WA_NAME_JS = r"""function waFileName(grp){
 """
 
 WA_SEND_JS = r"""function waSend(){
-  var grps = waGroups();
-  if (!grps.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
+  if (!state.files.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
+  var files = state.files.filter(function(f){ return !f.error; });
+  if (!files.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
   waNoteClear();
-  waPanelShow(grps);
-  if (grps.length === 1 && state.files.length === 1) waShare(grps[0]).catch(function(){});
+  setStatus('info', 'جاري تجهيز الملف للإرسال…');
+  setProgress(0);
+  buildPdf(files.map(function(f){ return f.id; })).then(function(res){
+    setProgress(null);
+    if (res.fails && res.fails.length) showFails(res.fails);
+    var name = mergedShortName();
+    var comp = mergedComposition();
+    var blocksN = mergedBlocks().length;
+    var caption = 'طلب طباعة — مكتبة مكس';
+    if (blocksN > 1) caption += '\n' + comp;
+    caption += '\nعدد الورق: ' + state.plan.totalSheets + ' ورقة (' + state.plan.totalSides + ' وجه)';
+    var file = new File([res.blob], name, { type:'application/pdf' });
+    var can = false;
+    try { can = !!(navigator.canShare && navigator.canShare({ files:[file] })); } catch(e){ can = false; }
+    if (can){
+      navigator.share({ files:[file], text:caption, title:'طلب طباعة — مكتبة مكس' }).then(function(){
+        setStatus('ok', 'اتفتحت قائمة المشاركة — الملف «' + esc(name) + '» مع التركيب في نفس الرسالة.');
+      }).catch(function(err){
+        if (err && err.name === 'AbortError'){ setStatus(null); return; }
+        waSaveFile(file); waOpenChat(caption);
+        setStatus('err', 'المشاركة مش مقبولة هنا — الملف اتنزّل، ارفقه في واتساب.');
+      });
+      return;
+    }
+    waSaveFile(file);
+    waOpenChat(caption);
+    setStatus('err', 'المتصفح ده مش بيشارك الملفات — الملف اتنزّل، ارفقه في واتساب.');
+  }).catch(function(err){
+    setProgress(null);
+    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
+  });
 }"""
 
 
@@ -868,6 +897,7 @@ def main():
                 src = src[:fi] + repl.strip('\n') + '\n' + src[fe + 3:]
 
     # ---- أسماء الملفات وزر التنزيل (بيتعادوا كل مرة من غير تكرار) ----
+    src = re.sub(r"/\* تركيب الملف المجمع.*?function mergedShortName\(\)\{.*?\n\}\n", "", src, flags=re.S)
     for pat in (r"function printSettingsTail\(cfg\)\{.*?\n\}\n",
                 r"function printFileBase\(name, cfg\)\{.*?\n\}\n",
                 r"function printSetBase\(count, cfg\)\{.*?\n\}\n"):
