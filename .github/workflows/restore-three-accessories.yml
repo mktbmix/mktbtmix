@@ -1,0 +1,34 @@
+name: Restore three accessory photos
+
+# Items 010, 035 and 045 came out too faint in the white-background redo, so
+# they go back to the exact files that were live before it. The other 54 keep
+# the new style. A push to tools/restore-three-accessories.sh runs this.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/restore-three-accessories.sh'
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Put the three original files back
+        run: bash tools/restore-three-accessories.sh
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add images/catalog/accessories tools/keep-original
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Accessories 010, 035 and 045: back to their original photos"
+          git push
