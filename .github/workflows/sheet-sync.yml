@@ -1,8 +1,8 @@
 name: Sheet sync
 
-# يطبّق تعديلات شيت «منتجات مكتب مكس» على صفحة العروض.
-# أي تعديل في tools/sheet-sync.json بيشغّل الملف ده، وهو بيحدّث
-# offers.html و offers-visible.txt وبيكمّت التغيير لوحده.
+# يطبّق تعديلات شيت «منتجات مكتب مكس» على صفحة العروض،
+# وبيعيد بناء صفحات الأصناف، وبيكمّت التغيير لوحده.
+# أي تعديل في tools/sheet-sync.json بيشغّل الملف ده.
 
 on:
   workflow_dispatch:
@@ -10,6 +10,7 @@ on:
     paths:
       - 'tools/sheet-sync.json'
       - 'tools/sheet-sync.py'
+      - '.github/workflows/sheet-sync.yml'
 
 permissions:
   contents: write
@@ -22,6 +23,9 @@ jobs:
 
       - name: Apply the sheet changes
         run: python3 tools/sheet-sync.py
+
+      - name: Rebuild the item pages
+        run: python3 tools/build-product-pages.py
 
       - name: Commit
         run: |
