@@ -94,6 +94,10 @@ def main():
     with io.open(PAGE, encoding='utf-8') as f:
         src = f.read()
     src = re.sub(r"<!--ovfix-start-->.*?<!--ovfix-end-->\n?", "", src, flags=re.S)
+    # شيل السطر التعريفي والتنويه الأخضر اللي تحت العنوان
+    src = re.sub(r'<p class="sub">.*?</p>\s*', '', src, count=1, flags=re.S)
+    src = re.sub(r'<p class="auto-line">.*?</p>\s*', '', src, count=1, flags=re.S)
+
     k = src.rfind('</body>')
     if k < 0:
         sys.exit('no </body>')
