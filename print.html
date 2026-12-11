@@ -1617,13 +1617,17 @@ function waShare(grp){
 function waPanelShow(grps){
   var p = $('#waPanel');
   if (!p) return;
-  if (grps.length <= 1){ p.classList.remove('on'); p.innerHTML = ''; return; }
-  var html = '<div class="wah">كل ملف له زرار إرسال لوحده — ابعتهم بالترتيب اللي تحبه:</div>';
+  if (!grps.length){ p.classList.remove('on'); p.innerHTML = ''; return; }
+  var multi = grps.length > 1;
+  var html = '<div class="wah">' + (multi
+      ? ('ده الملف 1 من ' + grps.length + ' — إعدادات الطباعة مختلفة، فكل ملف بيتبعت لوحده. ارجع للصفحة وابعت التاني.')
+      : ('ده الملف الوحيد من ' + state.files.length + ' ملفات — إعدادات الطباعة واحدة، فالملفات كلها في ملف واحد.')) + '</div>';
   grps.forEach(function(grp, i){
     html += '<div class="war">'
          + '<div class="wainfo"><b>' + esc(waFileName(grp)) + '</b>'
          + '<span>' + grp.sheets + ' ورقة • ' + money(grp.amount) + ' جنيه</span></div>'
-         + '<button type="button" class="btn wa sm" data-wa="' + i + '">📤 إرسال</button></div>';
+         + '<button type="button" class="btn wa sm" data-wa="' + i + '">📤 إرسال'
+         + (multi ? (' الملف ' + (i + 1) + ' من ' + grps.length) : '') + '</button></div>';
   });
   p.innerHTML = html;
   p.classList.add('on');
@@ -1640,7 +1644,7 @@ function waSend(){
   if (!grps.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
   waNoteClear();
   waPanelShow(grps);
-  if (grps.length === 1) waShare(grps[0]).catch(function(){});
+  if (grps.length === 1 && state.files.length === 1) waShare(grps[0]).catch(function(){});
 }
 
 /* ---------- wiring ---------- */
