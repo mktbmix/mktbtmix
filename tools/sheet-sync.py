@@ -23,6 +23,12 @@ def esc(s):
     return html.escape(s, quote=False)
 
 
+def strip_tags(s):
+    s = re.sub(r'<br\s*/?>', ' ', s)
+    s = re.sub(r'<[^>]+>', ' ', s)
+    return re.sub(r'\s+', ' ', html.unescape(s)).strip()
+
+
 def fmt(v):
     if v is None:
         return ''
@@ -131,8 +137,42 @@ def apply_card(card, code, fields, kind, log):
                 card = card[:d.start(2)] + esc(desc) + card[d.end(2):]
                 log.append('%s: description updated' % code)
                 touched = True
-        elif desc:
-            log.append('%s: SKIPPED description (this card has no description block)' % code)
+        else:
+            ms = list(re.finditer(r'(<div class="nb-note[^"]*">)(.*?)(</div>)', card, re.S))
+            notes = [strip_tags(m.group(2)) for m in ms]
+            if notes:
+                old = ' · '.join(notes)
+                if old != desc:
+                    p = 0
+                    while p < min(len(old), len(desc)) and old[p] == desc[p]:
+                        p += 1
+                    s = 0
+                    while s < min(len(old), len(desc)) - p and old[-1 - s] == desc[-1 - s]:
+                        s += 1
+                    new_mid = desc[p:len(desc) - s]
+                    start = 0
+                    spans = []
+                    for nt in notes:
+                        spans.append((start, start + len(nt)))
+                        start += len(nt) + 3
+                    idx = None
+                    for i, (a0, a1) in enumerate(spans):
+                        if a0 <= p <= a1:
+                            idx = i
+                            break
+                    if idx is not None and new_mid and (len(old) - s) <= spans[idx][1]:
+                        off = p - spans[idx][0]
+                        tail = (len(old) - s) - spans[idx][0]
+                        m = ms[idx]
+                        inner = html.unescape(m.group(2))
+                        inner = inner[:off] + new_mid + inner[tail:]
+                        card = card[:m.start(2)] + esc(inner) + card[m.end(2):]
+                        log.append('%s: description text updated in the notes' % code)
+                        touched = True
+                    else:
+                        log.append('%s: SKIPPED description (the change spans more than one note line)' % code)
+            elif desc:
+                log.append('%s: SKIPPED description (this card has no description block)' % code)
 
     if price is not None:
         p = re.search(r'(<div class="(?:game-price|acc-price)"[^>]*>)(.*?)(</div>)', card, re.S)
@@ -173,7 +213,7 @@ def apply_card(card, code, fields, kind, log):
                 txt = re.sub(r'دستة\s*[\d.]+\s*قطع', 'دستة %s قطع' % fmt(qty), txt)
             if dozen is not None:
                 txt = re.sub(r'[\d.]+\s*جنيه', '%s جنيه' % fmt(dozen), txt)
-            if fmt(dozen if dozen is not None else '') not in txt:
+            if dozen is not None and fmt(dozen) not in txt:
                 lab = re.search(r'data-label="([^"]*)"', attrs)
                 show = re.search(r'data-show="([^"]*)"', attrs)
                 txt = '%s — %s جنيه' % (lab.group(1) if lab else 'دستة', fmt(show.group(1)) if show else '')
