@@ -1,0 +1,33 @@
+name: Sheet sync
+
+# يطبّق تعديلات شيت «منتجات مكتب مكس» على صفحة العروض.
+# أي تعديل في tools/sheet-sync.json بيشغّل الملف ده، وهو بيحدّث
+# offers.html و offers-visible.txt وبيكمّت التغيير لوحده.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/sheet-sync.json'
+      - 'tools/sheet-sync.py'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the sheet changes
+        run: python3 tools/sheet-sync.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "منتجات: تحديث صفحة العروض من الشيت"
+          git push
