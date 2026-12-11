@@ -1,0 +1,32 @@
+name: Back button
+
+# Makes the back control on the product pages and offers.html behave like the
+# browser's back button, falling back to the fixed link when there is no history.
+# Safe to re-run: pages that already carry the script are skipped.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/patch-back.py'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch the back control
+        run: python3 tools/patch-back.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Back button: return to the previous page"
+          git push
