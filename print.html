@@ -1618,12 +1618,11 @@ function waPanelShow(grps){
   var p = $('#waPanel');
   if (!p) return;
   if (grps.length <= 1){ p.classList.remove('on'); p.innerHTML = ''; return; }
-  var html = '<div class="wah">الملفات مختلفة في طريقة الطباعة أو اللون، فهتتبعت ملفات منفصلة، كل واحد برسالته:</div>';
+  var html = '<div class="wah">كل ملف له زرار إرسال لوحده — ابعتهم بالترتيب اللي تحبه:</div>';
   grps.forEach(function(grp, i){
     html += '<div class="war">'
-         + '<div class="wainfo"><b>' + (grp.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر') + ' — '
-         + (grp.colour === 'bw' ? 'أبيض وأسود' : 'ألوان') + '</b>'
-         + '<span>' + esc(grp.names.join('، ')) + ' • ' + grp.sheets + ' ورقة • ' + money(grp.amount) + ' جنيه</span></div>'
+         + '<div class="wainfo"><b>' + esc(waFileName(grp)) + '</b>'
+         + '<span>' + grp.sheets + ' ورقة • ' + money(grp.amount) + ' جنيه</span></div>'
          + '<button type="button" class="btn wa sm" data-wa="' + i + '">📤 إرسال</button></div>';
   });
   p.innerHTML = html;
@@ -1636,106 +1635,12 @@ function waPanelShow(grps){
   });
 }
 
-var waQueue = { on:false, i:0, items:[] };
-
-function waBuildAll(grps){
-  var chain = Promise.resolve(), out = [];
-  grps.forEach(function(grp){
-    chain = chain.then(function(){
-      setStatus('info', 'جاري تجهيز ملف ' + (out.length + 1) + ' من ' + grps.length + '…');
-      return buildPdf(grp.ids).then(function(res){
-        var file = new File([res.blob], waFileName(grp), { type:'application/pdf' });
-        out.push({ grp:grp, file:file, caption:waCaption(grp), captionFallback:waCaption(grp, true) });
-      });
-    });
-  });
-  return chain.then(function(){ return out; });
-}
-
-/* كل الملفات في رسالة واحدة لو المتصفح بيقبل أكتر من ملف */
 function waSend(){
-  if (!state.files.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
   var grps = waGroups();
   if (!grps.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
   waNoteClear();
-  waQueue.on = false; waQueue.items = [];
-  setStatus('info', 'جاري تجهيز الملفات للإرسال…');
-  waBuildAll(grps).then(function(items){
-    setStatus(null);
-    var files = items.map(function(x){ return x.file; });
-    var canMulti = false;
-    try { canMulti = files.length > 1 && !!(navigator.canShare && navigator.canShare({ files: files })); } catch(e){ canMulti = false; }
-    if (canMulti){
-      setStatus('info', 'بفتح قائمة المشاركة — اختار واتساب المكتبة وابعت الملفات مع بعض.');
-      var caption = items.map(function(x){ return x.caption; }).join('\n\n');
-      navigator.share({ files:files, text:caption, title:'طلب طباعة — مكتبة مكس' }).then(function(){
-        setStatus('ok', 'اتبعتت كل الملفات مع بعض في رسالة واحدة.');
-        waNoteClear();
-      }).catch(function(err){
-        if (err && err.name === 'AbortError'){ setStatus(null); return; }
-        waQueueStart(items, 'المشاركة أكتر من ملف مش مقبولة هنا — بنبعتهم واحد واحد.');
-      });
-      return;
-    }
-    waQueueStart(items, files.length > 1 ? 'المتصفح ده مش بيقبل أكتر من ملف في مشاركة واحدة — بنبعتهم واحد واحد.' : '');
-  }).catch(function(err){
-    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملفات للإرسال.');
-  });
-}
-
-function waQueueStart(items, why){
-  waQueue = { on:true, i:0, items:items };
-  if (why) setStatus('info', why);
-  waQueueRender();
-}
-
-function waQueueRender(){
-  var p = $('#waPanel');
-  if (!p) return;
-  if (!waQueue.on || !waQueue.items.length){ p.classList.remove('on'); p.innerHTML = ''; return; }
-  var n = waQueue.items.length, i = waQueue.i, it = waQueue.items[i];
-  var html = '<div class="wah">' + (n > 1 ? ('الملف ' + (i + 1) + ' من ' + n + ' — ابعتهم واحد ورا التاني من غير ما ترجع للصفحة.') : '') + '</div>';
-  html += '<div class="war"><div class="wainfo"><b>' + esc(waFileName(it.grp)) + '</b>'
-        + '<span>' + it.grp.sheets + ' ورقة • ' + money(it.grp.amount) + ' جنيه</span></div>'
-        + '<button type="button" class="btn wa sm" data-q="send">📤 ابعت الملف</button></div>';
-  p.innerHTML = html;
-  p.classList.add('on');
-  var b = p.querySelector('[data-q=send]');
-  if (b) b.onclick = function(){ waQueueSend(); };
-}
-
-function waQueueSend(){
-  var it = waQueue.items[waQueue.i];
-  if (!it) return;
-  var files = [it.file];
-  var can = false;
-  try { can = !!(navigator.canShare && navigator.canShare({ files:files })); } catch(e){ can = false; }
-  if (can){
-    navigator.share({ files:files, text:it.caption, title:'طلب طباعة — مكتبة مكس' }).then(function(){
-      waQueueAdvance();
-    }).catch(function(err){
-      if (err && err.name === 'AbortError') return;
-      waSaveFile(it.file);
-      waOpenChat(it.captionFallback);
-      waQueueAdvance();
-    });
-    return;
-  }
-  waSaveFile(it.file);
-  waOpenChat(it.captionFallback);
-  waQueueAdvance();
-}
-
-function waQueueAdvance(){
-  if (waQueue.i + 1 < waQueue.items.length){
-    waQueue.i++;
-    waQueueRender();
-    setStatus('info', 'الملف ' + (waQueue.i + 1) + ' من ' + waQueue.items.length + ' جاهز — اضغط «ابعت الملف».');
-  } else {
-    waQueue.on = false;
-    waQueueRender();
-    setStatus('ok', 'خلصت إرسال كل الملفات (' + waQueue.items.length + ').');
-  }
+  waPanelShow(grps);
+  if (grps.length === 1) waShare(grps[0]).catch(function(){});
 }
 
 /* ---------- wiring ---------- */
