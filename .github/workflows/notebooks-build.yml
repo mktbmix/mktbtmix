@@ -1,0 +1,39 @@
+name: Notebooks build
+
+# Builds the merged cover + inside-page photo for each notebook offer in
+# tools/notebooks-build.py and puts the قطاعي / دستة choice box on its card.
+# Safe to re-run: the script checks whether each step already ran.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/notebooks-build.py'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install image libraries
+        run: pip install --quiet pillow
+
+      - name: Build the images and patch the cards
+        run: python3 tools/notebooks-build.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Notebook cards: merged photos and quantity choice boxes"
+          git push
