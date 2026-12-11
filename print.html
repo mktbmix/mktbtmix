@@ -2488,6 +2488,7 @@ function addImageBatch(files){
     rec.error = null;
     setProgress(null);
     renderCards(); syncCardsAll(); refresh();
+    if (typeof renderPreview === 'function') renderPreview();
     setStatus('ok', 'اتعمل ملف PDF فيه ' + rec.pages + ' صورة باسم «' + rec.name + '».');
   }).catch(function(err){
     rec.error = 'تعذّر تحويل الصور';
