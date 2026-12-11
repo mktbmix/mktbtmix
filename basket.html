@@ -141,7 +141,7 @@ function render(){
   var rows='',cards='',i;
   for(i=0;i<c.length;i++){
     var it=c[i], line=it.price*it.q;
-    rows+='<div class="inv-row"><span>'+esc(it.name)+(it.detail?'<span class="inv-det">'+esc(it.detail)+'</span>':'')+' × '+it.q+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+
+    rows+='<div class="inv-row"><span>'+esc(it.name)+(it.detail?'<span class="inv-det">'+esc(it.detail)+'</span>':'')+(it.q>1?' × '+it.q:'')+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+
       '<div class="inv-notewrap"><span class="inv-notelab">ملاحظات</span>'+
       '<input class="inv-note-in" type="text" placeholder="اكتب اللون أو الشكل اللي عايزه من الصورة" data-note="'+esc(it.id)+'" value="'+esc(it.note||'')+'" oninput="setNote(this)"></div>';
     cards+='<div class="itm"><button class="rm" data-rm="'+esc(it.id)+'">✕</button>'+
