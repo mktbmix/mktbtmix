@@ -2152,6 +2152,7 @@ else boot();
 /*printfix-v2*/
 /*printfix-v3*/
 /*printfix-v4*/
+/*printfix-v5*/
 var pseq = { busy:false, total:0, printed:0 };
 
 /* كل ملف لوحده، بترتيب الملفات، وكل واحد بإعداداته */
@@ -2200,7 +2201,7 @@ function pseqPrintOne(g){
     /* الحالة العادية (بطول الصفحة كامله): الملف الأصلي يروح للطابعة على طول،
        من غير تجهيز ولا انتظار. التجهيز بيفضل للكتيب والمتعدد بس. */
     var rec = fileById(g.id);
-    var plain = rec && rec.file && g.cfg.sizing !== 'booklet' && g.cfg.sizing !== 'multi';
+    var plain = rec && rec.file && g.cfg.sizing !== 'booklet' && g.cfg.sizing !== 'multiple';
     if (plain){
       var url = URL.createObjectURL(rec.file);
       var frame = document.createElement('iframe');
