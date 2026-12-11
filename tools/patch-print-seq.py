@@ -65,6 +65,16 @@ CSS = """/*printseq-css-start*/
 .pvprog{position:absolute;left:10px;right:10px;top:10px;height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;z-index:5;}
 .pvprog[hidden]{display:none;}
 .pvprog i{display:block;height:100%;width:0;background:#16a34a;border-radius:99px;transition:width .25s ease;}
+/* مفيش تمرير أفقي على الموبايل مهما كان اسم الملف طويل */
+html,body{max-width:100%;overflow-x:clip;}
+@supports not (overflow:clip){html,body{overflow-x:hidden;}}
+#fileList,.file,.pcard,.preview,.pseq,.status,.fails,.mergenote,.wnote,#pseqCount{max-width:100%;box-sizing:border-box;}
+.fhead>*,.fmain>*,.fr>*,.pseq-row>*,.wainfo,.war{min-width:0;}
+.fhead .nm,.file .nm,.nm{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.status,.status div,.wnote,.mergenote,#pseqCount{overflow-wrap:anywhere;word-break:break-word;}
+.preview{max-width:100%;overflow-x:auto;}
+.preview>.sheet{max-width:100%;}
+.pvwrap{max-width:100%;overflow:hidden;}
 /*printseq-css-end*/
 """
 
