@@ -1183,8 +1183,8 @@ function mergedBlocks(){
   gs.forEach(function(g){
     var sig = settingsSig(g.cfg) + '|' + (g.cfg.paper || 'A4');
     var last = blocks[blocks.length - 1];
-    if (last && last.sig === sig){ last.n++; last.sheets += (g.sheets || 0); }
-    else blocks.push({ sig:sig, n:1, sheets:(g.sheets || 0), cfg:g.cfg });
+    if (last && last.sig === sig){ last.n++; last.sheets += (g.sheets || 0); last.ids.push(g.id); last.names.push(g.name); }
+    else blocks.push({ sig:sig, n:1, sheets:(g.sheets || 0), cfg:g.cfg, ids:[g.id], names:[g.name] });
   });
   return blocks;
 }
