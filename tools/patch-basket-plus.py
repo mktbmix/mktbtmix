@@ -62,7 +62,7 @@ PRINT_BLOCK = '''<!--basketplus-start-->
      طباعة مستند — 9 صفحات — وش وظهر — أبيض وأسود — السعر 1.5 — العدد 5 ورقات — الإجمالي 7.5ج
      الأرقام بتتقرأ من حساب الطباعة الظاهر على الشاشة عن طريق الجسر اللي جوه الصفحة */
   function pname(ln,qty){
-    return 'طباعة مستند — '+ln.pages+' صفحات — '+ln.sides+' — '+ln.colour
+    return 'طباعة مستند — '+(ln.pages*qty)+' صفحات — '+ln.sides+' — '+ln.colour
       +' — السعر '+num(ln.rate)+' — العدد '+(ln.units*qty)+' ورقات — الإجمالي '+num(ln.total*qty)+'ج';
   }
   function pcalc(ln,qty){
