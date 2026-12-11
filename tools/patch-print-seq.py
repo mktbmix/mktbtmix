@@ -171,42 +171,96 @@ function pseqOpen(){
 }
 
 /* التجهيز والتنزيل: ملف واحد بس، اللي هو الملف الحالي */
-/* الطباعة: نافذة طباعة المتصفح على الملف الحالي بس */
+/* الطباعة: نافذة طباعة المتصفح على الملف الحالي بس — نفس طريقة صفحة حمدي المرجعية:
+   iframe مخفي، نكتب فيه HTML بصورة لكل ورقة، وبعد 1.5 ثانية focus + print، وبعدها نشيله */
+function pseqPageCss(cfg){
+  var paper = cfg.paper || 'A4';
+  var size = (paper === 'F13') ? '216mm 330mm' : (paper === 'A5' ? 'A5' : (paper === 'Letter' ? 'letter' : 'A4'));
+  var orient = (cfg.orient === 'portrait') ? 'portrait' : 'landscape';
+  if (cfg.sizing === 'booklet') orient = 'landscape';
+  return '@page { size: ' + size + ' ' + orient + '; margin: 0; }';
+}
+
 function pseqPrint(){
   if (pseq.busy) return;
   var grps = pseqGroups();
   var g = grps[pseq.i];
   if (!g){ setStatus('err', 'مفيش ملف جاهز في الخطوة دي.'); return; }
+  var plan = state.plan || buildPlan();
+  var ids = g.ids || [g.id];
+  var groups = (plan.groups || []).filter(function(x){ return !x.error && x.sides.length && ids.indexOf(x.id) >= 0; });
+  if (!groups.length){ setStatus('err', 'مفيش صفحات جاهزة للطباعة.'); return; }
+
+  var name = printFileBase(g.name, g.cfg) + '.pdf';
   pseq.busy = true;
   pseqRender();
   setStatus('info', 'جاري تجهيز «' + esc(g.name) + '» للطباعة (' + (pseq.i + 1) + ' من ' + grps.length + ')…');
-  buildPdf(g.ids || [g.id]).then(function(res){
-    if (res.fails && res.fails.length) showFails(res.fails);
-    var name = printFileBase(g.name, g.cfg) + '.pdf';
-    var url = URL.createObjectURL(res.blob);
-    pseq.urls[g.id] = url;
-    var oldFrame = document.getElementById('pseqPrintFrame');
-    if (oldFrame){ try { oldFrame.remove(); } catch(e){} }
-    var f = document.createElement('iframe');
-    f.id = 'pseqPrintFrame';
-    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-    f.src = url;
-    document.body.appendChild(f);
-    var fired = false;
-    function fire(){
-      if (fired) return;
-      fired = true;
-      try { f.contentWindow.focus(); f.contentWindow.print(); } catch(e){}
-    }
-    f.onload = function(){ setTimeout(fire, 400); };
-    setTimeout(fire, 1400);
+  setProgress(0);
+
+  var iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  var doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write('<html><head><meta charset="utf-8"><title>' + esc(name.replace(/\.pdf$/i, '')) + '</title><style>');
+  doc.write(pseqPageCss(groups[0].cfg));
+  doc.write('html,body{margin:0;padding:0;background:#fff;}');
+  doc.write('.sheet{page-break-after:always;display:block;width:100vw;height:100vh;}');
+  doc.write('.sheet img{width:100%;height:100%;object-fit:contain;display:block;}');
+  doc.write('.sheet:last-child{page-break-after:auto;}');
+  doc.write('</style></head><body>');
+  doc.close();
+
+  var total = 0;
+  groups.forEach(function(x){ total += x.sides.length; });
+  var done = 0;
+  var chain = Promise.resolve();
+
+  groups.forEach(function(x){
+    x.sides.forEach(function(side){
+      chain = chain.then(function(){
+        setStatus('info', 'تجهيز الطباعة: ' + (done + 1) + ' من ' + total + ' ورقة…');
+        var canvas = document.createElement('canvas');
+        var o = { dpi:Math.min(x.cfg.dpi || 300, 200), sizing:x.cfg.sizing, dir:x.dir, staple:x.cfg.staple,
+                  paper:x.cfg.paper, orient:x.cfg.orient, blankMark:false, logo:x.cfg.logo, colour:x.cfg.colour };
+        return drawSide(canvas, side, o).then(function(){
+          var url = canvas.toDataURL('image/jpeg', 0.92);
+          canvas.width = 0; canvas.height = 0;
+          var div = doc.createElement('div');
+          div.className = 'sheet';
+          var img = doc.createElement('img');
+          img.src = url;
+          div.appendChild(img);
+          doc.body.appendChild(div);
+          done++;
+          setProgress(done / total);
+        });
+      });
+    });
+  });
+
+  chain.then(function(){
+    setStatus('info', 'فتح نافذة الطباعة…');
+    setTimeout(function(){
+      try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch(e){}
+      setTimeout(function(){ try { document.body.removeChild(iframe); } catch(e){} }, 3000);
+    }, 1500);
     pseq.got[g.id] = true;
     pseq.busy = false;
+    setProgress(null);
     setStatus('ok', 'فتحت نافذة الطباعة للملف «' + esc(name) + '» — ده الملف ' + (pseq.i + 1) + ' من ' + grps.length + '.');
     pseqRender();
   }).catch(function(err){
     pseq.busy = false;
-    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
+    setProgress(null);
+    try { document.body.removeChild(iframe); } catch(e){}
+    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الطباعة.');
     pseqRender();
   });
 }
