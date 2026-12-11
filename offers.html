@@ -433,10 +433,13 @@
         <div class="game-card nb-card" data-offer-id="notebooks-3" data-line="كشكول 60 ديزني الكبير لوكس">
           <h3>كشكول 60 ديزني الكبير لوكس</h3>
           <img src="images/catalog/notebooks/nb-3.webp" alt="كشكول 60 ديزني الكبير لوكس" loading="lazy" decoding="async" width="400" height="400">
-          <div class="acc-price">80 جنيه · دستة 8 قطع</div>
-          <div class="nb-note">22.5×16 سم · ورق فاخر</div>
-          <div class="nb-note nb-note2">يعني القطعة 10 جنيه في الدستة</div>
-          <div class="nb-note nb-note2">متوفر: مسطر / إنجليزي / مربعات / 9 سطور</div>
+          <select class="nb-select" aria-label="اختار قطاعي ولا جملة" onchange="nbPick(this)">
+            <option value="single" data-price="15" data-qty="1" data-label="قطاعي" data-show="15">قطاعي — الكراسة 15 جنيه</option>
+            <option value="dozen" data-price="10" data-qty="8" data-label="دستة 8 قطع" data-show="80">جملة — دستة 8 قطع بـ 80 جنيه</option>
+          </select>
+          <div class="acc-price" id="nb3price">15 جنيه</div>
+          <div class="nb-note">ورق فاخر · المقاس 22.5 × 16 سم</div>
+          <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي / مربعات / 9 سطور</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%2060%20%D8%AF%D9%8A%D8%B2%D9%86%D9%8A%20%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1%20%D9%84%D9%88%D9%83%D8%B3" target="_blank" rel="noopener">اطلب</a>
         </div>
         <div class="game-card nb-card" data-offer-id="notebooks-4" data-line="كراسة 28 لوكس">
