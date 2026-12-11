@@ -590,11 +590,11 @@ function mergedComposition(){
   var out = [], startSheet = 1;
   blocks.forEach(function(b, i){
     var tail = printSettingsTail(b.cfg);
-    if (i === 0) out.push('عدد ' + b.n + ' ملف - ' + tail);
-    else out.push('ثم من صفحة ' + startSheet + ' - ' + b.n + ' ملف - ' + tail);
+    if (i === 0) out.push((i + 1) + '. عدد ' + b.n + ' ملف - ' + tail);
+    else out.push((i + 1) + '. من صفحة ' + startSheet + ' - ' + b.n + ' ملف - ' + tail);
     startSheet += b.sheets;
   });
-  return out.join(' ');
+  return out.join('\n');
 }
 
 function mergedShortName(){
@@ -634,7 +634,7 @@ function dlAll(){
     setBusy(false);
     var blocksN = mergedBlocks().length;
     setStatus('ok', 'اتنزّل ملف واحد باسم «' + esc(name) + '» فيه ' + files.length + ' ملفات.'
-      + (blocksN > 1 ? ('<div style="margin-top:4px;font-size:12px;">التركيب: ' + esc(comp) + '</div>') : ''));
+      + (blocksN > 1 ? ('<div style="margin-top:6px;font-size:12px;line-height:1.9;text-align:right;">التركيب:<br>' + esc(comp).replace(/\n/g, '<br>') + '</div>') : ''));
   }).catch(function(err){
     setProgress(null);
     state.busyDl = false;
