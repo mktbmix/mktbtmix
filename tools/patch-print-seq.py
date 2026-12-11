@@ -498,6 +498,94 @@ function dlAll(){
 $('#btnDl').onclick = function(){ dlAll(); };"""
 
 
+IMG_JS = r"""/* ---------- رفع صور دفعة واحدة -> ملف PDF واحد ---------- */
+function isImg(f){ return /^image\//i.test(f.type || '') || /\.(jpe?g|png|webp|bmp)$/i.test(f.name || ''); }
+
+function addPicked(list){
+  var arr = Array.prototype.slice.call(list || []);
+  if (!arr.length) return Promise.resolve();
+  var pdfs = [], imgs = [];
+  arr.forEach(function(f){ (isImg(f) ? imgs : pdfs).push(f); });
+  var chain = pdfs.length ? addFiles(pdfs) : Promise.resolve();
+  if (imgs.length) chain = chain.then(function(){ return addImageBatch(imgs); });
+  return chain;
+}
+
+function imgEl(file){
+  return new Promise(function(res, rej){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){ URL.revokeObjectURL(url); res(img); };
+    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('صورة مش مقروءة')); };
+    img.src = url;
+  });
+}
+
+function imgCanvas(img, maxSide){
+  var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  var k = Math.min(1, maxSide / Math.max(w, h));
+  var c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k));
+  c.height = Math.max(1, Math.round(h * k));
+  var ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
+function addImageBatch(files){
+  var rec = { id: ++state.seq, name:('عدد ' + files.length + ' صورة'), pages:0, pdf:null, error:null, cfg:newCfg() };
+  state.files.push(rec);
+  renderCards(); syncCard(rec);
+  setStatus('info', 'جاري تحويل ' + files.length + ' صورة لملف PDF…');
+  setProgress(0);
+  var PDFLibRef = PDFLib;
+  return PDFLibRef.PDFDocument.create().then(function(doc){
+    var chain = Promise.resolve();
+    files.forEach(function(file, idx){
+      chain = chain.then(function(){
+        setStatus('info', 'تحويل الصور: ' + (idx + 1) + ' من ' + files.length + '…');
+        setProgress(idx / files.length);
+        return imgEl(file).then(function(img){
+          var c = imgCanvas(img, 2200);
+          return new Promise(function(res){ c.toBlob(function(b){ res(b); }, 'image/jpeg', 0.82); });
+        }).then(function(blob){
+          return blob.arrayBuffer().then(function(buf){ return doc.embedJpg(buf); });
+        }).then(function(emb){
+          var W = 595.28, H = 841.89, M = 18;
+          var k = Math.min((W - 2 * M) / emb.width, (H - 2 * M) / emb.height);
+          var w = emb.width * k, h = emb.height * k;
+          var page = doc.addPage([W, H]);
+          page.drawImage(emb, { x:(W - w) / 2, y:(H - h) / 2, width:w, height:h });
+        });
+      });
+    });
+    return chain.then(function(){ return doc.save(); });
+  }).then(function(bytes){
+    var blob = new Blob([bytes], { type:'application/pdf' });
+    return blob.arrayBuffer().then(function(buf){
+      return pdfjsLib.getDocument({ data:new Uint8Array(buf) }).promise;
+    });
+  }).then(function(pdf){
+    rec.pdf = pdf;
+    rec.pages = pdf.numPages;
+    rec.error = null;
+    setProgress(null);
+    renderCards(); syncCardsAll(); refresh();
+    setStatus('ok', 'اتعمل ملف PDF فيه ' + rec.pages + ' صورة باسم «' + rec.name + '».');
+  }).catch(function(err){
+    rec.error = 'تعذّر تحويل الصور';
+    setProgress(null);
+    renderCards(); refresh();
+    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تحويل الصور.');
+  });
+}
+"""
+
+
+JS = JS.replace('/*printseq-js-end*/', IMG_JS + '\n/*printseq-js-end*/')
+
+
 def main():
     with io.open(PAGE, encoding='utf-8') as f:
         src = f.read()
@@ -532,6 +620,11 @@ def main():
 
 
 
+
+    # الصور: القبول والتحويل لملف PDF واحد
+    src = src.replace('accept="application/pdf,.pdf"', 'accept="application/pdf,.pdf,image/*"', 1)
+    src = src.replace("addFiles(input.files).then(function(){ input.value = '';",
+                      "addPicked(input.files).then(function(){ input.value = '';", 1)
 
     # ---- أسماء الملفات وزر التنزيل (بيتعادوا كل مرة من غير تكرار) ----
     for pat in (r"function printSettingsTail\(cfg\)\{.*?\n\}\n",
