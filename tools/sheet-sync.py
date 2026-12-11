@@ -194,7 +194,12 @@ def apply_card(card, code, fields, kind, log):
 
 
 def main():
-    spec = json.load(open(os.path.join(ROOT, 'tools', 'sheet-sync.json'), encoding='utf-8'))
+    spec_path = os.path.join(ROOT, 'tools', 'sheet-sync.json')
+    if not os.path.exists(spec_path):
+        print('no sheet-sync.json yet')
+        spec = {'changes': []}
+    else:
+        spec = json.load(open(spec_path, encoding='utf-8'))
     with open(OFFERS, encoding='utf-8', newline='') as f:
         text = f.read()
     log, skipped = [], []
@@ -271,6 +276,9 @@ def main():
             log.append('%s: accessories-products.json updated' % ch['code'])
         json.dump(data, open(ACC_JSON, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 
+    with open(os.path.join(ROOT, 'tools', 'sheet-sync-last.json'), 'w', encoding='utf-8') as f:
+        json.dump({'generated_at': spec.get('generated_at'), 'applied': log, 'skipped': skipped},
+                  f, ensure_ascii=False, indent=1)
     print('applied %d change(s)' % len(spec.get('changes', [])))
     for l in log:
         print('  ' + l)
