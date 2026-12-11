@@ -79,6 +79,24 @@ NB3_NEW = (
     '          <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي / مربعات / 9 سطور</div>\n'
 )
 
+NB4_OLD = (
+    '          <div class="acc-price">55 جنيه · دستة 20 قطعة</div>\n'
+    '          <div class="nb-note">20×15 سم · ورق فاخر</div>\n'
+    '          <div class="nb-note nb-note2">بدلًا من 60 جنيه</div>\n'
+    '          <div class="nb-note nb-note2">متوفر: مسطر / إنجليزي / مربعات / 9 سطور</div>\n'
+)
+
+NB4_NEW = (
+    '          <select class="nb-select" aria-label="اختار قطاعي ولا دستة" onchange="nbPick(this)">\n'
+    '            <option value="single" data-price="5" data-qty="1" data-label="قطاعي" data-show="5">قطاعي — الكراسة 5 جنيه</option>\n'
+    '            <option value="dozen" data-price="2.75" data-qty="20" data-label="دستة 20 قطعة" data-show="55">دستة 20 قطعة — 55 جنيه بدلا من 60</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb4price">5 جنيه</div>\n'
+    '          <div class="nb-note">ورق فاخر · المقاس 20 × 15 سم</div>\n'
+    '          <div class="nb-note nb-note2">دستة 20 قطعة : 55 جنيه فقط بدلا من 60 جنيه</div>\n'
+    '          <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي / مربعات / 9 سطور</div>\n'
+)
+
 PRODUCTS = [
     {
         'key': 'nb-1',
@@ -106,6 +124,16 @@ PRODUCTS = [
         'block_old': NB3_OLD,
         'block_new': NB3_NEW,
         'sentinel': 'id="nb3price"',
+    },
+    {
+        'key': 'nb-4',
+        'cover': 'nb-4-cover.jpg',
+        'cover_b64': 'tools/nb-4-cover.b64',
+        'inside': 'nb-4-inside.jpg',
+        'inside_b64': 'tools/nb-4-inside.b64',
+        'block_old': NB4_OLD,
+        'block_new': NB4_NEW,
+        'sentinel': 'id="nb4price"',
     },
 ]
 
@@ -179,11 +207,15 @@ BRANCH_NEW = (
     "          cur.name=(lbl?it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+lbl:it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+o.value+' ورقة');}"
 )
 
+PRICE_OLD_JS = "          cur.price=parseInt(o.getAttribute('data-price'),10)||it.price;"
+PRICE_NEW_JS = "          cur.price=parseFloat(o.getAttribute('data-price'))||it.price;"
+
 ADD_OLD = "    if(f){f.q+=1}else{c.push(it)}"
 ADD_NEW = "    if(f){f.q+=(it.q||1)}else{c.push(it)}"
 
 JS_STEPS = [
     (PICK_OLD, PICK_NEW, 'nbPick price', "var v=o.getAttribute('data-show')"),
+    (PRICE_OLD_JS, PRICE_NEW_JS, 'option price', "cur.price=parseFloat(o.getAttribute('data-price'))"),
     (BRANCH_OLD, BRANCH_NEW, 'basket line', "cur.q=parseInt(o.getAttribute('data-qty')"),
     (ADD_OLD, ADD_NEW, 'basket quantity', 'f.q+=(it.q||1)'),
 ]
