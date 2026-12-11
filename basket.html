@@ -53,6 +53,10 @@ header .sub{font-size:13px;opacity:.92;margin-top:2px;font-weight:600;}
 .itm .pr{font-size:11.5px;font-weight:700;color:#dc2626;margin-top:3px;}
 .qty{display:flex;align-items:center;gap:6px;background:#f1f5f9;border-radius:8px;padding:3px 5px;}
 .itm .qty{justify-content:center;margin-top:6px;}
+.inv-notewrap{display:flex;align-items:center;gap:7px;margin:-2px 0 9px;}
+.inv-notelab{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#16a34a;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px;padding:3px 7px;}
+.inv-note-in{flex:1 1 auto;min-width:0;border:1px dashed #cbd5e1;border-radius:8px;padding:6px 9px;font-size:11.5px;font-family:'Cairo',sans-serif;background:#fbfdfc;color:#0f172a;text-align:right;}
+.inv-note-in:focus{outline:none;border-color:#16a34a;border-style:solid;background:#fff;}
 .qty button{width:18px;height:18px;border:0;border-radius:5px;background:#fff;color:#0f172a;font-size:13px;font-weight:700;line-height:1;cursor:pointer;padding:0;font-family:'Cairo',sans-serif;}
 .qty b{font-size:12px;min-width:12px;text-align:center;color:#0f172a;}
 .rm{position:absolute;top:-7px;left:-7px;width:20px;height:20px;border:0;border-radius:50%;background:#fee2e2;color:#b91c1c;font-size:11px;font-weight:700;line-height:1;cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.12);}
@@ -78,16 +82,28 @@ function count(c){var n=0,i;for(i=0;i<c.length;i++){n+=c[i].q}return n}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function changeQty(id,d){var c=get(),i;for(i=0;i<c.length;i++){if(c[i].id===id){c[i].q+=d;if(c[i].q<1){c.splice(i,1)}break}}put(c)}
 function removeItem(id){var c=get(),i;for(i=0;i<c.length;i++){if(c[i].id===id){c.splice(i,1);break}}put(c)}
-function saveDlv(){var n=document.getElementById('dlvName'),a=document.getElementById('dlvAddr'),k=document.getElementById('dlvCheck');if(!n)return;try{localStorage.setItem(DKEY,JSON.stringify({name:n.value,addr:a.value,on:k.checked}))}catch(e){}}
+function imgURL(p){
+  if(!p)return '';
+  var u=String(p).trim();
+  if(/^https?:/i.test(u))return u;
+  u=u.replace(/^\.\.\//,'').replace(/^\.\//,'').replace(/^\//,'');
+  return 'https://mktbmix.github.io/mktbtmix/'+u;
+}
+function setNote(el){
+  var id=el.getAttribute('data-note'), v=el.value, c=get(), i;
+  for(i=0;i<c.length;i++){if(c[i].id===id){c[i].note=v;break}}
+  try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}
+}
+function saveDlv(){var n=document.getElementById('dlvPhone'),a=document.getElementById('dlvAddr'),k=document.getElementById('dlvCheck');if(!n)return;try{localStorage.setItem(DKEY,JSON.stringify({phone:n.value,addr:a.value,on:k.checked}))}catch(e){}}
 function sendAll(){
   var c=get(); if(!c.length){return}
   var lines=['طلب من مكتبة مكس MKTBTmix:',''], t=total(c), i;
-  for(i=0;i<c.length;i++){var it=c[i];lines.push((i+1)+') '+it.name+' × '+it.q+' = '+(it.price*it.q)+' جنيه')}
+  for(i=0;i<c.length;i++){var it=c[i],nt=(it.note||'').trim(),iu=imgURL(it.img);lines.push((i+1)+') '+it.name+' × '+it.q+' = '+(it.price*it.q)+' جنيه'+(nt?' — ملاحظات: '+nt:'')+(iu?' — صورة: '+iu:''))}
   lines.push(''); lines.push('الإجمالي: '+t+' جنيه');
   var k=document.getElementById('dlvCheck');
   if(k&&k.checked){
-    var nm=(document.getElementById('dlvName').value||'').trim(), ad=(document.getElementById('dlvAddr').value||'').trim();
-    lines.push(''); lines.push('دليفرى'); lines.push('الاسم: '+(nm||'-')); lines.push('العنوان: '+(ad||'-'));
+    var ph=(document.getElementById('dlvPhone').value||'').trim(), ad=(document.getElementById('dlvAddr').value||'').trim();
+    lines.push(''); lines.push('دليفرى'); lines.push('رقم التليفون: '+(ph||'-')); lines.push('العنوان: '+(ad||'-'));
     lines.push('رسوم التوصيل من 30 لـ 35 جنيه حسب المنطقة.');
   } else {
     lines.push(''); lines.push('استلام من المكتبة.');
@@ -104,7 +120,9 @@ function render(){
   var rows='',cards='',i;
   for(i=0;i<c.length;i++){
     var it=c[i], line=it.price*it.q;
-    rows+='<div class="inv-row"><span>'+esc(it.name)+' × '+it.q+'</span><span class="dots"></span><b>'+line+' ج</b></div>';
+    rows+='<div class="inv-row"><span>'+esc(it.name)+' × '+it.q+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+
+      '<div class="inv-notewrap"><span class="inv-notelab">ملاحظات</span>'+
+      '<input class="inv-note-in" type="text" placeholder="اكتب اللون أو الشكل اللي عايزه من الصورة" data-note="'+esc(it.id)+'" value="'+esc(it.note||'')+'" oninput="setNote(this)"></div>';
     cards+='<div class="itm"><button class="rm" data-rm="'+esc(it.id)+'">✕</button>'+
       '<img src="'+esc(it.img)+'" alt="'+esc(it.name)+'" loading="lazy">'+
       '<div class="nm">'+esc(it.name)+'</div><div class="pr">'+line+' ج</div>'+
@@ -113,7 +131,7 @@ function render(){
   var t=total(c), n=count(c);
   el.innerHTML=
    '<div class="dlv"><div class="dlv-head"><label class="dlv-label"><span class="animated-truck">🚚</span><input type="checkbox" id="dlvCheck"'+(dlv.on?' checked':'')+' onchange="saveDlv()">دليفرى</label><span class="dlv-price">من 30 لـ 35 جنيه</span></div>'+
-   '<div class="dlv-body"><input type="text" id="dlvName" placeholder="اسم العميل" value="'+esc(dlv.name||'')+'" oninput="saveDlv()">'+
+   '<div class="dlv-body"><input type="tel" inputmode="tel" id="dlvPhone" placeholder="رقم التليفون" value="'+esc(dlv.phone||'')+'" oninput="saveDlv()" style="direction:ltr;text-align:right">'+
    '<input type="text" id="dlvAddr" placeholder="العنوان" value="'+esc(dlv.addr||'')+'" oninput="saveDlv()">'+
    '<div class="dlv-note">رسوم التوصيل بيحددها المندوب من 30 إلى 35 جنيه حسب المنطقة، وتتحسب مع الطلب وقت التسليم.</div></div></div>'+
    '<button class="send" onclick="sendAll()"><img class="walogo" src="'+WALOGO+'" alt="واتساب"><span class="txt">إرسال الكل واتساب<span class="sub">الطلب كله في رسالة واحدة</span></span></button>'+
