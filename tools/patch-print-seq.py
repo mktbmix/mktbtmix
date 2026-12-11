@@ -194,26 +194,35 @@ function pseqClose(keepStatus){
 /* جسر للسلة: بيدي زر السلة نفس أرقام الطباعة اللي على الشاشة، من غير تنزيل */
 window.__mktbPrintLines = function(){
   var plan = state.plan || buildPlan();
-  var out = [];
+  var order = [], map = {};
   (plan.groups || []).forEach(function(g){
     if (g.error || !g.sides || !g.sides.length) return;
     var rate = rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex);
     var simplex = isSimplex(g.cfg);
     var units = simplex ? (g.sides.length || 0) : (g.sheets || 0);
     if (!(rate > 0) || !(units > 0)) return;
-    var pages = g.pageCount || units;
-    out.push({
-      key: 'print|' + g.cfg.sizing + '|' + g.cfg.colour + '|' + g.cfg.duplex + '|' + rate + '|' + pages + '|' + units,
-      pages: pages,
-      sides: (g.cfg.duplex === 'simplex') ? 'وش فقط' : 'وش وظهر',
-      colour: (g.cfg.colour === 'bw') ? 'أبيض وأسود' : 'ألوان',
-      rate: rate,
-      units: units,
-      total: Math.round(rate * units * 100) / 100
-    });
+    var k = g.cfg.sizing + '|' + g.cfg.colour + '|' + g.cfg.duplex + '|' + rate;
+    if (!map[k]){
+      map[k] = {
+        key: 'print|' + k,
+        pages: 0,
+        sides: (g.cfg.duplex === 'simplex') ? 'وش فقط' : 'وش وظهر',
+        colour: (g.cfg.colour === 'bw') ? 'أبيض وأسود' : 'ألوان',
+        rate: rate,
+        units: 0
+      };
+      order.push(k);
+    }
+    map[k].pages += (g.pageCount || units);
+    map[k].units += units;
   });
-  return out;
+  return order.map(function(k){
+    var ln = map[k];
+    ln.total = Math.round(ln.rate * ln.units * 100) / 100;
+    return ln;
+  });
 };
+
 /* تشخيص سريع لسلة الطباعة */
 window.__mktbDebug = function(){
   var plan = state.plan || buildPlan();
