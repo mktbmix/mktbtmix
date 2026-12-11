@@ -1,0 +1,202 @@
+"""Notebook offers: one merged card photo per product, his text, choice box.
+
+For each product in PRODUCTS this script
+  1. writes the two source photos from their .b64 carriers, if missing,
+  2. combines the cover photo (top) and the inside page (bottom) into one
+     square image used by the card,
+  3. replaces the card's price line with a قطاعي / دستة choice box.
+
+The basket script on offers.html is patched once, for all products: it reads
+data-price / data-qty / data-label / data-show from the chosen option.
+
+Run from the repository root by .github/workflows/notebooks-build.yml.
+Safe to re-run: every step checks whether it already ran.
+"""
+import base64
+import os
+
+from PIL import Image, ImageDraw
+
+SRC = 'images/catalog/notebooks'
+PAGE = 'offers.html'
+
+SIZE = 800          # square canvas
+PANEL = SIZE // 2   # cover on top, inside page underneath
+BG = (255, 255, 255)
+LINE = (226, 232, 240)
+
+
+# ---------------------------------------------------------------- products --
+
+NB1_OLD = (
+    '          <div class="acc-price">15 جنيه</div>\n'
+    '          <div class="nb-note">80 ورقة · 22.5×16 سم · ورق فاخر</div>\n'
+    '          <div class="nb-note nb-note2">جملة 13.5 جنيه · دستة 8 قطع 80 جنيه</div>\n'
+)
+
+NB1_NEW = (
+    '          <select class="nb-select" aria-label="اختار قطاعي ولا جملة" onchange="nbPick(this)">\n'
+    '            <option value="single" data-price="15" data-qty="1" data-label="قطاعي" data-show="15">قطاعي — القطعة 15 جنيه</option>\n'
+    '            <option value="dozen" data-price="10" data-qty="8" data-label="دستة 8 قطع" data-show="80">جملة — دستة 8 قطع بـ 80 جنيه</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb1price">15 جنيه</div>\n'
+    '          <div class="nb-note">كراسة ديزني · 80 ورقة · 22.5×16 سم · ورق فاخر</div>\n'
+    '          <div class="nb-note nb-note2">حصريًا لأول مرة · 80 ورقة هنبيعها بسعر 60 ورقة</div>\n'
+    '          <div class="nb-note nb-note2">جملة 13.5 جنيه للقطعة · دستة 8 قطع بـ 80 جنيه</div>\n'
+)
+
+NB2_OLD = (
+    '          <div class="acc-price">80 جنيه · دستة 10 قطع</div>\n'
+    '          <div class="nb-note">22.5×16 سم · ورق فاخر</div>\n'
+    '          <div class="nb-note nb-note2">يعني القطعة 8 جنيه في الدستة</div>\n'
+    '          <div class="nb-note nb-note2">متوفر: مسطر / إنجليزي / مربعات / 9 سطور</div>\n'
+)
+
+NB2_NEW = (
+    '          <select class="nb-select" aria-label="اختار قطاعي ولا دستة" onchange="nbPick(this)">\n'
+    '            <option value="single" data-price="10" data-qty="1" data-label="قطاعي" data-show="10">قطاعي — الكراسة 10 جنيه</option>\n'
+    '            <option value="dozen" data-price="8" data-qty="10" data-label="دستة 10 قطع" data-show="80">دستة 10 قطع — 80 جنيه</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb2price">10 جنيه</div>\n'
+    '          <div class="nb-note">ورق فاخر · المقاس 22.5 × 16 سم</div>\n'
+    '          <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي / مربعات / 9 سطور</div>\n'
+)
+
+PRODUCTS = [
+    {
+        'key': 'nb-1',
+        'cover': 'radwan.jpeg',
+        'inside': 'nb-1-inside.jpg',
+        'inside_b64': 'tools/nb-1-inside.b64',
+        'block_old': NB1_OLD,
+        'block_new': NB1_NEW,
+        'sentinel': 'aria-label="اختار قطاعي ولا جملة"',
+    },
+    {
+        'key': 'nb-2',
+        'cover': 'nb-2-cover.jpg',
+        'cover_b64': 'tools/nb-2-cover.b64',
+        'inside': 'nb-2-inside.jpg',
+        'inside_b64': 'tools/nb-2-inside.b64',
+        'block_old': NB2_OLD,
+        'block_new': NB2_NEW,
+        'sentinel': 'aria-label="اختار قطاعي ولا دستة"',
+    },
+]
+
+
+# ------------------------------------------------------------------ images --
+
+def write_source(path, b64_path):
+    """Write a source photo from its .b64 carrier, once."""
+    if os.path.exists(path):
+        return
+    with open(b64_path, 'rb') as f:
+        data = base64.b64decode(f.read())
+    with open(path, 'wb') as f:
+        f.write(data)
+    print('wrote', path, len(data), 'bytes')
+
+
+def fit(img, box_w, box_h):
+    scale = min(box_w / img.width, box_h / img.height)
+    w = max(1, int(img.width * scale))
+    h = max(1, int(img.height * scale))
+    return img.resize((w, h), Image.LANCZOS)
+
+
+def compose(cover_path, inside_path, out_path):
+    cover = fit(Image.open(cover_path).convert('RGB'), SIZE, PANEL)
+    inside = fit(Image.open(inside_path).convert('RGB'), SIZE, PANEL)
+    canvas = Image.new('RGB', (SIZE, SIZE), BG)
+    canvas.paste(cover, ((SIZE - cover.width) // 2, (PANEL - cover.height) // 2))
+    canvas.paste(inside, ((SIZE - inside.width) // 2, PANEL + (PANEL - inside.height) // 2))
+    ImageDraw.Draw(canvas).line([(0, PANEL), (SIZE, PANEL)], fill=LINE, width=2)
+    canvas.save(out_path, 'WEBP', quality=84, method=6)
+    print('wrote', out_path, os.path.getsize(out_path), 'bytes')
+
+
+# ---------------------------------------------------------------- the page --
+
+PICK_OLD = (
+    "function nbPick(sel){\n"
+    "  var card=sel.closest('.nb-card');\n"
+    "  var o=sel.options[sel.selectedIndex];\n"
+    "  var pr=card.querySelector('.acc-price');\n"
+    "  if(pr)pr.textContent=o.getAttribute('data-price')+' جنيه';\n"
+    "}"
+)
+
+PICK_NEW = (
+    "function nbPick(sel){\n"
+    "  var card=sel.closest('.nb-card');\n"
+    "  var o=sel.options[sel.selectedIndex];\n"
+    "  var pr=card.querySelector('.acc-price');\n"
+    "  var v=o.getAttribute('data-show')||o.getAttribute('data-price');\n"
+    "  if(pr)pr.textContent=v+' جنيه';\n"
+    "}"
+)
+
+BRANCH_OLD = (
+    "        var sel=card.querySelector('.nb-select');\n"
+    "        if(sel&&sel.options.length){var o=sel.options[sel.selectedIndex];\n"
+    "          cur.id=it.id+'-'+o.value;\n"
+    "          cur.price=parseInt(o.getAttribute('data-price'),10)||it.price;\n"
+    "          cur.name=it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+o.value+' ورقة';}"
+)
+
+BRANCH_NEW = (
+    "        var sel=card.querySelector('.nb-select');\n"
+    "        if(sel&&sel.options.length){var o=sel.options[sel.selectedIndex],lbl=o.getAttribute('data-label');\n"
+    "          cur.id=it.id+'-'+o.value;\n"
+    "          cur.price=parseInt(o.getAttribute('data-price'),10)||it.price;\n"
+    "          cur.q=parseInt(o.getAttribute('data-qty'),10)||1;\n"
+    "          cur.name=(lbl?it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+lbl:it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+o.value+' ورقة');}"
+)
+
+ADD_OLD = "    if(f){f.q+=1}else{c.push(it)}"
+ADD_NEW = "    if(f){f.q+=(it.q||1)}else{c.push(it)}"
+
+JS_STEPS = [
+    (PICK_OLD, PICK_NEW, 'nbPick price', "var v=o.getAttribute('data-show')"),
+    (BRANCH_OLD, BRANCH_NEW, 'basket line', "cur.q=parseInt(o.getAttribute('data-qty')"),
+    (ADD_OLD, ADD_NEW, 'basket quantity', 'f.q+=(it.q||1)'),
+]
+
+
+def swap(html, old, new, label, sentinel):
+    if sentinel in html:
+        print('already patched', label)
+        return html
+    n = html.count(old)
+    if n == 1:
+        print('patched', label)
+        return html.replace(old, new)
+    raise SystemExit('cannot patch %s: found %d copies' % (label, n))
+
+
+def patch_page():
+    with open(PAGE, encoding='utf-8') as f:
+        html = f.read()
+    before = html
+    for old, new, label, sentinel in JS_STEPS:
+        html = swap(html, old, new, label, sentinel)
+    for p in PRODUCTS:
+        html = swap(html, p['block_old'], p['block_new'], p['key'] + ' card', p['sentinel'])
+    if html != before:
+        with open(PAGE, 'w', encoding='utf-8') as f:
+            f.write(html)
+
+
+def main():
+    for p in PRODUCTS:
+        if p.get('cover_b64'):
+            write_source(os.path.join(SRC, p['cover']), p['cover_b64'])
+        write_source(os.path.join(SRC, p['inside']), p['inside_b64'])
+        compose(os.path.join(SRC, p['cover']), os.path.join(SRC, p['inside']),
+                os.path.join(SRC, p['key'] + '.webp'))
+    patch_page()
+
+
+if __name__ == '__main__':
+    main()
