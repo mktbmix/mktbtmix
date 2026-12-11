@@ -8,7 +8,7 @@ BASKET = (
     'stroke-linecap="round" stroke-linejoin="round">'
     '<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/>'
     '<circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>'
-    '<span class="plus">+</span><span class="bcount">0</span>'
+    '<span class="bcount">0</span>'
     '<span class="pnav-tip">سلة المشتريات</span></a>'
 )
 
@@ -54,3 +54,19 @@ for path in sorted(glob.glob('*.html')):
     print('patched:', path, 'buttons replaced:', n)
 
 print('done. files changed:', len(changed))
+
+# second pass: the top-bar basket is a plain basket, no plus badge
+PNAV_PLUS = re.compile(r'(<a class="pnav-btn pnav-basket".*?)<span class="plus">\+</span>', re.S)
+stripped = []
+for path in sorted(glob.glob('*.html')):
+    with open(path, encoding='utf-8') as fh:
+        html = fh.read()
+    if 'pnav-basket' not in html:
+        continue
+    new, n = PNAV_PLUS.subn(r'\1', html)
+    if n:
+        with open(path, 'w', encoding='utf-8') as fh:
+            fh.write(new)
+        stripped.append(path)
+        print('plus removed:', path)
+print('files without plus:', len(stripped))
