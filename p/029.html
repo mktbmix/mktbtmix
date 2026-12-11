@@ -130,5 +130,21 @@ h1{font-size:22px;}
   paint();
 })();
 </script>
+<script id="backjs">
+(function(){
+  function fallback(a){var h=a.getAttribute('href');if(h){location.href=h;}}
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest?e.target.closest('a.back'):null;
+    if(!a)return;
+    if(a.target&&a.target!=='_self')return;
+    if(!(window.history.length>1&&document.referrer))return;
+    e.preventDefault();
+    var left=false;
+    var t=setTimeout(function(){if(!left)fallback(a);},450);
+    window.addEventListener('pagehide',function(){left=true;clearTimeout(t);},{once:true});
+    history.back();
+  },true);
+})();
+</script>
 </body>
 </html>
