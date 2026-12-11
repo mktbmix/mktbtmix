@@ -1776,6 +1776,11 @@ function nbPick(sel){
   var pr=card.querySelector('.acc-price');
   var v=o.getAttribute('data-show')||o.getAttribute('data-price');
   if(pr)pr.textContent=v+' جنيه';
+  var ty=card.querySelector('.nb-type');
+  if(ty){var eng=null,i;
+    for(i=0;i<ty.options.length;i++){if(ty.options[i].value==='إنجليزي')eng=ty.options[i];}
+    if(o.getAttribute('data-noeng')){if(eng)eng.disabled=true;ty.value='مسطر';ty.disabled=true;}
+    else{if(eng)eng.disabled=false;ty.disabled=false;}}
 }
 </script>
 </body>
