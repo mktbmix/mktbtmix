@@ -159,11 +159,14 @@ BASKET_CSS = '''<!--basketplus-start-->
 </style>
 <!--basketplus-end-->'''
 
-OLD_ROW = """    rows+='<div class="inv-row"><span>'+esc(it.name)+' × '+it.q+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+"""
-NEW_ROW = """    rows+='<div class="inv-row"><span>'+esc(it.name)+(it.detail?'<span class="inv-det">'+esc(it.detail)+'</span>':'')+' × '+it.q+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+"""
+OLD_ROW = """    rows+='<div class="inv-row"><span>'+esc(it.name)+(it.q>1?' × '+it.q:'')+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+"""
+NEW_ROW = """    rows+='<div class="inv-row"><span>'+esc(it.name)+(it.detail?'<span class="inv-det">'+esc(it.detail)+'</span>':'')+(it.q>1?' × '+it.q:'')+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+"""
 
 OLD_CARD = """      '<div class="nm">'+esc(it.name)+'</div><div class="pr">'+line+' ج</div>'+"""
 NEW_CARD = """      '<div class="nm">'+esc(it.name)+'</div>'+(it.detail?'<div class="det">'+esc(it.detail)+'</div>':'')+'<div class="pr">'+line+' ج</div>'+"""
+
+
+ROW_Q1 = """    rows+='<div class="inv-row"><span>'+esc(it.name)+(it.detail?'<span class="inv-det">'+esc(it.detail)+'</span>':'')+' × '+it.q+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+"""
 
 
 def put_block(html, block):
@@ -203,6 +206,9 @@ def patch_basket():
     changed = 0
     if OLD_ROW in html:
         html = html.replace(OLD_ROW, NEW_ROW, 1)
+        changed += 1
+    elif ROW_Q1 in html:
+        html = html.replace(ROW_Q1, NEW_ROW, 1)
         changed += 1
     if OLD_CARD in html:
         html = html.replace(OLD_CARD, NEW_CARD, 1)
