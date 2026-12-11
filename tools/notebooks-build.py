@@ -204,6 +204,18 @@ NB9_NEW = (
     '        '
 )
 
+NB10_NEW = (
+    '        <div class="game-card nb-card" data-offer-id="notebooks-10" data-line="كراسة سلك طويلة 80 ورقة إنجليزي">\n'
+    '          <h3>كراسة سلك طويلة 80 ورقة إنجليزي</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-10.svg" alt="كراسة سلك طويلة 80 ورقة إنجليزي" loading="lazy" decoding="async" width="400" height="400">\n'
+    '          <div class="acc-price" id="nb10price">35 جنيه</div>\n'
+    '          <div class="nb-note">80 ورقة · إنجليزي</div>\n'
+    '          <div class="nb-note nb-note2">كراسة سلك طويلة</div>\n'
+    '          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B1%D8%A7%D8%B3%D8%A9%20%D8%B3%D9%84%D9%83%20%D8%B7%D9%88%D9%8A%D9%84%D8%A9%2080%20%D9%88%D8%B1%D9%82%D8%A9" target="_blank" rel="noopener">اطلب</a>\n'
+    '        </div>\n'
+    '        '
+)
+
 PRODUCTS = [
     {
         'key': 'nb-1',
@@ -428,6 +440,7 @@ def patch_page():
     html = swap(html, NB6_NEW, NB6_NEW + '\n' + NB7_NEW, 'nb-7 card', 'id="nb7price"')
     html = swap(html, NB7_NEW, NB7_NEW + '\n' + NB8_NEW, 'nb-8 card', 'id="nb8price"')
     html = swap(html, NB8_NEW, NB8_NEW + '\n' + NB9_NEW, 'nb-9 card', 'id="nb9price"')
+    html = swap(html, NB9_NEW, NB9_NEW + '\n' + NB10_NEW, 'nb-10 card', 'id="nb10price"')
     for p in PRODUCTS:
         html = swap(html, p['block_old'], p['block_new'], p['key'] + ' card', p['sentinel'])
         if p.get('price_line'):
