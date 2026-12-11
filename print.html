@@ -1318,7 +1318,7 @@ function addFiles(fileList){
   loadStart(arr.length);
   arr.forEach(function(file){
     chain = chain.then(function(){
-      var rec = { id: ++state.seq, name:(cleanName(file.name) || ('ملف ' + state.seq)), pages:0, pdf:null, error:null, cfg:newCfg() };
+      var rec = { id: ++state.seq, name:(cleanName(file.name) || ('ملف ' + state.seq)), pages:0, pdf:null, error:null, cfg:newCfg(), file:file };
       state.files.push(rec);
       renderCards(); syncCard(rec);
       setStatus('info', 'جاري قراءة: ' + esc(file.name));
@@ -2151,6 +2151,7 @@ else boot();
 /* ---------- الطباعة ملف ملف بالترتيب ---------- */
 /*printfix-v2*/
 /*printfix-v3*/
+/*printfix-v4*/
 var pseq = { busy:false, total:0, printed:0 };
 
 /* كل ملف لوحده، بترتيب الملفات، وكل واحد بإعداداته */
@@ -2195,6 +2196,39 @@ function pseqPageCss(cfg){
 function pseqPrintOne(g){
   return new Promise(function(resolve){
     var name = printFileBase(g.name, g.cfg) + '.pdf';
+
+    /* الحالة العادية (بطول الصفحة كامله): الملف الأصلي يروح للطابعة على طول،
+       من غير تجهيز ولا انتظار. التجهيز بيفضل للكتيب والمتعدد بس. */
+    var rec = fileById(g.id);
+    var plain = rec && rec.file && g.cfg.sizing !== 'booklet' && g.cfg.sizing !== 'multi';
+    if (plain){
+      var url = URL.createObjectURL(rec.file);
+      var frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;';
+      document.body.appendChild(frame);
+      var done = false, guard = null;
+      function finishDirect(){
+        if (done) return;
+        done = true;
+        window.removeEventListener('focus', onFocusDirect);
+        if (guard) clearTimeout(guard);
+        setTimeout(function(){
+          try { document.body.removeChild(frame); } catch(e){}
+          try { URL.revokeObjectURL(url); } catch(e){}
+          resolve();
+        }, 500);
+      }
+      function onFocusDirect(){ setTimeout(finishDirect, 800); }
+      frame.onload = function(){
+        setTimeout(function(){
+          try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch(e){}
+          window.addEventListener('focus', onFocusDirect);
+          guard = setTimeout(finishDirect, 4000);
+        }, 400);
+      };
+      frame.src = url;
+      return;
+    }
     var iframe = document.createElement('iframe');
     iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
     document.body.appendChild(iframe);
