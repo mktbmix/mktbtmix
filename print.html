@@ -2148,6 +2148,199 @@ else boot();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
+/*printseq-js-start*/
+/* ---------- الطباعة ملف ملف بالترتيب ---------- */
+var pseq = { on:false, i:0, got:{}, urls:{}, busy:false };
+
+function pseqGroups(){
+  var plan = state.plan || buildPlan();
+  return (plan.groups || []).filter(function(g){ return !g.error && g.sides && g.sides.length; });
+}
+
+function pseqScroll(){
+  var b = $('#pseq');
+  if (!b) return;
+  try { b.scrollIntoView({ behavior:'smooth', block:'center' }); } catch(e){}
+}
+
+function pseqRender(){
+  var box = $('#pseq');
+  if (!box) return;
+  var grps = pseqGroups();
+  if (!pseq.on || !grps.length){ box.classList.remove('on'); return; }
+  if (pseq.i >= grps.length) pseq.i = grps.length - 1;
+  if (pseq.i < 0) pseq.i = 0;
+  var g = grps[pseq.i], n = grps.length, got = !!pseq.got[g.id];
+
+  $('#pseqTitle').textContent = 'الملف ' + (pseq.i + 1) + ' من ' + n;
+  $('#pseqSub').textContent = got ? '✅ اتنزّل — اطبعه وبعدها التالي' : 'مستني التجهيز';
+  $('#pseqName').textContent = g.name;
+  var m = [];
+  m.push(g.pageCount + ' صفحة');
+  m.push(g.sides.length + ' وجه');
+  m.push(g.sheets + ' ورقة');
+  m.push(g.cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان');
+  m.push(g.cfg.duplex === 'simplex' ? 'وجه واحد' : 'وش وظهر');
+  m.push(sizingWord(g.cfg.sizing));
+  m.push(money(cardTotal(g)) + ' جنيه');
+  $('#pseqMeta').textContent = m.join(' • ');
+
+  var pb = $('#pseqPrint');
+  pb.disabled = !!pseq.busy;
+  pb.textContent = got ? '⬇️ نزّل الملف تاني' : '⬇️ جهّز ونزّل الملف للطباعة';
+
+  $('#pseqWinRow').hidden = !got;
+  $('#pseqNextRow').hidden = !got;
+  if (got){
+    $('#pseqNext').textContent = (pseq.i + 1 < n) ? '✅ تمت الطباعة، التالي' : '✅ تمت الطباعة، خلصت';
+  }
+
+  var html = '';
+  for (var i = 0; i < n; i++){
+    var d = !!pseq.got[grps[i].id];
+    var cls = d ? 'done' : (i === pseq.i ? 'now' : 'lock');
+    var label = d ? ('✓ ملف ' + (i + 1)) : (i === pseq.i ? ('ملف ' + (i + 1)) : ('🔒 ملف ' + (i + 1)));
+    html += '<span class="' + cls + '">' + label + '</span>';
+  }
+  $('#pseqSteps').innerHTML = html;
+  box.classList.add('on');
+}
+
+function pseqOpen(){
+  var grps = pseqGroups();
+  if (!grps.length){
+    setStatus('err', 'لسه مفيش ملفات جاهزة للطباعة. ارفع ملف PDF الأول.');
+    return;
+  }
+  pseq.on = true; pseq.i = 0; pseq.got = {};
+  setStatus('info', 'الطباعة بتمشي ملف ملف — الملف 1 من ' + grps.length + ': جهّزه ونزّله الأول.');
+  pseqRender();
+  pseqScroll();
+}
+
+/* التجهيز والتنزيل: ملف واحد بس، اللي هو الملف الحالي */
+function pseqDownload(){
+  if (pseq.busy) return;
+  var grps = pseqGroups();
+  var g = grps[pseq.i];
+  if (!g){ setStatus('err', 'مفيش ملف جاهز في الخطوة دي.'); return; }
+  pseq.busy = true;
+  pseqRender();
+  setStatus('info', 'جاري تجهيز «' + esc(g.name) + '» (' + (pseq.i + 1) + ' من ' + grps.length + ')…');
+
+  buildPdf([g.id]).then(function(res){
+    if (res.fails && res.fails.length) showFails(res.fails);
+    if (pseq.urls[g.id]){ try { URL.revokeObjectURL(pseq.urls[g.id]); } catch(e){} }
+    var url = URL.createObjectURL(res.blob);
+    pseq.urls[g.id] = url;
+    var name = (cleanName(g.name) || ('ملف ' + (pseq.i + 1))).replace(/\.pdf$/i, '') + '.pdf';
+
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+
+    pseq.got[g.id] = true;
+    pseq.busy = false;
+    setStatus('ok', 'الملف ' + (pseq.i + 1) + ' من ' + grps.length + ' اتجهّز واتنزّل باسم «' + esc(name)
+      + '». اطبعه، وبعدها دوس «تمت الطباعة، التالي».');
+    pseqRender();
+  }).catch(function(err){
+    pseq.busy = false;
+    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف ده.');
+    pseqRender();
+  });
+}
+
+/* نافذة الطباعة: زيادة كده، مش أساسية */
+function pseqWindow(){
+  var grps = pseqGroups();
+  var g = grps[pseq.i];
+  if (!g || !pseq.got[g.id] || !pseq.urls[g.id]){
+    setStatus('err', 'نزّل الملف الحالي الأول، وبعدها تقدر تفتح نافذة الطباعة.');
+    return;
+  }
+  var w = window.open(pseq.urls[g.id], '_blank');
+  if (w) setStatus('info', 'فتحت نافذة الطباعة للملف ' + (pseq.i + 1) + ' من ' + grps.length + '.');
+  else setStatus('err', 'المتصفح منع النافذة. افتح الملف اللي اتنزّل على جهازك واطبعه من هناك.');
+}
+
+/* الطريقة الوحيدة للتقدّم: تأكيد إنه طبع الملف الحالي */
+function pseqNext(){
+  var grps = pseqGroups();
+  if (!grps.length){ pseqClose(); return; }
+  var g = grps[pseq.i];
+  if (!g || !pseq.got[g.id]){
+    setStatus('err', 'لسه ما نزّلتش الملف ' + (pseq.i + 1) + '. جهّزه ونزّله الأول، وبعدها «تمت الطباعة، التالي».');
+    return;
+  }
+  if (pseq.i + 1 >= grps.length){
+    setStatus('ok', 'خلصت الطباعة — ' + grps.length + ' من ' + grps.length + ' ملف. تقدر تنزّل نسخة أو تبعت الطلب للمكتبة.');
+    pseqClose(true);
+    return;
+  }
+  pseq.i++;
+  setStatus('info', 'الملف ' + (pseq.i + 1) + ' من ' + grps.length + ' — جهّزه ونزّله لما تبقى جاهز.');
+  pseqRender();
+  pseqScroll();
+}
+
+function pseqClose(keepStatus){
+  pseq.on = false;
+  var box = $('#pseq');
+  if (box) box.classList.remove('on');
+  pseq.got = {}; pseq.i = 0; pseq.busy = false;
+  if (!keepStatus) setStatus(null);
+}
+
+/* جسر للسلة: بيدي زر السلة نفس أرقام الطباعة اللي على الشاشة، من غير تنزيل */
+window.__mktbPrintLines = function(){
+  var plan = state.plan || buildPlan();
+  var out = [];
+  (plan.groups || []).forEach(function(g){
+    if (g.error || !g.sides || !g.sides.length) return;
+    var rate = rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex);
+    var simplex = isSimplex(g.cfg);
+    var units = simplex ? (g.sides.length || 0) : (g.sheets || 0);
+    if (!(rate > 0) || !(units > 0)) return;
+    var pages = g.pageCount || units;
+    out.push({
+      key: 'print|' + g.cfg.sizing + '|' + g.cfg.colour + '|' + g.cfg.duplex + '|' + rate + '|' + pages + '|' + units,
+      pages: pages,
+      sides: (g.cfg.duplex === 'simplex') ? 'وش فقط' : 'وش وظهر',
+      colour: (g.cfg.colour === 'bw') ? 'أبيض وأسود' : 'ألوان',
+      rate: rate,
+      units: units,
+      total: Math.round(rate * units * 100) / 100
+    });
+  });
+  return out;
+};
+/* تشخيص سريع لسلة الطباعة */
+window.__mktbDebug = function(){
+  var plan = state.plan || buildPlan();
+  return {
+    groups: (plan.groups || []).length,
+    detail: (plan.groups || []).map(function(g){
+      return { id:g.id, err:g.error || null, sides:(g.sides || []).length, sheets:g.sheets, pages:g.pageCount,
+               cfg:g.cfg ? (g.cfg.sizing + '/' + g.cfg.colour + '/' + g.cfg.duplex) : null,
+               rate:g.cfg ? rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex) : null };
+    })
+  };
+};
+
+/* زر «فتح وطباعة» بقى بيفتح الخطوة الأولى بس */
+$('#btnOpen').onclick = function(){ pseqOpen(); };
+if ($('#pseqPrint')) $('#pseqPrint').onclick = function(){ pseqDownload(); };
+if ($('#pseqWin')) $('#pseqWin').onclick = function(){ pseqWindow(); };
+if ($('#pseqNext')) $('#pseqNext').onclick = function(){ pseqNext(); };
+
+/* أي تغيير في الملفات أو الإعدادات يرجّع الخطوة الحالية لمستني التجهيز */
+var _pseqRefresh = refresh;
+refresh = function(){
+  _pseqRefresh.apply(null, arguments);
+  if (pseq.on){ pseq.got = {}; pseqRender(); }
+};
+/*printseq-js-end*/
 })();
 </script>
 <!--basketplus-end-->
