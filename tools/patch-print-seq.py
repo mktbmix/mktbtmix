@@ -436,6 +436,65 @@ def main():
 
 
 
+
+    # زر التنزيل بينزّل كل الملفات مرة واحدة، كل ملف باسمه وإعداداته
+    old_dl = """$('#btnDl').onclick = function(){
+  ensureBuilt().then(function(b){
+    var list = (state.builts && state.builts.length) ? state.builts : [b];
+    list.forEach(function(item, i){
+      setTimeout(function(){
+        var a = document.createElement('a');
+        a.href = item.url; a.download = item.name;
+        document.body.appendChild(a); a.click(); a.remove();
+      }, i * 800);
+    });
+  }).catch(function(){});
+};"""
+    new_dl = """/* تنزيل كل الملفات مرة واحدة: كل ملف لوحده وباسم إعداداته، بالترتيب */
+function dlAll(){
+  if (state.busyDl) return;
+  var files = state.files.slice();
+  if (!files.length){ setStatus('err', 'لسه مفيش ملفات. ارفع ملف PDF الأول.'); return; }
+  state.busyDl = true;
+  setBusy(true);
+  var done = [], failed = [], i = 0;
+  function step(){
+    if (i >= files.length){
+      state.busyDl = false;
+      setBusy(false);
+      setProgress(null);
+      var msg = 'اتنزّل ' + done.length + ' من ' + files.length + ' ملف';
+      if (failed.length) msg += ' · ' + failed.length + ' مش جاهز: ' + failed.join('، ');
+      setStatus(done.length ? 'ok' : 'err', msg + '.');
+      return;
+    }
+    var f = files[i++];
+    var n = i;
+    setStatus('info', 'جاري تجهيز الملف ' + n + ' من ' + files.length + '…');
+    setProgress((n - 1) / files.length);
+    buildPdf([f.id]).then(function(res){
+      if (res.fails && res.fails.length) showFails(res.fails);
+      var name = printFileBase(f.name || ('ملف ' + n), f.cfg || DEF) + '.pdf';
+      var url = URL.createObjectURL(res.blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+      done.push(name);
+      setStatus('info', 'اتنزّل ' + done.length + ' من ' + files.length + '…');
+      setTimeout(step, 700);
+    }).catch(function(){
+      failed.push(cleanName(f.name) || ('ملف ' + n));
+      setTimeout(step, 300);
+    });
+  }
+  step();
+}
+
+$('#btnDl').onclick = function(){ dlAll(); };"""
+    if old_dl in src:
+        src = src.replace(old_dl, new_dl, 1)
+
     # اسم الملف بيوضح إعدادات الطباعة (تنزيل + طباعة)
     old_settings = """function settingsName(cfg){
   cfg = cfg || {};
