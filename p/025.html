@@ -163,5 +163,28 @@ h1{font-size:22px;}
   },true);
 })();
 </script>
+<!--basketplus-start-->
+<style id="basketplus-css">
+.orderrow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:0 0 8px;}
+.orderrow .order{flex:1 1 auto;margin:0;}
+.orderrow .addbasket{flex:0 0 auto;}
+@media(max-width:380px){.orderrow .order{flex:1 1 100%;}.orderrow .addbasket{flex:1 1 100%;}}
+</style>
+<script id="basketplus-js">
+(function(){
+  function mount(){
+    var a=document.querySelector('a.order'), b=document.getElementById('addBtn');
+    if(!a||!b||a.parentNode!==b.parentNode)return;
+    if(a.parentNode.classList.contains('orderrow'))return;
+    var row=document.createElement('div');
+    row.className='orderrow';
+    a.parentNode.insertBefore(row,a);
+    row.appendChild(a); row.appendChild(b);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
+  else mount();
+})();
+</script>
+<!--basketplus-end-->
 </body>
 </html>

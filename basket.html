@@ -141,12 +141,12 @@ function render(){
   var rows='',cards='',i;
   for(i=0;i<c.length;i++){
     var it=c[i], line=it.price*it.q;
-    rows+='<div class="inv-row"><span>'+esc(it.name)+' × '+it.q+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+
+    rows+='<div class="inv-row"><span>'+esc(it.name)+(it.detail?'<span class="inv-det">'+esc(it.detail)+'</span>':'')+' × '+it.q+'</span><span class="dots"></span><b>'+line+' ج</b></div>'+
       '<div class="inv-notewrap"><span class="inv-notelab">ملاحظات</span>'+
       '<input class="inv-note-in" type="text" placeholder="اكتب اللون أو الشكل اللي عايزه من الصورة" data-note="'+esc(it.id)+'" value="'+esc(it.note||'')+'" oninput="setNote(this)"></div>';
     cards+='<div class="itm"><button class="rm" data-rm="'+esc(it.id)+'">✕</button>'+
       (it.img?'<img src="'+esc(it.img)+'" alt="'+esc(it.name)+'" loading="lazy">':'')+
-      '<div class="nm">'+esc(it.name)+'</div><div class="pr">'+line+' ج</div>'+
+      '<div class="nm">'+esc(it.name)+'</div>'+(it.detail?'<div class="det">'+esc(it.detail)+'</div>':'')+'<div class="pr">'+line+' ج</div>'+
       '<div class="qty"><button data-dec="'+esc(it.id)+'">−</button><b>'+it.q+'</b><button data-inc="'+esc(it.id)+'">+</button></div></div>';
   }
   var t=total(c), n=count(c);
@@ -169,5 +169,11 @@ function render(){
 }
 render();
 </script>
+<!--basketplus-start-->
+<style id="basketplus-css">
+.inv-det{display:block;font-size:11px;font-weight:600;color:#64748b;margin-top:2px;}
+.itm .det{font-size:10.5px;font-weight:600;color:#64748b;margin-top:2px;line-height:1.5;}
+</style>
+<!--basketplus-end-->
 </body>
 </html>
