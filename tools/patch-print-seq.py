@@ -505,7 +505,9 @@ function mergedShortName(){
 }
 """
 
-DL_JS = r"""/* التنزيل: كل الملفات في ملف واحد دايمًا، بالترتيب، وكل ملف بإعداداته */
+DL_JS = r"""/* التنزيل زي ما حمدي وافق عليه:
+   إعدادات واحدة لكل الملفات → ملف واحد مجمع باسم «عدد N ملف - …»
+   إعدادات مختلفة → كل ملف لوحده باسمه وإعداداته */
 function dlSave(name, blob){
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
@@ -518,27 +520,64 @@ function dlAll(){
   if (state.busyDl) return;
   var files = state.files.filter(function(f){ return !f.error; });
   if (!files.length){ setStatus('err', 'لسه مفيش ملفات. ارفع ملف PDF الأول.'); return; }
+  var plan = state.plan || buildPlan();
+  var gs = (plan.groups || []).filter(function(g){ return !g.error && g.sides && g.sides.length; });
+  if (!gs.length){ setStatus('err', 'لسه مفيش صفحات جاهزة للتنزيل.'); return; }
+
+  var sig = gs.map(function(g){ return settingsSig(g.cfg) + '|' + (g.cfg.paper || 'A4'); });
+  var same = sig.every(function(x){ return x === sig[0]; });
+
   state.busyDl = true;
   setBusy(true);
-  setStatus('info', 'جاري تجهيز ملف واحد فيه ' + files.length + ' ملفات…');
+
+  if (same){
+    setStatus('info', 'جاري تجهيز ملف واحد فيه ' + gs.length + ' ملفات…');
+    setProgress(0);
+    buildPdf(gs.map(function(g){ return g.id; })).then(function(res){
+      if (res.fails && res.fails.length) showFails(res.fails);
+      var name = printSetBase(gs.length, gs[0].cfg) + '.pdf';
+      dlSave(name, res.blob);
+      setProgress(null);
+      state.busyDl = false;
+      setBusy(false);
+      setStatus('ok', 'اتنزّل ملف واحد باسم «' + esc(name) + '» فيه ' + gs.length + ' ملفات.');
+    }).catch(function(err){
+      setProgress(null);
+      state.busyDl = false;
+      setBusy(false);
+      setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
+    });
+    return;
+  }
+
+  var i = 0, names = [];
+  function one(){
+    if (i >= gs.length){
+      setProgress(null);
+      state.busyDl = false;
+      setBusy(false);
+      setStatus('ok', 'اتنزّلوا ' + names.length + ' ملفات، كل ملف باسمه وإعداداته: ' + esc(names.join(' • ')));
+      return;
+    }
+    var g = gs[i];
+    setStatus('info', 'جاري تجهيز «' + esc(g.name) + '» (' + (i + 1) + ' من ' + gs.length + ')…');
+    buildPdf([g.id]).then(function(res){
+      if (res.fails && res.fails.length) showFails(res.fails);
+      var name = printFileBase(g.name, g.cfg) + '.pdf';
+      dlSave(name, res.blob);
+      names.push(name);
+      i++;
+      setProgress(i / gs.length);
+      one();
+    }).catch(function(err){
+      setProgress(null);
+      state.busyDl = false;
+      setBusy(false);
+      setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف ده.');
+    });
+  }
   setProgress(0);
-  buildPdf(files.map(function(f){ return f.id; })).then(function(res){
-    if (res.fails && res.fails.length) showFails(res.fails);
-    var name = mergedShortName();
-    var comp = mergedComposition();
-    dlSave(name, res.blob);
-    setProgress(null);
-    state.busyDl = false;
-    setBusy(false);
-    var blocksN = mergedBlocks().length;
-    setStatus('ok', 'اتنزّل ملف واحد باسم «' + esc(name) + '» فيه ' + files.length + ' ملفات.'
-      + (blocksN > 1 ? ('<div style="margin-top:6px;font-size:12px;line-height:1.9;text-align:right;">التركيب:<br>' + esc(comp).replace(/\n/g, '<br>') + '</div>') : ''));
-  }).catch(function(err){
-    setProgress(null);
-    state.busyDl = false;
-    setBusy(false);
-    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
-  });
+  one();
 }
 
 $('#btnDl').onclick = function(){ dlAll(); };"""
