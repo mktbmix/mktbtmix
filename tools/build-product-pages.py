@@ -26,11 +26,11 @@ PAGE = '''<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{title} — {price} جنيه | مكتب مكس</title>
+<title>{title} — {price} جنيه | مكتبة مكس</title>
 <meta name="description" content="{meta_desc}">
 <link rel="canonical" href="{page_url}">
 <meta property="og:type" content="product">
-<meta property="og:site_name" content="مكتب مكس MKTB-mix">
+<meta property="og:site_name" content="مكتبة مكس MKTBTmix">
 <meta property="og:title" content="{title} — {price} جنيه">
 <meta property="og:description" content="{meta_desc}">
 <meta property="og:image" content="{img_url}">
@@ -68,13 +68,22 @@ h1{{font-size:22px;}}
 .order{{display:block;text-align:center;padding:14px 20px;}}
 .photo img{{max-height:320px;}}
 }}
+
+.basketbtn{{position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:99998;text-decoration:none;}}
+.basketbtn .plus{{position:absolute;bottom:-2px;left:-2px;width:16px;height:16px;border-radius:50%;background:#16a34a;color:#fff;font-size:13px;font-weight:700;line-height:15px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.3);}}
+.basketbtn .bcount{{position:absolute;top:-5px;left:-5px;min-width:19px;height:19px;border-radius:10px;background:#dc2626;color:#fff;font-size:11.5px;font-weight:700;line-height:19px;text-align:center;padding:0 4px;box-shadow:0 1px 3px rgba(0,0,0,.3);display:none;}}
+.addbasket{{display:inline-flex;align-items:center;gap:8px;margin-top:11px;background:#fff;border:2px solid #16a34a;color:#15803d;padding:11px 22px;border-radius:10px;font-weight:700;font-size:17px;font-family:'Cairo',sans-serif;cursor:pointer;}}
+.addbasket:hover{{background:#f0fdf4;}}
+.addbasket.added{{background:#16a34a;color:#fff;border-color:#16a34a;}}
+@media(max-width:700px){{.addbasket{{display:flex;justify-content:center;width:100%;padding:13px 20px;}}}}
 </style>
 <script type="application/ld+json">
 {jsonld}
 </script>
 </head>
 <body>
-<header><a href="../index.html">مكتب مكس MKTB-mix</a></header>
+<a class="basketbtn" id="basketBtn" href="../basket.html" aria-label="سلة المشتريات"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span><span class="bcount" id="bcount"></span></a>
+<header><a href="../index.html">مكتبة مكس MKTBTmix</a></header>
 <div class="container">
   <nav class="crumbs"><a href="../index.html">الرئيسية</a> › <a href="../offers.html#accessories-section">العروض</a> › <a href="../offers.html#accessories-section">اكسسوارات بناتي</a></nav>
   <article class="product">
@@ -87,16 +96,38 @@ h1{{font-size:22px;}}
       <div class="price">{price} جنيه <small>· السعر بالجنيه المصري</small></div>
       <p class="desc">{desc}</p>
       <a class="order" href="{wa_url}" target="_blank" rel="noopener">اطلب على واتساب</a>
+      <button class="addbasket" id="addBtn" data-id="{pid}" data-name="{title}" data-price="{price}" data-img="../images/catalog/accessories/{pid}.webp"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg> أضف للسلة</button>
       <br>
       <a class="back" href="../offers.html#accessories-section">رجوع لكل الاكسسوارات</a>
-      <p class="note">صنف رقم {pid} من كتالوج اكسسوارات بناتي في مكتب مكس. الطلب بيتم على واتساب مباشرة.</p>
+      <p class="note">صنف رقم {pid} من كتالوج اكسسوارات بناتي في مكتبة مكس. الطلب بيتم على واتساب مباشرة.</p>
     </div>
   </article>
 </div>
 <footer>
   <a href="../index.html">الرئيسية</a> · <a href="../offers.html">كل العروض</a> · <a href="../offers.html#accessories-section">اكسسوارات بناتي</a><br>
-  مكتب مكس MKTB-mix
+  مكتبة مكس MKTBTmix
 </footer>
+
+<script>
+(function(){{
+  var KEY='mktb_cart';
+  function get(){{try{{return JSON.parse(localStorage.getItem(KEY)||'[]')}}catch(e){{return[]}}}}
+  function put(c){{try{{localStorage.setItem(KEY,JSON.stringify(c))}}catch(e){{}}paint()}}
+  function paint(){{var c=get(),n=0,i;for(i=0;i<c.length;i++){{n+=c[i].q}}
+    var el=document.getElementById('bcount');
+    if(el){{if(n>0){{el.textContent=n;el.style.display='block'}}else{{el.style.display='none'}}}}}}
+  var b=document.getElementById('addBtn');
+  if(b){{b.addEventListener('click',function(){{
+    var c=get(),id=b.getAttribute('data-id'),f=null,i;
+    for(i=0;i<c.length;i++){{if(c[i].id===id){{f=c[i];break}}}}
+    if(f){{f.q+=1}}else{{c.push({{id:id,name:b.getAttribute('data-name'),price:parseFloat(b.getAttribute('data-price')),img:'images/catalog/accessories/'+id+'.webp',q:1}})}}
+    put(c);
+    var t=b.innerHTML;b.innerHTML='✓ اتضاف للسلة';b.classList.add('added');
+    setTimeout(function(){{b.innerHTML=t;b.classList.remove('added')}},1400);
+  }});}}
+  paint();
+}})();
+</script>
 </body>
 </html>
 '''
@@ -110,7 +141,7 @@ def build(products):
         price = p['price'].strip()
         page_url = '%s/p/%s.html' % (BASE, pid)
         img_url = '%s/images/catalog/accessories/%s.webp' % (BASE, pid)
-        meta_desc = '%s بسعر %s جنيه من مكتب مكس. اطلبه على واتساب مباشرة.' % (title, price)
+        meta_desc = '%s بسعر %s جنيه من مكتبة مكس. اطلبه على واتساب مباشرة.' % (title, price)
         wa_text = 'عايز أطلب: %s\nالسعر: %s جنيه\n%s' % (title, price, page_url)
         wa_url = 'https://wa.me/%s?text=%s' % (WA, urllib.parse.quote(wa_text, safe=''))
         jsonld = json.dumps({
@@ -120,7 +151,7 @@ def build(products):
             "image": [img_url],
             "description": meta_desc,
             "sku": pid,
-            "brand": {"@type": "Brand", "name": "مكتب مكس MKTB-mix"},
+            "brand": {"@type": "Brand", "name": "مكتبة مكس MKTBTmix"},
             "offers": {
                 "@type": "Offer",
                 "url": page_url,
@@ -128,7 +159,7 @@ def build(products):
                 "price": '%.2f' % float(price),
                 "availability": "https://schema.org/InStock",
                 "itemCondition": "https://schema.org/NewCondition",
-                "seller": {"@type": "Organization", "name": "مكتب مكس MKTB-mix"},
+                "seller": {"@type": "Organization", "name": "مكتبة مكس MKTBTmix"},
             },
         }, ensure_ascii=False, indent=2)
         page = PAGE.format(
