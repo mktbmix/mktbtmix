@@ -450,13 +450,55 @@ def main():
     });
   }).catch(function(){});
 };"""
-    new_dl = """/* تنزيل كل الملفات مرة واحدة: كل ملف لوحده وباسم إعداداته، بالترتيب */
+    new_dl = """/* زر التنزيل: لو كل الملفات بنفس إعدادات الطباعة يبقوا ملف واحد،
+   وغير كده كل ملف لوحده باسمه وإعداداته، بالترتيب */
+function printSetBase(count, cfg){
+  cfg = cfg || {};
+  return count + ' ملف - ' + (cfg.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر')
+    + ' - ' + (cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان')
+    + ' - ' + (cfg.paper || 'A4');
+}
+
+function dlSave(name, blob){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+}
+
 function dlAll(){
   if (state.busyDl) return;
-  var files = state.files.slice();
+  var files = state.files.filter(function(f){ return !f.error; });
   if (!files.length){ setStatus('err', 'لسه مفيش ملفات. ارفع ملف PDF الأول.'); return; }
+  var sig = files.map(function(f){
+    return settingsSig(f.cfg) + '|' + (f.cfg.paper || 'A4') + '|' + (f.cfg.pageMode === 'range' ? String(f.cfg.range || '') : '');
+  });
+  var same = sig.every(function(x){ return x === sig[0]; });
+
   state.busyDl = true;
   setBusy(true);
+
+  if (same && files.length > 1){
+    setStatus('info', 'جاري تجهيز ملف واحد فيه ' + files.length + ' ملفات…');
+    setProgress(0);
+    buildPdf(files.map(function(f){ return f.id; })).then(function(res){
+      if (res.fails && res.fails.length) showFails(res.fails);
+      var name = printSetBase(files.length, files[0].cfg) + '.pdf';
+      dlSave(name, res.blob);
+      setProgress(null);
+      state.busyDl = false;
+      setBusy(false);
+      setStatus('ok', 'اتنزّل ملف واحد باسم «' + esc(name) + '» فيه ' + files.length + ' ملفات.');
+    }).catch(function(err){
+      setProgress(null);
+      state.busyDl = false;
+      setBusy(false);
+      setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
+    });
+    return;
+  }
+
   var done = [], failed = [], i = 0;
   function step(){
     if (i >= files.length){
@@ -475,11 +517,7 @@ function dlAll(){
     buildPdf([f.id]).then(function(res){
       if (res.fails && res.fails.length) showFails(res.fails);
       var name = printFileBase(f.name || ('ملف ' + n), f.cfg || DEF) + '.pdf';
-      var url = URL.createObjectURL(res.blob);
-      var a = document.createElement('a');
-      a.href = url; a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+      dlSave(name, res.blob);
       done.push(name);
       setStatus('info', 'اتنزّل ' + done.length + ' من ' + files.length + '…');
       setTimeout(step, 700);
