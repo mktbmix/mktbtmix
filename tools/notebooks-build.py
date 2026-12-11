@@ -445,6 +445,21 @@ RENAME_NEW = (
 HREF_OLD = '?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B1%D8%A7%D8%B3%D8%A9%2028%20%D9%84%D9%88%D9%83%D8%B3"'
 HREF_NEW = '?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B1%D8%A7%D8%B3%D8%A9%2028%20%D8%B4%D8%B9%D8%A8%D9%8A%D8%A9"'
 
+REN5_OLD = (
+    '<div class="game-card nb-card" data-offer-id="notebooks-5" data-line="كشكول جلد بارز ديزني">\n'
+    '          <h3>كشكول جلد بارز ديزني</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-5.webp" alt="كشكول جلد بارز ديزني"'
+)
+
+REN5_NEW = (
+    '<div class="game-card nb-card" data-offer-id="notebooks-5" data-line="كشكول غلاف كرتون تقيل بارز ديزني">\n'
+    '          <h3>كشكول غلاف كرتون تقيل بارز ديزني</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-5.webp" alt="كشكول غلاف كرتون تقيل بارز ديزني"'
+)
+
+HREF5_OLD = '?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%AC%D9%84%D8%AF%20%D8%A8%D8%A7%D8%B1%D8%B2"'
+HREF5_NEW = '?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%BA%D9%84%D8%A7%D9%81%20%D9%83%D8%B1%D8%AA%D9%88%D9%86%20%D8%AA%D9%82%D9%8A%D9%84%20%D8%A8%D8%A7%D8%B1%D8%B2%20%D8%AF%D9%8A%D8%B2%D9%86%D9%8A"'
+
 def swap(html, old, new, label, sentinel):
     if sentinel in html:
         print('already patched', label)
@@ -483,6 +498,8 @@ def patch_page():
             html = swap(html, p['price_line'], type_select(p) + p['price_line'],
                         p['key'] + ' type box', 'id="%s"' % p['type_id'])
     html = swap(html, RENAME_OLD, RENAME_NEW, 'nb-4 name', 'data-line="كراسة 28 شعبية"')
+    html = swap(html, REN5_OLD, REN5_NEW, 'nb-5 name', 'data-line="كشكول غلاف كرتون تقيل بارز ديزني"')
+    html = swap(html, HREF5_OLD, HREF5_NEW, 'nb-5 whatsapp text', '%%D8%%BA%%D9%%84%%D8%%A7%%D9%%81')
     html = swap(html, HREF_OLD, HREF_NEW, 'nb-4 whatsapp text', '%D9%83%D8%B1%D8%A7%D8%B3%D8%A9%2028%20%D8%B4%D8%B9%D8%A8%D9%8A%D8%A9"')
     if html != before:
         with open(PAGE, 'w', encoding='utf-8') as f:
