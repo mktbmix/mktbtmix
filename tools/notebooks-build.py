@@ -62,6 +62,23 @@ NB2_NEW = (
     '          <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي / مربعات / 9 سطور</div>\n'
 )
 
+NB3_OLD = (
+    '          <div class="acc-price">80 جنيه · دستة 8 قطع</div>\n'
+    '          <div class="nb-note">22.5×16 سم · ورق فاخر</div>\n'
+    '          <div class="nb-note nb-note2">يعني القطعة 10 جنيه في الدستة</div>\n'
+    '          <div class="nb-note nb-note2">متوفر: مسطر / إنجليزي / مربعات / 9 سطور</div>\n'
+)
+
+NB3_NEW = (
+    '          <select class="nb-select" aria-label="اختار قطاعي ولا جملة" onchange="nbPick(this)">\n'
+    '            <option value="single" data-price="15" data-qty="1" data-label="قطاعي" data-show="15">قطاعي — الكراسة 15 جنيه</option>\n'
+    '            <option value="dozen" data-price="10" data-qty="8" data-label="دستة 8 قطع" data-show="80">جملة — دستة 8 قطع بـ 80 جنيه</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb3price">15 جنيه</div>\n'
+    '          <div class="nb-note">ورق فاخر · المقاس 22.5 × 16 سم</div>\n'
+    '          <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي / مربعات / 9 سطور</div>\n'
+)
+
 PRODUCTS = [
     {
         'key': 'nb-1',
@@ -81,6 +98,14 @@ PRODUCTS = [
         'block_old': NB2_OLD,
         'block_new': NB2_NEW,
         'sentinel': 'aria-label="اختار قطاعي ولا دستة"',
+    },
+    {
+        'key': 'nb-3',
+        'cover': 'nb-2-cover.jpg',
+        'inside': 'nb-2-inside.jpg',
+        'block_old': NB3_OLD,
+        'block_new': NB3_NEW,
+        'sentinel': 'id="nb3price"',
     },
 ]
 
@@ -192,7 +217,8 @@ def main():
     for p in PRODUCTS:
         if p.get('cover_b64'):
             write_source(os.path.join(SRC, p['cover']), p['cover_b64'])
-        write_source(os.path.join(SRC, p['inside']), p['inside_b64'])
+        if p.get('inside_b64'):
+            write_source(os.path.join(SRC, p['inside']), p['inside_b64'])
         compose(os.path.join(SRC, p['cover']), os.path.join(SRC, p['inside']),
                 os.path.join(SRC, p['key'] + '.webp'))
     patch_page()
