@@ -109,6 +109,8 @@ function sendAll(){
     lines.push(''); lines.push('استلام من المكتبة.');
   }
   window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n')),'_blank');
+  try{localStorage.removeItem(KEY)}catch(e){}
+  render();
 }
 function render(){
   var c=get(), el=document.getElementById('content');
