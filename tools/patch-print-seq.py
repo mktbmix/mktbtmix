@@ -52,6 +52,13 @@ CSS = """/*printseq-css-start*/
   .pro .fr .seg button{font-size:11.5px;padding:6px 4px;}
 }
 .pro .fr .seg button{font-size:10px;padding:5px 2px;}
+.pcard{border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;padding:8px 10px;margin:8px 0 4px;}
+.pcard-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;font-size:12px;font-weight:700;color:#065f46;}
+.pcard-b{padding-top:7px;}
+.pcard-b[hidden]{display:none;}
+.pcard .fr{display:flex;align-items:center;gap:8px;margin:0 0 6px;flex-wrap:nowrap;}
+.pcard .fr .fl{flex:0 0 auto;min-width:70px;font-size:11px;}
+.pcard .fr .seg{flex:1 1 auto;min-width:0;}
 /*printseq-css-end*/
 """
 
@@ -316,6 +323,14 @@ refresh = function(){
     }
   });
 })();
+/* إظهار وإخفاء الإعدادات الإضافية جوه كارته الملف */
+document.addEventListener('change', function(e){
+  var t = e.target;
+  if (!t || !t.classList || !t.classList.contains('padv')) return;
+  var box = t.closest ? t.closest('.pcard') : null;
+  var body = box ? box.querySelector('.pcard-b') : null;
+  if (body) body.hidden = !t.checked;
+});
 /*printseq-js-end*/
 """
 
@@ -339,6 +354,41 @@ def main_iife_close(src):
     if k < 0:
         return -1
     return src.rfind('})();', m.end(), k)
+
+
+NEW_CARD_HTML = r'''function cardHTML(f){
+  var c = f.cfg || DEF;
+  var h = '<div class="fhead"><span class="nm" title="' + esc(f.name) + '">' + esc(f.name) + '</span>';
+  h += '<button type="button" class="x" data-act="rm" title="إزالة">✕</button></div>';
+  if (f.error){ return h + '<div class="fhint bad">' + esc(f.error) + '</div>'; }
+  h += '<div class="fset">';
+  h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كامله'],['multiple','متعدد'],['booklet','كتيب']], c.sizing) + '</div>';
+  h += '<div class="fld" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
+     + '<option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option>'
+     + '</select></div>';
+  h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وجه واحد'],['duplex','وجه وظهر']], c.duplex) + '</div>';
+  h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان'],['bw','أبيض وأسود']], c.colour) + '</div>';
+  h += '</div>';
+  h += '<div class="pcard"><label class="pcard-h"><span>إعدادات إضافية للمحترفين</span><input type="checkbox" class="padv" checked></label>';
+  h += '<div class="pcard-b">';
+  h += '<div class="fr"><span class="fl">اتجاه القراءة</span>' + segHTML('dir', [['rtl','من اليمين'],['ltr','من الشمال']], (c.dir === 'ltr' ? 'ltr' : 'rtl')) + '</div>';
+  h += '<div class="fr"><span class="fl">الصفحات</span>' + segHTML('pageMode', [['all','الكل'],['range','نطاق محدد']], (c.pageMode === 'range' ? 'range' : 'all')) + '<input type="text" class="rg-inline" data-fld="range" value="' + esc(c.range) + '" placeholder="مثال: 1-5, 8"' + (c.pageMode === 'range' ? '' : ' hidden') + '></div>';
+  h += '<div class="fr"><span class="fl">اتجاه الورق</span>' + segHTML('orient', [['landscape','أفقي'],['portrait','رأسي']], (c.orient === 'portrait' ? 'portrait' : 'landscape')) + '</div>';
+  h += '</div></div>';
+  h += '<div class="pvbar"><span class="pvcnt"></span><div class="pvnav">'
+     + '<button type="button" class="pvb" data-act="next" aria-label="التالي">\u2039</button>'
+     + '<button type="button" class="pvb" data-act="prev" aria-label="السابق">\u203A</button>'
+     + '</div></div>';
+  h += '<div class="preview"></div>';
+  h += '<div class="fsum">'
+     + '<div class="fs-i"><b>0</b><span>إجمالي الصفحات</span></div>'
+     + '<div class="fs-i"><b>0</b><span>عدد الأوجه</span></div>'
+     + '<div class="fs-i"><b>0</b><span>عدد الورق من المكنة</span></div>'
+     + '<div class="fs-row"><span class="fs-rate"></span><span class="fs-total"></span></div>'
+     + '</div>';
+  return h;
+}
+'''
 
 
 def swap(src, start, end, block):
@@ -379,6 +429,14 @@ def main():
 
     # زر الواتساب بقى بيقول إنه بيبعت الملف نفسه من قائمة المشاركة
     src = src.replace('>📤 إرسال إلى واتساب المكتبة</button>', '>📤 ابعت الملف على واتساب</button>')
+
+
+    # ترتيب كارته الملف في «ثالثا» زي ما اتطلب
+    start = src.find('function cardHTML(f){')
+    if start >= 0:
+        end = src.find('\n}\n', start)
+        if end > start:
+            src = src[:start] + NEW_CARD_HTML + src[end + 3:]
 
     if OLD_HINT in src:
         src = src.replace(OLD_HINT, NEW_HINT)
