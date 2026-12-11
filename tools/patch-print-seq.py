@@ -750,7 +750,33 @@ WA_SEND_JS = r"""function waSend(){
   if (!grps.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للإرسال.'); return; }
   waNoteClear();
   waPanelShow(grps);
-  if (grps.length === 1) waShare(grps[0]).catch(function(){});
+  if (grps.length === 1 && state.files.length === 1) waShare(grps[0]).catch(function(){});
+}"""
+
+
+WA_PANEL_JS = r"""function waPanelShow(grps){
+  var p = $('#waPanel');
+  if (!p) return;
+  if (!grps.length){ p.classList.remove('on'); p.innerHTML = ''; return; }
+  var multi = grps.length > 1;
+  var html = '<div class="wah">' + (multi
+      ? ('ده الملف 1 من ' + grps.length + ' — إعدادات الطباعة مختلفة، فكل ملف بيتبعت لوحده. ارجع للصفحة وابعت التاني.')
+      : ('ده الملف الوحيد من ' + state.files.length + ' ملفات — إعدادات الطباعة واحدة، فالملفات كلها في ملف واحد.')) + '</div>';
+  grps.forEach(function(grp, i){
+    html += '<div class="war">'
+         + '<div class="wainfo"><b>' + esc(waFileName(grp)) + '</b>'
+         + '<span>' + grp.sheets + ' ورقة • ' + money(grp.amount) + ' جنيه</span></div>'
+         + '<button type="button" class="btn wa sm" data-wa="' + i + '">📤 إرسال'
+         + (multi ? (' الملف ' + (i + 1) + ' من ' + grps.length) : '') + '</button></div>';
+  });
+  p.innerHTML = html;
+  p.classList.add('on');
+  Array.prototype.forEach.call(p.querySelectorAll('[data-wa]'), function(b){
+    b.onclick = function(){
+      var i = parseInt(b.getAttribute('data-wa'), 10) || 0;
+      waShare(grps[i]).catch(function(){});
+    };
+  });
 }"""
 
 
@@ -832,26 +858,14 @@ def main():
             if qend > qadv:
                 src = src[:qs] + WA_SEND_JS.strip('\n') + '\n' + src[qend + 3:]
 
-    # كل ملف بزرار إرسال ظاهر مع بعضه
-    old_panel = """  if (grps.length <= 1){ p.classList.remove('on'); p.innerHTML = ''; return; }
-  var html = '<div class="wah">الملفات مختلفة في طريقة الطباعة أو اللون، فهتتبعت ملفات منفصلة، كل واحد برسالته:</div>';
-  grps.forEach(function(grp, i){
-    html += '<div class="war">'
-         + '<div class="wainfo"><b>' + (grp.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر') + ' — '
-         + (grp.colour === 'bw' ? 'أبيض وأسود' : 'ألوان') + '</b>'
-         + '<span>' + esc(grp.names.join('، ')) + ' • ' + grp.sheets + ' ورقة • ' + money(grp.amount) + ' جنيه</span></div>'
-         + '<button type="button" class="btn wa sm" data-wa="' + i + '">📤 إرسال</button></div>';
-  });"""
-    new_panel = """  if (grps.length <= 1){ p.classList.remove('on'); p.innerHTML = ''; return; }
-  var html = '<div class="wah">كل ملف له زرار إرسال لوحده — ابعتهم بالترتيب اللي تحبه:</div>';
-  grps.forEach(function(grp, i){
-    html += '<div class="war">'
-         + '<div class="wainfo"><b>' + esc(waFileName(grp)) + '</b>'
-         + '<span>' + grp.sheets + ' ورقة • ' + money(grp.amount) + ' جنيه</span></div>'
-         + '<button type="button" class="btn wa sm" data-wa="' + i + '">📤 إرسال</button></div>';
-  });"""
-    if old_panel in src:
-        src = src.replace(old_panel, new_panel, 1)
+    # كل ملف بزرار إرسال ظاهر تحت بعضه + ملاحظة فوقهم
+    for fname in ('function waPanelShow(grps){', 'function waSend(){'):
+        fi = src.find(fname)
+        if fi >= 0:
+            fe = src.find('\n}\n', fi)
+            if fe > fi:
+                repl = WA_PANEL_JS if 'waPanelShow' in fname else WA_SEND_JS
+                src = src[:fi] + repl.strip('\n') + '\n' + src[fe + 3:]
 
     # ---- أسماء الملفات وزر التنزيل (بيتعادوا كل مرة من غير تكرار) ----
     for pat in (r"function printSettingsTail\(cfg\)\{.*?\n\}\n",
