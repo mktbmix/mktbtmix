@@ -23,8 +23,8 @@ import re
 
 PRINT_BLOCK = '''<!--basketplus-start-->
 <style id="basketplus-css">
-.btnrow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;}
-.btnrow .btn{flex:1 1 auto;}
+.btnrow{display:flex;gap:8px;align-items:stretch;flex-wrap:nowrap;}
+.btnrow .btn{flex:1 1 auto;min-width:0;}
 .btnplus{
   flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-width:44px;padding:0 12px;border-radius:12px;border:1.5px solid #16a34a;
