@@ -1,0 +1,39 @@
+name: Notebooks nb-1 (كراسات ديزني الكبيرة لوكس)
+
+# Builds the combined cover + inside-page photo for the first notebook offer and
+# puts the قطاعي / جملة choice box on its card in offers.html.
+# The script is safe to re-run: every step checks whether it already ran.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/notebooks-nb1.py'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install image libraries
+        run: pip install --quiet pillow
+
+      - name: Build the image and patch the card
+        run: python3 tools/notebooks-nb1.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Notebook nb-1: combined photo and quantity choice box"
+          git push
