@@ -1871,11 +1871,15 @@ function nbPick(sel){
 <script id="backjs">
 (function(){
   function fallback(a){var h=a.getAttribute('href');if(h){location.href=h;}}
+  function fromSite(){
+    var r=document.referrer;if(!r)return false;
+    try{return new URL(r).origin===location.origin;}catch(e){return false;}
+  }
   document.addEventListener('click',function(e){
     var a=e.target&&e.target.closest?e.target.closest('a.back'):null;
     if(!a)return;
     if(a.target&&a.target!=='_self')return;
-    if(!(window.history.length>1&&document.referrer))return;
+    if(!(window.history.length>1&&fromSite()))return;
     e.preventDefault();
     var left=false;
     var t=setTimeout(function(){if(!left)fallback(a);},450);
