@@ -1146,6 +1146,27 @@ function settingsName(cfg){
   return 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizingWord(cfg.sizing);
 }
 
+/* ذيل الاسم: اللون - الطباعة - التحجيم، وبعدها المقاس أو النطاق لو مش افتراضي */
+function printSettingsTail(cfg){
+  cfg = cfg || {};
+  var parts = [];
+  parts.push(cfg.colour === 'bw' ? 'ابيض واسود' : 'ألوان');
+  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وش وظهر');
+  parts.push(sizingWord(cfg.sizing));
+  if ((cfg.paper || 'A4') !== 'A4') parts.push(cfg.paper);
+  if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
+  return parts.join(' - ');
+}
+/* ملف واحد لوحده: اسمه الأصلي وبعده إعداداته */
+function printFileBase(name, cfg){
+  var nm = cleanName(name) || 'ملف الطباعة';
+  return nm.replace(/\.pdf$/i, '') + ' - ' + printSettingsTail(cfg);
+}
+/* ملف مجمع: عدد الملفات وبعده إعداداتها */
+function printSetBase(count, cfg){
+  return 'عدد ' + count + ' ملف - ' + printSettingsTail(cfg);
+}
+
 /* اسم الملف: الاسم الأصلي - طريقة الطباعة - اللون - مقاس الورق - الصفحات لو نطاق */
 function printFileBase(name, cfg){
   cfg = cfg || {};
