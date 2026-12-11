@@ -601,6 +601,7 @@ function mergedShortName(){
   var blocks = mergedBlocks();
   var files = state.files.filter(function(f){ return !f.error; });
   if (!blocks.length) return 'ملف الطباعة.pdf';
+  if (files.length === 1) return printFileBase(files[0].name, blocks[0].cfg) + '.pdf';
   if (blocks.length === 1) return printSetBase(files.length, blocks[0].cfg) + '.pdf';
   return 'عدد ' + files.length + ' ملف - إعدادات مختلفة.pdf';
 }
@@ -759,7 +760,8 @@ WA_SEND_JS = r"""function waSend(){
     var blocksN = mergedBlocks().length;
     var caption = 'طلب طباعة — مكتبة مكس';
     if (blocksN > 1) caption += '\n' + comp;
-    caption += '\nعدد الورق: ' + state.plan.totalSheets + ' ورقة (' + state.plan.totalSides + ' وجه)';
+    var _pl = state.plan || buildPlan();
+    caption += '\nعدد الورق: ' + (_pl.totalSheets || 0) + ' ورقة (' + (_pl.totalSides || 0) + ' وجه)';
     var file = new File([res.blob], name, { type:'application/pdf' });
     var can = false;
     try { can = !!(navigator.canShare && navigator.canShare({ files:[file] })); } catch(e){ can = false; }
