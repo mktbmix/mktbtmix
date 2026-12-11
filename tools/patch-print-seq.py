@@ -194,29 +194,37 @@ function pseqClose(keepStatus){
 /* جسر للسلة: بيدي زر السلة نفس أرقام الطباعة اللي على الشاشة، من غير تنزيل */
 window.__mktbPrintLines = function(){
   var plan = state.plan || buildPlan();
-  var lines = [];
+  var out = [];
   (plan.groups || []).forEach(function(g){
     if (g.error || !g.sides || !g.sides.length) return;
     var rate = rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex);
     var simplex = isSimplex(g.cfg);
     var units = simplex ? (g.sides.length || 0) : (g.sheets || 0);
     if (!(rate > 0) || !(units > 0)) return;
-    var total = Math.round(rate * units * 100) / 100;
     var pages = g.pageCount || units;
-    var colour = (g.cfg.colour === 'bw') ? 'أبيض وأسود' : 'ألوان';
-    var sides = (g.cfg.duplex === 'simplex') ? 'وش فقط' : 'وش وظهر';
-    var fname = (cleanName(g.name) || ('ملف ' + (g.idx + 1))).replace(/\.pdf$/i, '');
-    lines.push({
-      key: 'print|' + fname + '|' + g.cfg.sizing + '|' + g.cfg.colour + '|' + g.cfg.duplex + '|' + rate + '|' + units,
-      name: 'طباعة «' + fname + '» — ' + pages + ' صفحات ' + colour + ' ' + sides,
-      detail: money(rate) + 'ج × ' + units + ' ' + (simplex ? 'وجه' : 'ورقة') + ' = ' + money(total) + ' جنيه',
-      price: total,
+    out.push({
+      key: 'print|' + g.cfg.sizing + '|' + g.cfg.colour + '|' + g.cfg.duplex + '|' + rate + '|' + pages + '|' + units,
       pages: pages,
+      sides: (g.cfg.duplex === 'simplex') ? 'وش فقط' : 'وش وظهر',
+      colour: (g.cfg.colour === 'bw') ? 'أبيض وأسود' : 'ألوان',
       rate: rate,
-      units: units
+      units: units,
+      total: Math.round(rate * units * 100) / 100
     });
   });
-  return lines;
+  return out;
+};
+/* تشخيص سريع لسلة الطباعة */
+window.__mktbDebug = function(){
+  var plan = state.plan || buildPlan();
+  return {
+    groups: (plan.groups || []).length,
+    detail: (plan.groups || []).map(function(g){
+      return { id:g.id, err:g.error || null, sides:(g.sides || []).length, sheets:g.sheets, pages:g.pageCount,
+               cfg:g.cfg ? (g.cfg.sizing + '/' + g.cfg.colour + '/' + g.cfg.duplex) : null,
+               rate:g.cfg ? rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex) : null };
+    })
+  };
 };
 
 /* زر «فتح وطباعة» بقى بيفتح الخطوة الأولى بس */
