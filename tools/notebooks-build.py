@@ -99,6 +99,46 @@ NB4_NEW = (
     '          <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي / مربعات / 9 سطور</div>\n'
 )
 
+NB5_OLD = (
+    '<div class="game-card nb-card" data-offer-id="notebooks-5" data-line="كشكول جلد بارز">\n'
+    '          <h3>كشكول جلد بارز 40 / 60 / 80</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-5.webp" alt="كشكول جلد بارز" loading="lazy" decoding="async" width="400" height="400">\n'
+    '          <select class="nb-select" aria-label="اختار عدد الورق" onchange="nbPick(this)">\n'
+    '            <option value="40" data-price="20">40 ورقة — 20 جنيه</option>\n'
+    '            <option value="60" data-price="25">60 ورقة — 25 جنيه</option>\n'
+    '            <option value="80" data-price="30">80 ورقة — 30 جنيه</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb5price">20 جنيه</div>\n'
+    '          <div class="nb-note">22.5×16 سم · جلدته رسومات كارتون بارزة</div>\n'
+    '          <div class="nb-note nb-note2">ورق فاخر · مسطر / إنجليزي</div>\n'
+    '          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%AC%D9%84%D8%AF%20%D8%A8%D8%A7%D8%B1%D8%B2" target="_blank" rel="noopener">اطلب</a>\n'
+    '        </div>\n'
+    '        '
+)
+
+NB5_NEW = (
+    '<div class="game-card nb-card" data-offer-id="notebooks-5" data-line="كشكول جلد بارز ديزني">\n'
+    '          <h3>كشكول جلد بارز ديزني</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-5.webp" alt="كشكول جلد بارز ديزني" loading="lazy" decoding="async" width="400" height="400">\n'
+    '          <select class="nb-select" aria-label="اختار عدد الورق" onchange="nbPick(this)">\n'
+    '            <option value="40" data-price="10" data-qty="1" data-label="40 ورقة" data-show="10">40 ورقة — 10 جنيه</option>\n'
+    '            <option value="60" data-price="17" data-qty="1" data-label="60 ورقة" data-show="17">60 ورقة — 17 جنيه</option>\n'
+    '            <option value="80" data-price="20" data-qty="1" data-label="80 ورقة" data-show="20" data-noeng="1">80 ورقة — 20 جنيه</option>\n'
+    '          </select>\n'
+    '          <select class="nb-select nb-type" id="nb5type" aria-label="اختار النوع">\n'
+    '            <option value="مسطر">مسطر</option>\n'
+    '            <option value="إنجليزي">إنجليزي</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb5price">10 جنيه</div>\n'
+    '          <div class="nb-note">صنف خاص لعشاق التميز ...</div>\n'
+    '          <div class="nb-note nb-note2">ديزني الكبير · جلدته رسومات كارتون بارزة</div>\n'
+    '          <div class="nb-note nb-note2">ورق فاخر · المقاس 22.5 × 16 سم</div>\n'
+    '          <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي</div>\n'
+    '          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%AC%D9%84%D8%AF%20%D8%A8%D8%A7%D8%B1%D8%B2" target="_blank" rel="noopener">اطلب</a>\n'
+    '        </div>\n'
+    '        '
+)
+
 PRODUCTS = [
     {
         'key': 'nb-1',
@@ -148,6 +188,16 @@ PRODUCTS = [
         'price_line': '          <div class="acc-price" id="nb4price">5 جنيه</div>\n',
         'type_id': 'nb4type',
         'type_options': ['مسطر', 'إنجليزي', 'مربعات', '9 سطور'],
+    },
+    {
+        'key': 'nb-5',
+        'cover': 'nb-5-cover.jpg',
+        'cover_b64': 'tools/nb-5-cover.b64',
+        'inside': 'nb-5-inside.jpg',
+        'inside_b64': 'tools/nb-5-inside.b64',
+        'block_old': NB5_OLD,
+        'block_new': NB5_NEW,
+        'sentinel': 'data-noeng',
     },
 ]
 
@@ -201,6 +251,11 @@ PICK_NEW = (
     "  var pr=card.querySelector('.acc-price');\n"
     "  var v=o.getAttribute('data-show')||o.getAttribute('data-price');\n"
     "  if(pr)pr.textContent=v+' جنيه';\n"
+    "  var ty=card.querySelector('.nb-type');\n"
+    "  if(ty){var eng=null,i;\n"
+    "    for(i=0;i<ty.options.length;i++){if(ty.options[i].value==='إنجليزي')eng=ty.options[i];}\n"
+    "    if(o.getAttribute('data-noeng')){if(eng)eng.disabled=true;ty.value='مسطر';ty.disabled=true;}\n"
+    "    else{if(eng)eng.disabled=false;ty.disabled=false;}}\n"
     "}"
 )
 
@@ -243,11 +298,37 @@ TYPE_APPEND_NEW = (
 ADD_OLD = "    if(f){f.q+=1}else{c.push(it)}"
 ADD_NEW = "    if(f){f.q+=(it.q||1)}else{c.push(it)}"
 
+LOCK_OLD = (
+    "function nbPick(sel){\n"
+    "  var card=sel.closest('.nb-card');\n"
+    "  var o=sel.options[sel.selectedIndex];\n"
+    "  var pr=card.querySelector('.acc-price');\n"
+    "  var v=o.getAttribute('data-show')||o.getAttribute('data-price');\n"
+    "  if(pr)pr.textContent=v+' جنيه';\n"
+    "}"
+)
+
+LOCK_NEW = (
+    "function nbPick(sel){\n"
+    "  var card=sel.closest('.nb-card');\n"
+    "  var o=sel.options[sel.selectedIndex];\n"
+    "  var pr=card.querySelector('.acc-price');\n"
+    "  var v=o.getAttribute('data-show')||o.getAttribute('data-price');\n"
+    "  if(pr)pr.textContent=v+' جنيه';\n"
+    "  var ty=card.querySelector('.nb-type');\n"
+    "  if(ty){var eng=null,i;\n"
+    "    for(i=0;i<ty.options.length;i++){if(ty.options[i].value==='إنجليزي')eng=ty.options[i];}\n"
+    "    if(o.getAttribute('data-noeng')){if(eng)eng.disabled=true;ty.value='مسطر';ty.disabled=true;}\n"
+    "    else{if(eng)eng.disabled=false;ty.disabled=false;}}\n"
+    "}"
+)
+
 JS_STEPS = [
     (PICK_OLD, PICK_NEW, 'nbPick price', "var v=o.getAttribute('data-show')"),
     (PRICE_OLD_JS, PRICE_NEW_JS, 'option price', "cur.price=parseFloat(o.getAttribute('data-price'))"),
     (BRANCH_OLD, BRANCH_NEW, 'basket line', "cur.q=parseInt(o.getAttribute('data-qty')"),
     (TYPE_APPEND_OLD, TYPE_APPEND_NEW, 'paper type on the line', "var ty=card.querySelector('.nb-type')"),
+    (LOCK_OLD, LOCK_NEW, 'type lock for the 80 option', 'ty.disabled=true'),
     (ADD_OLD, ADD_NEW, 'basket quantity', 'f.q+=(it.q||1)'),
 ]
 
@@ -280,8 +361,9 @@ def patch_page():
         html = swap(html, old, new, label, sentinel)
     for p in PRODUCTS:
         html = swap(html, p['block_old'], p['block_new'], p['key'] + ' card', p['sentinel'])
-        html = swap(html, p['price_line'], type_select(p) + p['price_line'],
-                    p['key'] + ' type box', 'id="%s"' % p['type_id'])
+        if p.get('price_line'):
+            html = swap(html, p['price_line'], type_select(p) + p['price_line'],
+                        p['key'] + ' type box', 'id="%s"' % p['type_id'])
     if html != before:
         with open(PAGE, 'w', encoding='utf-8') as f:
             f.write(html)
