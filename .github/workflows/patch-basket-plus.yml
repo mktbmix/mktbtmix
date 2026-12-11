@@ -1,0 +1,32 @@
+name: Basket plus buttons
+
+# Adds the basket-plus button next to the WhatsApp send on the print page,
+# moves the product page basket button next to the WhatsApp order button, and
+# shows each basket line's own calculation. Safe to re-run.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/patch-basket-plus.py'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch the pages
+        run: python3 tools/patch-basket-plus.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Basket plus next to WhatsApp, and print lines with their calculation"
+          git push
