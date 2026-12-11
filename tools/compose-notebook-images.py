@@ -8,6 +8,7 @@ the paper he is buying.
 Run from the repository root:
     python3 tools/compose-notebook-images.py
 """
+# rerun marker: 1
 import os
 from PIL import Image, ImageDraw
 
