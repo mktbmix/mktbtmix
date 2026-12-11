@@ -114,10 +114,10 @@ PRINT_BLOCK = '''<!--basketplus-start-->
 
 PRODUCT_BLOCK = '''<!--basketplus-start-->
 <style id="basketplus-css">
-.orderrow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:0 0 8px;}
-.orderrow .order{flex:1 1 auto;margin:0;}
-.orderrow .addbasket{flex:0 0 auto;}
-@media(max-width:380px){.orderrow .order{flex:1 1 100%;}.orderrow .addbasket{flex:1 1 100%;}}
+.orderrow{display:flex;gap:8px;align-items:stretch;flex-wrap:nowrap;margin:0 0 8px;}
+.orderrow .order{flex:1 1 auto;margin:0;min-width:0;}
+.orderrow .addbasket{flex:0 0 auto;width:56px;min-width:56px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;font-size:0;}
+.orderrow .addbasket svg{width:21px;height:21px;}
 </style>
 <script id="basketplus-js">
 (function(){
@@ -230,7 +230,105 @@ def patch_books():
         print('BookClac.html: already patched')
 
 
+
+# ------------------------------------------------------------ offers.html
+
+OFFERS_BLOCK = """<!--basketplus-start-->
+<style id="basketplus-css">
+.game-row{display:flex;gap:8px;align-items:stretch;}
+.game-row .game-btn{flex:1 1 auto;min-width:0;}
+.card-plus{
+  flex:0 0 auto;width:42px;min-width:42px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:10px;border:1.5px solid #16a34a;background:#fff7ed;color:#16a34a;cursor:pointer;
+  padding:0;-webkit-tap-highlight-color:transparent;
+}
+.card-plus:hover{background:#16a34a;color:#fff;}
+.card-plus svg{width:18px;height:18px;}
+.card-plus.done{background:#16a34a;color:#fff;}
+</style>
+<script id="basketplus-js">
+(function(){
+  var KEY='mktb_cart';
+  function get(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+  function put(c){try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}paint()}
+  function paint(){
+    var c=get(),n=c.length,el=document.querySelector('.pnav-basket .bcount');
+    if(el){if(n>0){el.textContent=n;el.style.display='block';}else{el.style.display='none';}}
+  }
+  function num(v){var n=Math.round(v*100)/100;return String(n).replace(/\.00$/,'');}
+  function lineFor(card){
+    var name=(card.getAttribute('data-line')||'').trim()||((card.querySelector('h3')||{}).textContent||'صنف').trim();
+    var sel=card.querySelector('select.nb-select');
+    var mode='',price=0,detail='';
+    if(sel&&sel.options&&sel.options.length){
+      var o=sel.options[sel.selectedIndex];
+      var unit=parseFloat(o.getAttribute('data-price')||0);
+      var q=parseFloat(o.getAttribute('data-qty')||1);
+      var show=parseFloat(o.getAttribute('data-show')||0)||unit*q;
+      price=show;
+      mode=(o.getAttribute('data-label')||'').trim();
+      detail=(q>1)?(num(unit)+'ج × '+q+' قطع = '+num(show)+' جنيه'):(num(show)+'ج للقطعة');
+    } else {
+      var pe=card.querySelector('.game-price, .acc-price, .price, .pr');
+      price=parseFloat(String(pe?pe.textContent:'').replace(/[^\d.]/g,''))||0;
+      detail=num(price)+'ج للقطعة';
+    }
+    var t=card.querySelector('select.nb-type');
+    if(t&&t.value){mode=mode?mode+' — '+t.value:t.value;}
+    var img=card.querySelector('img');
+    return {name:name,mode:mode,price:price,detail:detail,img:img?img.getAttribute('src'):''};
+  }
+  function add(btn){
+    var card=btn.closest('.game-card')||btn.closest('.card2')||btn.closest('.card');
+    if(!card)return;
+    var L=lineFor(card);
+    if(!(L.price>0))return;
+    var id='card|'+(card.getAttribute('data-offer-id')||L.name)+'|'+L.mode;
+    var c=get(),found=null,i;
+    for(i=0;i<c.length;i++){if(c[i].id===id){found=c[i];break;}}
+    if(found){found.q+=1;found.detail=L.detail;}
+    else{c.push({id:id,name:L.name+(L.mode?' — '+L.mode:''),detail:L.detail,price:L.price,q:1,img:L.img,note:''});}
+    put(c);
+    btn.classList.add('done');
+    setTimeout(function(){btn.classList.remove('done');},900);
+  }
+  function mount(){
+    var links=document.querySelectorAll('a.game-btn[href*="wa.me"]');
+    Array.prototype.forEach.call(links,function(a){
+      if(a.parentNode&&a.parentNode.classList.contains('game-row'))return;
+      var row=document.createElement('div');
+      row.className='game-row';
+      a.parentNode.insertBefore(row,a);
+      row.appendChild(a);
+      var b=document.createElement('button');
+      b.type='button';b.className='card-plus';
+      b.title='أضف للسلة';b.setAttribute('aria-label','أضف للسلة');
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>';
+      b.addEventListener('click',function(){add(b);});
+      row.appendChild(b);
+    });
+    paint();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
+  else mount();
+})();
+</script>
+<!--basketplus-end-->
+"""
+
+
+def patch_offers():
+    page = 'offers.html'
+    with open(page, encoding='utf-8') as f:
+        html = f.read()
+    html = put_block(html, OFFERS_BLOCK)
+    with open(page, 'w', encoding='utf-8') as f:
+        f.write(html)
+    print('offers.html: basket plus on the cards')
+
+
 def main():
+    patch_offers()
     patch_books()
     patch_basket()
     patch_products()
