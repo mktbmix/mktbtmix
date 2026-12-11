@@ -21,6 +21,49 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'p')
 DATA = os.path.join(ROOT, 'tools', 'accessories-products.json')
 
+# شريط النسخة المقترحة اللي فوق كل صفحة، بنفس ألوان الموقع.
+TRIAL_TEXT = ('نسخة مقترح لإدارة أي مكتبة داخل مصر وقريبًا خارجها، '
+              'تسهّل إجراءات التواصل مع العملاء وترفع وتيرة العمل بنسبة أخطاء 0%')
+TRIAL_BAR = ('<div id="trialbar" role="note">' + TRIAL_TEXT + '</div>\n'
+             '<style id="trialbar-css">\n'
+             '#trialbar{\n'
+             '  background:#fff7ed;color:#16a34a;border-bottom:1.5px solid #16a34a;\n'
+             "  font-family:'Cairo',sans-serif;font-weight:700;line-height:1.4;\n"
+             '  text-align:center;font-size:12.5px;padding:5px 20px;margin:0;\n'
+             '  position:relative;z-index:1;\n'
+             '}\n'
+             '@media(max-width:520px){\n'
+             '  #trialbar{font-size:9.5px;line-height:1.35;padding:3px 8px;}\n'
+             '}\n'
+             '</style>')
+
+# زر الرجوع بيرجع للصفحة اللي جاي منها الزائر، ولو مفيش تاريخ بيروح للرابط الثابت.
+BACK_JS = """<script id="backjs">
+(function(){
+  function fallback(a){var h=a.getAttribute('href');if(h){location.href=h;}}
+  function fromSite(){
+    var r=document.referrer;if(!r)return false;
+    try{return new URL(r).origin===location.origin;}catch(e){return false;}
+  }
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest?e.target.closest('a.back'):null;
+    if(!a)return;
+    if(a.target&&a.target!=='_self')return;
+    if(!(window.history.length>1&&fromSite()))return;
+    e.preventDefault();
+    var left=false;
+    var t=setTimeout(function(){if(!left)fallback(a);},450);
+    window.addEventListener('pagehide',function(){left=true;clearTimeout(t);},{once:true});
+    history.back();
+  },true);
+})();
+</script>
+"""
+
+# العدّاد بيعدّ سطور السلة مش عدد القطع: دستة 8 قطع + لعبة = 2.
+PIECES = 'var c=get(),n=0,i;for(i=0;i<c.length;i++){n+=c[i].q}'
+LINES = 'var c=get(),n=c.length'
+
 PAGE = '''<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -173,6 +216,10 @@ def build(products):
             wa_url=html.escape(wa_url, quote=True),
             jsonld=jsonld,
         )
+        # شريط النسخة المقترحة فوق، وزر الرجوع تحت، وعدّاد السلة بالسطور.
+        page = page.replace('<body>', '<body>\n' + TRIAL_BAR, 1)
+        page = page.replace(PIECES, LINES)
+        page = page.replace('</body>', BACK_JS + '</body>', 1)
         with open(os.path.join(OUT, '%s.html' % pid), 'w', encoding='utf-8') as f:
             f.write(page)
 
