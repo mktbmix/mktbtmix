@@ -3,10 +3,10 @@
 """
 Print one file at a time on print.html.
 
-Adds a step-by-step print panel: one file is the current one, its print window
-opens on a tap, «الملف التالي» only appears after that file was opened, and a
-counter says which file of how many. Safe to re-run: every piece is replaced
-between its own markers.
+One file is in play at a time: it is prepared and downloaded on its own, the
+print window is an optional extra, and «تمت الطباعة، التالي» is the only way to
+reach the next file. Nothing is prepared for a file until the one before it was
+confirmed. Safe to re-run: every piece is replaced between its own markers.
 """
 import io, os, re, sys
 
@@ -28,6 +28,7 @@ CSS = """/*printseq-css-start*/
 .pseq-steps span{font-size:11.5px;border:1px solid #bbf7d0;background:#fff;color:#065f46;border-radius:999px;padding:3px 10px;}
 .pseq-steps span.done{background:#16a34a;border-color:#16a34a;color:#fff;}
 .pseq-steps span.now{border-color:#16a34a;background:#fff7ed;color:#065f46;font-weight:700;}
+.pseq-steps span.lock{color:#9ca3af;border-color:#e5e7eb;}
 .pseq-note{font-size:11.5px;color:#065f46;line-height:1.9;margin-top:9px;}
 /*printseq-css-end*/
 """
@@ -37,17 +38,18 @@ HTML = """<!--printseq-start-->
   <div class="pseq-h"><b id="pseqTitle"></b><span id="pseqSub"></span></div>
   <div class="pseq-name" id="pseqName"></div>
   <div class="pseq-meta" id="pseqMeta"></div>
-  <div class="pseq-row"><button type="button" class="btn dark" id="pseqPrint">\U0001f5a8\ufe0f \u0627\u0641\u062a\u062d \u0646\u0627\u0641\u0630\u0629 \u0627\u0644\u0637\u0628\u0627\u0639\u0629</button></div>
-  <div class="pseq-row" id="pseqNextRow" hidden><button type="button" class="btn primary" id="pseqNext">\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u062a\u0627\u0644\u064a \u2190</button></div>
+  <div class="pseq-row"><button type="button" class="btn primary" id="pseqPrint">⬇️ جهّز ونزّل الملف للطباعة</button></div>
+  <div class="pseq-row" id="pseqWinRow" hidden><button type="button" class="btn dark" id="pseqWin">🖨️ افتح نافذة الطباعة</button></div>
+  <div class="pseq-row" id="pseqNextRow" hidden><button type="button" class="btn primary" id="pseqNext">✅ تمت الطباعة، التالي</button></div>
   <div class="pseq-steps" id="pseqSteps"></div>
-  <div class="pseq-note">\u0627\u0644\u0637\u0628\u0627\u0639\u0629 \u0645\u0644\u0641 \u0645\u0644\u0641: \u0643\u0644 \u0645\u0644\u0641 \u0628\u064a\u062a\u0641\u062a\u062d \u0644\u0648\u062d\u062f\u0647 \u0641\u064a \u0646\u0627\u0641\u0630\u0629 \u0637\u0628\u0627\u0639\u062a\u0647\u060c \u0648\u0645\u0634 \u0647\u064a\u0646\u0641\u0639 \u062a\u0641\u062a\u062d \u0627\u0644\u0644\u064a \u0628\u0639\u062f\u0647 \u063a\u064a\u0631 \u0644\u0645\u0627 \u062a\u062e\u0644\u0635\u0647.</div>
+  <div class="pseq-note">ملف واحد بس في الشغل في أي وقت. نزّل الملف الحالي، اطبعه، وبعدها اضغط «تمت الطباعة، التالي» — لغاية كده الملف اللي بعده مقفول ومش بيتجهّز.</div>
 </div>
 <!--printseq-end-->
 """
 
 JS = r"""/*printseq-js-start*/
 /* ---------- الطباعة ملف ملف بالترتيب ---------- */
-var pseq = { on:false, i:0, done:{}, urls:{}, busy:false };
+var pseq = { on:false, i:0, got:{}, urls:{}, busy:false };
 
 function pseqGroups(){
   var plan = state.plan || buildPlan();
@@ -67,10 +69,10 @@ function pseqRender(){
   if (!pseq.on || !grps.length){ box.classList.remove('on'); return; }
   if (pseq.i >= grps.length) pseq.i = grps.length - 1;
   if (pseq.i < 0) pseq.i = 0;
-  var g = grps[pseq.i], n = grps.length, isDone = !!pseq.done[g.id];
+  var g = grps[pseq.i], n = grps.length, got = !!pseq.got[g.id];
 
   $('#pseqTitle').textContent = 'الملف ' + (pseq.i + 1) + ' من ' + n;
-  $('#pseqSub').textContent = isDone ? '✅ اتفتح للطباعة' : 'جاهز للطباعة';
+  $('#pseqSub').textContent = got ? '✅ اتنزّل — اطبعه وبعدها التالي' : 'مستني التجهيز';
   $('#pseqName').textContent = g.name;
   var m = [];
   m.push(g.pageCount + ' صفحة');
@@ -84,23 +86,20 @@ function pseqRender(){
 
   var pb = $('#pseqPrint');
   pb.disabled = !!pseq.busy;
-  pb.textContent = (isDone ? '🖨️ افتح نافذة الطباعة تاني' : '🖨️ افتح نافذة الطباعة');
+  pb.textContent = got ? '⬇️ نزّل الملف تاني' : '⬇️ جهّز ونزّل الملف للطباعة';
 
-  var nr = $('#pseqNextRow');
-  if (isDone){
-    nr.hidden = false;
-    $('#pseqNext').textContent = (pseq.i + 1 < n)
-      ? ('الملف التالي ← (' + (pseq.i + 2) + ' من ' + n + ')')
-      : '✅ خلصت الطباعة';
-  } else {
-    nr.hidden = true;
+  $('#pseqWinRow').hidden = !got;
+  $('#pseqNextRow').hidden = !got;
+  if (got){
+    $('#pseqNext').textContent = (pseq.i + 1 < n) ? '✅ تمت الطباعة، التالي' : '✅ تمت الطباعة، خلصت';
   }
 
   var html = '';
   for (var i = 0; i < n; i++){
-    var done = !!pseq.done[grps[i].id];
-    var cls = done ? 'done' : (i === pseq.i ? 'now' : '');
-    html += '<span class="' + cls + '">' + (done ? '✓ ' : '') + 'ملف ' + (i + 1) + '</span>';
+    var d = !!pseq.got[grps[i].id];
+    var cls = d ? 'done' : (i === pseq.i ? 'now' : 'lock');
+    var label = d ? ('✓ ملف ' + (i + 1)) : (i === pseq.i ? ('ملف ' + (i + 1)) : ('🔒 ملف ' + (i + 1)));
+    html += '<span class="' + cls + '">' + label + '</span>';
   }
   $('#pseqSteps').innerHTML = html;
   box.classList.add('on');
@@ -112,20 +111,18 @@ function pseqOpen(){
     setStatus('err', 'لسه مفيش ملفات جاهزة للطباعة. ارفع ملف PDF الأول.');
     return;
   }
-  pseq.on = true; pseq.i = 0; pseq.done = {};
-  setStatus('info', 'الطباعة بتمشي ملف ملف — الملف 1 من ' + grps.length + ' جاهز.');
+  pseq.on = true; pseq.i = 0; pseq.got = {};
+  setStatus('info', 'الطباعة بتمشي ملف ملف — الملف 1 من ' + grps.length + ': جهّزه ونزّله الأول.');
   pseqRender();
   pseqScroll();
 }
 
-function pseqPrintNow(){
+/* التجهيز والتنزيل: ملف واحد بس، اللي هو الملف الحالي */
+function pseqDownload(){
   if (pseq.busy) return;
   var grps = pseqGroups();
   var g = grps[pseq.i];
   if (!g){ setStatus('err', 'مفيش ملف جاهز في الخطوة دي.'); return; }
-
-  /* النافذة تتفتح من نفس الضغطة عشان المتصفح ميمنعهاش */
-  var win = window.open('', '_blank');
   pseq.busy = true;
   pseqRender();
   setStatus('info', 'جاري تجهيز «' + esc(g.name) + '» (' + (pseq.i + 1) + ' من ' + grps.length + ')…');
@@ -135,43 +132,53 @@ function pseqPrintNow(){
     if (pseq.urls[g.id]){ try { URL.revokeObjectURL(pseq.urls[g.id]); } catch(e){} }
     var url = URL.createObjectURL(res.blob);
     pseq.urls[g.id] = url;
+    var name = (cleanName(g.name) || ('ملف ' + (pseq.i + 1))).replace(/\.pdf$/i, '') + '.pdf';
 
-    if (win){ try { win.location.href = url; } catch(e){ try { win.close(); } catch(e2){} win = null; } }
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
 
-    if (win){
-      setTimeout(function(){ try { win.focus(); win.print(); } catch(e){} }, 1400);
-      setStatus('ok', 'فتحت «' + esc(g.name) + '» في نافذة الطباعة — ده الملف ' + (pseq.i + 1) + ' من ' + grps.length
-        + '. اطبع الملف، وبعدها دوس «الملف التالي».');
-    } else {
-      var a = document.createElement('a');
-      a.href = url; a.download = (cleanName(g.name) || 'ملف الطباعة') + '.pdf';
-      document.body.appendChild(a); a.click(); a.remove();
-      setStatus('err', 'المتصفح منع نافذة الطباعة، فالملف ' + (pseq.i + 1) + ' من ' + grps.length
-        + ' اتنزّل على جهازك. اطبعه، وبعدها دوس «الملف التالي».');
-    }
-    pseq.done[g.id] = true;
+    pseq.got[g.id] = true;
     pseq.busy = false;
+    setStatus('ok', 'الملف ' + (pseq.i + 1) + ' من ' + grps.length + ' اتجهّز واتنزّل باسم «' + esc(name)
+      + '». اطبعه، وبعدها دوس «تمت الطباعة، التالي».');
     pseqRender();
   }).catch(function(err){
     pseq.busy = false;
-    if (win){ try { win.close(); } catch(e){} }
     setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف ده.');
     pseqRender();
   });
 }
 
+/* نافذة الطباعة: زيادة كده، مش أساسية */
+function pseqWindow(){
+  var grps = pseqGroups();
+  var g = grps[pseq.i];
+  if (!g || !pseq.got[g.id] || !pseq.urls[g.id]){
+    setStatus('err', 'نزّل الملف الحالي الأول، وبعدها تقدر تفتح نافذة الطباعة.');
+    return;
+  }
+  var w = window.open(pseq.urls[g.id], '_blank');
+  if (w) setStatus('info', 'فتحت نافذة الطباعة للملف ' + (pseq.i + 1) + ' من ' + grps.length + '.');
+  else setStatus('err', 'المتصفح منع النافذة. افتح الملف اللي اتنزّل على جهازك واطبعه من هناك.');
+}
+
+/* الطريقة الوحيدة للتقدّم: تأكيد إنه طبع الملف الحالي */
 function pseqNext(){
   var grps = pseqGroups();
   if (!grps.length){ pseqClose(); return; }
   var g = grps[pseq.i];
-  if (!g || !pseq.done[g.id]) return;   /* مش هينفع تعدي قبل ما الملف الحالي يتفتح */
+  if (!g || !pseq.got[g.id]){
+    setStatus('err', 'لسه ما نزّلتش الملف ' + (pseq.i + 1) + '. جهّزه ونزّله الأول، وبعدها «تمت الطباعة، التالي».');
+    return;
+  }
   if (pseq.i + 1 >= grps.length){
     setStatus('ok', 'خلصت الطباعة — ' + grps.length + ' من ' + grps.length + ' ملف. تقدر تنزّل نسخة أو تبعت الطلب للمكتبة.');
     pseqClose(true);
     return;
   }
   pseq.i++;
-  setStatus('info', 'الملف ' + (pseq.i + 1) + ' من ' + grps.length + ' جاهز للطباعة.');
+  setStatus('info', 'الملف ' + (pseq.i + 1) + ' من ' + grps.length + ' — جهّزه ونزّله لما تبقى جاهز.');
   pseqRender();
   pseqScroll();
 }
@@ -180,34 +187,34 @@ function pseqClose(keepStatus){
   pseq.on = false;
   var box = $('#pseq');
   if (box) box.classList.remove('on');
-  Object.keys(pseq.urls).forEach(function(k){ try { URL.revokeObjectURL(pseq.urls[k]); } catch(e){} });
-  pseq.urls = {}; pseq.done = {}; pseq.i = 0; pseq.busy = false;
+  pseq.got = {}; pseq.i = 0; pseq.busy = false;
   if (!keepStatus) setStatus(null);
 }
 
 /* زر «فتح وطباعة» بقى بيفتح الخطوة الأولى بس */
 $('#btnOpen').onclick = function(){ pseqOpen(); };
-if ($('#pseqPrint')) $('#pseqPrint').onclick = function(){ pseqPrintNow(); };
+if ($('#pseqPrint')) $('#pseqPrint').onclick = function(){ pseqDownload(); };
+if ($('#pseqWin')) $('#pseqWin').onclick = function(){ pseqWindow(); };
 if ($('#pseqNext')) $('#pseqNext').onclick = function(){ pseqNext(); };
 
-/* أي تغيير في الملفات أو الإعدادات يعيد رسم الخطوة الحالية */
+/* أي تغيير في الملفات أو الإعدادات يرجّع الخطوة الحالية لمستني التجهيز */
 var _pseqRefresh = refresh;
 refresh = function(){
   _pseqRefresh.apply(null, arguments);
-  if (pseq.on) pseqRender();
+  if (pseq.on){ pseq.got = {}; pseqRender(); }
 };
 /*printseq-js-end*/
 """
 
 OLD_HINT = 'هيتعمل ملف واحد فيه كل الملفات — نافذة طباعة واحدة.'
-NEW_HINT = ('الطباعة بتمشي ملف ملف: كل ملف ليه نافذة طباعة لوحده، وبعد ما تخلصه دوس «الملف التالي». '
+NEW_HINT = ('الطباعة بتمشي ملف ملف: كل ملف بيتجهّز ويتنزّل لوحده، ومش بيبدأ اللي بعده غير لما تأكد إنك طبعت اللي قبله. '
             '«تنزيل PDF» و«إرسال إلى واتساب» بيفضلوا ملف واحد مجمع للإرسال.')
 
 
 def swap(src, start, end, block):
     i, j = src.find(start), src.find(end)
     if i >= 0 and j > i:
-        return src[:i] + block.strip('\n') + '\n' + src[j + len(end):]
+        return src[:i] + block.strip('\n') + '\n' + src[j + len(end):].lstrip('\n')
     return None
 
 
@@ -216,7 +223,6 @@ def main():
         src = f.read()
     orig = src
 
-    # 1) CSS
     out = swap(src, '/*printseq-css-start*/', '/*printseq-css-end*/', CSS)
     if out is None:
         k = src.find('</style>')
@@ -225,7 +231,6 @@ def main():
         out = src[:k] + CSS + src[k:]
     src = out
 
-    # 2) panel markup, right above the WhatsApp panel
     out = swap(src, '<!--printseq-start-->', '<!--printseq-end-->', HTML)
     if out is None:
         anchor = '<div class="wap" id="waPanel"></div>'
@@ -235,25 +240,26 @@ def main():
         out = src[:k] + HTML + src[k:]
     src = out
 
-    # 3) the script, at the end of the page's main IIFE
     out = swap(src, '/*printseq-js-start*/', '/*printseq-js-end*/', JS)
     if out is None:
         k = src.rfind('})();')
         if k < 0:
             sys.exit('no closing IIFE found')
-        out = src[:k] + JS + '\n' + src[k:]
+        out = src[:k] + JS.strip('\n') + '\n' + src[k:]
     src = out
 
-    # 4) the hint under the buttons no longer promises one print window
     if OLD_HINT in src:
         src = src.replace(OLD_HINT, NEW_HINT)
+    else:
+        src = re.sub(r'(<p class="hint" style="text-align:center;margin-top:12px;">)(?!' + re.escape(NEW_HINT) + r')(.*?)(</p>)',
+                     lambda m: m.group(1) + NEW_HINT + m.group(3), src, count=1, flags=re.S)
 
     if src == orig:
         print('nothing to change')
         return
     with io.open(PAGE, 'w', encoding='utf-8') as f:
         f.write(src)
-    print('print.html patched: one file at a time')
+    print('print.html patched: one file at a time, next only after confirmation')
 
 
 if __name__ == '__main__':
