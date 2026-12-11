@@ -1191,11 +1191,11 @@ function mergedComposition(){
   var out = [], startSheet = 1;
   blocks.forEach(function(b, i){
     var tail = printSettingsTail(b.cfg);
-    if (i === 0) out.push('عدد ' + b.n + ' ملف - ' + tail);
-    else out.push('ثم من صفحة ' + startSheet + ' - ' + b.n + ' ملف - ' + tail);
+    if (i === 0) out.push((i + 1) + '. عدد ' + b.n + ' ملف - ' + tail);
+    else out.push((i + 1) + '. من صفحة ' + startSheet + ' - ' + b.n + ' ملف - ' + tail);
     startSheet += b.sheets;
   });
-  return out.join(' ');
+  return out.join('\n');
 }
 
 function mergedShortName(){
