@@ -200,7 +200,38 @@ def patch_basket():
     print('basket.html: lines with a calculation shown:', changed, 'of 2')
 
 
+# ------------------------------------------------------------ BookClac.html
+
+BOOK_BADGE_OLD = 'var n=0;for(var i=0;i<c.length;i++)n+=(c[i].q||1);'
+BOOK_BADGE_NEW = 'var n=c.length;'
+
+BOOK_ADD_OLD = """    if(found){found.q=item.qty;found.price=price;found.name=item.title;}
+    else cart.push({id:id,name:item.title,price:price,img:'',q:item.qty,note:''});"""
+
+BOOK_ADD_NEW = """    var det=price+'ج × '+item.qty+' = '+(Math.round(price*item.qty*100)/100)+' جنيه (بعد خصم 15%)';
+    if(found){found.q=item.qty;found.price=price;found.name=item.title;found.detail=det;}
+    else cart.push({id:id,name:item.title,price:price,img:'',q:item.qty,note:'',detail:det});"""
+
+
+def patch_books():
+    page = 'BookClac.html'
+    with open(page, encoding='utf-8') as f:
+        html = f.read()
+    before = html
+    html = html.replace(BOOK_BADGE_OLD, BOOK_BADGE_NEW)
+    html = html.replace('for(i=0;i<c.length;i++)n+=(c[i].q||1);', 'n=c.length;')
+    if BOOK_ADD_OLD in html:
+        html = html.replace(BOOK_ADD_OLD, BOOK_ADD_NEW, 1)
+    if html != before:
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(html)
+        print('BookClac.html: book lines carry their own calculation')
+    else:
+        print('BookClac.html: already patched')
+
+
 def main():
+    patch_books()
     patch_basket()
     patch_products()
     patch_print()
