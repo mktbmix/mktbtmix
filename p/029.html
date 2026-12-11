@@ -165,10 +165,10 @@ h1{font-size:22px;}
 </script>
 <!--basketplus-start-->
 <style id="basketplus-css">
-.orderrow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:0 0 8px;}
-.orderrow .order{flex:1 1 auto;margin:0;}
-.orderrow .addbasket{flex:0 0 auto;}
-@media(max-width:380px){.orderrow .order{flex:1 1 100%;}.orderrow .addbasket{flex:1 1 100%;}}
+.orderrow{display:flex;gap:8px;align-items:stretch;flex-wrap:nowrap;margin:0 0 8px;}
+.orderrow .order{flex:1 1 auto;margin:0;min-width:0;}
+.orderrow .addbasket{flex:0 0 auto;width:56px;min-width:56px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;font-size:0;}
+.orderrow .addbasket svg{width:21px;height:21px;}
 </style>
 <script id="basketplus-js">
 (function(){
