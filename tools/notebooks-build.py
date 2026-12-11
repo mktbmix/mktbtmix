@@ -216,6 +216,26 @@ NB10_NEW = (
     '        '
 )
 
+NB11_NEW = (
+    '        <div class="game-card nb-card" data-offer-id="notebooks-11" data-line="كراسة دبوس طويلة">\n'
+    '          <h3>كراسة دبوس طويلة</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-11.svg" alt="كراسة دبوس طويلة" loading="lazy" decoding="async" width="400" height="400">\n'
+    '          <select class="nb-select" aria-label="اختار عدد الورق" onchange="nbPick(this)">\n'
+    '            <option value="40" data-price="20" data-qty="1" data-label="40 ورقة" data-show="20">40 ورقة — 20 جنيه</option>\n'
+    '            <option value="80" data-price="35" data-qty="1" data-label="80 ورقة" data-show="35">80 ورقة — 35 جنيه</option>\n'
+    '          </select>\n'
+    '          <select class="nb-select nb-type" id="nb11type" aria-label="اختار النوع">\n'
+    '            <option value="9 سطور">9 سطور</option>\n'
+    '            <option value="مربعات">مربعات</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb11price">20 جنيه</div>\n'
+    '          <div class="nb-note">كراسة دبوس طويلة</div>\n'
+    '          <div class="nb-note nb-note2">40 ورقة — 20 جنيه · 80 ورقة — 35 جنيه</div>\n'
+    '          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B1%D8%A7%D8%B3%D8%A9%20%D8%AF%D8%A8%D9%88%D8%B3%20%D8%B7%D9%88%D9%8A%D9%84%D8%A9" target="_blank" rel="noopener">اطلب</a>\n'
+    '        </div>\n'
+    '        '
+)
+
 PRODUCTS = [
     {
         'key': 'nb-1',
@@ -441,6 +461,7 @@ def patch_page():
     html = swap(html, NB7_NEW, NB7_NEW + '\n' + NB8_NEW, 'nb-8 card', 'id="nb8price"')
     html = swap(html, NB8_NEW, NB8_NEW + '\n' + NB9_NEW, 'nb-9 card', 'id="nb9price"')
     html = swap(html, NB9_NEW, NB9_NEW + '\n' + NB10_NEW, 'nb-10 card', 'id="nb10price"')
+    html = swap(html, NB10_NEW, NB10_NEW + '\n' + NB11_NEW, 'nb-11 card', 'id="nb11price"')
     for p in PRODUCTS:
         html = swap(html, p['block_old'], p['block_new'], p['key'] + ' card', p['sentinel'])
         if p.get('price_line'):
