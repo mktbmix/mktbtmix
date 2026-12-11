@@ -106,16 +106,28 @@ BRANCH_NEW = (
     "          cur.name=(lbl?it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+lbl:it.name.replace(/ 40 \\/ 60 \\/ 80$/,'')+' — '+o.value+' ورقة');}"
 )
 
+NOTES_OLD = (
+    '          <div class="nb-note">80 ورقة · 22.5×16 سم · ورق فاخر</div>\n'
+    '          <div class="nb-note nb-note2">متوفر: مسطر / إنجليزي</div>\n'
+)
+
+NOTES_NEW = (
+    '          <div class="nb-note">كراسة ديزني · 80 ورقة · 22.5×16 سم · ورق فاخر</div>\n'
+    '          <div class="nb-note nb-note2">حصريًا لأول مرة · 80 ورقة هنبيعها بسعر 60 ورقة</div>\n'
+    '          <div class="nb-note nb-note2">جملة 13.5 جنيه للقطعة · دستة 8 قطع بـ 80 جنيه</div>\n'
+    '          <div class="nb-note nb-note2">متوفر: مسطر / إنجليزي</div>\n'
+)
+
 ADD_OLD = "    if(f){f.q+=1}else{c.push(it)}"
 ADD_NEW = "    if(f){f.q+=(it.q||1)}else{c.push(it)}"
 
 
-def swap(html, old, new, label):
+def swap(html, old, new, label, sentinel):
     n = html.count(old)
     if n == 1:
         print('patched', label)
         return html.replace(old, new)
-    if n == 0 and new in html:
+    if n == 0 and sentinel in html:
         print('already patched', label)
         return html
     raise SystemExit('cannot patch %s: found %d copies' % (label, n))
@@ -125,10 +137,11 @@ def patch_page():
     with open(PAGE, encoding='utf-8') as f:
         html = f.read()
     before = html
-    html = swap(html, PRICE_OLD, PRICE_NEW, 'choice box')
-    html = swap(html, PICK_OLD, PICK_NEW, 'nbPick price')
-    html = swap(html, BRANCH_OLD, BRANCH_NEW, 'basket line')
-    html = swap(html, ADD_OLD, ADD_NEW, 'basket quantity')
+    html = swap(html, PRICE_OLD, PRICE_NEW, 'choice box', 'aria-label="اختار قطاعي ولا جملة"')
+    html = swap(html, PICK_OLD, PICK_NEW, 'nbPick price', "var v=o.getAttribute('data-show')")
+    html = swap(html, BRANCH_OLD, BRANCH_NEW, 'basket line', "cur.q=parseInt(o.getAttribute('data-qty')")
+    html = swap(html, ADD_OLD, ADD_NEW, 'basket quantity', 'f.q+=(it.q||1)')
+    html = swap(html, NOTES_OLD, NOTES_NEW, 'description notes', 'كراسة ديزني · 80 ورقة')
     if html != before:
         with open(PAGE, 'w', encoding='utf-8') as f:
             f.write(html)
