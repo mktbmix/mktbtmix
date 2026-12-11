@@ -229,8 +229,21 @@ def main():
                 continue
             c, sec, s, e, kind = cards[0]
 
+        n = lambda x: re.sub(r'\s+', ' ', x or '').strip().lower()
+        old_line = None
+        dl0 = re.search(r'data-line="([^"]*)"', text[s:e])
+        if dl0:
+            old_line = html.unescape(dl0.group(1))
+
         block, _ = apply_card(text[s:e], code, f, kind, log)
         text = text[:s] + block + text[e:]
+
+        if old_line:
+            dl1 = re.search(r'data-line="([^"]*)"', block)
+            new_line = html.unescape(dl1.group(1)) if dl1 else old_line
+            if new_line != old_line and any(n(l) == n(old_line) for l in lines):
+                lines = [new_line if n(l) == n(old_line) else l for l in lines]
+                log.append('%s: visible-list line updated to the new name' % code)
 
         if 'visible' in f:
             cards = [c for c in find_cards(text) if c[0] == code]
@@ -246,6 +259,19 @@ def main():
                 elif not f['visible'] and present:
                     lines = [l for l in lines if n(l) not in (n(line), n(code))]
                     log.append('%s: hidden from the page' % code)
+
+    known = set()
+    for c in find_cards(text):
+        blk = text[c[2]:c[3]]
+        dl = re.search(r'data-line="([^"]*)"', blk)
+        if dl:
+            known.add(n(html.unescape(dl.group(1))))
+        known.add(n(c[0]))
+    keep = [l for l in lines if n(l) in known]
+    for l in lines:
+        if n(l) not in known:
+            log.append('visible list: dropped a line that matches no item (%s)' % l[:40])
+    lines = keep
 
     with open(OFFERS, 'w', encoding='utf-8', newline='') as f:
         f.write(text)
