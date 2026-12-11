@@ -1,0 +1,42 @@
+name: Build notebook images
+
+# Combines the two photos of each notebook offer (cover designs + inside pages)
+# into one square card image per product, written to images/catalog/notebooks/nb-*.webp.
+# The cards on offers.html use those combined images.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/compose-notebook-images.py'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install image libraries
+        run: pip install --quiet pillow
+
+      - name: Compose the notebook card images
+        run: python3 tools/compose-notebook-images.py
+
+      - name: Commit the images
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add images/catalog/notebooks
+          if git diff --cached --quiet; then
+            echo "No image changes."
+          else
+            git commit -m "Notebook cards: cover and inside page combined into one photo"
+            git push
+          fi
