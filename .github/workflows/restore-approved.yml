@@ -1,0 +1,24 @@
+name: Restore approved state
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Back up current main, then restore the approved commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git branch -f backup-after-2359 HEAD
+          git push origin backup-after-2359 --force
+          git reset --hard bdc8b52f
+          git push origin main --force
