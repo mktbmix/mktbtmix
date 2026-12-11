@@ -256,6 +256,23 @@ NEW_HINT = ('الطباعة بتمشي ملف ملف: كل ملف بيتجهّز
             '«تنزيل PDF» و«إرسال إلى واتساب» بيفضلوا ملف واحد مجمع للإرسال.')
 
 
+def strip_block(src, start, end):
+    i, j = src.find(start), src.find(end)
+    if i >= 0 and j > i:
+        return src[:i] + src[j + len(end):].lstrip('\n'), True
+    return src, False
+
+
+def main_iife_close(src):
+    m = re.search(r'<script(?![^>]*src=)[^>]*>', src)
+    if not m:
+        return -1
+    k = src.find('</script>', m.end())
+    if k < 0:
+        return -1
+    return src.rfind('})();', m.end(), k)
+
+
 def swap(src, start, end, block):
     i, j = src.find(start), src.find(end)
     if i >= 0 and j > i:
@@ -285,13 +302,12 @@ def main():
         out = src[:k] + HTML + src[k:]
     src = out
 
-    out = swap(src, '/*printseq-js-start*/', '/*printseq-js-end*/', JS)
-    if out is None:
-        k = src.rfind('})();')
-        if k < 0:
-            sys.exit('no closing IIFE found')
-        out = src[:k] + JS.strip('\n') + '\n' + src[k:]
-    src = out
+    # الكود لازم يكون جوه سكريبت الصفحة الأساسي (اللي فيه state)، مش جوه سكريبت السلة
+    src, _ = strip_block(src, '/*printseq-js-start*/', '/*printseq-js-end*/')
+    k = main_iife_close(src)
+    if k < 0:
+        sys.exit('no main script IIFE close found')
+    src = src[:k] + JS.strip('\n') + '\n' + src[k:]
 
     # زر الواتساب بقى بيقول إنه بيبعت الملف نفسه من قائمة المشاركة
     src = src.replace('>📤 إرسال إلى واتساب المكتبة</button>', '>📤 ابعت الملف على واتساب</button>')
