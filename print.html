@@ -2295,9 +2295,12 @@ refresh = function(){
     var pro = document.querySelector('.pro');
     var grid = pro ? pro.querySelector('.grid2') : null;
     if (pro && grid){
+      /* الإعدادات الإضافية تتحط جوه نفس القسم عشان الأزرار تفضل شغالة */
+      set.appendChild(pro);
       ['اتجاه القراءة','اتجاه الورق'].forEach(function(t){
         if (rows[t]) pro.insertBefore(rows[t], grid);
       });
+      if (typeof refresh === 'function') refresh();
       var fields = {};
       Array.prototype.slice.call(grid.children).forEach(function(el){
         var l = el.querySelector('.lbl');
