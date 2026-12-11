@@ -115,7 +115,7 @@ h1{font-size:22px;}
   var KEY='mktb_cart';
   function get(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
   function put(c){try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}paint()}
-  function paint(){var c=get(),n=0,i;for(i=0;i<c.length;i++){n+=c[i].q}
+  function paint(){var c=get(),n=c.length
     var el=document.getElementById('bcount');
     if(el){if(n>0){el.textContent=n;el.style.display='block'}else{el.style.display='none'}}}
   var b=document.getElementById('addBtn');

@@ -78,7 +78,7 @@ var WALOGO='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www
 function get(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
 function put(c){try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}render()}
 function total(c){var t=0,i;for(i=0;i<c.length;i++){t+=c[i].price*c[i].q}return t}
-function count(c){var n=0,i;for(i=0;i<c.length;i++){n+=c[i].q}return n}
+function count(c){return c.length}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function changeQty(id,d){var c=get(),i;for(i=0;i<c.length;i++){if(c[i].id===id){c[i].q+=d;if(c[i].q<1){c.splice(i,1)}break}}put(c)}
 function removeItem(id){var c=get(),i;for(i=0;i<c.length;i++){if(c[i].id===id){c.splice(i,1);break}}put(c)}
