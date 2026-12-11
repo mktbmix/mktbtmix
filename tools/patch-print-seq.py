@@ -435,6 +435,46 @@ def main():
     src = src.replace('>📤 إرسال إلى واتساب المكتبة</button>', '>📤 ابعت الملف على واتساب</button>')
 
 
+
+    # اسم الملف بيوضح إعدادات الطباعة (تنزيل + طباعة)
+    old_settings = """function settingsName(cfg){
+  cfg = cfg || {};
+  var colour = (cfg.colour === 'bw') ? 'ابيض واسود' : 'ألوان';
+  var duplex = (cfg.duplex === 'simplex') ? 'وجه واحد' : 'وش وظهر';
+  return 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizingWord(cfg.sizing);
+}"""
+    new_settings = old_settings + """
+
+/* اسم الملف: الاسم الأصلي - طريقة الطباعة - اللون - مقاس الورق - الصفحات لو نطاق */
+function printFileBase(name, cfg){
+  cfg = cfg || {};
+  var parts = [];
+  var nm = cleanName(name) || 'ملف الطباعة';
+  parts.push(nm.replace(/\.pdf$/i, ''));
+  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر');
+  parts.push(cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان');
+  parts.push(cfg.paper || 'A4');
+  if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
+  return parts.join(' - ');
+}"""
+    if old_settings in src:
+        src = src.replace(old_settings, new_settings, 1)
+
+    old_out = """    var base = settingsName(set.cfg);
+    if (set.ids.length > 1) base = 'ملف مجمع به عدد ' + set.ids.length + ' ملف - ' + base;
+    return { key:k, ids:set.ids, name: cleanName(base) + '.pdf' };"""
+    new_out = """    var nm = '';
+    for (var fi = 0; fi < state.files.length; fi++){ if (state.files[fi].id === set.ids[0]){ nm = state.files[fi].name; break; } }
+    if (set.ids.length > 1) nm = (cleanName(nm).replace(/\.pdf$/i, '') || 'ملف') + ' + ' + (set.ids.length - 1) + ' ملف';
+    return { key:k, ids:set.ids, name: printFileBase(nm, set.cfg) + '.pdf' };"""
+    if old_out in src:
+        src = src.replace(old_out, new_out, 1)
+
+    old_pseq = """    var name = (cleanName(g.name) || ('ملف ' + (pseq.i + 1))).replace(/\.pdf$/i, '') + '.pdf';"""
+    new_pseq = """    var name = printFileBase(g.name || ('ملف ' + (pseq.i + 1)), g.cfg) + '.pdf';"""
+    if old_pseq in src:
+        src = src.replace(old_pseq, new_pseq, 1)
+
     # ترتيب كارته الملف في «ثالثا» زي ما اتطلب
     start = src.find('function cardHTML(f){')
     if start >= 0:
