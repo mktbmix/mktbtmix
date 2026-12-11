@@ -29,14 +29,19 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
   function diag(){
     var vw = window.innerWidth;
     var sw = document.documentElement.scrollWidth;
-    if (sw <= vw + 1) return null;
     var items = [];
     Array.prototype.forEach.call(document.querySelectorAll('body *'), function(el){
       var r = el.getBoundingClientRect();
+      var cs0 = getComputedStyle(el);
+      if (cs0.overflowX === 'auto' || cs0.overflowX === 'scroll') return;  // شرايط بتتمرر أفقيًا بشكل مقصود
       var over = Math.max(r.right - vw, el.scrollWidth - el.clientWidth);
-      if (r.width && over > 1) items.push({ el:el, over:over });
+      if (r.width && over > 4) items.push({ el:el, over:over });
     });
     items.sort(function(a,b){ return b.over - a.over; });
+    if (!items.length) return null;
+    var head = (sw > vw + 1)
+      ? ('الصفحة أعرض من الشاشة: ' + sw + 'px من ' + vw + 'px')
+      : ('الصفحة مضبوطة (' + sw + 'px) بس فيه عناصر أعرض من مكانها:');
     var lines = items.slice(0,5).map(function(x){
       var el = x.el, r = el.getBoundingClientRect(), cs = getComputedStyle(el);
       var cls = (el.className || '').toString().trim().split(/\\s+/).slice(0,2).join('.');
@@ -44,7 +49,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
              ' | w=' + Math.round(r.width) + ' right=' + Math.round(r.right) +
              ' scrollW=' + el.scrollWidth + ' cssW=' + cs.width + ' minW=' + cs.minWidth;
     });
-    return 'الصفحة أعرض من الشاشة: ' + sw + 'px من ' + vw + 'px\\n' + lines.join('\\n');
+    return head + '\\n' + lines.join('\\n');
   }
 
   var box = document.createElement('div');
@@ -73,7 +78,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 def main():
     with io.open(PAGE, encoding='utf-8') as f:
         src = f.read()
-    src = re.sub(r"<!--ovfix-start-->.*?<!--ovfix-end-->", "", src, flags=re.S)
+    src = re.sub(r"<!--ovfix-start-->.*?<!--ovfix-end-->\n?", "", src, flags=re.S)
     k = src.rfind('</body>')
     if k < 0:
         sys.exit('no </body>')
