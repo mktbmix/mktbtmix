@@ -402,56 +402,29 @@ def swap(src, start, end, block):
     return None
 
 
-def main():
-    with io.open(PAGE, encoding='utf-8') as f:
-        src = f.read()
-    orig = src
+NAMES_JS = r"""/* ذيل الاسم: اللون - الطباعة - التحجيم، وبعدها المقاس أو النطاق لو مش افتراضي */
+function printSettingsTail(cfg){
+  cfg = cfg || {};
+  var parts = [];
+  parts.push(cfg.colour === 'bw' ? 'ابيض واسود' : 'ألوان');
+  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وش وظهر');
+  parts.push(sizingWord(cfg.sizing));
+  if ((cfg.paper || 'A4') !== 'A4') parts.push(cfg.paper);
+  if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
+  return parts.join(' - ');
+}
+/* ملف واحد لوحده: اسمه الأصلي وبعده إعداداته */
+function printFileBase(name, cfg){
+  var nm = cleanName(name) || 'ملف الطباعة';
+  return nm.replace(/\.pdf$/i, '') + ' - ' + printSettingsTail(cfg);
+}
+/* ملف مجمع: عدد الملفات وبعده إعداداتها */
+function printSetBase(count, cfg){
+  return 'عدد ' + count + ' ملف - ' + printSettingsTail(cfg);
+}
+"""
 
-    out = swap(src, '/*printseq-css-start*/', '/*printseq-css-end*/', CSS)
-    if out is None:
-        k = src.find('</style>')
-        if k < 0:
-            sys.exit('no </style> found')
-        out = src[:k] + CSS + src[k:]
-    src = out
-
-    out = swap(src, '<!--printseq-start-->', '<!--printseq-end-->', HTML)
-    if out is None:
-        anchor = '<div class="wap" id="waPanel"></div>'
-        k = src.find(anchor)
-        if k < 0:
-            sys.exit('no waPanel anchor found')
-        out = src[:k] + HTML + src[k:]
-    src = out
-
-    # الكود لازم يكون جوه سكريبت الصفحة الأساسي (اللي فيه state)، مش جوه سكريبت السلة
-    src, _ = strip_block(src, '/*printseq-js-start*/', '/*printseq-js-end*/')
-    k = main_iife_close(src)
-    if k < 0:
-        sys.exit('no main script IIFE close found')
-    src = src[:k] + JS.strip('\n') + '\n' + src[k:]
-
-    # زر الواتساب بقى بيقول إنه بيبعت الملف نفسه من قائمة المشاركة
-    src = src.replace('>📤 إرسال إلى واتساب المكتبة</button>', '>📤 ابعت الملف على واتساب</button>')
-
-
-
-
-    # زر التنزيل بينزّل كل الملفات مرة واحدة، كل ملف باسمه وإعداداته
-    old_dl = """$('#btnDl').onclick = function(){
-  ensureBuilt().then(function(b){
-    var list = (state.builts && state.builts.length) ? state.builts : [b];
-    list.forEach(function(item, i){
-      setTimeout(function(){
-        var a = document.createElement('a');
-        a.href = item.url; a.download = item.name;
-        document.body.appendChild(a); a.click(); a.remove();
-      }, i * 800);
-    });
-  }).catch(function(){});
-};"""
-    new_dl = """/* زر التنزيل: لو كل الملفات بنفس إعدادات الطباعة يبقوا ملف واحد،
-   وغير كده كل ملف لوحده باسمه وإعداداته، بالترتيب */
+DL_JS = r"""/* تنزيل الملفات: كلها بنفس الإعدادات = ملف واحد مجمع، وإلا كل ملف لوحده */
 function dlSave(name, blob){
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
@@ -523,40 +496,57 @@ function dlAll(){
 }
 
 $('#btnDl').onclick = function(){ dlAll(); };"""
-    if old_dl in src:
-        src = src.replace(old_dl, new_dl, 1)
 
-    # اسم الملف بيوضح إعدادات الطباعة (تنزيل + طباعة)
-    old_settings = """function settingsName(cfg){
-  cfg = cfg || {};
-  var colour = (cfg.colour === 'bw') ? 'ابيض واسود' : 'ألوان';
-  var duplex = (cfg.duplex === 'simplex') ? 'وجه واحد' : 'وش وظهر';
-  return 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizingWord(cfg.sizing);
-}"""
-    new_settings = old_settings + """
 
-/* ذيل الاسم: اللون - الطباعة - التحجيم، وبعدها المقاس أو النطاق لو مش افتراضي */
-function printSettingsTail(cfg){
-  cfg = cfg || {};
-  var parts = [];
-  parts.push(cfg.colour === 'bw' ? 'ابيض واسود' : 'ألوان');
-  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وش وظهر');
-  parts.push(sizingWord(cfg.sizing));
-  if ((cfg.paper || 'A4') !== 'A4') parts.push(cfg.paper);
-  if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
-  return parts.join(' - ');
-}
-/* ملف واحد لوحده: اسمه الأصلي وبعده إعداداته */
-function printFileBase(name, cfg){
-  var nm = cleanName(name) || 'ملف الطباعة';
-  return nm.replace(/\.pdf$/i, '') + ' - ' + printSettingsTail(cfg);
-}
-/* ملف مجمع: عدد الملفات وبعده إعداداتها */
-function printSetBase(count, cfg){
-  return 'عدد ' + count + ' ملف - ' + printSettingsTail(cfg);
-}"""
-    if old_settings in src:
-        src = src.replace(old_settings, new_settings, 1)
+def main():
+    with io.open(PAGE, encoding='utf-8') as f:
+        src = f.read()
+    orig = src
+
+    out = swap(src, '/*printseq-css-start*/', '/*printseq-css-end*/', CSS)
+    if out is None:
+        k = src.find('</style>')
+        if k < 0:
+            sys.exit('no </style> found')
+        out = src[:k] + CSS + src[k:]
+    src = out
+
+    out = swap(src, '<!--printseq-start-->', '<!--printseq-end-->', HTML)
+    if out is None:
+        anchor = '<div class="wap" id="waPanel"></div>'
+        k = src.find(anchor)
+        if k < 0:
+            sys.exit('no waPanel anchor found')
+        out = src[:k] + HTML + src[k:]
+    src = out
+
+    # الكود لازم يكون جوه سكريبت الصفحة الأساسي (اللي فيه state)، مش جوه سكريبت السلة
+    src, _ = strip_block(src, '/*printseq-js-start*/', '/*printseq-js-end*/')
+    k = main_iife_close(src)
+    if k < 0:
+        sys.exit('no main script IIFE close found')
+    src = src[:k] + JS.strip('\n') + '\n' + src[k:]
+
+    # زر الواتساب بقى بيقول إنه بيبعت الملف نفسه من قائمة المشاركة
+    src = src.replace('>📤 إرسال إلى واتساب المكتبة</button>', '>📤 ابعت الملف على واتساب</button>')
+
+
+
+
+    # ---- أسماء الملفات وزر التنزيل (بيتعادوا كل مرة من غير تكرار) ----
+    for pat in (r"function printSettingsTail\(cfg\)\{.*?\n\}\n",
+                r"function printFileBase\(name, cfg\)\{.*?\n\}\n",
+                r"function printSetBase\(count, cfg\)\{.*?\n\}\n"):
+        src = re.sub(pat, "", src, flags=re.S)
+    for junk in ("/* اسم الملف: الاسم الأصلي - طريقة الطباعة - اللون - مقاس الورق - الصفحات لو نطاق */\n",
+                 "/* ذيل الاسم: اللون - الطباعة - التحجيم، وبعدها المقاس أو النطاق لو مش افتراضي */\n",
+                 "/* ملف واحد لوحده: اسمه الأصلي وبعده إعداداته */\n",
+                 "/* ملف مجمع: عدد الملفات وبعده إعداداتها */\n"):
+        src = src.replace(junk, "")
+
+    names_anchor = "  return 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizingWord(cfg.sizing);\n}"
+    if names_anchor in src:
+        src = src.replace(names_anchor, names_anchor + "\n" + NAMES_JS, 1)
 
     old_out = """    var base = settingsName(set.cfg);
     if (set.ids.length > 1) base = 'ملف مجمع به عدد ' + set.ids.length + ' ملف - ' + base;
@@ -573,6 +563,28 @@ function printSetBase(count, cfg){
     if old_pseq in src:
         src = src.replace(old_pseq, new_pseq, 1)
 
+    old_dl = """$('#btnDl').onclick = function(){
+  ensureBuilt().then(function(b){
+    var list = (state.builts && state.builts.length) ? state.builts : [b];
+    list.forEach(function(item, i){
+      setTimeout(function(){
+        var a = document.createElement('a');
+        a.href = item.url; a.download = item.name;
+        document.body.appendChild(a); a.click(); a.remove();
+      }, i * 800);
+    });
+  }).catch(function(){});
+};"""
+
+    dl_start = src.find('/* تنزيل الملفات')
+    dl_marker = "$('#btnDl').onclick = function(){ dlAll(); };"
+    dl_end = src.find(dl_marker)
+    if dl_start >= 0 and dl_end > dl_start:
+        src = src[:dl_start] + DL_JS + src[dl_end + len(dl_marker):]
+    elif old_dl in src:
+        src = src.replace(old_dl, DL_JS, 1)
+
+
     # ترتيب كارته الملف في «ثالثا» زي ما اتطلب
     start = src.find('function cardHTML(f){')
     if start >= 0:
@@ -585,6 +597,8 @@ function printSetBase(count, cfg){
     else:
         src = re.sub(r'(<p class="hint" style="text-align:center;margin-top:12px;">)(?!' + re.escape(NEW_HINT) + r')(.*?)(</p>)',
                      lambda m: m.group(1) + NEW_HINT + m.group(3), src, count=1, flags=re.S)
+
+    src = re.sub(r'\n{3,}', '\n\n', src)
 
     if src == orig:
         print('nothing to change')
