@@ -58,8 +58,16 @@ PRINT_BLOCK = '''<!--basketplus-start-->
   }
   function num(n){var v=Math.round(n*100)/100;return String(v).replace(/\\.00$/,'');}
 
-  /* one line per distinct print configuration; repeats add to the same line.
+  /* سطر الطباعة بالصيغة المطلوبة:
+     طباعة مستند — 9 صفحات — وش وظهر — أبيض وأسود — السعر 1.5 — العدد 5 ورقات — الإجمالي 7.5ج
      الأرقام بتتقرأ من حساب الطباعة الظاهر على الشاشة عن طريق الجسر اللي جوه الصفحة */
+  function pname(ln,qty){
+    return 'طباعة مستند — '+ln.pages+' صفحات — '+ln.sides+' — '+ln.colour
+      +' — السعر '+num(ln.rate)+' — العدد '+(ln.units*qty)+' ورقات — الإجمالي '+num(ln.total*qty)+'ج';
+  }
+  function pcalc(ln,qty){
+    return num(ln.rate)+'ج × '+(ln.units*qty)+' ورقات = '+num(ln.total*qty)+'ج';
+  }
   function addPrint(){
     var lines=[];
     if(typeof window.__mktbPrintLines==='function'){
@@ -75,9 +83,16 @@ PRINT_BLOCK = '''<!--basketplus-start-->
     lines.forEach(function(ln){
       var found=null,i;
       for(i=0;i<c.length;i++){if(c[i].id===ln.key){found=c[i];break;}}
-      if(found){found.q+=1;}
-      else{c.push({id:ln.key,name:ln.name,detail:ln.detail,price:ln.price,q:1,img:'',kind:'print'});}
-      added++;sum+=ln.price;
+      if(found){
+        found.qty=(found.qty||1)+1;
+        found.q=1;
+        found.name=pname(ln,found.qty);
+        found.detail=pcalc(ln,found.qty);
+        found.price=ln.total*found.qty;
+      }else{
+        c.push({id:ln.key,name:pname(ln,1),detail:pcalc(ln,1),price:ln.total,q:1,qty:1,img:'',kind:'print'});
+      }
+      added++;sum+=ln.total;
     });
     put(c);
     toast('اتضافت للسلة: '+added+' بند طباعة · '+num(sum)+' جنيه');
