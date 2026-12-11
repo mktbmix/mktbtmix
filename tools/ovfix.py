@@ -16,6 +16,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 .ovwrap .file,.ovwrap .pcard,.ovwrap .preview,.ovwrap .status,.ovwrap .fails,.ovwrap .mergenote{max-width:100%;box-sizing:border-box;}
 .ovwrap .preview{width:100%;max-width:100%;contain:paint;overflow-x:auto;}
 .ovwrap .preview canvas,.ovwrap .preview img,.ovwrap .preview iframe{width:100%!important;max-width:100%!important;height:auto;}
+.ovwrap .status,.ovwrap .status *,.ovwrap .mergenote,.ovwrap .mergenote *,.ovwrap .wnote,.ovwrap .fails,.ovwrap .fails *,.ovwrap .hint,.ovwrap .pcard,.ovwrap .pcard *{white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;min-width:0!important;max-width:100%!important;}
 .ovwrap .nm,.ovwrap .fhead .nm,.ovwrap .file .nm,.ovwrap .status .nm{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;overflow:visible;text-overflow:clip;display:inline-block;}
 </style>
 <script id="ovfix-js">
