@@ -2150,6 +2150,7 @@ else boot();
 /*printseq-js-start*/
 /* ---------- الطباعة ملف ملف بالترتيب ---------- */
 /*printfix-v2*/
+/*printfix-v3*/
 var pseq = { busy:false, total:0, printed:0 };
 
 /* كل ملف لوحده، بترتيب الملفات، وكل واحد بإعداداته */
@@ -2166,7 +2167,8 @@ function pseqCounterEl(){
     el.id = 'pseqCount';
     el.className = 'pseq-count';
     el.style.cssText = 'padding:12px 12px 28px;font-size:13px;font-weight:700;color:#065f46;text-align:center;';
-    document.body.appendChild(el);
+    var host = document.querySelector('.card') || document.querySelector('.ovwrap') || document.body;
+    host.appendChild(el);
   }
   return el;
 }
