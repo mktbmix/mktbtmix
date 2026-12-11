@@ -1762,17 +1762,10 @@
       row.appendChild(btn);
     })(cards[k]);
   }
-  var nav=document.querySelector('.pnav');
-  if(nav){
-    var a=document.createElement('a');
-    a.className='pnav-btn';a.href='basket.html';a.setAttribute('aria-label','سلة المشتريات');
-    a.innerHTML=ICON+'<span class="plus" style="position:absolute;bottom:-1px;left:-1px;width:15px;height:15px;border-radius:50%;background:#16a34a;color:#fff;font-size:12px;font-weight:700;line-height:14px;text-align:center;">+</span><span class="bcount"></span>';
-    nav.insertBefore(a,nav.firstChild);
-  }
   paint();
 })();
 </script>
 <style id="pnavbasketcss">.pnav-basket{position:relative;border:1.5px solid #16a34a;color:#16a34a;}.pnav-basket:hover{background:#16a34a;color:#fff;}.pnav-basket .plus{position:absolute;bottom:-2px;left:-2px;width:16px;height:16px;border-radius:50%;background:#16a34a;color:#fff;font-size:13px;font-weight:700;line-height:16px;text-align:center;font-family:'Cairo',sans-serif;}.pnav-basket .bcount{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;padding:0 4px;display:none;font-family:'Cairo',sans-serif;}</style><script>(function(){try{var c=JSON.parse(localStorage.getItem("mktb_cart")||"[]");var n=0;for(var i=0;i<c.length;i++)n+=(c[i].q||1);var b=document.querySelector(".pnav-basket .bcount");if(b&&n>0){b.textContent=n;b.style.display="block";}}catch(e){}})();</script>
 </body>
 
-  </html>
+            </html>
