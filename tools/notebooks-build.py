@@ -139,6 +139,53 @@ NB5_NEW = (
     '        '
 )
 
+NB6_NEW = (
+    '        <div class="game-card nb-card" data-offer-id="notebooks-6" data-line="كشكول دبوس طويل A4">\n'
+    '          <h3>كشكول دبوس طويل A4</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-6.svg" alt="كشكول دبوس طويل A4" loading="lazy" decoding="async" width="400" height="400">\n'
+    '          <div class="acc-price" id="nb6price">20 جنيه</div>\n'
+    '          <div class="nb-note">انجليزي 80 ورقة · سعر مفاجأة 20 جنيه فقط</div>\n'
+    '          <div class="nb-note nb-note2">حصريًا حرق أسعار</div>\n'
+    '          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%AF%D8%A8%D9%88%D8%B3%20%D8%B7%D9%88%D9%8A%D9%84%20A4" target="_blank" rel="noopener">اطلب</a>\n'
+    '        </div>\n'
+    '        '
+)
+
+NB7_NEW = (
+    '        <div class="game-card nb-card" data-offer-id="notebooks-7" data-line="كشكول دبوس طويل A4 مسطر">\n'
+    '          <h3>كشكول دبوس طويل A4 مسطر</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-7.svg" alt="كشكول دبوس طويل A4 مسطر" loading="lazy" decoding="async" width="400" height="400">\n'
+    '          <select class="nb-select" aria-label="اختار عدد الورق" onchange="nbPick(this)">\n'
+    '            <option value="40" data-price="20" data-qty="1" data-label="40 ورقة" data-show="20">40 ورقة — 20 جنيه</option>\n'
+    '            <option value="60" data-price="25" data-qty="1" data-label="60 ورقة" data-show="25">60 ورقة — 25 جنيه</option>\n'
+    '            <option value="80" data-price="30" data-qty="1" data-label="80 ورقة" data-show="30">80 ورقة — 30 جنيه</option>\n'
+    '            <option value="100" data-price="35" data-qty="1" data-label="100 ورقة" data-show="35">100 ورقة — 35 جنيه</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb7price">20 جنيه</div>\n'
+    '          <div class="nb-note">كشكول دبوس طويل مقاس A4 · مسطر</div>\n'
+    '          <div class="nb-note nb-note2">40 / 60 / 80 / 100 ورقة — 20 / 25 / 30 / 35 جنيه</div>\n'
+    '          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%AF%D8%A8%D9%88%D8%B3%20%D8%B7%D9%88%D9%8A%D9%84%20A4%20%D9%85%D8%B3%D8%B7%D8%B1" target="_blank" rel="noopener">اطلب</a>\n'
+    '        </div>\n'
+    '        '
+)
+
+NB8_NEW = (
+    '        <div class="game-card nb-card" data-offer-id="notebooks-8" data-line="كشكول سلك طويل A4 مسطر">\n'
+    '          <h3>كشكول سلك طويل A4 مسطر</h3>\n'
+    '          <img src="images/catalog/notebooks/nb-8.svg" alt="كشكول سلك طويل A4 مسطر" loading="lazy" decoding="async" width="400" height="400">\n'
+    '          <select class="nb-select" aria-label="اختار عدد الورق" onchange="nbPick(this)">\n'
+    '            <option value="60" data-price="25" data-qty="1" data-label="60 ورقة" data-show="25">60 ورقة — 25 جنيه</option>\n'
+    '            <option value="80" data-price="30" data-qty="1" data-label="80 ورقة" data-show="30">80 ورقة — 30 جنيه</option>\n'
+    '            <option value="100" data-price="40" data-qty="1" data-label="100 ورقة" data-show="40">100 ورقة — 40 جنيه</option>\n'
+    '          </select>\n'
+    '          <div class="acc-price" id="nb8price">25 جنيه</div>\n'
+    '          <div class="nb-note">كشكول سلك طويل مقاس A4 · مسطر</div>\n'
+    '          <div class="nb-note nb-note2">60 / 80 / 100 ورقة — 25 / 30 / 40 جنيه</div>\n'
+    '          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%B3%D9%84%D9%83%20%D8%B7%D9%88%D9%8A%D9%84%20A4" target="_blank" rel="noopener">اطلب</a>\n'
+    '        </div>\n'
+    '        '
+)
+
 PRODUCTS = [
     {
         'key': 'nb-1',
@@ -359,6 +406,9 @@ def patch_page():
     before = html
     for old, new, label, sentinel in JS_STEPS:
         html = swap(html, old, new, label, sentinel)
+    html = swap(html, NB5_NEW, NB5_NEW + '\n' + NB6_NEW, 'nb-6 card', 'id="nb6price"')
+    html = swap(html, NB6_NEW, NB6_NEW + '\n' + NB7_NEW, 'nb-7 card', 'id="nb7price"')
+    html = swap(html, NB7_NEW, NB7_NEW + '\n' + NB8_NEW, 'nb-8 card', 'id="nb8price"')
     for p in PRODUCTS:
         html = swap(html, p['block_old'], p['block_new'], p['key'] + ' card', p['sentinel'])
         if p.get('price_line'):
@@ -371,6 +421,8 @@ def patch_page():
 
 def main():
     for p in PRODUCTS:
+        if not p.get('cover'):
+            continue
         if p.get('cover_b64'):
             write_source(os.path.join(SRC, p['cover']), p['cover_b64'])
         if p.get('inside_b64'):
