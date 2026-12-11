@@ -191,6 +191,34 @@ function pseqClose(keepStatus){
   if (!keepStatus) setStatus(null);
 }
 
+/* جسر للسلة: بيدي زر السلة نفس أرقام الطباعة اللي على الشاشة، من غير تنزيل */
+window.__mktbPrintLines = function(){
+  var plan = state.plan || buildPlan();
+  var lines = [];
+  (plan.groups || []).forEach(function(g){
+    if (g.error || !g.sides || !g.sides.length) return;
+    var rate = rateOf(g.cfg.sizing, g.cfg.colour, g.cfg.duplex);
+    var simplex = isSimplex(g.cfg);
+    var units = simplex ? (g.sides.length || 0) : (g.sheets || 0);
+    if (!(rate > 0) || !(units > 0)) return;
+    var total = Math.round(rate * units * 100) / 100;
+    var pages = g.pageCount || units;
+    var colour = (g.cfg.colour === 'bw') ? 'أبيض وأسود' : 'ألوان';
+    var sides = (g.cfg.duplex === 'simplex') ? 'وش فقط' : 'وش وظهر';
+    var fname = (cleanName(g.name) || ('ملف ' + (g.idx + 1))).replace(/\.pdf$/i, '');
+    lines.push({
+      key: 'print|' + fname + '|' + g.cfg.sizing + '|' + g.cfg.colour + '|' + g.cfg.duplex + '|' + rate + '|' + units,
+      name: 'طباعة «' + fname + '» — ' + pages + ' صفحات ' + colour + ' ' + sides,
+      detail: money(rate) + 'ج × ' + units + ' ' + (simplex ? 'وجه' : 'ورقة') + ' = ' + money(total) + ' جنيه',
+      price: total,
+      pages: pages,
+      rate: rate,
+      units: units
+    });
+  });
+  return lines;
+};
+
 /* زر «فتح وطباعة» بقى بيفتح الخطوة الأولى بس */
 $('#btnOpen').onclick = function(){ pseqOpen(); };
 if ($('#pseqPrint')) $('#pseqPrint').onclick = function(){ pseqDownload(); };
@@ -247,6 +275,9 @@ def main():
             sys.exit('no closing IIFE found')
         out = src[:k] + JS.strip('\n') + '\n' + src[k:]
     src = out
+
+    # زر الواتساب بقى بيقول إنه بيبعت الملف نفسه من قائمة المشاركة
+    src = src.replace('>📤 إرسال إلى واتساب المكتبة</button>', '>📤 ابعت الملف على واتساب</button>')
 
     if OLD_HINT in src:
         src = src.replace(OLD_HINT, NEW_HINT)
