@@ -300,6 +300,10 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .pvprog{position:absolute;left:10px;right:10px;top:10px;height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;z-index:5;}
 .pvprog[hidden]{display:none;}
 .pvprog i{display:block;height:100%;width:0;background:#16a34a;border-radius:99px;transition:width .25s ease;}
+/* حاوية واحدة بتمسك الصفحة: مهما كان جواها عريض، الصفحة نفسها مش بتوسع */
+html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+.pgwrap{display:flex;flex-direction:column;align-items:center;width:100%;max-width:100vw;overflow-x:hidden;overflow-y:visible;position:relative;}
+@media(max-width:520px){.btn{min-width:0;}}
 /* مفيش تمرير أفقي على الموبايل مهما كان اسم الملف طويل */
 html,body{max-width:100%;overflow-x:clip;}
 @supports not (overflow:clip){html,body{overflow-x:hidden;}}
@@ -2376,6 +2380,15 @@ window.__mktbDebug = function(){
     })
   };
 };
+
+/* لفّ محتوى الصفحة في حاوية واحدة تمنع أي تمرير أفقي (سامسونج إنترنت وغيره) */
+(function(){
+  if (document.querySelector('.pgwrap')) return;
+  var w = document.createElement('div');
+  w.className = 'pgwrap';
+  while (document.body.firstChild) w.appendChild(document.body.firstChild);
+  document.body.appendChild(w);
+})();
 
 /* زر الطباعة في القسم الخامس */
 $('#btnOpen').onclick = function(){ pseqPrint(); };
