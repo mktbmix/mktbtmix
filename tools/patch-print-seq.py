@@ -576,7 +576,7 @@ def main():
   }).catch(function(){});
 };"""
 
-    dl_start = src.find('/* تنزيل الملفات')
+    dl_start = src.find('/* تنزيل')
     dl_marker = "$('#btnDl').onclick = function(){ dlAll(); };"
     dl_end = src.find(dl_marker)
     if dl_start >= 0 and dl_end > dl_start:
