@@ -294,6 +294,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .pcard .fr{display:flex;align-items:center;gap:8px;margin:0 0 6px;flex-wrap:nowrap;}
 .pcard .fr .fl{flex:0 0 auto;min-width:70px;font-size:11px;}
 .pcard .fr .seg{flex:1 1 auto;min-width:0;}
+.pro.off .grid2,.pro.off .fr,.pro.off .fl-logo{display:none;}
 /*printseq-css-end*/
 </style>
 </head>
@@ -855,8 +856,8 @@ function cardHTML(f){
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وجه واحد'],['duplex','وجه وظهر']], c.duplex) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان'],['bw','أبيض وأسود']], c.colour) + '</div>';
   h += '</div>';
-  h += '<div class="pcard"><label class="pcard-h"><span>إعدادات إضافية للمحترفين</span><input type="checkbox" class="padv" checked></label>';
-  h += '<div class="pcard-b">';
+  h += '<div class="pcard"><label class="pcard-h"><span>إعدادات إضافية للمحترفين</span><input type="checkbox" class="padv"></label>';
+  h += '<div class="pcard-b" hidden>';
   h += '<div class="fr"><span class="fl">اتجاه القراءة</span>' + segHTML('dir', [['rtl','من اليمين'],['ltr','من الشمال']], (c.dir === 'ltr' ? 'ltr' : 'rtl')) + '</div>';
   h += '<div class="fr"><span class="fl">الصفحات</span>' + segHTML('pageMode', [['all','الكل'],['range','نطاق محدد']], (c.pageMode === 'range' ? 'range' : 'all')) + '<input type="text" class="rg-inline" data-fld="range" value="' + esc(c.range) + '" placeholder="مثال: 1-5, 8"' + (c.pageMode === 'range' ? '' : ' hidden') + '></div>';
   h += '<div class="fr"><span class="fl">اتجاه الورق</span>' + segHTML('orient', [['landscape','أفقي'],['portrait','رأسي']], (c.orient === 'portrait' ? 'portrait' : 'landscape')) + '</div>';
