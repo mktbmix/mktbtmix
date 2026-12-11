@@ -265,6 +265,11 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .pseq-steps span.now{border-color:#16a34a;background:#fff7ed;color:#065f46;font-weight:700;}
 .pseq-steps span.lock{color:#9ca3af;border-color:#e5e7eb;}
 .pseq-note{font-size:11.5px;color:#065f46;line-height:1.9;margin-top:9px;}
+.pro .fr{display:flex;align-items:center;gap:10px;margin:0 0 8px;}
+.pro .fr .fl{flex:0 0 auto;min-width:74px;}
+.pro .fr .seg{flex:1 1 auto;}
+.pro .fl-logo{flex:0 0 auto;order:-1;margin-inline-end:6px;}
+.pro .fl-logo label{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#065f46;white-space:nowrap;}
 /*printseq-css-end*/
 </style>
 </head>
@@ -2243,6 +2248,52 @@ refresh = function(){
   _pseqRefresh.apply(null, arguments);
   if (pseq.on){ pseq.got = {}; pseqRender(); }
 };
+
+/* ترتيب قسم «ثانيا» زي ما اتطلب */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    var set = document.getElementById('bulkSet');
+    if (!set) return;
+    var rows = {};
+    Array.prototype.slice.call(set.children).forEach(function(el){
+      var lab = el.querySelector('.fl');
+      if (lab) rows[lab.textContent.trim()] = el;
+    });
+    ['الألوان','الطباعة','تحجيم الصفحة','الصفحات'].forEach(function(t){
+      if (rows[t]) set.appendChild(rows[t]);
+    });
+
+    var pro = document.querySelector('.pro');
+    var grid = pro ? pro.querySelector('.grid2') : null;
+    if (pro && grid){
+      ['اتجاه القراءة','اتجاه الورق'].forEach(function(t){
+        if (rows[t]) pro.insertBefore(rows[t], grid);
+      });
+      var fields = {};
+      Array.prototype.slice.call(grid.children).forEach(function(el){
+        var l = el.querySelector('.lbl');
+        if (l) fields[l.textContent.trim()] = el;
+      });
+      ['مقاس الورق','هامش التدبيس (مم)','القلب عند الحافة','دقة الصور'].forEach(function(t){
+        if (fields[t]) grid.appendChild(fields[t]);
+      });
+    }
+
+    /* اللوجو في الصفحات الفاضية يتحط جنب اتجاه القراءة */
+    var logo = document.getElementById('logoBlank');
+    var host = rows['اتجاه القراءة'];
+    if (logo && host && host.parentNode){
+      var label = logo.closest ? logo.closest('label') : null;
+      if (label && !host.contains(logo)){
+        var box = document.createElement('span');
+        box.className = 'fl-logo';
+        box.appendChild(label);
+        host.insertBefore(box, host.firstChild);
+      }
+    }
+  });
+})();
 /*printseq-js-end*/
 })();
 </script>
