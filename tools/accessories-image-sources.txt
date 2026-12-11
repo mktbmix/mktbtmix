@@ -1,3 +1,5 @@
+# Rebuilt in the games style: white background, square 900px, flat-field correction.
+# A push to this file re-runs build-accessories-images.yml.
 # id | original photo URL (Google Drive). The script downloads these and writes webp files into images/catalog/accessories/
 001|https://lh3.googleusercontent.com/d/17qTCvyZGeehBNbRkDREmRH813GOdzY7k=w1000
 002|https://lh3.googleusercontent.com/d/1sawX0BHdGSAyl4IcFcmaTId3JId7wqYT=w1000
