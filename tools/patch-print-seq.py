@@ -70,109 +70,43 @@ CSS = """/*printseq-css-start*/
 
 HTML = """<!--printseq-start-->
 <div class="pseq" id="pseq">
-  <div class="pseq-h"><b id="pseqTitle"></b><span id="pseqSub"></span></div>
-  <div class="pseq-name" id="pseqName"></div>
-  <div class="pseq-meta" id="pseqMeta"></div>
-  <div class="pseq-row"><button type="button" class="btn primary" id="pseqPrint">🖨️ اطبع الملف</button></div>
-  <div class="pseq-count" id="pseqCount"></div>
-  <div class="pseq-row" id="pseqWinRow" hidden><button type="button" class="btn dark" id="pseqWin">⬇️ نزّل الملف</button></div>
-  <div class="pseq-row" id="pseqNextRow" hidden><button type="button" class="btn primary" id="pseqNext">✅ تمت الطباعة، التالي</button></div>
-  <div class="pseq-steps" id="pseqSteps"></div>
-  <div class="pseq-note">ملف واحد بس في الشغل في أي وقت. نزّل الملف الحالي، اطبعه، وبعدها اضغط «تمت الطباعة، التالي» — لغاية كده الملف اللي بعده مقفول ومش بيتجهّز.</div>
+  <div class="pseq-row"><button type="button" class="btn primary" id="pseqPrint">🖨️ بدء الطباعة دفعة واحدة</button></div>
 </div>
 <!--printseq-end-->
 """
 
 JS = r"""/*printseq-js-start*/
 /* ---------- الطباعة ملف ملف بالترتيب ---------- */
-var pseq = { on:false, i:0, got:{}, urls:{}, busy:false };
+var pseq = { busy:false, total:0, printed:0 };
 
-function pseqGroups(){
+/* كل ملف لوحده، بترتيب الملفات، وكل واحد بإعداداته */
+function pseqFiles(){
   var plan = state.plan || buildPlan();
-  var gs = (plan.groups || []).filter(function(g){ return !g.error && g.sides && g.sides.length; });
-  if (gs.length > 1){
-    var sig = gs.map(function(g){
-      return settingsSig(g.cfg) + '|' + (g.cfg.paper || 'A4') + '|' + (g.cfg.pageMode === 'range' ? String(g.cfg.range || '') : '');
-    });
-    if (sig.every(function(x){ return x === sig[0]; })){
-      var ids = [], pages = 0, sides = 0, sheets = 0;
-      gs.forEach(function(g){ ids.push(g.id); pages += (g.pageCount || 0); sides += (g.sides.length || 0); sheets += (g.sheets || 0); });
-      return [{ id:'merged', ids:ids, name:('عدد ' + gs.length + ' ملف'), pageCount:pages, sides:new Array(sides), sheets:sheets, cfg:gs[0].cfg, merged:true }];
-    }
-  }
-  return gs;
+  return (plan.groups || []).filter(function(g){ return !g.error && g.sides && g.sides.length; });
 }
 
-function pseqScroll(){
-  var b = $('#pseq');
-  if (!b) return;
-  try { b.scrollIntoView({ behavior:'smooth', block:'center' }); } catch(e){}
+/* العدّاد في آخر الصفحة: كم ملف طبع وكم فاضل */
+function pseqCounterEl(){
+  var el = document.getElementById('pseqCount');
+  if (!el){
+    el = document.createElement('div');
+    el.id = 'pseqCount';
+    el.className = 'pseq-count';
+    el.style.cssText = 'padding:12px 12px 28px;font-size:13px;font-weight:700;color:#065f46;text-align:center;';
+    document.body.appendChild(el);
+  }
+  return el;
 }
 
-function pseqRender(){
-  var box = $('#pseq');
-  if (!box) return;
-  var grps = pseqGroups();
-  if (!pseq.on || !grps.length){ box.classList.remove('on'); return; }
-  if (pseq.i >= grps.length) pseq.i = grps.length - 1;
-  if (pseq.i < 0) pseq.i = 0;
-  var g = grps[pseq.i], n = grps.length, got = !!pseq.got[g.id];
-
-  $('#pseqTitle').textContent = 'الملف ' + (pseq.i + 1) + ' من ' + n;
-  $('#pseqSub').textContent = got ? '✅ اتفتح للطباعة — بعدها «تمت الطباعة، التالي»' : 'جاهز للطباعة';
-  $('#pseqName').textContent = g.name;
-  var m = [];
-  m.push(g.pageCount + ' صفحة');
-  m.push(g.sides.length + ' وجه');
-  m.push(g.sheets + ' ورقة');
-  m.push(g.cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان');
-  m.push(g.cfg.duplex === 'simplex' ? 'وجه واحد' : 'وش وظهر');
-  m.push(sizingWord(g.cfg.sizing));
-  m.push(money(cardTotal(g)) + ' جنيه');
-  $('#pseqMeta').textContent = m.join(' • ');
-
-  var pb = $('#pseqPrint');
-  pb.disabled = !!pseq.busy;
-  pb.textContent = got ? '🖨️ اطبع الملف تاني' : '🖨️ اطبع الملف';
-
-  $('#pseqWinRow').hidden = false;
-
-  var doneN = 0;
-  grps.forEach(function(x){ if (pseq.got[x.id]) doneN++; });
-  var leftN = Math.max(0, n - doneN);
-  var cntEl = $('#pseqCount');
-  if (cntEl) cntEl.textContent = 'هيطبع ' + n + ' ملف - فاضل ' + leftN;
-  $('#pseqNextRow').hidden = !got;
-  if (got){
-    $('#pseqNext').textContent = (pseq.i + 1 < n) ? '✅ تمت الطباعة، التالي' : '✅ تمت الطباعة، خلصت';
-  }
-
-  var html = '';
-  for (var i = 0; i < n; i++){
-    var d = !!pseq.got[grps[i].id];
-    var cls = d ? 'done' : (i === pseq.i ? 'now' : 'lock');
-    var label = d ? ('✓ ملف ' + (i + 1)) : (i === pseq.i ? ('ملف ' + (i + 1)) : ('🔒 ملف ' + (i + 1)));
-    html += '<span class="' + cls + '">' + label + '</span>';
-  }
-  $('#pseqSteps').innerHTML = html;
-  box.classList.add('on');
+function pseqCountUpdate(){
+  var el = pseqCounterEl();
+  if (!pseq.total){ el.textContent = ''; el.hidden = true; return; }
+  var left = Math.max(0, pseq.total - pseq.printed);
+  el.hidden = false;
+  el.textContent = 'طبع ' + pseq.printed + ' من ' + pseq.total + ' ملف — فاضل ' + left;
 }
 
-function pseqOpen(){
-  var grps = pseqGroups();
-  if (!grps.length){
-    setStatus('err', 'لسه مفيش ملفات جاهزة للطباعة. ارفع ملف PDF الأول.');
-    return;
-  }
-  pseq.on = true; pseq.i = 0; pseq.got = {};
-  setStatus('info', 'الطباعة بتمشي ملف ملف — الملف 1 من ' + grps.length + ': اضغط «اطبع الملف» وهو يفتح نافذة الطباعة.');
-  pseqRender();
-  pseqScroll();
-}
-
-/* التجهيز والتنزيل: ملف واحد بس، اللي هو الملف الحالي */
-/* الطباعة: نافذة طباعة المتصفح على الملف الحالي بس — نفس طريقة صفحة حمدي المرجعية:
-   iframe مخفي، نكتب فيه HTML بصورة لكل ورقة، وبعد 1.5 ثانية focus + print، وبعدها نشيله */
+/* مقاس الورقة لنافذة الطباعة */
 function pseqPageCss(cfg){
   var paper = cfg.paper || 'A4';
   var size = (paper === 'F13') ? '216mm 330mm' : (paper === 'A5' ? 'A5' : (paper === 'Letter' ? 'letter' : 'A4'));
@@ -181,54 +115,33 @@ function pseqPageCss(cfg){
   return '@page { size: ' + size + ' ' + orient + '; margin: 0; }';
 }
 
-function pseqPrint(){
-  if (pseq.busy) return;
-  var grps = pseqGroups();
-  var g = grps[pseq.i];
-  if (!g){ setStatus('err', 'مفيش ملف جاهز في الخطوة دي.'); return; }
-  var plan = state.plan || buildPlan();
-  var ids = g.ids || [g.id];
-  var groups = (plan.groups || []).filter(function(x){ return !x.error && x.sides.length && ids.indexOf(x.id) >= 0; });
-  if (!groups.length){ setStatus('err', 'مفيش صفحات جاهزة للطباعة.'); return; }
+/* ملف واحد: iframe مخفي، نكتب فيه ورقة لكل وجه، focus + print،
+   وأول ما نافذة الطباعة تتقفل نكمّل اللي بعده */
+function pseqPrintOne(g){
+  return new Promise(function(resolve){
+    var name = printFileBase(g.name, g.cfg) + '.pdf';
+    var iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(iframe);
 
-  var name = printFileBase(g.name, g.cfg) + '.pdf';
-  pseq.busy = true;
-  pseqRender();
-  setStatus('info', 'جاري تجهيز «' + esc(g.name) + '» للطباعة (' + (pseq.i + 1) + ' من ' + grps.length + ')…');
-  setProgress(0);
+    var doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write('<html><head><meta charset="utf-8"><title>' + esc(name.replace(/\.pdf$/i, '')) + '</title><style>');
+    doc.write(pseqPageCss(g.cfg));
+    doc.write('html,body{margin:0;padding:0;background:#fff;}');
+    doc.write('.sheet{page-break-after:always;display:block;width:100vw;height:100vh;}');
+    doc.write('.sheet img{width:100%;height:100%;object-fit:contain;display:block;}');
+    doc.write('.sheet:last-child{page-break-after:auto;}');
+    doc.write('</style></head><body>');
+    doc.close();
 
-  var iframe = document.createElement('iframe');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
-  document.body.appendChild(iframe);
-
-  var doc = iframe.contentWindow.document;
-  doc.open();
-  doc.write('<html><head><meta charset="utf-8"><title>' + esc(name.replace(/\.pdf$/i, '')) + '</title><style>');
-  doc.write(pseqPageCss(groups[0].cfg));
-  doc.write('html,body{margin:0;padding:0;background:#fff;}');
-  doc.write('.sheet{page-break-after:always;display:block;width:100vw;height:100vh;}');
-  doc.write('.sheet img{width:100%;height:100%;object-fit:contain;display:block;}');
-  doc.write('.sheet:last-child{page-break-after:auto;}');
-  doc.write('</style></head><body>');
-  doc.close();
-
-  var total = 0;
-  groups.forEach(function(x){ total += x.sides.length; });
-  var done = 0;
-  var chain = Promise.resolve();
-
-  groups.forEach(function(x){
-    x.sides.forEach(function(side){
+    var total = g.sides.length, done = 0;
+    var chain = Promise.resolve();
+    g.sides.forEach(function(side){
       chain = chain.then(function(){
-        setStatus('info', 'تجهيز الطباعة: ' + (done + 1) + ' من ' + total + ' ورقة…');
         var canvas = document.createElement('canvas');
-        var o = { dpi:Math.min(x.cfg.dpi || 300, 200), sizing:x.cfg.sizing, dir:x.dir, staple:x.cfg.staple,
-                  paper:x.cfg.paper, orient:x.cfg.orient, blankMark:false, logo:x.cfg.logo, colour:x.cfg.colour };
+        var o = { dpi:Math.min(g.cfg.dpi || 300, 200), sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple,
+                  paper:g.cfg.paper, orient:g.cfg.orient, blankMark:false, logo:g.cfg.logo, colour:g.cfg.colour };
         return drawSide(canvas, side, o).then(function(){
           var url = canvas.toDataURL('image/jpeg', 0.92);
           canvas.width = 0; canvas.height = 0;
@@ -243,99 +156,61 @@ function pseqPrint(){
         });
       });
     });
-  });
 
-  chain.then(function(){
-    setStatus('info', 'فتح نافذة الطباعة…');
-    setTimeout(function(){
-      try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch(e){}
-      setTimeout(function(){ try { document.body.removeChild(iframe); } catch(e){} }, 3000);
-    }, 1500);
-    pseq.got[g.id] = true;
-    pseq.busy = false;
-    setProgress(null);
-    setStatus('ok', 'فتحت نافذة الطباعة للملف «' + esc(name) + '» — ده الملف ' + (pseq.i + 1) + ' من ' + grps.length + '.');
-    pseqRender();
-  }).catch(function(err){
-    pseq.busy = false;
-    setProgress(null);
-    try { document.body.removeChild(iframe); } catch(e){}
-    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الطباعة.');
-    pseqRender();
+    chain.then(function(){
+      setProgress(null);
+      setTimeout(function(){
+        try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch(e){}
+        var finished = false;
+        function finish(){
+          if (finished) return;
+          finished = true;
+          window.removeEventListener('focus', onFocus);
+          clearTimeout(guard);
+          setTimeout(function(){ try { document.body.removeChild(iframe); } catch(e){} resolve(); }, 500);
+        }
+        function onFocus(){ setTimeout(finish, 800); }
+        window.addEventListener('focus', onFocus);
+        var guard = setTimeout(finish, 12000);
+      }, 1500);
+    }).catch(function(){
+      setProgress(null);
+      try { document.body.removeChild(iframe); } catch(e){}
+      resolve();
+    });
   });
 }
 
-function pseqDownload(){
+/* الزرار: يبدأ الطباعة لكل الملفات بالترتيب، وكل واحد لوحده */
+function pseqPrint(){
   if (pseq.busy) return;
-  var grps = pseqGroups();
-  var g = grps[pseq.i];
-  if (!g){ setStatus('err', 'مفيش ملف جاهز في الخطوة دي.'); return; }
+  var grps = pseqFiles();
+  if (!grps.length){ setStatus('err', 'لسه مفيش ملفات جاهزة للطباعة. ارفع ملف PDF الأول.'); return; }
   pseq.busy = true;
-  pseqRender();
-  setStatus('info', 'جاري تجهيز «' + esc(g.name) + '» (' + (pseq.i + 1) + ' من ' + grps.length + ')…');
-
-  buildPdf(g.ids || [g.id]).then(function(res){
-    if (res.fails && res.fails.length) showFails(res.fails);
-    if (pseq.urls[g.id]){ try { URL.revokeObjectURL(pseq.urls[g.id]); } catch(e){} }
-    var url = URL.createObjectURL(res.blob);
-    pseq.urls[g.id] = url;
-    var name = (cleanName(g.name) || ('ملف ' + (pseq.i + 1))).replace(/\.pdf$/i, '') + '.pdf';
-
-    var a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-
-    pseq.got[g.id] = true;
-    pseq.busy = false;
-    setStatus('ok', 'الملف ' + (pseq.i + 1) + ' من ' + grps.length + ' اتجهّز واتنزّل باسم «' + esc(name)
-      + '». اطبعه، وبعدها دوس «تمت الطباعة، التالي».');
-    pseqRender();
-  }).catch(function(err){
-    pseq.busy = false;
-    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف ده.');
-    pseqRender();
-  });
-}
-
-/* نافذة الطباعة: زيادة كده، مش أساسية */
-function pseqWindow(){
-  var grps = pseqGroups();
-  var g = grps[pseq.i];
-  if (!g || !pseq.got[g.id] || !pseq.urls[g.id]){
-    setStatus('err', 'نزّل الملف الحالي الأول، وبعدها تقدر تفتح نافذة الطباعة.');
-    return;
+  pseq.total = grps.length;
+  pseq.printed = 0;
+  var btn = $('#pseqPrint');
+  if (btn) btn.disabled = true;
+  pseqCountUpdate();
+  var i = 0;
+  function step(){
+    if (i >= grps.length){
+      pseq.busy = false;
+      if (btn) btn.disabled = false;
+      setStatus('ok', 'تم الانتهاء من طباعة جميع الملفات بنجاح!');
+      pseqCountUpdate();
+      setTimeout(function(){ pseq.total = 0; pseq.printed = 0; pseqCountUpdate(); }, 4000);
+      return;
+    }
+    var g = grps[i];
+    setStatus('info', 'جاري تجهيز وطباعة (' + (i + 1) + ' من ' + grps.length + '): ' + g.name);
+    pseqPrintOne(g).then(function(){
+      pseq.printed = i + 1; i++; pseqCountUpdate(); step();
+    }, function(){
+      pseq.printed = i + 1; i++; pseqCountUpdate(); step();
+    });
   }
-  var w = window.open(pseq.urls[g.id], '_blank');
-  if (w) setStatus('info', 'فتحت نافذة الطباعة للملف ' + (pseq.i + 1) + ' من ' + grps.length + '.');
-  else setStatus('err', 'المتصفح منع النافذة. افتح الملف اللي اتنزّل على جهازك واطبعه من هناك.');
-}
-
-/* الطريقة الوحيدة للتقدّم: تأكيد إنه طبع الملف الحالي */
-function pseqNext(){
-  var grps = pseqGroups();
-  if (!grps.length){ pseqClose(); return; }
-  var g = grps[pseq.i];
-  if (!g || !pseq.got[g.id]){
-    setStatus('err', 'لسه ما نزّلتش الملف ' + (pseq.i + 1) + '. جهّزه ونزّله الأول، وبعدها «تمت الطباعة، التالي».');
-    return;
-  }
-  if (pseq.i + 1 >= grps.length){
-    setStatus('ok', 'خلصت الطباعة — ' + grps.length + ' من ' + grps.length + ' ملف. تقدر تنزّل نسخة أو تبعت الطلب للمكتبة.');
-    pseqClose(true);
-    return;
-  }
-  pseq.i++;
-  setStatus('info', 'الملف ' + (pseq.i + 1) + ' من ' + grps.length + ' — جهّزه ونزّله لما تبقى جاهز.');
-  pseqRender();
-  pseqScroll();
-}
-
-function pseqClose(keepStatus){
-  pseq.on = false;
-  var box = $('#pseq');
-  if (box) box.classList.remove('on');
-  pseq.got = {}; pseq.i = 0; pseq.busy = false;
-  if (!keepStatus) setStatus(null);
+  step();
 }
 
 /* جسر للسلة: بيدي زر السلة نفس أرقام الطباعة اللي على الشاشة، من غير تنزيل */
@@ -383,17 +258,15 @@ window.__mktbDebug = function(){
   };
 };
 
-/* زر «فتح وطباعة» بقى بيفتح الخطوة الأولى بس */
-$('#btnOpen').onclick = function(){ pseqOpen(); };
+/* زر الطباعة في القسم الخامس */
+$('#btnOpen').onclick = function(){ pseqPrint(); };
 if ($('#pseqPrint')) $('#pseqPrint').onclick = function(){ pseqPrint(); };
-if ($('#pseqWin')) $('#pseqWin').onclick = function(){ pseqDownload(); };
-if ($('#pseqNext')) $('#pseqNext').onclick = function(){ pseqNext(); };
 
-/* أي تغيير في الملفات أو الإعدادات يرجّع الخطوة الحالية لمستني التجهيز */
+/* أي تغيير في الملفات أو الإعدادات يصفّر العدّاد */
 var _pseqRefresh = refresh;
 refresh = function(){
   _pseqRefresh.apply(null, arguments);
-  if (pseq.on){ pseq.got = {}; pseqRender(); }
+  if (!pseq.busy){ pseq.total = 0; pseq.printed = 0; pseqCountUpdate(); }
 };
 
 /* ترتيب قسم «ثانيا» زي ما اتطلب */
@@ -842,6 +715,8 @@ def main():
 
     # زر الواتساب بقى بيقول إنه بيبعت الملف نفسه من قائمة المشاركة
     src = src.replace('>📤 إرسال إلى واتساب المكتبة</button>', '>📤 ابعت الملف على واتساب</button>')
+    src = src.replace('الطباعة بتمشي ملف ملف: كل ملف بيتفتح في نافذة طباعة لوحده، ومش بيبدأ اللي بعده غير لما تأكد إنك طبعت اللي قبله. «تنزيل PDF» و«إرسال إلى واتساب» بيفضلوا ملف واحد مجمع للإرسال.',
+                      'الطباعة بتمشي ملف ملف: كل ملف بيتفتح في نافذة طباعة لوحده بإعداداته، وأول ما تقفل النافذة بيبدأ اللي بعده لوحده. «تنزيل PDF» و«إرسال إلى واتساب» بيفضلوا ملف واحد مجمع للإرسال.')
 
     # تنويه الدمج: بيتكلم عن الملف الواحد، وبيظهر مع أي أكتر من ملف
     src = src.replace('كل الملفات اندمجت في ملف واحد للإرسال، والمكتبة هتسلمك كل ملف لوحده عادي. ودا اوبشن سحري لمنع الأخطاء.',
