@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """One PDF per print-method block, each file named by its own settings, for both
-«تنزيل PDF» and «إرسال على واتساب». Single-file block keeps the file's own name
-plus the settings tail; a block of several files is «عدد N ملف - …». Idempotent."""
+«تنزيل PDF» and «إرسال على واتساب». The page's own functions are replaced in
+place, because page code lives in its own scope and an outside script cannot
+reach it. Idempotent."""
 
 import io, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(ROOT, 'print.html')
 
-JS = r'''
-/*namefix-v1*/
+MARK = '/*namefix-v2*/'
+
+HELPERS = MARK + r'''
 /* كل طريقة طباعة = ملف واحد باسم إعداداته، سواء نزّلته أو بعتّه واتساب */
 function nfPlan(){ return state.plan || buildPlan(); }
 function nfCfgFor(id){
@@ -32,13 +34,13 @@ function nfBlocks(){
   });
   return order.map(function(k){ return map[k]; });
 }
-/* اسم الملف من إعداداته هو: ملف واحد = اسمه الأصلي + ذيل الإعدادات، وأكتر من واحد = عدد N ملف */
+/* ملف لوحده: اسمه الأصلي + ذيل الإعدادات. أكتر من ملف: عدد N ملف + ذيل الإعدادات */
 function nfBase(b){
   return (b.ids.length > 1) ? printSetBase(b.ids.length, b.cfg) : printFileBase(b.names[0], b.cfg);
 }
+'''
 
-/* تنزيل: ملف واحد لكل طريقة طباعة، باسم إعداداته */
-dlAll = function(){
+NEW_DL = r'''function dlAll(){
   if (state.busyDl) return;
   var blocks = nfBlocks();
   if (!blocks.length){ setStatus('err', 'لسه مفيش ملفات. ارفع ملف PDF الأول.'); return; }
@@ -73,45 +75,61 @@ dlAll = function(){
     });
   }
   step();
-};
+}'''
 
-/* واتساب: نفس التجميع، والاسم من إعدادات نفس الملف */
-var nfWaGroupsOld = waGroups;
-waGroups = function(){
-  var gs = nfWaGroupsOld();
-  gs.forEach(function(g){ g.cfg = nfCfgFor(g.ids[0]); });
-  return gs;
-};
-waFileName = function(grp){
-  var base = nfBase(grp);
+NEW_WA = r'''function waFileName(grp){
+  var cfg = grp.cfg || nfCfgFor(grp.ids[0]);
+  var base = (grp.ids.length > 1) ? printSetBase(grp.ids.length, cfg) : printFileBase(grp.names[0], cfg);
   base = cleanName(base).replace(/[\\/:*?"<>|]+/g, '-').replace(/^[.\s]+|[.\s]+$/g, '');
   return (base || 'ملف الطباعة') + '.pdf';
-};
+}'''
 
-/* نفس الاسم في نافذة الفتح والطباعة */
-var nfOutSetsOld = outSets;
-outSets = function(){
-  var sets = nfOutSetsOld();
-  sets.forEach(function(s){
-    var nm = '';
-    for (var i = 0; i < state.files.length; i++){ if (state.files[i].id === s.ids[0]){ nm = state.files[i].name; break; } }
-    s.name = nfBase({ ids:s.ids, names:[cleanName(nm) || 'ملف'], cfg:nfCfgFor(s.ids[0]) }) + '.pdf';
-  });
-  return sets;
-};
-'''
+NEW_SETS = r'''function outSets(){
+  return nfBlocks().map(function(b){ return { key:b.key, ids:b.ids, name: nfBase(b) + '.pdf' }; });
+}'''
 
-BLOCK = '<script>\n' + JS.strip() + '\n</script>\n<!--namefix-end-->\n'
+
+def func_span(src, name):
+    i = src.find('function ' + name + '(')
+    if i < 0:
+        return None
+    j = src.find('{', i)
+    if j < 0:
+        return None
+    depth = 0
+    k = j
+    while k < len(src):
+        c = src[k]
+        if c == '{':
+            depth += 1
+        elif c == '}':
+            depth -= 1
+            if depth == 0:
+                return (i, k + 1)
+        k += 1
+    return None
 
 
 def main():
     with io.open(PAGE, 'r', encoding='utf-8') as f:
         src = f.read()
     before = src
+
+    # drop an earlier out-of-scope version of this patch, if present
     src = re.sub(r'<script>\s*/\*namefix-v1\*/.*?<!--namefix-end-->\n', '', src, flags=re.S)
-    if '</body>' not in src:
-        sys.exit('print.html: </body> not found')
-    src = src.replace('</body>', BLOCK + '</body>', 1)
+
+    for name, new in (('dlAll', NEW_DL), ('waFileName', NEW_WA), ('outSets', NEW_SETS)):
+        span = func_span(src, name)
+        if not span:
+            sys.exit('print.html: %s() not found' % name)
+        src = src[:span[0]] + new + src[span[1]:]
+
+    if MARK not in src:
+        i = src.find('function dlAll(')
+        if i < 0:
+            sys.exit('print.html: anchor for helpers not found')
+        src = src[:i] + HELPERS + '\n' + src[i:]
+
     if src != before:
         with io.open(PAGE, 'w', encoding='utf-8') as f:
             f.write(src)
