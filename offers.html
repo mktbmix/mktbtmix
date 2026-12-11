@@ -411,6 +411,10 @@
             <option value="single" data-price="15" data-qty="1" data-label="قطاعي" data-show="15">قطاعي — القطعة 15 جنيه</option>
             <option value="dozen" data-price="10" data-qty="8" data-label="دستة 8 قطع" data-show="80">جملة — دستة 8 قطع بـ 80 جنيه</option>
           </select>
+          <select class="nb-select nb-type" id="nb1type" aria-label="اختار النوع">
+            <option value="مسطر">مسطر</option>
+            <option value="إنجليزي">إنجليزي</option>
+          </select>
           <div class="acc-price" id="nb1price">15 جنيه</div>
           <div class="nb-note">كراسة ديزني · 80 ورقة · 22.5×16 سم · ورق فاخر</div>
           <div class="nb-note nb-note2">حصريًا لأول مرة · 80 ورقة هنبيعها بسعر 60 ورقة</div>
@@ -425,6 +429,12 @@
             <option value="single" data-price="10" data-qty="1" data-label="قطاعي" data-show="10">قطاعي — الكراسة 10 جنيه</option>
             <option value="dozen" data-price="8" data-qty="10" data-label="دستة 10 قطع" data-show="80">دستة 10 قطع — 80 جنيه</option>
           </select>
+          <select class="nb-select nb-type" id="nb2type" aria-label="اختار النوع">
+            <option value="مسطر">مسطر</option>
+            <option value="إنجليزي">إنجليزي</option>
+            <option value="مربعات">مربعات</option>
+            <option value="9 سطور">9 سطور</option>
+          </select>
           <div class="acc-price" id="nb2price">10 جنيه</div>
           <div class="nb-note">ورق فاخر · المقاس 22.5 × 16 سم</div>
           <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي / مربعات / 9 سطور</div>
@@ -437,6 +447,12 @@
             <option value="single" data-price="15" data-qty="1" data-label="قطاعي" data-show="15">قطاعي — الكراسة 15 جنيه</option>
             <option value="dozen" data-price="10" data-qty="8" data-label="دستة 8 قطع" data-show="80">جملة — دستة 8 قطع بـ 80 جنيه</option>
           </select>
+          <select class="nb-select nb-type" id="nb3type" aria-label="اختار النوع">
+            <option value="مسطر">مسطر</option>
+            <option value="إنجليزي">إنجليزي</option>
+            <option value="مربعات">مربعات</option>
+            <option value="9 سطور">9 سطور</option>
+          </select>
           <div class="acc-price" id="nb3price">15 جنيه</div>
           <div class="nb-note">ورق فاخر · المقاس 22.5 × 16 سم</div>
           <div class="nb-note nb-note2">متوفر منه: مسطر / إنجليزي / مربعات / 9 سطور</div>
@@ -448,6 +464,12 @@
           <select class="nb-select" aria-label="اختار قطاعي ولا دستة" onchange="nbPick(this)">
             <option value="single" data-price="5" data-qty="1" data-label="قطاعي" data-show="5">قطاعي — الكراسة 5 جنيه</option>
             <option value="dozen" data-price="2.75" data-qty="20" data-label="دستة 20 قطعة" data-show="55">دستة 20 قطعة — 55 جنيه بدلا من 60</option>
+          </select>
+          <select class="nb-select nb-type" id="nb4type" aria-label="اختار النوع">
+            <option value="مسطر">مسطر</option>
+            <option value="إنجليزي">إنجليزي</option>
+            <option value="مربعات">مربعات</option>
+            <option value="9 سطور">9 سطور</option>
           </select>
           <div class="acc-price" id="nb4price">5 جنيه</div>
           <div class="nb-note">ورق فاخر · المقاس 20 × 15 سم</div>
@@ -1727,6 +1749,10 @@
           cur.price=parseFloat(o.getAttribute('data-price'))||it.price;
           cur.q=parseInt(o.getAttribute('data-qty'),10)||1;
           cur.name=(lbl?it.name.replace(/ 40 \/ 60 \/ 80$/,'')+' — '+lbl:it.name.replace(/ 40 \/ 60 \/ 80$/,'')+' — '+o.value+' ورقة');}
+        var ty=card.querySelector('.nb-type');
+        if(ty&&ty.options.length){var tv=ty.options[ty.selectedIndex].value;
+          cur.id=cur.id+'-'+tv;
+          cur.name=cur.name+' — '+tv;}
         add(cur);
         b.classList.add('added');
         setTimeout(function(){b.classList.remove('added')},1200);
