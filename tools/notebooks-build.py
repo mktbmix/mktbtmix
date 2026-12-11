@@ -197,7 +197,7 @@ PRODUCTS = [
         'inside_b64': 'tools/nb-5-inside.b64',
         'block_old': NB5_OLD,
         'block_new': NB5_NEW,
-        'sentinel': 'data-noeng',
+        'sentinel': 'صنف خاص لعشاق التميز',
     },
 ]
 
