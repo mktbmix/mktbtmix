@@ -142,6 +142,8 @@ PRODUCT_BLOCK = '''<!--basketplus-start-->
 BASKET_CSS = '''<!--basketplus-start-->
 <style id="basketplus-css">
 .inv-det{display:block;font-size:11px;font-weight:600;color:#64748b;margin-top:2px;}
+.inv-row b{white-space:nowrap;}
+.inv-row>span:first-child{flex:1 1 auto;min-width:0;}
 .itm .det{font-size:10.5px;font-weight:600;color:#64748b;margin-top:2px;line-height:1.5;}
 </style>
 <!--basketplus-end-->'''
