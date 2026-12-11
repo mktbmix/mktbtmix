@@ -60,6 +60,7 @@ CSS = """/*printseq-css-start*/
 .pcard .fr .fl{flex:0 0 auto;min-width:70px;font-size:11px;}
 .pcard .fr .seg{flex:1 1 auto;min-width:0;}
 .pro.off .grid2,.pro.off .fr,.pro.off .fl-logo{display:none;}
+.pseq-count{font-size:12px;font-weight:700;color:#065f46;text-align:center;margin-top:6px;}
 /*printseq-css-end*/
 """
 
@@ -69,6 +70,7 @@ HTML = """<!--printseq-start-->
   <div class="pseq-name" id="pseqName"></div>
   <div class="pseq-meta" id="pseqMeta"></div>
   <div class="pseq-row"><button type="button" class="btn primary" id="pseqPrint">🖨️ اطبع الملف</button></div>
+  <div class="pseq-count" id="pseqCount"></div>
   <div class="pseq-row" id="pseqWinRow" hidden><button type="button" class="btn dark" id="pseqWin">⬇️ نزّل الملف</button></div>
   <div class="pseq-row" id="pseqNextRow" hidden><button type="button" class="btn primary" id="pseqNext">✅ تمت الطباعة، التالي</button></div>
   <div class="pseq-steps" id="pseqSteps"></div>
@@ -130,6 +132,12 @@ function pseqRender(){
   pb.textContent = got ? '🖨️ اطبع الملف تاني' : '🖨️ اطبع الملف';
 
   $('#pseqWinRow').hidden = false;
+
+  var doneN = 0;
+  grps.forEach(function(x){ if (pseq.got[x.id]) doneN++; });
+  var leftN = Math.max(0, n - doneN);
+  var cntEl = $('#pseqCount');
+  if (cntEl) cntEl.textContent = 'هيطبع ' + n + ' ملف - فاضل ' + leftN;
   $('#pseqNextRow').hidden = !got;
   if (got){
     $('#pseqNext').textContent = (pseq.i + 1 < n) ? '✅ تمت الطباعة، التالي' : '✅ تمت الطباعة، خلصت';
