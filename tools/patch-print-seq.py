@@ -68,8 +68,8 @@ HTML = """<!--printseq-start-->
   <div class="pseq-h"><b id="pseqTitle"></b><span id="pseqSub"></span></div>
   <div class="pseq-name" id="pseqName"></div>
   <div class="pseq-meta" id="pseqMeta"></div>
-  <div class="pseq-row"><button type="button" class="btn primary" id="pseqPrint">⬇️ جهّز ونزّل الملف للطباعة</button></div>
-  <div class="pseq-row" id="pseqWinRow" hidden><button type="button" class="btn dark" id="pseqWin">🖨️ افتح نافذة الطباعة</button></div>
+  <div class="pseq-row"><button type="button" class="btn primary" id="pseqPrint">🖨️ اطبع الملف</button></div>
+  <div class="pseq-row" id="pseqWinRow" hidden><button type="button" class="btn dark" id="pseqWin">⬇️ نزّل الملف</button></div>
   <div class="pseq-row" id="pseqNextRow" hidden><button type="button" class="btn primary" id="pseqNext">✅ تمت الطباعة، التالي</button></div>
   <div class="pseq-steps" id="pseqSteps"></div>
   <div class="pseq-note">ملف واحد بس في الشغل في أي وقت. نزّل الملف الحالي، اطبعه، وبعدها اضغط «تمت الطباعة، التالي» — لغاية كده الملف اللي بعده مقفول ومش بيتجهّز.</div>
@@ -83,7 +83,18 @@ var pseq = { on:false, i:0, got:{}, urls:{}, busy:false };
 
 function pseqGroups(){
   var plan = state.plan || buildPlan();
-  return (plan.groups || []).filter(function(g){ return !g.error && g.sides && g.sides.length; });
+  var gs = (plan.groups || []).filter(function(g){ return !g.error && g.sides && g.sides.length; });
+  if (gs.length > 1){
+    var sig = gs.map(function(g){
+      return settingsSig(g.cfg) + '|' + (g.cfg.paper || 'A4') + '|' + (g.cfg.pageMode === 'range' ? String(g.cfg.range || '') : '');
+    });
+    if (sig.every(function(x){ return x === sig[0]; })){
+      var ids = [], pages = 0, sides = 0, sheets = 0;
+      gs.forEach(function(g){ ids.push(g.id); pages += (g.pageCount || 0); sides += (g.sides.length || 0); sheets += (g.sheets || 0); });
+      return [{ id:'merged', ids:ids, name:('عدد ' + gs.length + ' ملف'), pageCount:pages, sides:new Array(sides), sheets:sheets, cfg:gs[0].cfg, merged:true }];
+    }
+  }
+  return gs;
 }
 
 function pseqScroll(){
@@ -102,7 +113,7 @@ function pseqRender(){
   var g = grps[pseq.i], n = grps.length, got = !!pseq.got[g.id];
 
   $('#pseqTitle').textContent = 'الملف ' + (pseq.i + 1) + ' من ' + n;
-  $('#pseqSub').textContent = got ? '✅ اتنزّل — اطبعه وبعدها التالي' : 'مستني التجهيز';
+  $('#pseqSub').textContent = got ? '✅ اتفتح للطباعة — بعدها «تمت الطباعة، التالي»' : 'جاهز للطباعة';
   $('#pseqName').textContent = g.name;
   var m = [];
   m.push(g.pageCount + ' صفحة');
@@ -116,9 +127,9 @@ function pseqRender(){
 
   var pb = $('#pseqPrint');
   pb.disabled = !!pseq.busy;
-  pb.textContent = got ? '⬇️ نزّل الملف تاني' : '⬇️ جهّز ونزّل الملف للطباعة';
+  pb.textContent = got ? '🖨️ اطبع الملف تاني' : '🖨️ اطبع الملف';
 
-  $('#pseqWinRow').hidden = !got;
+  $('#pseqWinRow').hidden = false;
   $('#pseqNextRow').hidden = !got;
   if (got){
     $('#pseqNext').textContent = (pseq.i + 1 < n) ? '✅ تمت الطباعة، التالي' : '✅ تمت الطباعة، خلصت';
@@ -148,6 +159,46 @@ function pseqOpen(){
 }
 
 /* التجهيز والتنزيل: ملف واحد بس، اللي هو الملف الحالي */
+/* الطباعة: نافذة طباعة المتصفح على الملف الحالي بس */
+function pseqPrint(){
+  if (pseq.busy) return;
+  var grps = pseqGroups();
+  var g = grps[pseq.i];
+  if (!g){ setStatus('err', 'مفيش ملف جاهز في الخطوة دي.'); return; }
+  pseq.busy = true;
+  pseqRender();
+  setStatus('info', 'جاري تجهيز «' + esc(g.name) + '» للطباعة (' + (pseq.i + 1) + ' من ' + grps.length + ')…');
+  buildPdf(g.ids || [g.id]).then(function(res){
+    if (res.fails && res.fails.length) showFails(res.fails);
+    var name = printFileBase(g.name, g.cfg) + '.pdf';
+    var url = URL.createObjectURL(res.blob);
+    pseq.urls[g.id] = url;
+    var oldFrame = document.getElementById('pseqPrintFrame');
+    if (oldFrame){ try { oldFrame.remove(); } catch(e){} }
+    var f = document.createElement('iframe');
+    f.id = 'pseqPrintFrame';
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    f.src = url;
+    document.body.appendChild(f);
+    var fired = false;
+    function fire(){
+      if (fired) return;
+      fired = true;
+      try { f.contentWindow.focus(); f.contentWindow.print(); } catch(e){}
+    }
+    f.onload = function(){ setTimeout(fire, 400); };
+    setTimeout(fire, 1400);
+    pseq.got[g.id] = true;
+    pseq.busy = false;
+    setStatus('ok', 'فتحت نافذة الطباعة للملف «' + esc(name) + '» — ده الملف ' + (pseq.i + 1) + ' من ' + grps.length + '.');
+    pseqRender();
+  }).catch(function(err){
+    pseq.busy = false;
+    setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تجهيز الملف.');
+    pseqRender();
+  });
+}
+
 function pseqDownload(){
   if (pseq.busy) return;
   var grps = pseqGroups();
@@ -157,7 +208,7 @@ function pseqDownload(){
   pseqRender();
   setStatus('info', 'جاري تجهيز «' + esc(g.name) + '» (' + (pseq.i + 1) + ' من ' + grps.length + ')…');
 
-  buildPdf([g.id]).then(function(res){
+  buildPdf(g.ids || [g.id]).then(function(res){
     if (res.fails && res.fails.length) showFails(res.fails);
     if (pseq.urls[g.id]){ try { URL.revokeObjectURL(pseq.urls[g.id]); } catch(e){} }
     var url = URL.createObjectURL(res.blob);
@@ -268,8 +319,8 @@ window.__mktbDebug = function(){
 
 /* زر «فتح وطباعة» بقى بيفتح الخطوة الأولى بس */
 $('#btnOpen').onclick = function(){ pseqOpen(); };
-if ($('#pseqPrint')) $('#pseqPrint').onclick = function(){ pseqDownload(); };
-if ($('#pseqWin')) $('#pseqWin').onclick = function(){ pseqWindow(); };
+if ($('#pseqPrint')) $('#pseqPrint').onclick = function(){ pseqPrint(); };
+if ($('#pseqWin')) $('#pseqWin').onclick = function(){ pseqDownload(); };
 if ($('#pseqNext')) $('#pseqNext').onclick = function(){ pseqNext(); };
 
 /* أي تغيير في الملفات أو الإعدادات يرجّع الخطوة الحالية لمستني التجهيز */
