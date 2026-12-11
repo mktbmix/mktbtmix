@@ -452,13 +452,6 @@ def main():
 };"""
     new_dl = """/* زر التنزيل: لو كل الملفات بنفس إعدادات الطباعة يبقوا ملف واحد،
    وغير كده كل ملف لوحده باسمه وإعداداته، بالترتيب */
-function printSetBase(count, cfg){
-  cfg = cfg || {};
-  return count + ' ملف - ' + (cfg.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر')
-    + ' - ' + (cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان')
-    + ' - ' + (cfg.paper || 'A4');
-}
-
 function dlSave(name, blob){
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
@@ -542,17 +535,25 @@ $('#btnDl').onclick = function(){ dlAll(); };"""
 }"""
     new_settings = old_settings + """
 
-/* اسم الملف: الاسم الأصلي - طريقة الطباعة - اللون - مقاس الورق - الصفحات لو نطاق */
-function printFileBase(name, cfg){
+/* ذيل الاسم: اللون - الطباعة - التحجيم، وبعدها المقاس أو النطاق لو مش افتراضي */
+function printSettingsTail(cfg){
   cfg = cfg || {};
   var parts = [];
-  var nm = cleanName(name) || 'ملف الطباعة';
-  parts.push(nm.replace(/\.pdf$/i, ''));
-  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر');
-  parts.push(cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان');
-  parts.push(cfg.paper || 'A4');
+  parts.push(cfg.colour === 'bw' ? 'ابيض واسود' : 'ألوان');
+  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وش وظهر');
+  parts.push(sizingWord(cfg.sizing));
+  if ((cfg.paper || 'A4') !== 'A4') parts.push(cfg.paper);
   if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
   return parts.join(' - ');
+}
+/* ملف واحد لوحده: اسمه الأصلي وبعده إعداداته */
+function printFileBase(name, cfg){
+  var nm = cleanName(name) || 'ملف الطباعة';
+  return nm.replace(/\.pdf$/i, '') + ' - ' + printSettingsTail(cfg);
+}
+/* ملف مجمع: عدد الملفات وبعده إعداداتها */
+function printSetBase(count, cfg){
+  return 'عدد ' + count + ' ملف - ' + printSettingsTail(cfg);
 }"""
     if old_settings in src:
         src = src.replace(old_settings, new_settings, 1)
