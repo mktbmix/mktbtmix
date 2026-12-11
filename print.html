@@ -1145,6 +1145,19 @@ function settingsName(cfg){
   var duplex = (cfg.duplex === 'simplex') ? 'وجه واحد' : 'وش وظهر';
   return 'طباعه ' + colour + ' - ' + duplex + ' - ' + sizingWord(cfg.sizing);
 }
+
+/* اسم الملف: الاسم الأصلي - طريقة الطباعة - اللون - مقاس الورق - الصفحات لو نطاق */
+function printFileBase(name, cfg){
+  cfg = cfg || {};
+  var parts = [];
+  var nm = cleanName(name) || 'ملف الطباعة';
+  parts.push(nm.replace(/\.pdf$/i, ''));
+  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر');
+  parts.push(cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان');
+  parts.push(cfg.paper || 'A4');
+  if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
+  return parts.join(' - ');
+}
 /* بصمة إعدادات الطباعة: كل ملفات بنفس البصمة بتتجمع في ملف واحد */
 function settingsSig(cfg){
   cfg = cfg || {};
@@ -1165,9 +1178,10 @@ function outSets(){
   });
   return order.map(function(k){
     var set = map[k];
-    var base = settingsName(set.cfg);
-    if (set.ids.length > 1) base = 'ملف مجمع به عدد ' + set.ids.length + ' ملف - ' + base;
-    return { key:k, ids:set.ids, name: cleanName(base) + '.pdf' };
+    var nm = '';
+    for (var fi = 0; fi < state.files.length; fi++){ if (state.files[fi].id === set.ids[0]){ nm = state.files[fi].name; break; } }
+    if (set.ids.length > 1) nm = (cleanName(nm).replace(/\.pdf$/i, '') || 'ملف') + ' + ' + (set.ids.length - 1) + ' ملف';
+    return { key:k, ids:set.ids, name: printFileBase(nm, set.cfg) + '.pdf' };
   });
 }
 function outName(){
@@ -2160,7 +2174,7 @@ function pseqDownload(){
     if (pseq.urls[g.id]){ try { URL.revokeObjectURL(pseq.urls[g.id]); } catch(e){} }
     var url = URL.createObjectURL(res.blob);
     pseq.urls[g.id] = url;
-    var name = (cleanName(g.name) || ('ملف ' + (pseq.i + 1))).replace(/\.pdf$/i, '') + '.pdf';
+    var name = printFileBase(g.name || ('ملف ' + (pseq.i + 1)), g.cfg) + '.pdf';
 
     var a = document.createElement('a');
     a.href = url; a.download = name;
