@@ -42,6 +42,15 @@ CSS = """/*printseq-css-start*/
 .pro .grid2{gap:6px 8px;}
 .pro .grid2 .lbl{font-size:9.5px;margin-bottom:2px;}
 .pro .grid2 select,.pro .grid2 input[type=number]{width:100%;font-size:10px;height:26px;padding:0 4px;}
+@media(max-width:520px){
+  .pro .fr{flex-wrap:wrap;}
+  .pro .fl-logo{order:-1;flex:1 1 100%;max-width:none;margin:0 0 4px;}
+  .pro .fl-logo label{font-size:11px;}
+  .pro .grid2{grid-template-columns:1fr;}
+  .pro .grid2 .lbl{font-size:11px;}
+  .pro .grid2 select,.pro .grid2 input[type=number]{font-size:12px;height:32px;padding:0 6px;}
+  .pro .fr .seg button{font-size:11.5px;padding:6px 4px;}
+}
 .pro .fr .seg button{font-size:10px;padding:5px 2px;}
 /*printseq-css-end*/
 """
