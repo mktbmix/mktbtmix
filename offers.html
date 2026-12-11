@@ -373,6 +373,7 @@
 .pnav-btn .bcount{position:absolute;top:-5px;left:-5px;min-width:18px;height:18px;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;padding:0 4px;box-shadow:0 1px 3px rgba(0,0,0,.3);display:none;}
 </style>
 <style id="nbcss">
+.nb-select{width:100%;margin-top:4px;border:1.5px solid #16a34a;border-radius:9px;padding:6px 8px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;color:#14532d;background:#fff;text-align:center;}
 .nb-card{justify-content:flex-start;}
 .nb-card h3{min-height:38px;display:flex;align-items:center;justify-content:center;}
 .nb-card img{height:120px;object-fit:contain;background:#f7fbf8;border-radius:10px;}
@@ -438,14 +439,18 @@
           <div class="nb-note nb-note2">متوفر: مسطر / إنجليزي / مربعات / 9 سطور</div>
           <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B1%D8%A7%D8%B3%D8%A9%2028%20%D9%84%D9%88%D9%83%D8%B3" target="_blank" rel="noopener">اطلب</a>
         </div>
-        <div class="game-card nb-card" data-offer-id="notebooks-5" data-line="كشكول جلد بارز 40 / 60 / 80">
+        <div class="game-card nb-card" data-offer-id="notebooks-5" data-line="كشكول جلد بارز">
           <h3>كشكول جلد بارز 40 / 60 / 80</h3>
-          <img src="images/catalog/notebooks/lox_0001.jpg" alt="كشكول جلد بارز 40 / 60 / 80" loading="lazy" decoding="async" width="400" height="400">
-          <div class="acc-price nb-noprice">السعر مفاجأة · قطاعي فقط</div>
+          <img src="images/catalog/notebooks/lox_0001.jpg" alt="كشكول جلد بارز" loading="lazy" decoding="async" width="400" height="400">
+          <select class="nb-select" aria-label="اختار عدد الورق" onchange="nbPick(this)">
+            <option value="40" data-price="20">40 ورقة — 20 جنيه</option>
+            <option value="60" data-price="25">60 ورقة — 25 جنيه</option>
+            <option value="80" data-price="30">80 ورقة — 30 جنيه</option>
+          </select>
+          <div class="acc-price" id="nb5price">20 جنيه</div>
           <div class="nb-note">22.5×16 سم · جلدته رسومات كارتون بارزة</div>
-          <div class="nb-note nb-note2">ورق فاخر</div>
-          <div class="nb-note nb-note2">متوفر: مسطر / إنجليزي</div>
-          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%AC%D9%84%D8%AF%20%D8%A8%D8%A7%D8%B1%D8%B2%2040%20%2F%2060%20%2F%2080" target="_blank" rel="noopener">اطلب</a>
+          <div class="nb-note nb-note2">ورق فاخر · مسطر / إنجليزي</div>
+          <a class="game-btn" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%83%D8%B4%D9%83%D9%88%D9%84%20%D8%AC%D9%84%D8%AF%20%D8%A8%D8%A7%D8%B1%D8%B2" target="_blank" rel="noopener">اطلب</a>
         </div>
         </div>
       </div>
@@ -1699,7 +1704,13 @@
       b.innerHTML=ICON+'<span class="plus">+</span>';
       b.addEventListener('click',function(ev){
         ev.preventDefault();
-        add(it);
+        var cur={id:it.id,name:it.name,price:it.price,img:it.img,q:1};
+        var sel=card.querySelector('.nb-select');
+        if(sel&&sel.options.length){var o=sel.options[sel.selectedIndex];
+          cur.id=it.id+'-'+o.value;
+          cur.price=parseInt(o.getAttribute('data-price'),10)||it.price;
+          cur.name=it.name.replace(/ 40 \/ 60 \/ 80$/,'')+' — '+o.value+' ورقة';}
+        add(cur);
         b.classList.add('added');
         setTimeout(function(){b.classList.remove('added')},1200);
       });
@@ -1715,6 +1726,14 @@
 </script>
 <style id="pnavbasketcss">.pnav-basket{position:relative;border:1.5px solid #16a34a;color:#16a34a;}.pnav-basket:hover{background:#16a34a;color:#fff;}.pnav-basket .plus{position:absolute;bottom:-2px;left:-2px;width:16px;height:16px;border-radius:50%;background:#16a34a;color:#fff;font-size:13px;font-weight:700;line-height:16px;text-align:center;font-family:'Cairo',sans-serif;}.pnav-basket .bcount{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;padding:0 4px;display:none;font-family:'Cairo',sans-serif;}</style><script>(function(){try{var c=JSON.parse(localStorage.getItem("mktb_cart")||"[]");var n=0;for(var i=0;i<c.length;i++)n+=(c[i].q||1);var b=document.querySelector(".pnav-basket .bcount");if(b&&n>0){b.textContent=n;b.style.display="block";}}catch(e){}})();</script>
 <style id="pnavplacecss">.pnav.inbar{position:static;top:auto;right:auto;margin:0;flex:0 0 auto;}.pnav.inhead{position:absolute;top:6px;right:8px;z-index:50;}header{position:relative;}.pnav.incard{position:absolute;top:8px;right:8px;z-index:50;}.card{position:relative;}</style>
+<script>
+function nbPick(sel){
+  var card=sel.closest('.nb-card');
+  var o=sel.options[sel.selectedIndex];
+  var pr=card.querySelector('.acc-price');
+  if(pr)pr.textContent=o.getAttribute('data-price')+' جنيه';
+}
+</script>
 </body>
 
   </html>
