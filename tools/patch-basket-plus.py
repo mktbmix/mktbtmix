@@ -58,33 +58,29 @@ PRINT_BLOCK = '''<!--basketplus-start-->
   }
   function num(n){var v=Math.round(n*100)/100;return String(v).replace(/\\.00$/,'');}
 
-  /* one line per distinct print configuration; repeats add to the same line */
+  /* one line per distinct print configuration; repeats add to the same line.
+     الأرقام بتتقرأ من حساب الطباعة الظاهر على الشاشة عن طريق الجسر اللي جوه الصفحة */
   function addPrint(){
-    var plan=(typeof state!=='undefined'&&state.plan)?state.plan:null;
-    if(!plan||!plan.groups||!plan.groups.length){toast('مفيش ملفات جاهزة للطباعة لسه');return;}
-    var c=get(),added=0,skipped=0;
-    plan.groups.forEach(function(g){
-      if(g.error){skipped++;return;}
-      var rate=rateOf(g.cfg.sizing,g.cfg.colour,g.cfg.duplex);
-      var simplex=isSimplex(g.cfg);
-      var units=simplex?(g.sides.length||0):(g.sheets||0);
-      if(!(rate>0)||!(units>0)){skipped++;return;}
-      var total=rate*units;
-      var pages=g.pageCount||units;
-      var colour=(g.cfg.colour==='bw')?'أبيض وأسود':'ألوان';
-      var sides=(g.cfg.duplex==='simplex')?'وش فقط':'وش وظهر';
-      var name='طباعة '+pages+' صفحات '+colour+' '+sides;
-      var detail=num(rate)+'ج × '+units+' '+(simplex?'وجه':'ورقة')+' = '+num(total)+' جنيه';
-      var key='print|'+g.cfg.sizing+'|'+g.cfg.colour+'|'+g.cfg.duplex+'|'+rate+'|'+units+'|'+total;
+    var lines=[];
+    if(typeof window.__mktbPrintLines==='function'){
+      try{ lines=window.__mktbPrintLines()||[]; }catch(e){ lines=[]; }
+    }
+    if(!lines.length){
+      var hasFiles=false;
+      try{ var fl=document.getElementById('fileList'); hasFiles=!!(fl&&fl.children&&fl.children.length); }catch(e){}
+      toast(hasFiles?'حدد الصفحات والألوان والطباعة عشان يتحسب السعر':'ارفع ملف PDF الأول — السعر بيتحسب من عدد الصفحات');
+      return;
+    }
+    var c=get(),added=0,sum=0;
+    lines.forEach(function(ln){
       var found=null,i;
-      for(i=0;i<c.length;i++){if(c[i].id===key){found=c[i];break;}}
+      for(i=0;i<c.length;i++){if(c[i].id===ln.key){found=c[i];break;}}
       if(found){found.q+=1;}
-      else{c.push({id:key,name:name,detail:detail,price:total,q:1,img:'',kind:'print'});}
-      added++;
+      else{c.push({id:ln.key,name:ln.name,detail:ln.detail,price:ln.price,q:1,img:'',kind:'print'});}
+      added++;sum+=ln.price;
     });
-    if(!added){toast('مفيش حساب طباعة جاهز بعد ما تحدد الصفحات والألوان');return;}
     put(c);
-    toast('اتضافت للسلة: '+added+' بند طباعة'+(skipped?' · '+skipped+' ملف مش جاهز':''));
+    toast('اتضافت للسلة: '+added+' بند طباعة · '+num(sum)+' جنيه');
   }
 
   function mount(){
