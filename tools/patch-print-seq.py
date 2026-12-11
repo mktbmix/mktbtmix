@@ -680,18 +680,11 @@ function waPrecompute(){
   waBuildFile().then(function(){ waPreBusy = false; }, function(){ waPreBusy = false; });
 }
 
-/* المشاركة: (ملف + نص) وإلا (ملف لوحده) — مفيش حالة يتبعت فيها نص بدون ملف */
+/* المشاركة: نداء مباشر بالملف والنص، من غير أي بوابة canShare.
+   canShare بترجع false على سامسونج إنترنت وهي نفسها بتقبل الملف. */
 function waShareNow(file, caption){
   if (!navigator.share) return Promise.reject(new Error('nosupport'));
-  var can = true;
-  try { can = !navigator.canShare || navigator.canShare({ files:[file] }); } catch(e){ can = false; }
-  if (can){
-    return navigator.share({ files:[file], text:caption }).catch(function(err){
-      if (err && err.name === 'AbortError') throw err;
-      return navigator.share({ files:[file] });
-    });
-  }
-  return navigator.share({ files:[file] });
+  return navigator.share({ files:[file], text:caption });
 }
 
 function waSend(){
@@ -792,6 +785,10 @@ def main():
     src = src.replace('<p class="auto-line">كل حاجة بتتعمل لوحدها: ارفع ملفاتك، اضغط «إرسال إلى واتساب المكتبة»، والبرنامج بيظبط إعدادات الطباعة ويحسب السعر ويبعت الطلب للمكتبة.</p>\n', '')
     src = src.replace('<p class="sub">تحويل الصفحات لصور بدقة الطباعة وترتيبها كراسة (وجه وظهر) وتصدير ملف PDF واحد جاهز للطباعة</p>', '')
     src = src.replace('<p class="auto-line">كل حاجة بتتعمل لوحدها: ارفع ملفاتك، اضغط «إرسال إلى واتساب المكتبة»، والبرنامج بيظبط إعدادات الطباعة ويحسب السعر ويبعت الطلب للمكتبة.</p>', '')
+
+    # مفيش بوابة canShare في أي مسار مشاركة
+    src = src.replace("try { canFiles = !!(navigator.share && navigator.canShare && navigator.canShare({ files:[file] })); } catch(e){ canFiles = false; }",
+                      "try { canFiles = !!navigator.share; } catch(e){ canFiles = false; }")
 
     # تنويه الدمج: بيتكلم عن الملف الواحد، وبيظهر مع أي أكتر من ملف
     src = src.replace('كل الملفات اندمجت في ملف واحد للإرسال، والمكتبة هتسلمك كل ملف لوحده عادي. ودا اوبشن سحري لمنع الأخطاء.',
