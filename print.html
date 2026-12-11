@@ -296,6 +296,10 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .pcard .fr .seg{flex:1 1 auto;min-width:0;}
 .pro.off .grid2,.pro.off .fr,.pro.off .fl-logo{display:none;}
 .pseq-count{font-size:12px;font-weight:700;color:#065f46;text-align:center;margin-top:6px;}
+.pvwrap{position:relative;}
+.pvprog{position:absolute;left:10px;right:10px;top:10px;height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;z-index:5;}
+.pvprog[hidden]{display:none;}
+.pvprog i{display:block;height:100%;width:0;background:#16a34a;border-radius:99px;transition:width .25s ease;}
 /*printseq-css-end*/
 </style>
 </head>
@@ -868,7 +872,7 @@ function cardHTML(f){
      + '<button type="button" class="pvb" data-act="next" aria-label="التالي">\u2039</button>'
      + '<button type="button" class="pvb" data-act="prev" aria-label="السابق">\u203A</button>'
      + '</div></div>';
-  h += '<div class="preview"></div>';
+  h += '<div class="pvwrap"><div class="preview"></div><div class="pvprog" hidden><i></i></div></div>';
   h += '<div class="fsum">'
      + '<div class="fs-i"><b>0</b><span>إجمالي الصفحات</span></div>'
      + '<div class="fs-i"><b>0</b><span>عدد الأوجه</span></div>'
@@ -2473,6 +2477,37 @@ document.addEventListener('change', function(e){
   var body = box ? box.querySelector('.pcard-b') : null;
   if (body) body.hidden = !t.checked;
 });
+
+/* شريط تقدم جوه معاينة الملف أثناء التجهيز */
+var __pvBars = [];
+var __setProgress0 = setProgress;
+setProgress = function(frac){
+  __setProgress0.apply(null, arguments);
+  var w = (frac == null) ? null : Math.max(0, Math.min(1, frac));
+  __pvBars.forEach(function(p){
+    if (w == null){ p.hidden = true; p.firstElementChild.style.width = '0%'; }
+    else { p.hidden = false; p.firstElementChild.style.width = Math.round(w * 100) + '%'; }
+  });
+  if (w == null) __pvBars = [];
+};
+
+var __buildPdf0 = buildPdf;
+buildPdf = function(onlyIds){
+  __pvBars = [];
+  var ids = (onlyIds && onlyIds.length) ? onlyIds : state.files.map(function(f){ return f.id; });
+  ids.forEach(function(id){
+    var c = document.getElementById('card-' + id);
+    var p = c ? c.querySelector('.pvprog') : null;
+    if (p){ p.hidden = false; p.firstElementChild.style.width = '4%'; __pvBars.push(p); }
+  });
+  function clearBars(){
+    __pvBars.forEach(function(p){ p.firstElementChild.style.width = '100%'; });
+    setTimeout(function(){ __pvBars.forEach(function(p){ p.hidden = true; p.firstElementChild.style.width = '0%'; }); __pvBars = []; }, 500);
+  }
+  return __buildPdf0.apply(null, arguments).then(function(r){ clearBars(); return r; },
+                                                 function(e){ __pvBars.forEach(function(p){ p.hidden = true; p.firstElementChild.style.width='0%'; }); __pvBars = []; throw e; });
+};
+
 /* ---------- رفع صور دفعة واحدة -> ملف PDF واحد ---------- */
 function isImg(f){ return /^image\//i.test(f.type || '') || /\.(jpe?g|png|webp|bmp)$/i.test(f.name || ''); }
 
