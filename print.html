@@ -405,7 +405,7 @@ body{padding-top:34px;}
 
 <section class="sec" id="secSend">
   <h2><span class="n">5</span>خامسا: إرسال أو تحميل الملف الجاهز للطباعة</h2>
-<div class="mergenote" id="mergeNote" hidden>كل الملفات اندمجت في ملف واحد للإرسال، والمكتبة هتسلمك كل ملف لوحده عادي. ودا اوبشن سحري لمنع الأخطاء.</div>
+<div class="mergenote" id="mergeNote" hidden>كل الملفات اندمجت في ملف واحد للإرسال، والمكتبة بتطبع كل ملف بإعداداته اللي جوه التركيب. ودا أوبشن سحري لمنع الأخطاء.</div>
 <div class="actions">
   <button class="btn primary" id="btnDl">⬇️ تنزيل PDF</button>
   <button class="btn dark" id="btnOpen">🖨️ فتح وطباعة</button>
@@ -1785,7 +1785,7 @@ function syncMergeNote(){
   if (!el) return;
   var plan = state.plan || buildPlan();
   var ready = plan.groups.filter(function(g){ return !g.error && g.sides.length; });
-  el.hidden = !(ready.length > 1 && waGroups().length === 1);
+  el.hidden = !(ready.length > 1);
 }
 function markUpdating(){
   Array.prototype.forEach.call(document.querySelectorAll('#fileList li.file'), function(li){
