@@ -1,5 +1,5 @@
 games-section
 books-section
-notebooks-section
 accessories-section
+notebooks-section
 pens-section
