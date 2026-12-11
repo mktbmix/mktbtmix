@@ -429,7 +429,7 @@ body{padding-top:34px;}
 <div class="status" id="status"></div>
 <div class="bar" id="bar"><i></i></div>
 <div class="fails" id="fails"></div>
-<p class="hint" style="text-align:center;margin-top:12px;">الطباعة بتمشي ملف ملف: كل ملف بيتجهّز ويتنزّل لوحده، ومش بيبدأ اللي بعده غير لما تأكد إنك طبعت اللي قبله. «تنزيل PDF» و«إرسال إلى واتساب» بيفضلوا ملف واحد مجمع للإرسال.</p>
+<p class="hint" style="text-align:center;margin-top:12px;">الطباعة بتمشي ملف ملف: كل ملف بيتفتح في نافذة طباعة لوحده، ومش بيبدأ اللي بعده غير لما تأكد إنك طبعت اللي قبله. «تنزيل PDF» و«إرسال إلى واتساب» بيفضلوا ملف واحد مجمع للإرسال.</p>
 </section>
 
 <div class="pgate">
@@ -2244,7 +2244,7 @@ function pseqOpen(){
     return;
   }
   pseq.on = true; pseq.i = 0; pseq.got = {};
-  setStatus('info', 'الطباعة بتمشي ملف ملف — الملف 1 من ' + grps.length + ': جهّزه ونزّله الأول.');
+  setStatus('info', 'الطباعة بتمشي ملف ملف — الملف 1 من ' + grps.length + ': اضغط «اطبع الملف» وهو يفتح نافذة الطباعة.');
   pseqRender();
   pseqScroll();
 }
