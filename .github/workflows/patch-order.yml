@@ -1,0 +1,31 @@
+name: Section order arrows
+
+# Adds the up/down arrows to the section headers of offers.html (admin mode
+# only) and fixes the leftover badge code on that page. Safe to re-run.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/patch-order.py'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch offers.html
+        run: python3 tools/patch-order.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Section reorder arrows in admin mode, and basket badge counts lines"
+          git push
