@@ -1171,6 +1171,19 @@ function printFileBase(name, cfg){
   if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
   return parts.join(' - ');
 }
+
+/* اسم الملف: الاسم الأصلي - طريقة الطباعة - اللون - مقاس الورق - الصفحات لو نطاق */
+function printFileBase(name, cfg){
+  cfg = cfg || {};
+  var parts = [];
+  var nm = cleanName(name) || 'ملف الطباعة';
+  parts.push(nm.replace(/\.pdf$/i, ''));
+  parts.push(cfg.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر');
+  parts.push(cfg.colour === 'bw' ? 'أبيض وأسود' : 'ألوان');
+  parts.push(cfg.paper || 'A4');
+  if (cfg.pageMode === 'range' && String(cfg.range || '').trim()) parts.push('صفحات ' + String(cfg.range).trim());
+  return parts.join(' - ');
+}
 /* بصمة إعدادات الطباعة: كل ملفات بنفس البصمة بتتجمع في ملف واحد */
 function settingsSig(cfg){
   cfg = cfg || {};
