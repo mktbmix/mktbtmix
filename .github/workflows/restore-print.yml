@@ -1,0 +1,35 @@
+name: Restore print.html to the approved 01:18 state
+
+# Puts print.html back exactly as it was at commit b4fb265d4e (01:06 EET),
+# the state Hamdi approved at 01:18: counter inside the page at the bottom,
+# overflow fixed, red box hidden, print chain one file at a time.
+# Everything after it stays on branch backup-after-0118.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/restore-print.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore print.html
+        run: git checkout b4fb265d4e81516f9e567e6b1e2f30e160b71571 -- print.html
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Restore print.html to the state approved at 01:18"
+          git push
