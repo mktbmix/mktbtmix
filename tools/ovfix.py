@@ -11,7 +11,7 @@ PAGE = os.path.join(ROOT, 'print.html')
 BLOCK = """<!--ovfix-start-->
 <style id="ovfix-css">
 html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
-.ovwrap{display:flex;flex-direction:column;align-items:center;width:100%;max-width:100vw;overflow-x:hidden;position:relative;}
+.ovwrap{display:flex;flex:1 1 100%;flex-direction:column;align-items:center;width:100%;max-width:100vw;min-width:0;overflow-x:hidden;position:relative;}
 .ovwrap *{min-width:0;}
 .ovwrap .file,.ovwrap .pcard,.ovwrap .preview,.ovwrap .status,.ovwrap .fails,.ovwrap .mergenote{max-width:100%;box-sizing:border-box;}
 .ovwrap .preview{width:100%;max-width:100%;contain:paint;overflow-x:auto;}
@@ -95,6 +95,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 def main():
     with io.open(PAGE, encoding='utf-8') as f:
         src = f.read()
+    src = re.sub(r"<style\b[^>]*\bid=[\"']buildstamp[\"'][^>]*>.*?</style>\s*", "\n", src, flags=re.S | re.I)
+    src = re.sub(r"<div\b[^>]*\bid=[\"']buildstamp[\"'][^>]*>.*?</div>\s*", "\n", src, flags=re.S | re.I)
     src = re.sub(r"<!--ovfix-start-->.*?<!--ovfix-end-->\n?", "", src, flags=re.S)
     # شيل السطر التعريفي والتنويه الأخضر اللي تحت العنوان
     src = re.sub(r'<p class="sub">.*?</p>\s*', '', src, count=1, flags=re.S)
