@@ -977,6 +977,15 @@ function syncBulk(){
 }
 
 /* ---------- preview strips (one per file) ---------- */
+/* اسم الوجه في المعاينة: وجه وظهر بيتبادلوا على نفس الورقة */
+function faceName(side, cfg){
+  if (cfg && cfg.duplex !== 'simplex' && side && side.kind === 'side'){
+    var n = Math.ceil(side.sheet / 2);
+    return ((side.sheet % 2) ? 'وجه ' : 'ظهر ') + n;
+  }
+  return 'وجه ' + side.sheet;
+}
+
 function renderPreview(){
   var token = ++state.token;
   var plan = state.plan || buildPlan();
@@ -1021,7 +1030,7 @@ function renderPreview(){
       var cv = document.createElement('canvas');
       cell.appendChild(cv);
       var cap = el('div','cap');
-      cap.textContent = (side.kind === 'side') ? ('وجه ' + side.sheet + (side.pad ? ' — فاضي' : '')) : ('الورقة ' + side.sheet + ' — ' + side.label);
+      cap.textContent = (side.kind === 'side') ? (faceName(side, g.cfg) + (side.pad ? ' — فاضي' : '')) : ('الورقة ' + side.sheet + ' — ' + side.label);
       cell.appendChild(cap);
       stage.appendChild(cell);
 
@@ -1050,7 +1059,11 @@ function renderPreview(){
       if (!cells.length){ cnt.textContent = 'مفيش أوجه'; bNext.disabled = true; bPrev.disabled = true; return; }
       function labelAt(i){
         var side = cells[i].side;
-        if (side.kind === 'side') return { pos:'وجه ' + side.sheet + ' من ' + g.sides.length, face:(side.pad ? ' — فاضي' : '') };
+        if (side.kind === 'side'){
+          var duplex = (g.cfg.duplex !== 'simplex');
+          var total = duplex ? Math.ceil(g.sides.length / 2) : g.sides.length;
+          return { pos: faceName(side, g.cfg) + ' من ' + total, face:(side.pad ? ' — فاضي' : '') };
+        }
         return { pos:'الورقة ' + side.sheet + ' من ' + g.sheets, face:(side.label ? ' — ' + (side.label === 'الوجه الأمامي' ? 'أمامي' : 'ظهر') : '') };
       }
       function cur(){
