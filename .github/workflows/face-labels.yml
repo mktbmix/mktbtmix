@@ -1,0 +1,28 @@
+name: Face and back labels
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/face-labels.py'
+
+permissions:
+  contents: write
+
+jobs:
+  labels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Label duplex preview pages وجه 1 / ظهر 1
+        run: python3 tools/face-labels.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Print page: وجه/ظهر labels in the preview for duplex"
+          git push
