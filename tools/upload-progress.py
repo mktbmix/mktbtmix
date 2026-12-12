@@ -145,6 +145,10 @@ def main():
     src = src.replace('</body>', '<style id="upbar">' + CSS + '</style>\n'
                                  '<style id="pvbar">' + PVCSS + '</style>\n</body>', 1)
 
+    # drop the spoken ordinals; the numbered badges carry the order
+    ord_re = re.compile(r'(<span class="n">\d+</span>)\s*(?:[\u0623\u0627]\u0648\u0644\u0627|\u062b\u0627\u0646\u064a\u0627|\u062b\u0627\u0644\u062b\u0627|\u0631\u0627\u0628\u0639\u0627|\u062e\u0627\u0645\u0633\u0627|\u0633\u0627\u062f\u0633\u0627)\s*:\s*')
+    src = ord_re.sub(r'\1 ', src)
+
     # addFiles: batch start, byte-wise reading, per-file end
     if 'loadStart(arr.length);' in src:
         src = src.replace('loadStart(arr.length);', 'loadStart(arr);', 1)
@@ -184,7 +188,7 @@ def main():
     if src != before:
         with io.open(PAGE, 'w', encoding='utf-8') as f:
             f.write(src)
-        print('print.html: aggregate upload progress bar + preview loading bar')
+        print('print.html: progress bars + section headings without ordinals')
     else:
         print('print.html: already applied')
 
