@@ -1,0 +1,28 @@
+name: Print page image types
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/image-type.py'
+
+permissions:
+  contents: write
+
+jobs:
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decide the file type from the bytes
+        run: python3 tools/image-type.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Print page: .jpeg and any real image is accepted"
+          git push
