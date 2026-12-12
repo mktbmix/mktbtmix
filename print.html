@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>طباعة البوكليت | مكتبة مكس</title>
 <link href="fonts/cairo.css" rel="stylesheet">
@@ -1344,7 +1347,9 @@ function repairPdf(bytes){
 }
 function openAsPdf(buf){
   var bytes = new Uint8Array(buf);
-  if (sniffKind(bytes) !== 'pdf') return Promise.reject({ name:'NotPdf' });
+  if (sniffKind(bytes) !== 'pdf'){
+    return Promise.reject({ name:'NotPdf', diag:(lastDiag[(arguments[1] && arguments[1].name) || ''] || null) });
+  }
   return pdfjsLib.getDocument({ data: bytes }).promise.catch(function(err){
     if (err && err.name === 'PasswordException'){
       var pass = null;
@@ -1361,7 +1366,12 @@ function openAsPdf(buf){
 /* رسالة بتقول السبب الحقيقي بدل «مش PDF صالح» لكل حاجة */
 function openReason(err){
   var n = (err && err.name) ? String(err.name) : '';
-  if (n === 'NotPdf') return 'الملف مش PDF — ارفع ملف PDF أو صورة JPG/PNG';
+  if (n === 'NotPdf'){
+    var d = (err && err.diag) ? err.diag : null;
+    if (!d) return 'الملف مش PDF — ارفع ملف PDF أو صورة JPG/PNG · نسخة ' + BUILD;
+    return 'مش PDF ولا صورة معروفة · النوع: ' + d.kind + ' · الموبايل قال: ' + d.type
+         + ' · أول بايتات: ' + d.head + ' · ' + Math.round((d.size||0)/1024) + ' كيلو · نسخة ' + BUILD;
+  }
   if (n === 'NeedPassword') return 'الملف مقفول بكلمة سر ومحتاج كلمة المرور';
   if (n === 'PasswordException') return 'كلمة المرور غلط — ارفع الملف تاني واكتبها صح';
   if (n === 'InvalidPDFException') return 'الملف تالف أو ناقص — جرّب ترفعه تاني';
@@ -1911,7 +1921,7 @@ input.addEventListener('change', function(){ addPicked(input.files).then(functio
 });
 drop.addEventListener('drop', function(e){
   var files = e.dataTransfer && e.dataTransfer.files;
-  if (files && files.length) addFiles(files);
+  if (files && files.length) addPicked(files).then(function(){ if (input) input.value = ''; });
 });
 
 window.addEventListener('resize', function(){
@@ -2521,15 +2531,53 @@ function sniffPdf(b){
   for (var i=0;i<lim;i++) head += String.fromCharCode(b[i]);
   return head.indexOf('%PDF') >= 0;
 }
+/* آخر تشخيص لكل ملف: بيظهر في الرسالة الحمرا عشان صورة من الموبايل تكفي */
+var BUILD = '2026-12-12 22:32';
+var lastDiag = {};
+function hexHead(b){
+  var out = [];
+  for (var i=0;i<Math.min(12,b.length);i++) out.push(('0'+b[i].toString(16)).slice(-2));
+  return out.join(' ');
+}
+function looksHeic(b){
+  if (b.length < 12) return false;
+  var tag = String.fromCharCode(b[4],b[5],b[6],b[7]);
+  if (tag !== 'ftyp') return false;
+  var brand = String.fromCharCode(b[8],b[9],b[10],b[11]).toLowerCase();
+  return /^(heic|heix|hevc|hevx|heim|heis|hevm|hevs|mif1|msf1|avif|avis)$/.test(brand);
+}
+function readHead(file){
+  return new Promise(function(res){
+    var slice;
+    try { slice = file.slice(0, 1024); } catch(e){ res(new Uint8Array(0)); return; }
+    if (slice.arrayBuffer){
+      slice.arrayBuffer().then(function(buf){ res(new Uint8Array(buf)); }, function(){ frHead(slice, res); });
+      return;
+    }
+    frHead(slice, res);
+  });
+}
+function frHead(blob, res){
+  try {
+    var fr = new FileReader();
+    fr.onload = function(){ res(new Uint8Array(fr.result)); };
+    fr.onerror = function(){ res(new Uint8Array(0)); };
+    fr.readAsArrayBuffer(blob);
+  } catch(e){ res(new Uint8Array(0)); }
+}
 function fileKind(file){
-  return file.slice(0, 1024).arrayBuffer().then(function(buf){
-    var b = new Uint8Array(buf);
-    if (sniffImageKind(b)) return 'image';
-    if (sniffPdf(b)) return 'pdf';
-    if (/^image\//i.test(file.type || '')) return 'image';
-    return 'other';
+  var name = String(file.name || ''), type = String(file.type || '');
+  var imgExt = /\.(jpe?g|jpeg|jpe|jfif|png|webp|bmp|gif|heic|heif|avif)$/i.test(name);
+  return readHead(file).then(function(b){
+    var d = { build:BUILD, name:name, type:(type || 'بدون'), size:(file.size || 0), head:hexHead(b), kind:'' };
+    if (looksHeic(b)) { d.kind = 'heic'; lastDiag[name] = d; return 'image'; }
+    if (sniffImageKind(b)) { d.kind = 'image'; lastDiag[name] = d; return 'image'; }
+    if (sniffPdf(b)) { d.kind = 'pdf'; lastDiag[name] = d; return 'pdf'; }
+    if (/^image\//i.test(type) || imgExt) { d.kind = 'image-guess'; lastDiag[name] = d; return 'image'; }
+    d.kind = 'other'; lastDiag[name] = d; return 'other';
   }).catch(function(){
-    return (/^image\//i.test(file.type || '') || /\.(jpe?g|jpeg|jpe|jfif|png|webp|bmp|gif)$/i.test(file.name || '')) ? 'image' : 'other';
+    lastDiag[name] = { build:BUILD, name:name, type:(type || 'بدون'), size:(file.size || 0), head:'?', kind:'error' };
+    return (/^image\//i.test(type) || imgExt) ? 'image' : 'other';
   });
 }
 function isImg(f){ return /^image\//i.test(f.type || '') || /\.(jpe?g|jpeg|jpe|jfif|png|webp|bmp|gif)$/i.test(f.name || ''); }
@@ -2551,7 +2599,12 @@ function imgEl(file){
     var url = URL.createObjectURL(file);
     var img = new Image();
     img.onload = function(){ URL.revokeObjectURL(url); res(img); };
-    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('صورة مش مقروءة')); };
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      var d = lastDiag[String(file.name || '')] || {};
+      rej(new Error('الصورة مش مقروءة: ' + (d.kind || '?') + ' · الموبايل قال: ' + (d.type || '?')
+        + ' · أول بايتات: ' + (d.head || '?') + ' · نسخة ' + BUILD));
+    };
     img.src = url;
   });
 }
@@ -2583,7 +2636,18 @@ function addImageBatch(files){
         setProgress(idx / files.length);
         return imgEl(file).then(function(img){
           var c = imgCanvas(img, 2200);
-          return new Promise(function(res){ c.toBlob(function(b){ res(b); }, 'image/jpeg', 0.82); });
+          return new Promise(function(res){
+            if (!c.toBlob){
+              try {
+                var data = c.toDataURL('image/jpeg', 0.82).split(',')[1];
+                var bin = atob(data), arr = new Uint8Array(bin.length);
+                for (var q=0;q<bin.length;q++) arr[q] = bin.charCodeAt(q);
+                res(new Blob([arr], { type:'image/jpeg' }));
+              } catch(e){ res(null); }
+              return;
+            }
+            c.toBlob(function(b){ res(b); }, 'image/jpeg', 0.82);
+          });
         }).then(function(blob){
           return blob.arrayBuffer().then(function(buf){ return doc.embedJpg(buf); });
         }).then(function(emb){
@@ -2610,7 +2674,7 @@ function addImageBatch(files){
     if (typeof renderPreview === 'function') renderPreview();
     setStatus('ok', 'اتعمل ملف PDF فيه ' + rec.pages + ' صورة باسم «' + rec.name + '».');
   }).catch(function(err){
-    rec.error = 'تعذّر تحويل الصور';
+    rec.error = 'تعذّر تحويل الصور — ' + ((err && err.message) ? err.message : 'خطوة غير معروفة');
     setProgress(null);
     renderCards(); refresh();
     setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تحويل الصور.');
@@ -2881,5 +2945,7 @@ function diag(){
 .drop-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:0 auto 7px;}
 .drop-row .drop-loaded{margin:0;}
 </style>
+<style id="buildstamp">#buildstamp{max-width:720px;margin:14px auto 4px;text-align:center;font-size:11.5px;color:#94a3b8;letter-spacing:.2px;}#buildstamp b{color:#cbd5e1;font-weight:700;}</style>
+<div id="buildstamp">نسخة الصفحة: <b>2026-12-12 22:32</b></div>
 </body>
 </html>
