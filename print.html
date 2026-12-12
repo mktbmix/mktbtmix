@@ -404,6 +404,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <div class="pgate">
   <label><input type="checkbox" id="buyGate" onchange="pgGate(this)"> شراء</label>
   <label><input type="checkbox" id="logoBlank" checked>حط اللوجو في الصفحات الفاضية</label>
+  <div id="buildstamp">نسخة الصفحة: <b>2026-12-12 22:32</b></div>
 </div>
 <div id="pgOverlay">
   <div class="pg-box">
@@ -2932,8 +2933,7 @@ function diag(){
 .drop-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:0 auto 7px;}
 .drop-row .drop-loaded{margin:0;}
 </style>
-<style id="buildstamp">#buildstamp{display:block;margin:18px auto 6px;padding:0 12px;text-align:center;font-size:10px;line-height:1.5;color:#94a3b8;opacity:.6;letter-spacing:.2px;}#buildstamp b{color:#cbd5e1;font-weight:700;}</style>
+<style id="buildstamp">#buildstamp{display:inline-block;margin:0 10px 0 0;padding:0;font-size:10px;line-height:1.6;color:#94a3b8;opacity:.65;letter-spacing:.2px;white-space:nowrap;}#buildstamp b{color:#cbd5e1;font-weight:700;}</style>
 <style id="statusmove">#status,#bar,#fails{pointer-events:none;}</style>
-<div id="buildstamp">نسخة الصفحة: <b>2026-12-12 22:32</b></div>
 </body>
 </html>
