@@ -52,3 +52,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+# runs from .github/workflows/strip-branch.yml, which publishes branch cf-nostrip
