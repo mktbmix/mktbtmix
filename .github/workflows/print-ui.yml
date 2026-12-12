@@ -1,0 +1,28 @@
+name: Print page sections
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/print-ui.py'
+
+permissions:
+  contents: write
+
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collapsible section 3, smaller previews, darker sections
+        run: python3 tools/print-ui.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Print page: section 3 toggle, smaller previews, darker section tints"
+          git push
