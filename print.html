@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>طباعة البوكليت | مكتبة مكس</title>
 <link href="fonts/cairo.css" rel="stylesheet">
@@ -311,14 +314,14 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <div class="drop-row"><div class="drop-loaded" id="dropLoaded"></div><div class="drop-loaded" id="dropComing"></div></div>
     <div class="drop-prog" id="dropProg"><i id="dropProgFill"></i></div>
     <div class="drop-prog-txt" id="dropProgTxt"></div>
-    <div id="dropText">اسحب ملفات PDF هنا أو <b>اضغط للاختيار</b> — تقدر تختار كذا ملف مرة واحدة</div>
+    <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png</div>
     <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*" multiple hidden>
   </div>
 </section>
 
 <section class="sec" id="secBulk">
   <h2><span class="n">2</span> إعدادات طباعة كل الملفات بطريقة واحدة</h2>
-  <p class="hint" style="margin:0 0 10px;">أي حاجة تختارها هنا بتتطبق على كل الملفات المفتوحة مرة واحدة. ولو عايز تظبط ملف لوحده، من جوه كارته في «ثالثا».</p>
+  <p class="hint" style="margin:0 0 10px;">أي حاجة تختارها هنا بتتطبق على كل الملفات المفتوحة مرة واحدة. ولو عايز تظبط ملف لوحده، من جوه كارته في «طباعة كل ملف بشكل مختلف».</p>
   <div class="fset" id="bulkSet">
     <div class="fr"><span class="fl">اتجاه القراءة</span><div class="seg" data-bact="dir"><button type="button" data-val="rtl">من اليمين</button><button type="button" data-val="ltr">من الشمال</button></div></div>
     <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button></div><input type="text" id="bRange" class="rg-inline" placeholder="مثال: 1-5, 8" hidden></div>
@@ -987,7 +990,7 @@ function renderPreview(){
       grid.innerHTML = '';
       grid.__kick = null;
       var hp = el('p','fhint');
-      hp.textContent = g.error ? 'تعذّر فتح الملف' : 'مفيش أوجه بالإعداد الحالي';
+      hp.textContent = g.error ? String(g.error) : 'مفيش أوجه بالإعداد الحالي';
       grid.appendChild(hp);
       cnt.textContent = '';
       bNext.disabled = true; bPrev.disabled = true;
@@ -1306,6 +1309,58 @@ function setBusy(b){
 }
 
 /* ---------- files ---------- */
+/* ---------- what the file really is, and why it did not open ---------- */
+function fileHead(bytes, n){
+  var out = '', lim = Math.min(n || 1024, bytes.length);
+  for (var i=0;i<lim;i++) out += String.fromCharCode(bytes[i]);
+  return out;
+}
+/* الامتداد لوحده مش دليل: بنقرا أول بايتات الملف */
+function sniffKind(bytes){
+  return (fileHead(bytes, 1024).indexOf('%PDF') >= 0) ? 'pdf' : 'other';
+}
+/* ملف قديم بنية xref مكسورة: بنعيد بناءه بـ pdf-lib ونقراه تاني */
+function repairPdf(bytes){
+  return PDFLib.PDFDocument.load(bytes, { ignoreEncryption:true, throwOnInvalidObject:false, updateMetadata:false })
+    .then(function(doc){ return doc.save(); })
+    .then(function(out){ return new Uint8Array(out); })
+    .catch(function(){ return null; });
+}
+function openAsPdf(buf){
+  var bytes = new Uint8Array(buf);
+  if (sniffKind(bytes) !== 'pdf'){
+    return Promise.reject({ name:'NotPdf', diag:(lastDiag[(arguments[1] && arguments[1].name) || ''] || null) });
+  }
+  return pdfjsLib.getDocument({ data: bytes }).promise.catch(function(err){
+    if (err && err.name === 'PasswordException'){
+      var pass = null;
+      try { pass = window.prompt('الملف مقفول بكلمة سر. اكتب كلمة المرور:'); } catch(e){}
+      if (!pass) throw { name:'NeedPassword' };
+      return pdfjsLib.getDocument({ data: bytes, password: pass }).promise;
+    }
+    return repairPdf(bytes).then(function(fixed){
+      if (!fixed) throw err;
+      return pdfjsLib.getDocument({ data: fixed }).promise.catch(function(){ throw err; });
+    });
+  });
+}
+/* رسالة بتقول السبب الحقيقي بدل «مش PDF صالح» لكل حاجة */
+function openReason(err){
+  var n = (err && err.name) ? String(err.name) : '';
+  if (n === 'NotPdf'){
+    var d = (err && err.diag) ? err.diag : null;
+    if (!d) return 'الملف مش PDF — ارفع ملف PDF أو صورة JPG/PNG · نسخة ' + BUILD;
+    return 'مش PDF ولا صورة معروفة · النوع: ' + d.kind + ' · الموبايل قال: ' + d.type
+         + ' · أول بايتات: ' + d.head + ' · ' + Math.round((d.size||0)/1024) + ' كيلو · نسخة ' + BUILD;
+  }
+  if (n === 'NeedPassword') return 'الملف مقفول بكلمة سر ومحتاج كلمة المرور';
+  if (n === 'PasswordException') return 'كلمة المرور غلط — ارفع الملف تاني واكتبها صح';
+  if (n === 'InvalidPDFException') return 'الملف تالف أو ناقص — جرّب ترفعه تاني';
+  if (n === 'MissingPDFException') return 'الملف فاضي أو ناقص';
+  if (err && err.message) return 'مش قادر أفتح الملف: ' + String(err.message).slice(0, 120);
+  return 'مش قادر أفتح الملف';
+}
+
 function addFiles(fileList){
   var arr = Array.prototype.slice.call(fileList || []);
   if (!arr.length) return Promise.resolve();
@@ -1318,16 +1373,15 @@ function addFiles(fileList){
       renderCards(); syncCard(rec);
       setStatus('info', 'جاري قراءة: ' + esc(file.name));
       return readWithProgress(file).then(function(buf){
-        var task = pdfjsLib.getDocument({ data:new Uint8Array(buf) });
-        return task.promise;
+        return openAsPdf(buf, file);
       }).then(function(pdf){
         rec.pdf = pdf; rec.pages = pdf.numPages;
-      }).catch(function(){
-        rec.error = 'الملف مش PDF صالح';
+      }).catch(function(err){
+        rec.error = openReason(err);
         rec.pages = 0;
       }).then(function(){
         loadEnd(file);
-        refresh(); syncCard(rec);
+        renderCards(); syncCardsAll(); refresh();
         return renderPreview();
       });
     });
@@ -1848,7 +1902,7 @@ input.addEventListener('change', function(){ addPicked(input.files).then(functio
 });
 drop.addEventListener('drop', function(e){
   var files = e.dataTransfer && e.dataTransfer.files;
-  if (files && files.length) addFiles(files);
+  if (files && files.length) addPicked(files).then(function(){ if (input) input.value = ''; });
 });
 
 window.addEventListener('resize', function(){
@@ -2444,16 +2498,81 @@ document.addEventListener('change', function(e){
   if (body) body.hidden = !t.checked;
 });
 /* ---------- رفع صور دفعة واحدة -> ملف PDF واحد ---------- */
-function isImg(f){ return /^image\//i.test(f.type || '') || /\.(jpe?g|png|webp|bmp)$/i.test(f.name || ''); }
+/* نوع الملف من بايتاته الأولى، مش من امتداده */
+function sniffImageKind(b){
+  if (b.length>2 && b[0]===0xFF && b[1]===0xD8) return 'jpg';
+  if (b.length>7 && b[0]===0x89 && b[1]===0x50 && b[2]===0x4E && b[3]===0x47) return 'png';
+  if (b.length>11 && b[8]===0x57 && b[9]===0x45 && b[10]===0x42 && b[11]===0x50) return 'webp';
+  if (b.length>3 && b[0]===0x47 && b[1]===0x49 && b[2]===0x46) return 'gif';
+  if (b.length>1 && b[0]===0x42 && b[1]===0x4D) return 'bmp';
+  return '';
+}
+function sniffPdf(b){
+  var head = '', lim = Math.min(1024, b.length);
+  for (var i=0;i<lim;i++) head += String.fromCharCode(b[i]);
+  return head.indexOf('%PDF') >= 0;
+}
+/* آخر تشخيص لكل ملف: بيظهر في الرسالة الحمرا عشان صورة من الموبايل تكفي */
+var BUILD = '2026-12-12 22:32';
+var lastDiag = {};
+function hexHead(b){
+  var out = [];
+  for (var i=0;i<Math.min(12,b.length);i++) out.push(('0'+b[i].toString(16)).slice(-2));
+  return out.join(' ');
+}
+function looksHeic(b){
+  if (b.length < 12) return false;
+  var tag = String.fromCharCode(b[4],b[5],b[6],b[7]);
+  if (tag !== 'ftyp') return false;
+  var brand = String.fromCharCode(b[8],b[9],b[10],b[11]).toLowerCase();
+  return /^(heic|heix|hevc|hevx|heim|heis|hevm|hevs|mif1|msf1|avif|avis)$/.test(brand);
+}
+function readHead(file){
+  return new Promise(function(res){
+    var slice;
+    try { slice = file.slice(0, 1024); } catch(e){ res(new Uint8Array(0)); return; }
+    if (slice.arrayBuffer){
+      slice.arrayBuffer().then(function(buf){ res(new Uint8Array(buf)); }, function(){ frHead(slice, res); });
+      return;
+    }
+    frHead(slice, res);
+  });
+}
+function frHead(blob, res){
+  try {
+    var fr = new FileReader();
+    fr.onload = function(){ res(new Uint8Array(fr.result)); };
+    fr.onerror = function(){ res(new Uint8Array(0)); };
+    fr.readAsArrayBuffer(blob);
+  } catch(e){ res(new Uint8Array(0)); }
+}
+function fileKind(file){
+  var name = String(file.name || ''), type = String(file.type || '');
+  var imgExt = /\.(jpe?g|jpeg|jpe|jfif|png|webp|bmp|gif|heic|heif|avif)$/i.test(name);
+  return readHead(file).then(function(b){
+    var d = { build:BUILD, name:name, type:(type || 'بدون'), size:(file.size || 0), head:hexHead(b), kind:'' };
+    if (looksHeic(b)) { d.kind = 'heic'; lastDiag[name] = d; return 'image'; }
+    if (sniffImageKind(b)) { d.kind = 'image'; lastDiag[name] = d; return 'image'; }
+    if (sniffPdf(b)) { d.kind = 'pdf'; lastDiag[name] = d; return 'pdf'; }
+    if (/^image\//i.test(type) || imgExt) { d.kind = 'image-guess'; lastDiag[name] = d; return 'image'; }
+    d.kind = 'other'; lastDiag[name] = d; return 'other';
+  }).catch(function(){
+    lastDiag[name] = { build:BUILD, name:name, type:(type || 'بدون'), size:(file.size || 0), head:'?', kind:'error' };
+    return (/^image\//i.test(type) || imgExt) ? 'image' : 'other';
+  });
+}
+function isImg(f){ return /^image\//i.test(f.type || '') || /\.(jpe?g|jpeg|jpe|jfif|png|webp|bmp|gif)$/i.test(f.name || ''); }
 
 function addPicked(list){
   var arr = Array.prototype.slice.call(list || []);
   if (!arr.length) return Promise.resolve();
-  var pdfs = [], imgs = [];
-  arr.forEach(function(f){ (isImg(f) ? imgs : pdfs).push(f); });
-  var chain = pdfs.length ? addFiles(pdfs) : Promise.resolve();
-  if (imgs.length) chain = chain.then(function(){ return addImageBatch(imgs); });
-  return chain;
+  return Promise.all(arr.map(fileKind)).then(function(kinds){
+    var pdfs = [], imgs = [];
+    arr.forEach(function(f, i){ (kinds[i] === 'image' ? imgs : pdfs).push(f); });
+    var chain = pdfs.length ? addFiles(pdfs) : Promise.resolve();
+    if (imgs.length) chain = chain.then(function(){ return addImageBatch(imgs); });
+    return chain;
+  });
 }
 
 function imgEl(file){
@@ -2461,7 +2580,12 @@ function imgEl(file){
     var url = URL.createObjectURL(file);
     var img = new Image();
     img.onload = function(){ URL.revokeObjectURL(url); res(img); };
-    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('صورة مش مقروءة')); };
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      var d = lastDiag[String(file.name || '')] || {};
+      rej(new Error('الصورة مش مقروءة: ' + (d.kind || '?') + ' · الموبايل قال: ' + (d.type || '?')
+        + ' · أول بايتات: ' + (d.head || '?') + ' · نسخة ' + BUILD));
+    };
     img.src = url;
   });
 }
@@ -2493,7 +2617,18 @@ function addImageBatch(files){
         setProgress(idx / files.length);
         return imgEl(file).then(function(img){
           var c = imgCanvas(img, 2200);
-          return new Promise(function(res){ c.toBlob(function(b){ res(b); }, 'image/jpeg', 0.82); });
+          return new Promise(function(res){
+            if (!c.toBlob){
+              try {
+                var data = c.toDataURL('image/jpeg', 0.82).split(',')[1];
+                var bin = atob(data), arr = new Uint8Array(bin.length);
+                for (var q=0;q<bin.length;q++) arr[q] = bin.charCodeAt(q);
+                res(new Blob([arr], { type:'image/jpeg' }));
+              } catch(e){ res(null); }
+              return;
+            }
+            c.toBlob(function(b){ res(b); }, 'image/jpeg', 0.82);
+          });
         }).then(function(blob){
           return blob.arrayBuffer().then(function(buf){ return doc.embedJpg(buf); });
         }).then(function(emb){
@@ -2520,7 +2655,7 @@ function addImageBatch(files){
     if (typeof renderPreview === 'function') renderPreview();
     setStatus('ok', 'اتعمل ملف PDF فيه ' + rec.pages + ' صورة باسم «' + rec.name + '».');
   }).catch(function(err){
-    rec.error = 'تعذّر تحويل الصور';
+    rec.error = 'تعذّر تحويل الصور — ' + ((err && err.message) ? err.message : 'خطوة غير معروفة');
     setProgress(null);
     renderCards(); refresh();
     setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تحويل الصور.');
@@ -2791,5 +2926,7 @@ function diag(){
 .drop-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:0 auto 7px;}
 .drop-row .drop-loaded{margin:0;}
 </style>
+<style id="buildstamp">#buildstamp{max-width:720px;margin:14px auto 4px;text-align:center;font-size:11.5px;color:#94a3b8;letter-spacing:.2px;}#buildstamp b{color:#cbd5e1;font-weight:700;}</style>
+<div id="buildstamp">نسخة الصفحة: <b>2026-12-12 22:32</b></div>
 </body>
 </html>

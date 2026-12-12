@@ -1,0 +1,28 @@
+name: Print page hint wording
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/hint-fix.py'
+
+permissions:
+  contents: write
+
+jobs:
+  hint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Point the section-2 hint at section 3 by name
+        run: python3 tools/hint-fix.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Print page: section-2 hint names section 3"
+          git push

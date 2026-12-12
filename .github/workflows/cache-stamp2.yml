@@ -1,0 +1,32 @@
+name: Print page cache and build stamp
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/cache-stamp2.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  stamp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Remove a stray workflow file with an unusable name
+        run: |
+          find .github/workflows -maxdepth 1 -type f -name 'name:*' -print -delete || true
+
+      - name: No-store headers and build stamp
+        run: python3 tools/cache-stamp.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Print page: no-store cache headers and build stamp"
+          git push

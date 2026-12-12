@@ -1,0 +1,28 @@
+name: Print page drop hint
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/drop-hint.py'
+
+permissions:
+  contents: write
+
+jobs:
+  hint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Drop hint wording
+        run: python3 tools/drop-hint.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Print page: drop hint wording"
+          git push
