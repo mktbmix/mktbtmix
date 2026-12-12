@@ -1,0 +1,41 @@
+name: Strip-free branch for Cloudflare
+
+# Keeps branch cf-nostrip equal to main with the green notice removed, so the
+# Cloudflare Pages project can build from it and never show the strip.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '*.html'
+      - 'p/**'
+      - 'images/**'
+      - 'fonts/**'
+      - 'tools/sheet-sync.json'
+      - 'tools/remove-strip.py'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Remove the notice
+        run: python3 tools/remove-strip.py
+
+      - name: Publish the strip-free branch
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git checkout -B cf-nostrip
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Strip-free copy of main"
+          git push -f origin cf-nostrip
