@@ -520,7 +520,7 @@ function F(f){
     sizing: c.sizing, nup: c.nup, colour: (c.colour === 'bw') ? 'bw' : 'color',
     duplex: (c.sizing === 'booklet') ? 'duplex' : c.duplex,
     flip: g.flip, paper: g.paper,
-    orient: (c.sizing === 'booklet') ? 'landscape' : ((c.orient === 'portrait') ? 'portrait' : 'landscape'),
+    orient: (c.sizing === 'booklet' || c.sizing === 'multiple') ? 'landscape' : ((c.orient === 'portrait') ? 'portrait' : 'landscape'),
     staple: g.staple, dpi: g.dpi, logo: g.logo
   };
 }
@@ -905,9 +905,10 @@ function syncCard(f){
       Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.disabled = booklet; });
     }
     if (act === 'orient'){
-      seg.classList.toggle('locked', booklet);
-      seg.title = booklet ? 'الكتيب بيتطبع أفقي إجباري' : '';
-      Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.disabled = booklet; });
+      var lockCard = booklet || (c.sizing === 'multiple');
+      seg.classList.toggle('locked', lockCard);
+      seg.title = booklet ? 'الكتيب بيتطبع أفقي إجباري' : (lockCard ? 'المتعدد بيتطبع أفقي إجباري' : '');
+      Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.disabled = lockCard; });
     }
   });
   var rgEl = card.querySelector('[data-fld=range]'); if (rgEl) rgEl.hidden = (c.pageMode !== 'range');
@@ -936,7 +937,7 @@ function bulkCommon(key){
 }
 function bulkSet(key, val){
   state.files.forEach(function(f){ if (!f.cfg) f.cfg = newCfg(); f.cfg[key] = val; });
-  if (key === 'sizing') state.files.forEach(function(f){ f.cfg.orient = (val === 'booklet') ? 'landscape' : 'portrait'; });
+  if (key === 'sizing') state.files.forEach(function(f){ f.cfg.orient = (val === 'booklet' || val === 'multiple') ? 'landscape' : 'portrait'; });
   syncBulk(); syncCardsAll(); changed();
 }
 function syncBulk(){
@@ -946,7 +947,7 @@ function syncBulk(){
     var key = seg.getAttribute('data-bact');
     var cur = bulkCommon(key);
     if (key === 'duplex' && bulkCommon('sizing') === 'booklet') cur = 'duplex';
-    if (key === 'orient' && bulkCommon('sizing') === 'booklet') cur = 'landscape';
+    if (key === 'orient' && (bulkCommon('sizing') === 'booklet' || bulkCommon('sizing') === 'multiple')) cur = 'landscape';
     seg.classList.toggle('mixed', cur === null);
     seg.title = (cur === null) ? 'الملفات مختلفة في الإعداد ده — أي اختيار هنا بيتطبق على الكل' : '';
     Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){
@@ -959,10 +960,10 @@ function syncBulk(){
       if (lock) seg.title = 'الكتيب بيتطبع وجه وظهر إجباري';
     }
     if (key === 'orient'){
-      var lockO = (bulkCommon('sizing') === 'booklet');
+      var lockO = (bulkCommon('sizing') === 'booklet' || bulkCommon('sizing') === 'multiple');
       seg.classList.toggle('locked', lockO);
       Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.disabled = lockO; });
-      if (lockO) seg.title = 'الكتيب بيتطبع أفقي إجباري';
+      if (lockO) seg.title = (bulkCommon('sizing') === 'booklet') ? 'الكتيب بيتطبع أفقي إجباري' : 'المتعدد بيتطبع أفقي إجباري';
     }
   });
   var pm = bulkCommon('pageMode'), sz = bulkCommon('sizing');
@@ -1816,6 +1817,7 @@ $('#fileList').addEventListener('click', function(e){
   else if (act === 'sizing'){
     f.cfg.sizing = val;
     if (val === 'booklet'){ f.cfg.duplex = 'duplex'; f.cfg.orient = 'landscape'; }
+    else if (val === 'multiple'){ f.cfg.orient = 'landscape'; }
     else { f.cfg.orient = 'portrait'; }
   }
   else if (act === 'duplex') f.cfg.duplex = val;
