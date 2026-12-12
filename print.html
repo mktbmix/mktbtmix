@@ -329,6 +329,7 @@ body{padding-top:34px;}
   <div class="drop" id="drop">
     <div class="drop-loaded" id="dropLoaded"></div>
     <div class="drop-prog" id="dropProg"><i id="dropProgFill"></i></div>
+    <div class="drop-prog-txt" id="dropProgTxt"></div>
     <div id="dropText">اسحب ملفات PDF هنا أو <b>اضغط للاختيار</b> — تقدر تختار كذا ملف مرة واحدة</div>
     <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*" multiple hidden>
   </div>
@@ -1314,16 +1315,15 @@ function addFiles(fileList){
   var arr = Array.prototype.slice.call(fileList || []);
   if (!arr.length) return Promise.resolve();
   var chain = Promise.resolve();
-  loadStart(arr.length);
+  loadStart(arr);
   arr.forEach(function(file){
     chain = chain.then(function(){
       var rec = { id: ++state.seq, name:(cleanName(file.name) || ('ملف ' + state.seq)), pages:0, pdf:null, error:null, cfg:newCfg() };
       state.files.push(rec);
       renderCards(); syncCard(rec);
       setStatus('info', 'جاري قراءة: ' + esc(file.name));
-      return file.arrayBuffer().then(function(buf){
+      return readWithProgress(file).then(function(buf){
         var task = pdfjsLib.getDocument({ data:new Uint8Array(buf) });
-        task.onProgress = function(d){ if (d && d.total) loadTick(Math.min(1, d.loaded / d.total)); };
         return task.promise;
       }).then(function(pdf){
         rec.pdf = pdf; rec.pages = pdf.numPages;
@@ -1331,7 +1331,7 @@ function addFiles(fileList){
         rec.error = 'الملف مش PDF صالح';
         rec.pages = 0;
       }).then(function(){
-        loadEnd();
+        loadEnd(file);
         refresh(); syncCard(rec);
         return renderPreview();
       });
@@ -1642,44 +1642,74 @@ function refresh(){
 }
 
 /* شريط تقدّم واحد لتحميل كل الملفات مع بعض، بيختفي أول ما يخلص */
-var loadQ = { total:0, done:0, frac:0, t0:0, hideT:null };
-function loadStart(n){
-  if (loadQ.done >= loadQ.total){ loadQ.total = 0; loadQ.done = 0; }
-  if (!loadQ.total) loadQ.t0 = Date.now();
+var loadQ = { total:0, done:0, bytes:0, totalBytes:0, curBytes:0, t0:0, hideT:null };
+/*uploadbar-v1*/
+function readWithProgress(file){
+  return new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onprogress = function(e){ if (e && e.lengthComputable) loadTick(file, e.loaded); };
+    fr.onload = function(){ resolve(fr.result); };
+    fr.onerror = function(){ reject(fr.error || new Error('read failed')); };
+    fr.readAsArrayBuffer(file);
+  });
+}
+
+function loadStart(files){
+  var arr = Array.prototype.slice.call(files || []);
+  if (!arr.length) return;
+  if (loadQ.done >= loadQ.total){ loadQ.total = 0; loadQ.done = 0; loadQ.bytes = 0; loadQ.totalBytes = 0; loadQ.curBytes = 0; }
   if (loadQ.hideT){ clearTimeout(loadQ.hideT); loadQ.hideT = null; }
-  loadQ.total += n; loadQ.frac = 0;
+  if (!loadQ.total) loadQ.t0 = Date.now();
+  loadQ.total += arr.length;
+  arr.forEach(function(f){ loadQ.totalBytes += (f && f.size) || 0; });
   syncProg();
 }
-function loadTick(frac){ loadQ.frac = frac || 0; syncProg(); }
-function loadEnd(){ loadQ.done++; loadQ.frac = 0; syncProg(); }
+function loadTick(file, loaded){
+  loadQ.curBytes = loaded || 0;
+  syncProg();
+}
+function loadEnd(file){
+  loadQ.done++;
+  loadQ.bytes += (file && file.size) || 0;
+  loadQ.curBytes = 0;
+  syncProg();
+}
 function syncProg(){
-  var el = $('#dropProg'), fill = $('#dropProgFill');
+  var el = $('#dropProg'), fill = $('#dropProgFill'), txt = $('#dropProgTxt');
   if (!el || !fill) return;
   if (!loadQ.total){
     el.classList.remove('on');
     fill.style.width = '0%';
+    if (txt){ txt.textContent = ''; txt.classList.remove('on'); }
     return;
   }
-  if (loadQ.done >= loadQ.total){
-    /* خلص: نوصّل الشريط للآخر لحظة صغيرة عشان يبان، وبعدين يختفي */
-    var held = Date.now() - loadQ.t0;
-    var wait = Math.max(0, 400 - held) + 180;
-    fill.style.width = '100%';
-    el.classList.add('on');
+  var done = loadQ.done >= loadQ.total;
+  var pct;
+  if (done){
+    pct = 100;
+  } else {
+    var bytes = loadQ.bytes + loadQ.curBytes;
+    if (loadQ.totalBytes > 0){ pct = Math.round(bytes * 100 / loadQ.totalBytes); }
+    else { pct = Math.round((loadQ.done + 0.5) * 100 / loadQ.total); }
+    if (pct < 1) pct = 1;
+    if (pct > 99) pct = 99;
+  }
+  fill.style.width = pct + '%';
+  el.classList.add('on');
+  if (txt){
+    txt.textContent = 'تم تحميل ' + Math.min(loadQ.done, loadQ.total) + ' من ' + loadQ.total + ' ملف · ' + pct + '%';
+    txt.classList.add('on');
+  }
+  if (done){
     if (loadQ.hideT) clearTimeout(loadQ.hideT);
     loadQ.hideT = setTimeout(function(){
       el.classList.remove('on');
       fill.style.width = '0%';
-      loadQ.total = 0; loadQ.done = 0; loadQ.frac = 0;
+      if (txt){ txt.classList.remove('on'); txt.textContent = ''; }
+      loadQ.total = 0; loadQ.done = 0; loadQ.bytes = 0; loadQ.totalBytes = 0; loadQ.curBytes = 0;
       loadQ.hideT = null;
-    }, wait);
-    return;
+    }, 1800);
   }
-  var p = (loadQ.done + loadQ.frac) / loadQ.total;
-  if (p < .04) p = .04;
-  if (p > .97) p = .97;
-  fill.style.width = Math.round(p * 100) + '%';
-  el.classList.add('on');
 }
 
 /* سطر فسفوري جوه مربع «أولا» بيقول كام ملف اتحمّل */
@@ -2719,5 +2749,20 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
   });
 })();
 </script>
+<style id="upbar">
+#dropProgTxt{display:none;margin:0 auto 9px;max-width:520px;text-align:center;
+  font-size:12px;font-weight:700;color:#0f172a;background:#e2e8f0;border:1.5px solid #cbd5e1;
+  border-radius:99px;padding:3px 10px;}
+#dropProgTxt.on{display:block;}
+</style>
+<style id="pvbar">
+#secCards .file.updating .preview{position:relative;}
+#secCards .file.updating .preview::before{
+  content:'';position:absolute;left:0;right:0;top:0;height:4px;border-radius:99px;z-index:2;
+  background:linear-gradient(90deg,#e2e8f0 0%,#22c55e 40%,#3dff2f 60%,#e2e8f0 100%);
+  background-size:200% 100%;animation:pvbar 1.1s linear infinite;}
+@keyframes pvbar{0%{background-position:100% 0}100%{background-position:-100% 0}}
+#secCards .file.updating .preview .fhint{color:#0f172a;font-weight:700;}
+</style>
 </body>
 </html>
