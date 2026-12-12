@@ -4,9 +4,13 @@ name: Strip-free branch for Cloudflare
 #   - the green notice removed from every page
 #   - the education-news items that go to pages.dev only
 # It merges main in (never resets), so a site update on main cannot wipe them.
+# Pushes made by other workflows (GITHUB_TOKEN) do not fire this workflow, so it
+# also runs on a schedule and can be dispatched by hand before a deploy.
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/30 * * * *'
   push:
     branches:
       - main
