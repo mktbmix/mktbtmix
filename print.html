@@ -10,10 +10,6 @@
 <link href="fonts/cairo.css" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://unpkg.com/docx-preview@0.4.1/dist/docx-preview.min.js"></script>
-<script src="https://unpkg.com/@meshesha/pptxjs@2.0.0-alpha.0/dist/pptxjs.umd.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif;}
 body{background:linear-gradient(135deg,#0f172a,#1e293b);min-height:100vh;padding:20px;display:flex;justify-content:center;align-items:flex-start;color:#0f172a;}
@@ -318,8 +314,8 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <div class="drop-row"><div class="drop-loaded" id="dropLoaded"></div><div class="drop-loaded" id="dropComing"></div></div>
     <div class="drop-prog" id="dropProg"><i id="dropProgFill"></i></div>
     <div class="drop-prog-txt" id="dropProgTxt"></div>
-    <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png او DOCX و PPTX</div>
-    <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*,.docx,.pptx,.doc,.ppt" multiple hidden>
+    <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png</div>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*" multiple hidden>
     <div class="status" id="status"></div>
     <div class="bar" id="bar"><i></i></div>
     <div class="fails" id="fails"></div>
@@ -329,11 +325,11 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <section class="sec" id="secBulk">
   <h2><span class="n">2</span> إعدادات طباعة كل الملفات بطريقة واحدة</h2>
   <p class="hint" style="margin:0 0 10px;">أي حاجة تختارها هنا بتتطبق على كل الملفات المفتوحة مرة واحدة. ولو عايز تظبط ملف لوحده، من جوه كارته في «طباعة كل ملف بشكل مختلف».</p>
-  <div class="note" style="margin:0 0 10px;">ملفات Word وPowerPoint البسيطة ممكن يتغير تنسيقها وقت الطباعة؛ لو التنسيق مهم، PDF أضمن. الملفات القديمة DOC وPPT غير مدعومة.</div>
   <div class="fset" id="bulkSet">
     <div class="fr"><span class="fl">اتجاه القراءة</span><div class="seg" data-bact="dir"><button type="button" data-val="rtl">من اليمين</button><button type="button" data-val="ltr">من الشمال</button></div></div>
     <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button></div><input type="text" id="bRange" class="rg-inline" placeholder="مثال: 1-5, 8" hidden></div>
-    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كاملة 🧾</button><button type="button" data-val="multiple">متعدد 🔢</button><button type="button" data-val="booklet">حجم كراسة 📖</button></div><span class="fl-inline" id="bNupLabel" hidden>عدد الصفحات في الورقة</span><select id="bNup" hidden><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
+    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كاملة 🧾</button><button type="button" data-val="multiple">متعدد 🔢</button><button type="button" data-val="booklet">حجم كراسة 📖</button></div></div>
+    <div class="fld" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
     <div class="fr"><span class="fl">الطباعة</span><div class="seg" data-bact="duplex"><button type="button" data-val="simplex">وش فقط 📋</button><button type="button" data-val="duplex">وش وضهر ↩️📄</button></div></div>
     <div class="fr"><span class="fl">اتجاه الورق</span><div class="seg" data-bact="orient"><button type="button" data-val="landscape">أفقي</button><button type="button" data-val="portrait">رأسي</button></div></div>
     <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان 🎨</button><button type="button" data-val="bw">أبيض وأسود ⚫⚪</button></div></div>
@@ -829,9 +825,9 @@ function cardHTML(f){
   if (f.error){ return h + '<div class="fhint bad">' + esc(f.error) + '</div>'; }
   h += '<div class="fset">';
   h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كاملة 🧾'],['multiple','متعدد 🔢'],['booklet','حجم كراسة 📖']], c.sizing) + '</div>';
-  h += '<span class="fl-inline" data-show="multiple">عدد الصفحات في الورقة</span><select data-fld="nup" data-show="multiple">'
+  h += '<div class="fld" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
      + '<option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option>'
-     + '</select>';
+     + '</select></div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وش فقط 📋'],['duplex','وش وضهر ↩️📄']], c.duplex) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان 🎨'],['bw','أبيض وأسود ⚫⚪']], c.colour) + '</div>';
   h += '</div>';
@@ -956,8 +952,7 @@ function syncBulk(){
   });
   var pm = bulkCommon('pageMode'), sz = bulkCommon('sizing');
   if ($('#bRange')) $('#bRange').hidden = (pm !== 'range');
-  if ($('#bNupLabel')) $('#bNupLabel').hidden = (sz !== 'multiple');
-  if ($('#bNup')) $('#bNup').hidden = (sz !== 'multiple');
+  if ($('#bNupRow')) $('#bNupRow').hidden = (sz !== 'multiple');
   var rg = bulkCommon('range');
   if ($('#bRange') && $('#bRange').value !== (rg === null ? $('#bRange').value : rg)) $('#bRange').value = (rg === null ? '' : rg);
   var cp = bulkCommon('curPage');
@@ -1444,10 +1439,6 @@ var SHOP_WA = '201093393975';
 <link href="fonts/cairo.css" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://unpkg.com/docx-preview@0.4.1/dist/docx-preview.min.js"></script>
-<script src="https://unpkg.com/@meshesha/pptxjs@2.0.0-alpha.0/dist/pptxjs.umd.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif;}
 body{background:linear-gradient(135deg,#0f172a,#1e293b);min-height:100vh;padding:20px;display:flex;justify-content:center;align-items:flex-start;color:#0f172a;}
@@ -1752,8 +1743,8 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <div class="drop-row"><div class="drop-loaded" id="dropLoaded"></div><div class="drop-loaded" id="dropComing"></div></div>
     <div class="drop-prog" id="dropProg"><i id="dropProgFill"></i></div>
     <div class="drop-prog-txt" id="dropProgTxt"></div>
-    <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png او DOCX و PPTX</div>
-    <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*,.docx,.pptx,.doc,.ppt" multiple hidden>
+    <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png</div>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*" multiple hidden>
     <div class="status" id="status"></div>
     <div class="bar" id="bar"><i></i></div>
     <div class="fails" id="fails"></div>
@@ -1763,11 +1754,11 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <section class="sec" id="secBulk">
   <h2><span class="n">2</span> إعدادات طباعة كل الملفات بطريقة واحدة</h2>
   <p class="hint" style="margin:0 0 10px;">أي حاجة تختارها هنا بتتطبق على كل الملفات المفتوحة مرة واحدة. ولو عايز تظبط ملف لوحده، من جوه كارته في «طباعة كل ملف بشكل مختلف».</p>
-  <div class="note" style="margin:0 0 10px;">ملفات Word وPowerPoint البسيطة ممكن يتغير تنسيقها وقت الطباعة؛ لو التنسيق مهم، PDF أضمن. الملفات القديمة DOC وPPT غير مدعومة.</div>
   <div class="fset" id="bulkSet">
     <div class="fr"><span class="fl">اتجاه القراءة</span><div class="seg" data-bact="dir"><button type="button" data-val="rtl">من اليمين</button><button type="button" data-val="ltr">من الشمال</button></div></div>
     <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button></div><input type="text" id="bRange" class="rg-inline" placeholder="مثال: 1-5, 8" hidden></div>
-    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كاملة 🧾</button><button type="button" data-val="multiple">متعدد 🔢</button><button type="button" data-val="booklet">حجم كراسة 📖</button></div><span class="fl-inline" id="bNupLabel" hidden>عدد الصفحات في الورقة</span><select id="bNup" hidden><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
+    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كاملة 🧾</button><button type="button" data-val="multiple">متعدد 🔢</button><button type="button" data-val="booklet">حجم كراسة 📖</button></div></div>
+    <div class="fld" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
     <div class="fr"><span class="fl">الطباعة</span><div class="seg" data-bact="duplex"><button type="button" data-val="simplex">وش فقط 📋</button><button type="button" data-val="duplex">وش وضهر ↩️📄</button></div></div>
     <div class="fr"><span class="fl">اتجاه الورق</span><div class="seg" data-bact="orient"><button type="button" data-val="landscape">أفقي</button><button type="button" data-val="portrait">رأسي</button></div></div>
     <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان 🎨</button><button type="button" data-val="bw">أبيض وأسود ⚫⚪</button></div></div>
@@ -2264,9 +2255,9 @@ function cardHTML(f){
   if (f.error){ return h + '<div class="fhint bad">' + esc(f.error) + '</div>'; }
   h += '<div class="fset">';
   h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كاملة 🧾'],['multiple','متعدد 🔢'],['booklet','حجم كراسة 📖']], c.sizing) + '</div>';
-  h += '<span class="fl-inline" data-show="multiple">عدد الصفحات في الورقة</span><select data-fld="nup" data-show="multiple">'
+  h += '<div class="fld" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
      + '<option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option>'
-     + '</select>';
+     + '</select></div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وش فقط 📋'],['duplex','وش وضهر ↩️📄']], c.duplex) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان 🎨'],['bw','أبيض وأسود ⚫⚪']], c.colour) + '</div>';
   h += '</div>';
@@ -2391,8 +2382,7 @@ function syncBulk(){
   });
   var pm = bulkCommon('pageMode'), sz = bulkCommon('sizing');
   if ($('#bRange')) $('#bRange').hidden = (pm !== 'range');
-  if ($('#bNupLabel')) $('#bNupLabel').hidden = (sz !== 'multiple');
-  if ($('#bNup')) $('#bNup').hidden = (sz !== 'multiple');
+  if ($('#bNupRow')) $('#bNupRow').hidden = (sz !== 'multiple');
   var rg = bulkCommon('range');
   if ($('#bRange') && $('#bRange').value !== (rg === null ? $('#bRange').value : rg)) $('#bRange').value = (rg === null ? '' : rg);
   var cp = bulkCommon('curPage');
@@ -4013,41 +4003,12 @@ function addPicked(list){
   var arr = Array.prototype.slice.call(list || []);
   if (!arr.length) return Promise.resolve();
   return Promise.all(arr.map(fileKind)).then(function(kinds){
-    var pdfs = [], imgs = [], office = [], rejected = [];
-    arr.forEach(function(f, i){
-      var ext = String(f.name || '').split('.').pop().toLowerCase();
-      if (kinds[i] === 'image') imgs.push(f);
-      else if (ext === 'docx' || ext === 'pptx') office.push(f);
-      else if (ext === 'doc' || ext === 'ppt') rejected.push(f);
-      else if (kinds[i] === 'pdf') pdfs.push(f);
-      else rejected.push(f);
-    });
-    if (rejected.length) setStatus('err', rejected.map(function(f){ var ext=String(f.name||'').split('.').pop().toLowerCase(); return (ext==='doc'||ext==='ppt') ? f.name+' — الملف القديم .'+ext.toUpperCase()+' غير مدعوم؛ احفظه بصيغة DOCX أو PPTX أو PDF.' : f.name+' — نوع الملف غير مدعوم؛ ارفع PDF أو صورة أو DOCX أو PPTX.'; }).join('؛ '));
+    var pdfs = [], imgs = [];
+    arr.forEach(function(f, i){ (kinds[i] === 'image' ? imgs : pdfs).push(f); });
     var chain = pdfs.length ? addFiles(pdfs) : Promise.resolve();
     if (imgs.length) chain = chain.then(function(){ return addImageBatch(imgs); });
-    office.forEach(function(file){ chain = chain.then(function(){ return addOfficeFile(file); }); });
-    return chain.then(function(){ if (!rejected.length) setStatus(null); });
+    return chain;
   });
-}
-
-function addOfficeFile(file){
-  var rec={id:++state.seq,name:cleanName(file.name)||('ملف '+state.seq),pages:0,pdf:null,error:null,cfg:newCfg()};
-  state.files.push(rec);renderCards();syncCard(rec);setStatus('info','جاري تحويل '+file.name+' إلى صفحات للطباعة…');setProgress(0);
-  var ext=String(file.name||'').split('.').pop().toLowerCase(),work=ext==='docx'?renderDocxPdf(file):renderPptxPdf(file);
-  return work.then(function(buf){return pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;}).then(function(pdf){rec.pdf=pdf;rec.pages=pdf.numPages;rec.error=null;setProgress(null);renderCards();syncCardsAll();refresh();return renderPreview();}).catch(function(err){rec.error='تعذّر تحويل الملف للطباعة — '+((err&&err.message)?String(err.message).slice(0,140):'صيغة غير مدعومة');rec.pages=0;setProgress(null);renderCards();refresh();renderPreview();setStatus('err',rec.error);});
-}
-function renderDocxPdf(file){
-  if(typeof docx==='undefined'||!docx.renderAsync||typeof html2canvas!=='function')return Promise.reject(new Error('مكتبة تحويل Word غير متاحة'));
-  var host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;width:816px;background:#fff;direction:rtl;';document.body.appendChild(host);
-  return docx.renderAsync(file,host,host,{breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,renderAltChunks:false}).then(function(){var wrap=host.querySelector('.docx-wrapper'),pages=wrap?Array.prototype.slice.call(wrap.querySelectorAll('section.docx')):[];if(!pages.length)throw new Error('لم يتم العثور على صفحات Word قابلة للطباعة');return rasterOfficePages(pages,816,1056);}).finally(function(){host.remove();});
-}
-function renderPptxPdf(file){
-  if(typeof PPTXjs==='undefined'||!PPTXjs.PptxViewer||typeof html2canvas!=='function')return Promise.reject(new Error('مكتبة تحويل PowerPoint غير متاحة'));
-  var host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;width:960px;background:#fff;';document.body.appendChild(host);var viewer=new PPTXjs.PptxViewer(host,{mode:'list',scale:1,textDirection:'auto',dir:'rtl',keyboard:false,incremental:false});
-  return viewer.load(file).then(function(pres){var pages=[];for(var i=0;i<viewer.slideCount;i++)pages.push(viewer.getSlideElement(i));if(!pages.length)throw new Error('لم يتم العثور على شرائح قابلة للطباعة');return rasterOfficePages(pages,pres.width,pres.height);}).finally(function(){viewer.destroy();host.remove();});
-}
-function rasterOfficePages(elements,baseW,baseH){
-  var docPromise=PDFLib.PDFDocument.create(),chain=Promise.resolve();elements.forEach(function(elm,index){chain=chain.then(function(){setProgress((index+0.25)/elements.length);return html2canvas(elm,{backgroundColor:'#fff',scale:2,useCORS:true,logging:false,windowWidth:Math.max(elm.scrollWidth||0,baseW||0,816)}).then(function(canvas){var data=canvas.toDataURL('image/jpeg',0.92).split(',')[1],bin=atob(data),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);var pageW=(baseW||canvas.width/2)*0.75,pageH=(baseH||canvas.height/2)*0.75,w=canvas.width,h=canvas.height;return docPromise.then(function(doc){return doc.embedJpg(bytes).then(function(img){var page=doc.addPage([pageW,pageH]),k=Math.min(pageW/w,pageH/h),dw=w*k,dh=h*k;page.drawImage(img,{x:(pageW-dw)/2,y:(pageH-dh)/2,width:dw,height:dh});});});});});});return chain.then(function(){return docPromise;}).then(function(doc){return doc.save();});
 }
 
 function imgEl(file){
