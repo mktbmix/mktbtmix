@@ -1,0 +1,28 @@
+name: Print page status placement
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/status-move.py'
+
+permissions:
+  contents: write
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Move the status line under the drop zone
+        run: python3 tools/status-move.py
+
+      - name: Commit
+        run: |
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Print page: status line sits with the upload"
+          git push
