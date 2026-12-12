@@ -1006,7 +1006,7 @@ function renderPreview(){
       grid.innerHTML = '';
       grid.__kick = null;
       var hp = el('p','fhint');
-      hp.textContent = g.error ? 'تعذّر فتح الملف' : 'مفيش أوجه بالإعداد الحالي';
+      hp.textContent = g.error ? String(g.error) : 'مفيش أوجه بالإعداد الحالي';
       grid.appendChild(hp);
       cnt.textContent = '';
       bNext.disabled = true; bPrev.disabled = true;
@@ -1325,6 +1325,51 @@ function setBusy(b){
 }
 
 /* ---------- files ---------- */
+/* ---------- what the file really is, and why it did not open ---------- */
+function fileHead(bytes, n){
+  var out = '', lim = Math.min(n || 1024, bytes.length);
+  for (var i=0;i<lim;i++) out += String.fromCharCode(bytes[i]);
+  return out;
+}
+/* الامتداد لوحده مش دليل: بنقرا أول بايتات الملف */
+function sniffKind(bytes){
+  return (fileHead(bytes, 1024).indexOf('%PDF') >= 0) ? 'pdf' : 'other';
+}
+/* ملف قديم بنية xref مكسورة: بنعيد بناءه بـ pdf-lib ونقراه تاني */
+function repairPdf(bytes){
+  return PDFLib.PDFDocument.load(bytes, { ignoreEncryption:true, throwOnInvalidObject:false, updateMetadata:false })
+    .then(function(doc){ return doc.save(); })
+    .then(function(out){ return new Uint8Array(out); })
+    .catch(function(){ return null; });
+}
+function openAsPdf(buf){
+  var bytes = new Uint8Array(buf);
+  if (sniffKind(bytes) !== 'pdf') return Promise.reject({ name:'NotPdf' });
+  return pdfjsLib.getDocument({ data: bytes }).promise.catch(function(err){
+    if (err && err.name === 'PasswordException'){
+      var pass = null;
+      try { pass = window.prompt('الملف مقفول بكلمة سر. اكتب كلمة المرور:'); } catch(e){}
+      if (!pass) throw { name:'NeedPassword' };
+      return pdfjsLib.getDocument({ data: bytes, password: pass }).promise;
+    }
+    return repairPdf(bytes).then(function(fixed){
+      if (!fixed) throw err;
+      return pdfjsLib.getDocument({ data: fixed }).promise.catch(function(){ throw err; });
+    });
+  });
+}
+/* رسالة بتقول السبب الحقيقي بدل «مش PDF صالح» لكل حاجة */
+function openReason(err){
+  var n = (err && err.name) ? String(err.name) : '';
+  if (n === 'NotPdf') return 'الملف مش PDF — ارفع ملف PDF أو صورة JPG/PNG';
+  if (n === 'NeedPassword') return 'الملف مقفول بكلمة سر ومحتاج كلمة المرور';
+  if (n === 'PasswordException') return 'كلمة المرور غلط — ارفع الملف تاني واكتبها صح';
+  if (n === 'InvalidPDFException') return 'الملف تالف أو ناقص — جرّب ترفعه تاني';
+  if (n === 'MissingPDFException') return 'الملف فاضي أو ناقص';
+  if (err && err.message) return 'مش قادر أفتح الملف: ' + String(err.message).slice(0, 120);
+  return 'مش قادر أفتح الملف';
+}
+
 function addFiles(fileList){
   var arr = Array.prototype.slice.call(fileList || []);
   if (!arr.length) return Promise.resolve();
@@ -1337,16 +1382,15 @@ function addFiles(fileList){
       renderCards(); syncCard(rec);
       setStatus('info', 'جاري قراءة: ' + esc(file.name));
       return readWithProgress(file).then(function(buf){
-        var task = pdfjsLib.getDocument({ data:new Uint8Array(buf) });
-        return task.promise;
+        return openAsPdf(buf, file);
       }).then(function(pdf){
         rec.pdf = pdf; rec.pages = pdf.numPages;
-      }).catch(function(){
-        rec.error = 'الملف مش PDF صالح';
+      }).catch(function(err){
+        rec.error = openReason(err);
         rec.pages = 0;
       }).then(function(){
         loadEnd(file);
-        refresh(); syncCard(rec);
+        renderCards(); syncCardsAll(); refresh();
         return renderPreview();
       });
     });
