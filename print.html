@@ -328,11 +328,11 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <div class="fset" id="bulkSet">
     <div class="fr"><span class="fl">اتجاه القراءة</span><div class="seg" data-bact="dir"><button type="button" data-val="rtl">من اليمين</button><button type="button" data-val="ltr">من الشمال</button></div></div>
     <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button></div><input type="text" id="bRange" class="rg-inline" placeholder="مثال: 1-5, 8" hidden></div>
-    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كامله</button><button type="button" data-val="multiple">متعدد</button><button type="button" data-val="booklet">كتيب</button></div></div>
+    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كاملة 🧾</button><button type="button" data-val="multiple">متعدد 🔢</button><button type="button" data-val="booklet">حجم كراسة 📖</button></div></div>
     <div class="fld" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
-    <div class="fr"><span class="fl">الطباعة</span><div class="seg" data-bact="duplex"><button type="button" data-val="simplex">وجه واحد</button><button type="button" data-val="duplex">وجه وظهر</button></div></div>
+    <div class="fr"><span class="fl">الطباعة</span><div class="seg" data-bact="duplex"><button type="button" data-val="simplex">وش فقط 📋</button><button type="button" data-val="duplex">وش وضهر ↩️📄</button></div></div>
     <div class="fr"><span class="fl">اتجاه الورق</span><div class="seg" data-bact="orient"><button type="button" data-val="landscape">أفقي</button><button type="button" data-val="portrait">رأسي</button></div></div>
-    <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان</button><button type="button" data-val="bw">أبيض وأسود</button></div></div>
+    <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان 🎨</button><button type="button" data-val="bw">أبيض وأسود ⚫⚪</button></div></div>
   </div>
   <div class="pro">
     <div class="pro-h"><label for="proOn"><input type="checkbox" id="proOn"><span>إعدادات إضافية للمحترفين</span></label></div>
@@ -825,12 +825,12 @@ function cardHTML(f){
   h += '<button type="button" class="x" data-act="rm" title="إزالة">✕</button></div>';
   if (f.error){ return h + '<div class="fhint bad">' + esc(f.error) + '</div>'; }
   h += '<div class="fset">';
-  h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كامله'],['multiple','متعدد'],['booklet','كتيب']], c.sizing) + '</div>';
+  h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كاملة 🧾'],['multiple','متعدد 🔢'],['booklet','حجم كراسة 📖']], c.sizing) + '</div>';
   h += '<div class="fld" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
      + '<option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option>'
      + '</select></div>';
-  h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وجه واحد'],['duplex','وجه وظهر']], c.duplex) + '</div>';
-  h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان'],['bw','أبيض وأسود']], c.colour) + '</div>';
+  h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وش فقط 📋'],['duplex','وش وضهر ↩️📄']], c.duplex) + '</div>';
+  h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان 🎨'],['bw','أبيض وأسود ⚫⚪']], c.colour) + '</div>';
   h += '</div>';
   h += '<div class="pcard"><label class="pcard-h"><span>إعدادات إضافية للمحترفين</span><input type="checkbox" class="padv"></label>';
   h += '<div class="pcard-b" hidden>';
@@ -2935,5 +2935,6 @@ function diag(){
 </style>
 <style id="buildstamp">#buildstamp{display:inline-block;margin:0 10px 0 0;padding:0;font-size:10px;line-height:1.6;color:#94a3b8;opacity:.65;letter-spacing:.2px;white-space:nowrap;}#buildstamp b{color:#cbd5e1;font-weight:700;}</style>
 <style id="statusmove">#status,#bar,#fails{pointer-events:none;}</style>
+<style id="labelemoji">#bulkSet .seg button,#fileList .seg button{white-space:nowrap;font-size:10.5px;padding:4px 6px;}#bulkSet .seg,#fileList .seg{overflow-x:auto;-webkit-overflow-scrolling:touch;}</style>
 </body>
 </html>
