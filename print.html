@@ -2659,7 +2659,16 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
   box.appendChild(txt);
   document.body.appendChild(box);
 
-  function diag(){
+    function inScroller(el){
+    var p = el.parentElement;
+    while (p && p !== document.body){
+      var cs = getComputedStyle(p);
+      if (cs.overflowX === 'auto' || cs.overflowX === 'scroll' || cs.overflowX === 'hidden') return true;
+      p = p.parentElement;
+    }
+    return false;
+  }
+function diag(){
     var vw = window.innerWidth;
     var sw = document.documentElement.scrollWidth;
     var items = [];
@@ -2667,6 +2676,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       if (el.id === 'ovdiag') return;
       var cs0 = getComputedStyle(el);
       if (cs0.overflowX !== 'visible') return;         // عناصر بتقص أو بتتمرر مش سبب لمشكلة الصفحة
+      if (inScroller(el)) return;                      // عناصر جوه شريط بيتسحب أفقيًا مش مشكلة صفحة
       if (!cs0.display || cs0.display === 'none') return;
       var r = el.getBoundingClientRect();
       if (!r.width) return;
@@ -2715,7 +2725,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 #secCards .files>.file:nth-child(even){background:#eef2f7;border-color:#d3dbe6;}
 #secCards .preview>.sheet{width:min(100%,300px);}
 @media(max-width:520px){
-  #secCards .preview>.sheet{width:82%;padding:4px;}
+  #secCards .preview>.sheet{width:min(60%,calc((28svh - 34px) * .72));padding:4px;}
 }
 </style>
 <script id="printui-js">
