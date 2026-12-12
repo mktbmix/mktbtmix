@@ -1,7 +1,9 @@
 name: Strip-free branch for Cloudflare
 
-# Keeps branch cf-nostrip equal to main with the green notice removed, so the
-# Cloudflare Pages project can build from it and never show the strip.
+# Branch cf-nostrip = main with the Cloudflare-only changes kept:
+#   - the green notice removed from every page
+#   - the education-news items that go to pages.dev only
+# It merges main in (never resets), so a site update on main cannot wipe them.
 
 on:
   workflow_dispatch:
@@ -15,6 +17,7 @@ on:
       - 'fonts/**'
       - 'tools/sheet-sync.json'
       - 'tools/remove-strip.py'
+      - '.github/workflows/strip-branch.yml'
 
 permissions:
   contents: write
@@ -25,17 +28,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: cf-nostrip
           fetch-depth: 0
 
-      - name: Remove the notice
-        run: python3 tools/remove-strip.py
-
-      - name: Publish the strip-free branch
+      - name: Merge main into the strip-free branch
         run: |
           git config user.name "mktbmix"
           git config user.email "mktbtmix01093393975@gmail.com"
-          git checkout -B cf-nostrip
+          if ! git merge --no-edit -X ours origin/main; then
+            git merge --abort || true
+            echo "::error::merge conflict with main - cf-nostrip left untouched, resolve by hand"
+            exit 1
+          fi
+
+      - name: Remove the notice again
+        run: python3 tools/remove-strip.py
+
+      - name: Publish the branch
+        run: |
           git add -A
-          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
-          git commit -m "Strip-free copy of main"
-          git push -f origin cf-nostrip
+          if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "Strip-free copy of main"; fi
+          git push origin cf-nostrip
