@@ -316,6 +316,9 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <div class="drop-prog-txt" id="dropProgTxt"></div>
     <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png</div>
     <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*" multiple hidden>
+    <div class="status" id="status"></div>
+    <div class="bar" id="bar"><i></i></div>
+    <div class="fails" id="fails"></div>
   </div>
 </section>
 
@@ -395,9 +398,6 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <!--printseq-end-->
 <div class="wap" id="waPanel"></div>
 <div class="wnote" id="waNote"></div>
-<div class="status" id="status"></div>
-<div class="bar" id="bar"><i></i></div>
-<div class="fails" id="fails"></div>
 <p class="hint" style="text-align:center;margin-top:12px;">الطباعة بتمشي ملف ملف: كل ملف بيتجهّز ويتنزّل لوحده، ومش بيبدأ اللي بعده غير لما تأكد إنك طبعت اللي قبله. «تنزيل PDF» و«إرسال إلى واتساب» بيفضلوا ملف واحد مجمع للإرسال.</p>
 </section>
 
@@ -2934,5 +2934,6 @@ function diag(){
 </style>
 <style id="buildstamp">#buildstamp{position:fixed;bottom:4px;left:8px;margin:0;padding:0;font-size:9.5px;line-height:1.2;color:#94a3b8;opacity:.55;letter-spacing:.2px;pointer-events:none;z-index:5;}#buildstamp b{color:#cbd5e1;font-weight:700;}</style>
 <div id="buildstamp">نسخة الصفحة: <b>2026-12-12 22:32</b></div>
+<style id="statusmove">#status,#bar,#fails{pointer-events:none;}</style>
 </body>
 </html>
