@@ -1,0 +1,27 @@
+name: Set print section 3 heading
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/section3-heading.yml']
+permissions:
+  contents: write
+jobs:
+  set-heading:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('print.html')
+          s = p.read_bytes()
+          old = 'طريقة طباعة كل ملف بشكل مستقل'.encode()
+          new = 'طباعة كل ملف بشكل مختلف'.encode()
+          assert s.count(old) == 1 and new not in s
+          p.write_bytes(s.replace(old, new, 1))
+          PY
+          git config user.name mktbmix
+          git config user.email mktbtmix01093393975@gmail.com
+          git add -- print.html
+          git commit -m 'Update print section 3 heading'
+          git push
