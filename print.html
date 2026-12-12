@@ -1791,9 +1791,15 @@ function syncLoaded(){
       el.textContent = '';
       el.classList.remove('on');
     } else {
-      var ok = state.files.filter(function(f){ return !f.error; }).length;
+      var okList = state.files.filter(function(f){ return !f.error; });
+      var ok = okList.length;
       var bad = total - ok;
-      var t = ok ? ('تم تحميل ' + arPl(ok, 'ملف واحد', 'ملفين', 'ملفات', 'ملف')) : 'مفيش ملف اتقرأ';
+      var t;
+      if (ok === 1 && okList[0].imgCount > 1){
+        t = 'تم تحميل ملف واحد (' + okList[0].imgCount + ' صورة)';
+      } else {
+        t = ok ? ('تم تحميل ' + arPl(ok, 'ملف واحد', 'ملفين', 'ملفات', 'ملف')) : 'مفيش ملف اتقرأ';
+      }
       if (bad) t += ' · ' + bad + ' مش صالح';
       el.textContent = t;
       el.classList.add('on');
@@ -2622,7 +2628,7 @@ function imgCanvas(img, maxSide){
 }
 
 function addImageBatch(files){
-  var rec = { id: ++state.seq, name:('عدد ' + files.length + ' صورة'), pages:0, pdf:null, error:null, cfg:newCfg() };
+  var rec = { id: ++state.seq, name:('عدد ' + files.length + ' صورة'), imgCount:files.length, pages:0, pdf:null, error:null, cfg:newCfg() };
   state.files.push(rec);
   renderCards(); syncCard(rec);
   setStatus('info', 'جاري تحويل ' + files.length + ' صورة لملف PDF…');
