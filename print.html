@@ -4001,20 +4001,40 @@ function isImg(f){ return /^image\//i.test(f.type || '') || /\.(jpe?g|jpeg|jpe|j
 
 /* نفس الملف لو اترفع مرتين في نفس اللحطة (الموبايل بيبعت التغيير مرتين) بيتحسب مرة واحدة */
 var RECENT_PICK = {};
+var INFLIGHT = {};
+function pickKey(f){ return String(f.name || '') + '|' + String(f.size || 0); }
 function dropDuplicatePicks(list){
   var now = Date.now(), out = [];
   list.forEach(function(f){
-    var key = String(f.name || '') + '|' + String(f.size || 0);
-    if (RECENT_PICK[key] && (now - RECENT_PICK[key]) < 4000) return;
+    if (!f.size) return;                                  /* ملف من غير بايتات: مش ملف حقيقي */
+    var key = pickKey(f);
+    if (INFLIGHT[key]) return;                            /* نفس الملف بيتحول دلوقتي */
+    if (RECENT_PICK[key] && (now - RECENT_PICK[key]) < 12000) return;
     RECENT_PICK[key] = now;
     out.push(f);
   });
   return out;
 }
+function pickHold(arr){
+  arr.forEach(function(f){ var k = pickKey(f); INFLIGHT[k] = (INFLIGHT[k] || 0) + 1; });
+}
+function pickRelease(arr){
+  arr.forEach(function(f){
+    var k = pickKey(f), n = (INFLIGHT[k] || 1) - 1;
+    if (n <= 0) delete INFLIGHT[k]; else INFLIGHT[k] = n;
+  });
+}
 function addPicked(list){
   var arr = dropDuplicatePicks(Array.prototype.slice.call(list || []));
-  if (!arr.length) return Promise.resolve();
-  return Promise.all(arr.map(fileKind)).then(function(kinds){
+  if (!arr.length){
+    var all = Array.prototype.slice.call(list || []);
+    if (all.length && all.every(function(f){ return !f.size; })){
+      setStatus('err', 'الملف مش مقروء — جرّب ترفعه تاني.');
+    }
+    return Promise.resolve();
+  }
+  pickHold(arr);
+  var work = Promise.all(arr.map(fileKind)).then(function(kinds){
     var pdfs = [], imgs = [], office = [], legacy = 0;
     arr.forEach(function(f, i){
       var k = kinds[i];
@@ -4032,6 +4052,7 @@ function addPicked(list){
     if (office.length) chain = chain.then(function(){ return addOfficeBatch(office); });
     return chain;
   });
+  return work.then(function(r){ pickRelease(arr); return r; }, function(e){ pickRelease(arr); throw e; });
 }
 
 function imgEl(file){
