@@ -1,6 +1,6 @@
 import re, os, sys
 
-TARGET = os.environ.get('OVFIX_TARGET', 'print-test.html')
+TARGET = 'print.html'
 SRC = 'print.html'
 
 def main():
