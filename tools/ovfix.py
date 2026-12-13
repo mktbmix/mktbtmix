@@ -1,10 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Item 2 follow-up 2: one card per upload.
+"""Item 7 (speed): show the first preview page immediately, keep the source-page
+raster cache across settings changes, and let the rest fill in behind.
 
-- ignores a 0-byte file object (the file picker hands over the file before its
-  bytes are attached, so the same pick can arrive twice)
-- blocks the same file (name+size) while it is still being converted, and for a
-  short window after it started
 Idempotent.
 """
 import os, sys
@@ -12,81 +9,97 @@ import os, sys
 TARGET = 'print.html'
 SRC = 'print.html'
 
-OLD = """var RECENT_PICK = {};
-function dropDuplicatePicks(list){
-  var now = Date.now(), out = [];
-  list.forEach(function(f){
-    var key = String(f.name || '') + '|' + String(f.size || 0);
-    if (RECENT_PICK[key] && (now - RECENT_PICK[key]) < 4000) return;
-    RECENT_PICK[key] = now;
-    out.push(f);
-  });
-  return out;
-}
-function addPicked(list){
-  var arr = dropDuplicatePicks(Array.prototype.slice.call(list || []));
-  if (!arr.length) return Promise.resolve();
-  return Promise.all(arr.map(fileKind)).then(function(kinds){"""
+R = []
 
-NEW = """var RECENT_PICK = {};
-var INFLIGHT = {};
-function pickKey(f){ return String(f.name || '') + '|' + String(f.size || 0); }
-function dropDuplicatePicks(list){
-  var now = Date.now(), out = [];
-  list.forEach(function(f){
-    if (!f.size) return;                                  /* ملف من غير بايتات: مش ملف حقيقي */
-    var key = pickKey(f);
-    if (INFLIGHT[key]) return;                            /* نفس الملف بيتحول دلوقتي */
-    if (RECENT_PICK[key] && (now - RECENT_PICK[key]) < 12000) return;
-    RECENT_PICK[key] = now;
-    out.push(f);
-  });
-  return out;
-}
-function pickHold(arr){
-  arr.forEach(function(f){ var k = pickKey(f); INFLIGHT[k] = (INFLIGHT[k] || 0) + 1; });
-}
-function pickRelease(arr){
-  arr.forEach(function(f){
-    var k = pickKey(f), n = (INFLIGHT[k] || 1) - 1;
-    if (n <= 0) delete INFLIGHT[k]; else INFLIGHT[k] = n;
-  });
-}
-function addPicked(list){
-  var arr = dropDuplicatePicks(Array.prototype.slice.call(list || []));
-  if (!arr.length){
-    var all = Array.prototype.slice.call(list || []);
-    if (all.length && all.every(function(f){ return !f.size; })){
-      setStatus('err', '\u0627\u0644\u0645\u0644\u0641 \u0645\u0634 \u0645\u0642\u0631\u0648\u0621 \u2014 \u062c\u0631\u0651\u0628 \u062a\u0631\u0641\u0639\u0647 \u062a\u0627\u0646\u064a.');
-    }
-    return Promise.resolve();
-  }
-  pickHold(arr);
-  var work = Promise.all(arr.map(fileKind)).then(function(kinds){"""
+# 1) swap helper inside renderPreview
+R.append(("""  var plan = state.plan || buildPlan();
+  var PREVIEW_DPI = 40, CAP = 80, shown = 0;
+  var chain = Promise.resolve();
+  var swaps = [];""",
+"""  var plan = state.plan || buildPlan();
+  var PREVIEW_DPI = 40, CAP = 80, shown = 0;
+  var chain = Promise.resolve();
+  var swaps = [];
+  /* أول ورقة تظهر لوحدها على طول، والباقي يكمّل وراها من غير ما يقفل الصفحة */
+  function swapGroup(sw){
+    if (!sw || sw.done) return;
+    sw.done = true;
+    sw.grid.innerHTML = '';
+    while (sw.stage.firstChild) sw.grid.appendChild(sw.stage.firstChild);
+    sw.card.classList.remove('updating');
+    if (sw.grid.__kick) sw.grid.__kick();
+  }""", 2))
 
-TAIL_OLD = """    if (office.length) chain = chain.then(function(){ return addOfficeBatch(office); });
-    return chain;
-  });
-}"""
+# 2) register the group before the pages are drawn so the first page can be swapped in early
+R.append(("""    var cells = [];
+    g.sides.forEach(function(side){""",
+"""    var cells = [];
+    var sw = { card:card, grid:grid, stage:stage, done:false };
+    swaps.push(sw);
+    g.sides.forEach(function(side, si){""", 2))
 
-TAIL_NEW = """    if (office.length) chain = chain.then(function(){ return addOfficeBatch(office); });
-    return chain;
-  });
-  return work.then(function(r){ pickRelease(arr); return r; }, function(e){ pickRelease(arr); throw e; });
-}"""
+# 3) after the first page is drawn, put it on screen and drop the faded state
+R.append(("""        });
+      });
+    });
+
+    swaps.push({ card:card, grid:grid, stage:stage });""",
+"""        });
+      });
+      if (si === 0) chain = chain.then(function(){ if (token === state.token) swapGroup(sw); });
+    });""", 2))
+
+# 4) final pass just finishes whatever is left
+R.append(("""  return chain.then(function(){
+    if (token !== state.token) return;
+    swaps.forEach(function(sw){
+      sw.grid.innerHTML = '';
+      while (sw.stage.firstChild) sw.grid.appendChild(sw.stage.firstChild);
+      sw.card.classList.remove('updating');
+      if (sw.grid.__kick) sw.grid.__kick();
+    });
+  }, function(err){""",
+"""  return chain.then(function(){
+    if (token !== state.token) return;
+    swaps.forEach(swapGroup);
+  }, function(err){""", 2))
+
+# 5) keep the raster cache across settings changes
+R.append(("""function invalidate(){
+  revokeBuilt();
+  state.thumbs.clear();
+}""",
+"""function invalidate(){
+  /* مش بنمسح كاش رسم صفحات المصدر هنا: تغيير الإعدادات مش بيغيّر البكسلات دي */
+  revokeBuilt();
+}""", 2))
+
+# 6) key the raster cache by the file's stable id, not its position
+R.append(("""function getPageCanvas(fileIdx, pageNo, dpi){
+  var key = fileIdx + ':' + pageNo + ':' + dpi;""",
+"""function getPageCanvas(fileIdx, pageNo, dpi){
+  var f0 = state.files[fileIdx];
+  var key = (f0 ? f0.id : fileIdx) + ':' + pageNo + ':' + dpi;""", 2))
+
+# 7) free the cache when a file leaves
+R.append(("""function removeFile(f){
+  state.files = state.files.filter(function(o){ return o.id !== f.id; });""",
+"""function removeFile(f){
+  state.files = state.files.filter(function(o){ return o.id !== f.id; });
+  state.thumbs.clear();""", 2))
 
 
 def main():
     src = open(SRC, encoding='utf-8').read()
-    if 'pickHold' in src:
+    if 'function swapGroup(sw)' in src:
         print('already patched, nothing to do')
         return 0
-    assert src.count(OLD) == 1, 'dedupe block: %d' % src.count(OLD)
-    src = src.replace(OLD, NEW)
-    assert src.count(TAIL_OLD) == 1, 'addPicked tail: %d' % src.count(TAIL_OLD)
-    src = src.replace(TAIL_OLD, TAIL_NEW)
+    for old, new, want in R:
+        n = src.count(old)
+        assert n == want, 'expected %d copies of %r, found %d' % (want, old[:50], n)
+        src = src.replace(old, new)
     open(TARGET, 'w', encoding='utf-8').write(src)
-    print('wrote %s (%d bytes): one card per upload' % (TARGET, len(src.encode('utf-8'))))
+    print('wrote %s (%d bytes): faster preview' % (TARGET, len(src.encode('utf-8'))))
     return 0
 
 
