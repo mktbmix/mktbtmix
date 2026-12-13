@@ -3999,8 +3999,20 @@ function fileKind(file){
 }
 function isImg(f){ return /^image\//i.test(f.type || '') || /\.(jpe?g|jpeg|jpe|jfif|png|webp|bmp|gif)$/i.test(f.name || ''); }
 
+/* نفس الملف لو اترفع مرتين في نفس اللحطة (الموبايل بيبعت التغيير مرتين) بيتحسب مرة واحدة */
+var RECENT_PICK = {};
+function dropDuplicatePicks(list){
+  var now = Date.now(), out = [];
+  list.forEach(function(f){
+    var key = String(f.name || '') + '|' + String(f.size || 0);
+    if (RECENT_PICK[key] && (now - RECENT_PICK[key]) < 4000) return;
+    RECENT_PICK[key] = now;
+    out.push(f);
+  });
+  return out;
+}
 function addPicked(list){
-  var arr = Array.prototype.slice.call(list || []);
+  var arr = dropDuplicatePicks(Array.prototype.slice.call(list || []));
   if (!arr.length) return Promise.resolve();
   return Promise.all(arr.map(fileKind)).then(function(kinds){
     var pdfs = [], imgs = [], office = [], legacy = 0;
@@ -4364,7 +4376,9 @@ function officeOne(file, kind){
     setStatus('ok', 'اتحول «' + rec.name + '» لملف PDF فيه ' + rec.pages + ' صفحة.');
     return renderPreview();
   }).catch(function(err){
-    rec.error = (kind === 'pptx' ? 'تعذّر تحويل ملف PowerPoint — ' : 'تعذّر تحويل ملف Word — ') + ((err && err.message) ? err.message : 'خطوة غير معروفة');
+    rec.error = (kind === 'pptx'
+      ? 'تعذّر تحويل ملف PowerPoint. جرّب تحفظه PDF من الكمبيوتر وترفعه.'
+      : 'تعذّر تحويل ملف Word. جرّب تحفظه PDF من الكمبيوتر وترفعه.');
     setProgress(null);
     renderCards(); refresh();
     setStatus('err', rec.error);
