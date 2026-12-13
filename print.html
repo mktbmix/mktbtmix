@@ -840,7 +840,7 @@ function cardHTML(f){
      + '<button type="button" class="pvb" data-act="next" aria-label="التالي">\u2039</button>'
      + '<button type="button" class="pvb" data-act="prev" aria-label="السابق">\u203A</button>'
      + '</div></div>';
-  h += '<div class="preview"></div>';
+  h += '<div class="preview"><p class="fhint pvload">جاري تجهيز المعاينة…</p></div>';
   h += '<div class="fsum">'
      + '<div class="fs-i"><b>0</b><span>إجمالي الصفحات</span></div>'
      + '<div class="fs-i"><b>0</b><span>عدد الأوجه</span></div>'
@@ -997,11 +997,13 @@ function renderPreview(){
     }
     // المعاينة القديمة تفضل ظاهرة (باهتة) لحد ما الجديدة تخلص، فمفيش لحظة بتختفي فيها
     card.classList.add('updating');
-    if (!grid.childElementCount){
-      var ph = el('p','fhint');
-      ph.textContent = 'جاري تجهيز المعاينة…';
-      grid.appendChild(ph);
+    var loadEl = grid.querySelector('.pvload');
+    if (!loadEl && !grid.childElementCount){
+      loadEl = el('p','fhint pvload');
+      loadEl.textContent = 'جاري تجهيز المعاينة…';
+      grid.appendChild(loadEl);
     }
+    var pvDone = 0;
     var stage = document.createElement('div');
     stage.className = grid.className;
     stage.style.direction = grid.style.direction;
@@ -1023,6 +1025,10 @@ function renderPreview(){
         var o = { dpi:PREVIEW_DPI, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:true, logo:g.cfg.logo, colour:g.cfg.colour };
         return drawSide(cv, side, o).then(function(info){
           if (token !== state.token) return;
+          if (loadEl && loadEl.parentNode){
+            pvDone++;
+            loadEl.textContent = 'جاري تجهيز المعاينة… (' + pvDone + ' من ' + cells.length + ')';
+          }
           var ctx = cv.getContext('2d');
           info.rects.forEach(function(r, i){
             var p = side.cells[i];
@@ -1305,10 +1311,22 @@ function ensureBuilt(){
            function(e){ state.busy = false; setBusy(false); throw e; });
 }
 
+function btnBusy(el, on, label){
+  if (!el) return;
+  if (on){
+    if (el.getAttribute('data-orig') == null) el.setAttribute('data-orig', el.textContent);
+    el.disabled = true;
+    if (label) el.textContent = label;
+  } else {
+    el.disabled = false;
+    var o = el.getAttribute('data-orig');
+    if (o != null){ el.textContent = o; el.removeAttribute('data-orig'); }
+  }
+}
 function setBusy(b){
   $('#btnDl').disabled = b;
   $('#btnOpen').disabled = b;
-  var w = $('#btnWa'); if (w) w.disabled = b;
+  btnBusy($('#btnWa'), b, 'جاري التجهيز…');
 }
 
 /* ---------- files ---------- */
@@ -2273,7 +2291,7 @@ function cardHTML(f){
      + '<button type="button" class="pvb" data-act="next" aria-label="التالي">\u2039</button>'
      + '<button type="button" class="pvb" data-act="prev" aria-label="السابق">\u203A</button>'
      + '</div></div>';
-  h += '<div class="preview"></div>';
+  h += '<div class="preview"><p class="fhint pvload">جاري تجهيز المعاينة…</p></div>';
   h += '<div class="fsum">'
      + '<div class="fs-i"><b>0</b><span>إجمالي الصفحات</span></div>'
      + '<div class="fs-i"><b>0</b><span>عدد الأوجه</span></div>'
@@ -2430,11 +2448,13 @@ function renderPreview(){
     }
     // المعاينة القديمة تفضل ظاهرة (باهتة) لحد ما الجديدة تخلص، فمفيش لحظة بتختفي فيها
     card.classList.add('updating');
-    if (!grid.childElementCount){
-      var ph = el('p','fhint');
-      ph.textContent = 'جاري تجهيز المعاينة…';
-      grid.appendChild(ph);
+    var loadEl = grid.querySelector('.pvload');
+    if (!loadEl && !grid.childElementCount){
+      loadEl = el('p','fhint pvload');
+      loadEl.textContent = 'جاري تجهيز المعاينة…';
+      grid.appendChild(loadEl);
     }
+    var pvDone = 0;
     var stage = document.createElement('div');
     stage.className = grid.className;
     stage.style.direction = grid.style.direction;
@@ -2456,6 +2476,10 @@ function renderPreview(){
         var o = { dpi:PREVIEW_DPI, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:true, logo:g.cfg.logo, colour:g.cfg.colour };
         return drawSide(cv, side, o).then(function(info){
           if (token !== state.token) return;
+          if (loadEl && loadEl.parentNode){
+            pvDone++;
+            loadEl.textContent = 'جاري تجهيز المعاينة… (' + pvDone + ' من ' + cells.length + ')';
+          }
           var ctx = cv.getContext('2d');
           info.rects.forEach(function(r, i){
             var p = side.cells[i];
@@ -2738,10 +2762,22 @@ function ensureBuilt(){
            function(e){ state.busy = false; setBusy(false); throw e; });
 }
 
+function btnBusy(el, on, label){
+  if (!el) return;
+  if (on){
+    if (el.getAttribute('data-orig') == null) el.setAttribute('data-orig', el.textContent);
+    el.disabled = true;
+    if (label) el.textContent = label;
+  } else {
+    el.disabled = false;
+    var o = el.getAttribute('data-orig');
+    if (o != null){ el.textContent = o; el.removeAttribute('data-orig'); }
+  }
+}
 function setBusy(b){
   $('#btnDl').disabled = b;
   $('#btnOpen').disabled = b;
-  var w = $('#btnWa'); if (w) w.disabled = b;
+  btnBusy($('#btnWa'), b, 'جاري التجهيز…');
 }
 
 /* ---------- files ---------- */
@@ -3803,13 +3839,13 @@ function pseqPrint(){
   pseq.total = grps.length;
   pseq.printed = 0;
   var btn = $('#pseqPrint');
-  if (btn) btn.disabled = true;
+  btnBusy(btn, true, 'جاري التجهيز…');
   pseqCountUpdate();
   var i = 0;
   function step(){
     if (i >= grps.length){
       pseq.busy = false;
-      if (btn) btn.disabled = false;
+      btnBusy(btn, false);
       setStatus('ok', 'تم الانتهاء من طباعة جميع الملفات بنجاح!');
       pseqCountUpdate();
       setTimeout(function(){ pseq.total = 0; pseq.printed = 0; pseqCountUpdate(); }, 4000);
