@@ -4583,18 +4583,19 @@ function officeOne(file, kind){
 <style id="labelemoji">#bulkSet .seg button,#fileList .seg button{font-size:10px;padding:4px 4px;line-height:1.35;}</style>
 
 <style id="szrowcss">
-/* «عدد الصفحات في الورقة» بقى جوه سطر «تحجيم الصفحة» */
+/* «عدد الصفحات في الورقة» جوه سطر «تحجيم الصفحة» */
 .fr.szrow{margin-top:0;}
 .fr.szrow .sznup{margin-top:0;display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;}
-.fr.szrow .sznup .fl-inline{margin-inline-end:0;font-size:10px;white-space:nowrap;}
-.fr.szrow .sznup select{flex:0 1 auto;max-width:120px;min-width:0;height:28px;padding:0 6px;font-size:10.5px;}
+.fr.szrow .sznup .fl-inline{margin-inline-end:0;font-size:11.5px;white-space:nowrap;}
+.fr.szrow .sznup select{flex:0 1 auto;max-width:150px;min-width:0;height:30px;padding:0 10px;font-size:11.5px;}
 .fld.sznup[hidden]{display:none!important;}
 @media(max-width:520px){
+  /* على الموبايل: عنوان السطر بيتشال، والحجم يرجع طبيعي */
   .fr.szrow{display:flex;flex-wrap:wrap;gap:4px 8px;}
-  .fr.szrow .fl{order:0;flex:0 0 auto;font-size:10px;min-width:0;}
-  .fr.szrow .sznup{order:1;flex:1 1 auto;justify-content:flex-start;gap:4px;}
-  .fr.szrow .sznup .fl-inline{font-size:9px;}
-  .fr.szrow .sznup select{font-size:9.5px;height:26px;max-width:96px;padding:0 4px;}
+  .fr.szrow > .fl{display:none;}
+  .fr.szrow .sznup{order:1;flex:1 1 auto;justify-content:flex-start;gap:6px;}
+  .fr.szrow .sznup .fl-inline{font-size:11.5px;}
+  .fr.szrow .sznup select{font-size:11.5px;height:29px;max-width:150px;padding:0 10px;}
   .fr.szrow .seg{order:2;flex:1 1 100%;}
 }
 </style>
