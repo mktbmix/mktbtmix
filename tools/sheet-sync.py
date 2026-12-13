@@ -94,6 +94,8 @@ def set_wa(card, name, price, img):
 def apply_card(card, code, fields, kind, log):
     touched = False
     name, price, img, desc = fields.get('name'), fields.get('price'), fields.get('img'), fields.get('desc')
+    if fields.get('price_text') is not None and price is None:
+        price = None
     h3 = re.search(r'(<h3[^>]*>)(.*?)(</h3>)', card, re.S)
     current_name = re.sub(r'\s+', ' ', html.unescape(h3.group(2))).strip() if h3 else None
 
@@ -173,6 +175,18 @@ def apply_card(card, code, fields, kind, log):
                         log.append('%s: SKIPPED description (the change spans more than one note line)' % code)
             elif desc:
                 log.append('%s: SKIPPED description (this card has no description block)' % code)
+
+    ptext = fields.get('price_text')
+    if ptext is not None:
+        p = re.search(r'(<div class="(?:game-price|acc-price)"[^>]*>)(.*?)(</div>)', card, re.S)
+        if p:
+            cur = re.sub(r'\s+', ' ', html.unescape(p.group(2))).strip()
+            if cur != ptext:
+                card = card[:p.start(2)] + esc(ptext) + card[p.end(2):]
+                log.append('%s: price line %r -> %r' % (code, cur, ptext))
+                touched = True
+        else:
+            log.append('%s: SKIPPED price line (no price element)' % code)
 
     if price is not None:
         p = re.search(r'(<div class="(?:game-price|acc-price)"[^>]*>)(.*?)(</div>)', card, re.S)
