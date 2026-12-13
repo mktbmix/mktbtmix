@@ -406,13 +406,44 @@
     </header>
     
     <div class="container">
-      <nav class="quicknav" aria-label="انتقال سريع للأقسام">
+      <nav class="quicknav sf-top" aria-label="انتقال سريع للأقسام">
         <a href="#notebooks-section">📒 الكراسات</a>
         <a href="#books-section">📚 الكتب</a>
         <a href="#pens-section">🖊 الأقلام</a>
         <a href="#games-section">🎮 ألعاب</a>
         <a href="#accessories-section">💍 اكسسوارات بناتي</a>
       </nav>
+<style id="sf-css">
+.sf-top{position:sticky;top:0;z-index:45;background:#dde3eb;padding:8px 0 4px;margin:-8px 0 12px;}
+.quicknav .sf-pill{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:7px 11px;}
+.quicknav .sf-pill svg{width:16px;height:16px;flex:0 0 auto;}
+.quicknav .sf-pill:hover,.quicknav .sf-pill:active{background:#fff;color:#166534;border-color:#b7e0c3;}
+.quicknav .sf-pill.sf-open{padding:6px 10px;gap:5px;}
+.quicknav .sf-pill input{
+flex:1 1 auto;min-width:0;width:88px;border:0;outline:0;background:transparent;
+font-family:inherit;font-weight:700;font-size:16px;line-height:1.2;color:#166534;padding:0;
+}
+.quicknav .sf-pill input::placeholder{color:#94a3b8;font-weight:500;}
+.quicknav .sf-pill .sf-x{
+background:transparent;border:0;color:#166534;font-size:14px;line-height:1;cursor:pointer;
+padding:0 1px;font-family:inherit;
+}
+.sf-count{display:none;margin:0 0 12px;font-size:12.5px;font-weight:600;color:#475569;padding:0 2px;}
+.sf-count.on{display:block;}
+.sf-empty{
+display:none;margin:6px 0 4px;padding:14px 10px;border-radius:14px;background:#f7fbf8;
+border:1px dashed #b7e0c3;text-align:center;
+}
+.sf-empty.on{display:block;}
+.sf-empty b{display:block;color:#166534;font-size:14.5px;margin-bottom:3px;}
+.sf-empty span{display:block;color:#64748b;font-size:12.5px;line-height:1.8;}
+.sf-empty button{
+margin-top:9px;background:#16a34a;color:#fff;border:0;border-radius:999px;
+padding:7px 16px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;
+}
+.sf-hide{display:none !important;}
+@media (max-width:560px){[id$="-section"]{scroll-margin-top:104px;}}
+</style>
       <div class="card" id="notebooks-section">
         <h2>📒 عروض الكراسات</h2>
         <p style="margin-bottom:18px;">كراسات وكشاكيل ديزني لوكس، والأسعار بالجنيه.</p>
@@ -2401,6 +2432,203 @@ function nbPick(sel){
 })();
 </script>
 <!--basketplus-end-->
+<script id="sf-js">
+(function () {
+  var insts = [], field = null, pill = null, open = false, timer = null;
+
+  /* تطبيع العربي: همزات، تاء مربوطة، ياء، تشكيل، تطويل، أرقام عربية، مسافات زيادة */
+  function norm(s) {
+    s = String(s == null ? '' : s);
+    s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+    s = s.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+    s = s.replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627');
+    s = s.replace(/\u0629/g, '\u0647');
+    s = s.replace(/\u0649/g, '\u064A');
+    s = s.replace(/\u0626/g, '\u064A');
+    s = s.replace(/\u0624/g, '\u0648');
+    s = s.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+    s = s.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+    return s.toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  function isAdmin() {
+    var bar = document.getElementById('offersAdminBar');
+    return !!(bar && bar.classList.contains('on'));
+  }
+
+  function plural(n) {
+    if (n === 1) return 'صنف واحد';
+    if (n === 2) return 'صنفين';
+    if (n <= 10) return n + ' أصناف';
+    return n + ' صنف';
+  }
+
+  /* ترتيب كروت كل قسم أبجديًا (تطبيع الهمزات والتاء المربوطة وتجاهل «ال» في الأول) */
+  function sortKey(el) {
+    var h = el.querySelector('h3');
+    var t = (h ? h.textContent : (el.getAttribute('data-line') || '')).trim();
+    var k = norm(t);
+    if (k.length > 3 && k.indexOf('ال') === 0) k = k.slice(2);
+    return k;
+  }
+
+  function sortGrid(grid) {
+    if (!grid) return;
+    var cards = Array.prototype.slice.call(grid.children).filter(function (el) {
+      return el.classList && el.classList.contains('game-card');
+    });
+    if (cards.length < 2) return;
+    cards.sort(function (a, b) {
+      var c = sortKey(a).localeCompare(sortKey(b), 'ar', { numeric: true });
+      if (c !== 0) return c;
+      var ia = a.getAttribute('data-offer-id') || '', ib = b.getAttribute('data-offer-id') || '';
+      return ia < ib ? -1 : (ia > ib ? 1 : 0);
+    });
+    var frag = document.createDocumentFragment();
+    cards.forEach(function (el) { frag.appendChild(el); });
+    grid.appendChild(frag);
+  }
+
+  function setup() {
+    Array.prototype.forEach.call(document.querySelectorAll('.container > .card[id$="-section"]'), function (sec) {
+      var grid = sec.querySelector('.games-grid');
+      if (!grid) return;
+      var items = Array.prototype.slice.call(sec.querySelectorAll('[data-offer-id]'));
+      if (items.length < 2) return;
+      var list = items.map(function (el) {
+        var h = el.querySelector('h3') || el.querySelector('h2');
+        return { el: el, name: norm((h ? h.textContent : '') + ' ' + (el.getAttribute('data-line') || '')) };
+      });
+      var cnt = document.createElement('div');
+      cnt.className = 'sf-count';
+      cnt.setAttribute('aria-live', 'polite');
+      sec.insertBefore(cnt, sec.firstChild);
+      var empty = document.createElement('div');
+      empty.className = 'sf-empty';
+      empty.innerHTML = '<b>مفيش صنف بالاسم ده</b><span>جرّب كلمة تانية أو جزء أقصر من الاسم.</span>' +
+        '<button type="button">امسح البحث</button>';
+      grid.parentNode.insertBefore(empty, grid.nextSibling);
+      var resetBtn = empty.querySelector('button');
+      resetBtn.addEventListener('click', function () { clearSearch(); });
+      insts.push({ items: list, cnt: cnt, empty: empty });
+    });
+  }
+
+  function paint() {
+    var admin = isAdmin();
+    var q = norm(field ? field.value : '');
+    var toks = q ? q.split(' ') : [];
+    var active = toks.length > 0;
+    insts.forEach(function (ins) {
+      var shown = 0;
+      ins.items.forEach(function (it) {
+        var ok = !active || toks.every(function (t) { return it.name.indexOf(t) !== -1; });
+        if (!admin && !ok) {
+          it.el.classList.add('sf-hide');
+        } else {
+          it.el.classList.remove('sf-hide');
+          if (it.el.style.display !== 'none') shown++;
+        }
+      });
+      if (!admin && active && shown > 0) {
+        ins.cnt.textContent = 'ظهر ' + plural(shown);
+        ins.cnt.classList.add('on');
+      } else {
+        ins.cnt.textContent = '';
+        ins.cnt.classList.remove('on');
+      }
+      if (!admin && active && shown === 0) ins.empty.classList.add('on');
+      else ins.empty.classList.remove('on');
+    });
+  }
+
+  function schedule() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(paint, 80);
+  }
+
+  var MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>';
+
+  function collapse() {
+    if (!pill) return;
+    open = false;
+    field = null;
+    pill.classList.remove('sf-open');
+    pill.innerHTML = MAG;
+    pill.setAttribute('aria-label', 'بحث في الأصناف');
+    pill.setAttribute('role', 'button');
+    pill.setAttribute('tabindex', '0');
+    paint();
+  }
+
+  function expand() {
+    if (!pill || open) return;
+    open = true;
+    pill.classList.add('sf-open');
+    pill.innerHTML = MAG + '<input type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="بحث في الأصناف" placeholder="دوّر…">' +
+      '<button class="sf-x" type="button" aria-label="اقفل البحث">&#10005;</button>';
+    field = pill.querySelector('input');
+    pill.removeAttribute('role');
+    pill.removeAttribute('tabindex');
+    field.addEventListener('input', schedule);
+    field.addEventListener('keydown', function (e) { if (e.key === 'Escape') clearSearch(); });
+    pill.querySelector('.sf-x').addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearSearch();
+    });
+    field.focus();
+  }
+
+  function clearSearch() {
+    var v = field ? field.value : '';
+    collapse();
+    if (v) paint();
+  }
+
+  function buildPill() {
+    var nav = document.querySelector('.quicknav');
+    if (!nav || nav.querySelector('.sf-pill')) return;
+    pill = document.createElement('a');
+    pill.className = 'sf-pill';
+    pill.href = '#';
+    pill.innerHTML = MAG;
+    pill.setAttribute('aria-label', 'بحث في الأصناف');
+    pill.setAttribute('role', 'button');
+    pill.setAttribute('tabindex', '0');
+    pill.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (!open) expand();
+    });
+    pill.addEventListener('keydown', function (e) {
+      if (!open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); expand(); }
+    });
+    nav.appendChild(pill);
+  }
+
+  function init() {
+    Array.prototype.forEach.call(document.querySelectorAll('.container > .card[id$="-section"] .games-grid'), sortGrid);
+    setup();
+    buildPill();
+    paint();
+    var cont = document.querySelector('.container');
+    if (cont && window.MutationObserver) {
+      var t = null;
+      new MutationObserver(function () {
+        if (t) clearTimeout(t);
+        t = setTimeout(paint, 120);
+      }).observe(cont, { attributes: true, attributeFilter: ['style'], subtree: true });
+    }
+    var bar = document.getElementById('offersAdminBar');
+    if (bar && window.MutationObserver) {
+      new MutationObserver(function () { paint(); }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
 </body>
 
             </html>
