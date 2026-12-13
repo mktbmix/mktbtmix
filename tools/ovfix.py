@@ -1,27 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Item 2 follow-up: clean Arabic failure text + dedupe double-fired uploads.
+"""Item 2 follow-up 2: one card per upload.
 
-Idempotent: exits without writing when both changes are already in place.
+- ignores a 0-byte file object (the file picker hands over the file before its
+  bytes are attached, so the same pick can arrive twice)
+- blocks the same file (name+size) while it is still being converted, and for a
+  short window after it started
+Idempotent.
 """
 import os, sys
 
 TARGET = 'print.html'
 SRC = 'print.html'
 
-OLD_CATCH = """  }).catch(function(err){
-    rec.error = (kind === 'pptx' ? '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0648\u064a\u0644 \u0645\u0644\u0641 PowerPoint \u2014 ' : '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0648\u064a\u0644 \u0645\u0644\u0641 Word \u2014 ') + ((err && err.message) ? err.message : '\u062e\u0637\u0648\u0629 \u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641\u0629');"""
-
-NEW_CATCH = """  }).catch(function(err){
-    rec.error = (kind === 'pptx'
-      ? '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0648\u064a\u0644 \u0645\u0644\u0641 PowerPoint. \u062c\u0631\u0651\u0628 \u062a\u062d\u0641\u0638\u0647 PDF \u0645\u0646 \u0627\u0644\u0643\u0645\u0628\u064a\u0648\u062a\u0631 \u0648\u062a\u0631\u0641\u0639\u0647.'
-      : '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0648\u064a\u0644 \u0645\u0644\u0641 Word. \u062c\u0631\u0651\u0628 \u062a\u062d\u0641\u0638\u0647 PDF \u0645\u0646 \u0627\u0644\u0643\u0645\u0628\u064a\u0648\u062a\u0631 \u0648\u062a\u0631\u0641\u0639\u0647.');"""
-
-OLD_PICK_HEAD = """function addPicked(list){
-  var arr = Array.prototype.slice.call(list || []);
-  if (!arr.length) return Promise.resolve();"""
-
-NEW_PICK_HEAD = """/* \u0646\u0641\u0633 \u0627\u0644\u0645\u0644\u0641 \u0644\u0648 \u0627\u062a\u0631\u0641\u0639 \u0645\u0631\u062a\u064a\u0646 \u0641\u064a \u0646\u0641\u0633 \u0627\u0644\u0644\u062d\u0637\u0629 (\u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0628\u064a\u0628\u0639\u062a \u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u0645\u0631\u062a\u064a\u0646) \u0628\u064a\u062a\u062d\u0633\u0628 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 */
-var RECENT_PICK = {};
+OLD = """var RECENT_PICK = {};
 function dropDuplicatePicks(list){
   var now = Date.now(), out = [];
   list.forEach(function(f){
@@ -34,23 +25,68 @@ function dropDuplicatePicks(list){
 }
 function addPicked(list){
   var arr = dropDuplicatePicks(Array.prototype.slice.call(list || []));
-  if (!arr.length) return Promise.resolve();"""
+  if (!arr.length) return Promise.resolve();
+  return Promise.all(arr.map(fileKind)).then(function(kinds){"""
+
+NEW = """var RECENT_PICK = {};
+var INFLIGHT = {};
+function pickKey(f){ return String(f.name || '') + '|' + String(f.size || 0); }
+function dropDuplicatePicks(list){
+  var now = Date.now(), out = [];
+  list.forEach(function(f){
+    if (!f.size) return;                                  /* ملف من غير بايتات: مش ملف حقيقي */
+    var key = pickKey(f);
+    if (INFLIGHT[key]) return;                            /* نفس الملف بيتحول دلوقتي */
+    if (RECENT_PICK[key] && (now - RECENT_PICK[key]) < 12000) return;
+    RECENT_PICK[key] = now;
+    out.push(f);
+  });
+  return out;
+}
+function pickHold(arr){
+  arr.forEach(function(f){ var k = pickKey(f); INFLIGHT[k] = (INFLIGHT[k] || 0) + 1; });
+}
+function pickRelease(arr){
+  arr.forEach(function(f){
+    var k = pickKey(f), n = (INFLIGHT[k] || 1) - 1;
+    if (n <= 0) delete INFLIGHT[k]; else INFLIGHT[k] = n;
+  });
+}
+function addPicked(list){
+  var arr = dropDuplicatePicks(Array.prototype.slice.call(list || []));
+  if (!arr.length){
+    var all = Array.prototype.slice.call(list || []);
+    if (all.length && all.every(function(f){ return !f.size; })){
+      setStatus('err', '\u0627\u0644\u0645\u0644\u0641 \u0645\u0634 \u0645\u0642\u0631\u0648\u0621 \u2014 \u062c\u0631\u0651\u0628 \u062a\u0631\u0641\u0639\u0647 \u062a\u0627\u0646\u064a.');
+    }
+    return Promise.resolve();
+  }
+  pickHold(arr);
+  var work = Promise.all(arr.map(fileKind)).then(function(kinds){"""
+
+TAIL_OLD = """    if (office.length) chain = chain.then(function(){ return addOfficeBatch(office); });
+    return chain;
+  });
+}"""
+
+TAIL_NEW = """    if (office.length) chain = chain.then(function(){ return addOfficeBatch(office); });
+    return chain;
+  });
+  return work.then(function(r){ pickRelease(arr); return r; }, function(e){ pickRelease(arr); throw e; });
+}"""
 
 
 def main():
     src = open(SRC, encoding='utf-8').read()
-    if 'dropDuplicatePicks' in src and 'NEW_CATCH' not in src:
-        pass
-    done = ('dropDuplicatePicks' in src) and ("PowerPoint. \u062c\u0631\u0651\u0628" in src)
-    if done:
+    if 'pickHold' in src:
         print('already patched, nothing to do')
         return 0
-    assert src.count(OLD_CATCH) == 1, 'catch block: %d' % src.count(OLD_CATCH)
-    src = src.replace(OLD_CATCH, NEW_CATCH)
-    assert src.count(OLD_PICK_HEAD) == 1, 'addPicked head: %d' % src.count(OLD_PICK_HEAD)
-    src = src.replace(OLD_PICK_HEAD, NEW_PICK_HEAD)
+    assert src.count(OLD) == 1, 'dedupe block: %d' % src.count(OLD)
+    src = src.replace(OLD, NEW)
+    assert src.count(TAIL_OLD) == 1, 'addPicked tail: %d' % src.count(TAIL_OLD)
+    src = src.replace(TAIL_OLD, TAIL_NEW)
     open(TARGET, 'w', encoding='utf-8').write(src)
-    print('wrote %s (%d bytes): clean Arabic errors + upload dedupe' % (TARGET, len(src.encode('utf-8'))))
+    print('wrote %s (%d bytes): one card per upload' % (TARGET, len(src.encode('utf-8'))))
     return 0
 
 
