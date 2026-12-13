@@ -1,8 +1,7 @@
 {
- "generated_at": "2026-12-11T21:15:52+02:00",
+ "generated_at": "2026-12-13T21:29:00+02:00",
  "applied": [
-  "notebooks-1: dozen option updated",
-  "visible list: dropped a line that matches no item (ألعاب 072 — بولج بكورتين كبير)"
+  "games-058: price line '35 جنيه للواحد جنيه' -> '35 جنيه للواحد'"
  ],
  "skipped": []
 }
