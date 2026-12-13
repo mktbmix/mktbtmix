@@ -328,8 +328,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <div class="fset" id="bulkSet">
     <div class="fr"><span class="fl">اتجاه القراءة</span><div class="seg" data-bact="dir"><button type="button" data-val="rtl">من اليمين</button><button type="button" data-val="ltr">من الشمال</button></div></div>
     <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button></div><input type="text" id="bRange" class="rg-inline" placeholder="مثال: 1-5, 8" hidden></div>
-    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كاملة 🧾</button><button type="button" data-val="multiple">متعدد 🔢</button><button type="button" data-val="booklet">حجم كراسة 📖</button></div></div>
-    <div class="fld" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
+    <div class="fr szrow"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كاملة 🧾</button><button type="button" data-val="multiple">متعدد 🔢</button><button type="button" data-val="booklet">حجم كراسة 📖</button></div><span class="fld sznup" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></span></div>
     <div class="fr"><span class="fl">الطباعة</span><div class="seg" data-bact="duplex"><button type="button" data-val="simplex">وش فقط 📋</button><button type="button" data-val="duplex">وش وضهر ↩️📄</button></div></div>
     <div class="fr"><span class="fl">اتجاه الورق</span><div class="seg" data-bact="orient"><button type="button" data-val="landscape">أفقي</button><button type="button" data-val="portrait">رأسي</button></div></div>
     <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان 🎨</button><button type="button" data-val="bw">أبيض وأسود ⚫⚪</button></div></div>
@@ -824,10 +823,9 @@ function cardHTML(f){
   h += '<button type="button" class="x" data-act="rm" title="إزالة">✕</button></div>';
   if (f.error){ return h + '<div class="fhint bad">' + esc(f.error) + '</div>'; }
   h += '<div class="fset">';
-  h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كاملة 🧾'],['multiple','متعدد 🔢'],['booklet','حجم كراسة 📖']], c.sizing) + '</div>';
-  h += '<div class="fld" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
+  h += '<div class="fr szrow"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كاملة 🧾'],['multiple','متعدد 🔢'],['booklet','حجم كراسة 📖']], c.sizing) + '<span class="fld sznup" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
      + '<option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option>'
-     + '</select></div>';
+     + '</select></span></div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وش فقط 📋'],['duplex','وش وضهر ↩️📄']], c.duplex) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان 🎨'],['bw','أبيض وأسود ⚫⚪']], c.colour) + '</div>';
   h += '</div>';
@@ -1757,8 +1755,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <div class="fset" id="bulkSet">
     <div class="fr"><span class="fl">اتجاه القراءة</span><div class="seg" data-bact="dir"><button type="button" data-val="rtl">من اليمين</button><button type="button" data-val="ltr">من الشمال</button></div></div>
     <div class="fr"><span class="fl">الصفحات</span><div class="seg" data-bact="pageMode"><button type="button" data-val="all">الكل</button><button type="button" data-val="range">نطاق محدد</button></div><input type="text" id="bRange" class="rg-inline" placeholder="مثال: 1-5, 8" hidden></div>
-    <div class="fr"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كاملة 🧾</button><button type="button" data-val="multiple">متعدد 🔢</button><button type="button" data-val="booklet">حجم كراسة 📖</button></div></div>
-    <div class="fld" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></div>
+    <div class="fr szrow"><span class="fl">تحجيم الصفحة</span><div class="seg" data-bact="sizing"><button type="button" data-val="fit">بطول الصفحة كاملة 🧾</button><button type="button" data-val="multiple">متعدد 🔢</button><button type="button" data-val="booklet">حجم كراسة 📖</button></div><span class="fld sznup" id="bNupRow" hidden><span class="fl-inline">عدد الصفحات في الورقة</span><select id="bNup"><option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option></select></span></div>
     <div class="fr"><span class="fl">الطباعة</span><div class="seg" data-bact="duplex"><button type="button" data-val="simplex">وش فقط 📋</button><button type="button" data-val="duplex">وش وضهر ↩️📄</button></div></div>
     <div class="fr"><span class="fl">اتجاه الورق</span><div class="seg" data-bact="orient"><button type="button" data-val="landscape">أفقي</button><button type="button" data-val="portrait">رأسي</button></div></div>
     <div class="fr"><span class="fl">الألوان</span><div class="seg" data-bact="colour"><button type="button" data-val="color">ألوان 🎨</button><button type="button" data-val="bw">أبيض وأسود ⚫⚪</button></div></div>
@@ -2254,10 +2251,9 @@ function cardHTML(f){
   h += '<button type="button" class="x" data-act="rm" title="إزالة">✕</button></div>';
   if (f.error){ return h + '<div class="fhint bad">' + esc(f.error) + '</div>'; }
   h += '<div class="fset">';
-  h += '<div class="fr"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كاملة 🧾'],['multiple','متعدد 🔢'],['booklet','حجم كراسة 📖']], c.sizing) + '</div>';
-  h += '<div class="fld" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
+  h += '<div class="fr szrow"><span class="fl">تحجيم الصفحة</span>' + segHTML('sizing', [['fit','بطول الصفحة كاملة 🧾'],['multiple','متعدد 🔢'],['booklet','حجم كراسة 📖']], c.sizing) + '<span class="fld sznup" data-show="multiple"><span class="fl-inline">عدد الصفحات في الورقة</span><select data-fld="nup">'
      + '<option value="1">1 في الورقة</option><option value="2">2 في الورقة</option><option value="4">4 في الورقة</option>'
-     + '</select></div>';
+     + '</select></span></div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وش فقط 📋'],['duplex','وش وضهر ↩️📄']], c.duplex) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان 🎨'],['bw','أبيض وأسود ⚫⚪']], c.colour) + '</div>';
   h += '</div>';
@@ -4274,6 +4270,22 @@ function addImageBatch(files){
 <style id="statusmove">#status,#bar,#fails{pointer-events:none;}</style>
 <style id="labelemoji">#bulkSet .seg button,#fileList .seg button{font-size:10px;padding:4px 4px;line-height:1.35;}</style>
 
+<style id="szrowcss">
+/* «عدد الصفحات في الورقة» بقى جوه سطر «تحجيم الصفحة» */
+.fr.szrow{margin-top:0;}
+.fr.szrow .sznup{margin-top:0;display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;}
+.fr.szrow .sznup .fl-inline{margin-inline-end:0;font-size:10px;white-space:nowrap;}
+.fr.szrow .sznup select{flex:0 1 auto;max-width:120px;min-width:0;height:28px;padding:0 6px;font-size:10.5px;}
+.fld.sznup[hidden]{display:none!important;}
+@media(max-width:520px){
+  .fr.szrow{display:flex;flex-wrap:wrap;gap:4px 8px;}
+  .fr.szrow .fl{order:0;flex:0 0 auto;font-size:10px;min-width:0;}
+  .fr.szrow .sznup{order:1;flex:1 1 auto;justify-content:flex-start;gap:4px;}
+  .fr.szrow .sznup .fl-inline{font-size:9px;}
+  .fr.szrow .sznup select{font-size:9.5px;height:26px;max-width:96px;padding:0 4px;}
+  .fr.szrow .seg{order:2;flex:1 1 100%;}
+}
+</style>
 <!--ovfix-start-->
 <style id="ovfix-css">
 html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
