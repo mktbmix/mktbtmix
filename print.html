@@ -314,8 +314,8 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <div class="drop-row"><div class="drop-loaded" id="dropLoaded"></div><div class="drop-loaded" id="dropComing"></div></div>
     <div class="drop-prog" id="dropProg"><i id="dropProgFill"></i></div>
     <div class="drop-prog-txt" id="dropProgTxt"></div>
-    <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png</div>
-    <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*" multiple hidden>
+    <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png او Word وPowerPoint (.docx / .pptx)</div>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple hidden>
     <div class="status" id="status"></div>
     <div class="bar" id="bar"><i></i></div>
     <div class="fails" id="fails"></div>
@@ -1741,8 +1741,8 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
     <div class="drop-row"><div class="drop-loaded" id="dropLoaded"></div><div class="drop-loaded" id="dropComing"></div></div>
     <div class="drop-prog" id="dropProg"><i id="dropProgFill"></i></div>
     <div class="drop-prog-txt" id="dropProgTxt"></div>
-    <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png</div>
-    <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*" multiple hidden>
+    <div id="dropText">اسحب جميع ملفاتك هنا أو <b>اضغط للاختيار</b> - PDF او صور jpeg، jpg و png او Word وPowerPoint (.docx / .pptx)</div>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple hidden>
     <div class="status" id="status"></div>
     <div class="bar" id="bar"><i></i></div>
     <div class="fails" id="fails"></div>
@@ -3983,6 +3983,10 @@ function fileKind(file){
   var imgExt = /\.(jpe?g|jpeg|jpe|jfif|png|webp|bmp|gif|heic|heif|avif)$/i.test(name);
   return readHead(file).then(function(b){
     var d = { build:BUILD, name:name, type:(type || 'بدون'), size:(file.size || 0), head:hexHead(b), kind:'' };
+    var low = name.toLowerCase();
+    if (/.docx$/.test(low)) { d.kind = 'docx'; lastDiag[name] = d; return 'docx'; }
+    if (/.pptx$/.test(low)) { d.kind = 'pptx'; lastDiag[name] = d; return 'pptx'; }
+    if (/.doc$/.test(low) || /.ppt$/.test(low)) { d.kind = 'legacy'; lastDiag[name] = d; return 'legacy'; }
     if (looksHeic(b)) { d.kind = 'heic'; lastDiag[name] = d; return 'image'; }
     if (sniffImageKind(b)) { d.kind = 'image'; lastDiag[name] = d; return 'image'; }
     if (sniffPdf(b)) { d.kind = 'pdf'; lastDiag[name] = d; return 'pdf'; }
@@ -3995,16 +3999,60 @@ function fileKind(file){
 }
 function isImg(f){ return /^image\//i.test(f.type || '') || /\.(jpe?g|jpeg|jpe|jfif|png|webp|bmp|gif)$/i.test(f.name || ''); }
 
+/* نفس الملف لو اترفع مرتين في نفس اللحطة (الموبايل بيبعت التغيير مرتين) بيتحسب مرة واحدة */
+var RECENT_PICK = {};
+var INFLIGHT = {};
+function pickKey(f){ return String(f.name || '') + '|' + String(f.size || 0); }
+function dropDuplicatePicks(list){
+  var now = Date.now(), out = [];
+  list.forEach(function(f){
+    if (!f.size) return;                                  /* ملف من غير بايتات: مش ملف حقيقي */
+    var key = pickKey(f);
+    if (INFLIGHT[key]) return;                            /* نفس الملف بيتحول دلوقتي */
+    if (RECENT_PICK[key] && (now - RECENT_PICK[key]) < 12000) return;
+    RECENT_PICK[key] = now;
+    out.push(f);
+  });
+  return out;
+}
+function pickHold(arr){
+  arr.forEach(function(f){ var k = pickKey(f); INFLIGHT[k] = (INFLIGHT[k] || 0) + 1; });
+}
+function pickRelease(arr){
+  arr.forEach(function(f){
+    var k = pickKey(f), n = (INFLIGHT[k] || 1) - 1;
+    if (n <= 0) delete INFLIGHT[k]; else INFLIGHT[k] = n;
+  });
+}
 function addPicked(list){
-  var arr = Array.prototype.slice.call(list || []);
-  if (!arr.length) return Promise.resolve();
-  return Promise.all(arr.map(fileKind)).then(function(kinds){
-    var pdfs = [], imgs = [];
-    arr.forEach(function(f, i){ (kinds[i] === 'image' ? imgs : pdfs).push(f); });
-    var chain = pdfs.length ? addFiles(pdfs) : Promise.resolve();
+  var arr = dropDuplicatePicks(Array.prototype.slice.call(list || []));
+  if (!arr.length){
+    var all = Array.prototype.slice.call(list || []);
+    if (all.length && all.every(function(f){ return !f.size; })){
+      setStatus('err', 'الملف مش مقروء — جرّب ترفعه تاني.');
+    }
+    return Promise.resolve();
+  }
+  pickHold(arr);
+  var work = Promise.all(arr.map(fileKind)).then(function(kinds){
+    var pdfs = [], imgs = [], office = [], legacy = 0;
+    arr.forEach(function(f, i){
+      var k = kinds[i];
+      if (k === 'image') imgs.push(f);
+      else if (k === 'docx' || k === 'pptx') office.push({ file:f, kind:k });
+      else if (k === 'legacy') legacy++;
+      else pdfs.push(f);
+    });
+    var chain = Promise.resolve();
+    if (legacy) chain = chain.then(function(){
+      setStatus('err', 'ملفات Word أو PowerPoint القديمة (.doc / .ppt) مش مدعومة هنا. افتح الملف واحفظه بصيغة .docx أو .pptx وارفعه تاني.');
+    });
+    if (pdfs.length) chain = chain.then(function(){ return addFiles(pdfs); });
     if (imgs.length) chain = chain.then(function(){ return addImageBatch(imgs); });
+    if (office.length) chain = chain.then(function(){ return addOfficeBatch(office); });
     return chain;
   });
+  return work.then(function(r){ pickRelease(arr); return r; }, function(e){ pickRelease(arr); throw e; });
 }
 
 function imgEl(file){
@@ -4091,6 +4139,270 @@ function addImageBatch(files){
     setProgress(null);
     renderCards(); refresh();
     setStatus('err', (err && err.message) ? esc(err.message) : 'تعذّر تحويل الصور.');
+  });
+}
+
+/* ---------- Word / PowerPoint: تحويل لـ PDF ---------- */
+/* المكتبات بتتحمل وقت الحاجة بس، عشان الصفحة تفضل خفيفة لحد ما يرفع ملف Office */
+var OFFLIB = {};
+function loadLib(url, key){
+  if (OFFLIB[key]) return OFFLIB[key];
+  OFFLIB[key] = new Promise(function(res, rej){
+    var s = document.createElement('script');
+    s.src = url;
+    s.onload = function(){ res(); };
+    s.onerror = function(){ OFFLIB[key] = null; rej(new Error('مكتبة التحويل مش راضية تحمل — اتأكد من الاتصال بالإنترنت')); };
+    document.head.appendChild(s);
+  });
+  return OFFLIB[key];
+}
+function ensureOfficeLibs(need){
+  var jobs = [];
+  if (need.indexOf('zip') >= 0 && !window.JSZip) jobs.push(loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','zip'));
+  if (need.indexOf('docx') >= 0 && !window.mammoth) jobs.push(loadLib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','docx'));
+  if (need.indexOf('h2c') >= 0 && !window.html2canvas) jobs.push(loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','h2c'));
+  return Promise.all(jobs);
+}
+
+/* صفحات الـ docx: HTML من mammoth ثم تقطيع لصفحات A4 مرسومة على canvas */
+function docxPages(buf){
+  return ensureOfficeLibs(['docx','h2c']).then(function(){
+    return mammoth.convertToHtml({ arrayBuffer: buf });
+  }).then(function(r){
+    return htmlToPages(r && r.value ? r.value : '');
+  });
+}
+function htmlToPages(html){
+  var W = 794, H = 1123, PAD = 56, INNER = H - PAD * 2;
+  var host = document.createElement('div');
+  host.setAttribute('dir','rtl');
+  host.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + W + 'px;background:#fff;color:#000;' +
+    "font-family:'Cairo',Arial,sans-serif;font-size:15px;line-height:1.75;padding:0;";
+  host.innerHTML = html;
+  document.body.appendChild(host);
+  return new Promise(function(res){
+    var imgs = [].slice.call(host.querySelectorAll('img'));
+    var pending = imgs.length;
+    if (!pending) { res(); return; }
+    var t = setTimeout(res, 4000);
+    imgs.forEach(function(im){
+      im.onload = im.onerror = function(){ if (--pending <= 0){ clearTimeout(t); res(); } };
+    });
+  }).then(function(){
+    var blocks = [].slice.call(host.children);
+    var pages = [], cur = [], used = 0;
+    blocks.forEach(function(b){
+      var cs = getComputedStyle(b);
+      var h = b.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+      if (used > 0 && used + h > INNER){ pages.push(cur); cur = []; used = 0; }
+      cur.push(b); used += h;
+    });
+    if (cur.length) pages.push(cur);
+    if (!pages.length) pages = [[]];
+    var canvases = [], chain = Promise.resolve();
+    pages.forEach(function(list){
+      chain = chain.then(function(){
+        var page = document.createElement('div');
+        page.setAttribute('dir','rtl');
+        page.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + W + 'px;height:' + H + 'px;background:#fff;' +
+          'padding:' + PAD + 'px;box-sizing:border-box;overflow:hidden;' +
+          "font-family:'Cairo',Arial,sans-serif;font-size:15px;line-height:1.75;color:#000;";
+        list.forEach(function(b){ page.appendChild(b); });
+        document.body.appendChild(page);
+        return html2canvas(page, { scale:2, backgroundColor:'#ffffff', width:W, height:H, windowWidth:W, windowHeight:H, logging:false })
+          .then(function(cv){ canvases.push(cv); document.body.removeChild(page); })
+          .catch(function(){ document.body.removeChild(page); });
+      });
+    });
+    return chain.then(function(){
+      if (host.parentNode) document.body.removeChild(host);
+      return canvases;
+    });
+  });
+}
+
+/* صفحات الـ pptx: بنقرا الشكل والنص من XML الشرائح ونرسمها على canvas */
+function pptxPages(buf){
+  return ensureOfficeLibs(['zip']).then(function(){
+    return JSZip.loadAsync(buf);
+  }).then(function(zip){
+    return zip.file('ppt/presentation.xml').async('string').then(function(pres){
+      var doc = new DOMParser().parseFromString(pres, 'application/xml');
+      var szEl = doc.getElementsByTagName('p:sldSz')[0] || doc.getElementsByTagName('sldSz')[0];
+      var cx = szEl ? parseInt(szEl.getAttribute('cx'), 10) : 9144000;
+      var cy = szEl ? parseInt(szEl.getAttribute('cy'), 10) : 6858000;
+      var ids = [].slice.call(doc.getElementsByTagName('p:sldId')).map(function(e){ return e.getAttribute('r:id'); });
+      var relsP = zip.file('ppt/_rels/presentation.xml.rels');
+      var relsReady = relsP ? relsP.async('string') : Promise.resolve('');
+      return relsReady.then(function(rels){
+        var map = {};
+        if (rels){
+          var rdoc = new DOMParser().parseFromString(rels, 'application/xml');
+          [].slice.call(rdoc.getElementsByTagName('Relationship')).forEach(function(r){
+            map[r.getAttribute('Id')] = r.getAttribute('Target');
+          });
+        }
+        var files = [];
+        ids.forEach(function(id){
+          var t = map[id];
+          if (!t) return;
+          t = t.replace(/^\.\.\//, '').replace(/^\//, '');
+          if (t.indexOf('ppt/') !== 0) t = 'ppt/' + t;
+          files.push(t);
+        });
+        if (!files.length){
+          files = Object.keys(zip.files).filter(function(n){ return /^ppt\/slides\/slide\d+\.xml$/.test(n); })
+            .sort(function(a, b){ return parseInt(a.replace(/\D+/g, ''), 10) - parseInt(b.replace(/\D+/g, ''), 10); });
+        }
+        var out = [], chain = Promise.resolve();
+        files.forEach(function(f){
+          chain = chain.then(function(){
+            var entry = zip.file(f);
+            if (!entry) return;
+            return entry.async('string').then(function(xml){ out.push(slideCanvas(xml, cx, cy)); });
+          });
+        });
+        return chain.then(function(){ return out; });
+      });
+    });
+  });
+}
+function slideCanvas(xml, cx, cy){
+  var CW = 1280, K = CW / cx, CH = Math.round(cy * K);
+  var cv = document.createElement('canvas');
+  cv.width = CW; cv.height = CH;
+  var ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, CW, CH);
+  var doc = new DOMParser().parseFromString(xml, 'application/xml');
+  var shapes = doc.getElementsByTagName('p:sp');
+  for (var i = 0; i < shapes.length; i++){
+    var sp = shapes[i];
+    var xfrm = sp.getElementsByTagName('a:xfrm')[0];
+    var off = xfrm ? xfrm.getElementsByTagName('a:off')[0] : null;
+    var ext = xfrm ? xfrm.getElementsByTagName('a:ext')[0] : null;
+    var x = off ? parseInt(off.getAttribute('x'), 10) * K : 0;
+    var y = off ? parseInt(off.getAttribute('y'), 10) * K : 0;
+    var w = ext ? parseInt(ext.getAttribute('cx'), 10) * K : CW;
+    var spPr = sp.getElementsByTagName('p:spPr')[0];
+    if (spPr){
+      var fill = spPr.getElementsByTagName('a:solidFill')[0];
+      if (fill){
+        var clr = fill.getElementsByTagName('a:srgbClr')[0];
+        if (clr){ ctx.fillStyle = '#' + clr.getAttribute('val'); ctx.fillRect(x, y, w, ext ? parseInt(ext.getAttribute('cy'), 10) * K : CH); }
+      }
+    }
+    var ps = sp.getElementsByTagName('a:p'), lines = [];
+    for (var p = 0; p < ps.length; p++){
+      var para = ps[p];
+      var pPr = para.getElementsByTagName('a:pPr')[0];
+      var algn = pPr ? (pPr.getAttribute('algn') || 'l') : 'l';
+      var runs = para.getElementsByTagName('a:r');
+      var text = '', size = 0, bold = false, color = '#000000';
+      for (var r = 0; r < runs.length; r++){
+        var run = runs[r];
+        var t = run.getElementsByTagName('a:t')[0];
+        text += t ? t.textContent : '';
+        var rPr = run.getElementsByTagName('a:rPr')[0];
+        if (rPr){
+          if (rPr.getAttribute('sz')) size = Math.max(size, parseInt(rPr.getAttribute('sz'), 10));
+          if (rPr.getAttribute('b') === '1') bold = true;
+          var c2 = rPr.getElementsByTagName('a:srgbClr')[0];
+          if (c2) color = '#' + c2.getAttribute('val');
+        }
+      }
+      if (!text) continue;
+      if (!size) size = 1800;
+      lines.push({ text:text, px:size * 12700 * K, bold:bold, color:color, align:algn });
+    }
+    var top = y + 8, maxW = (w || CW) - 16;
+    lines.forEach(function(ln){
+      ctx.font = (ln.bold ? 'bold ' : '') + Math.max(9, Math.round(ln.px)) + "px Cairo, Arial, sans-serif";
+      ctx.fillStyle = ln.color;
+      var words = ln.text.split(/\s+/), line = '', out = [];
+      words.forEach(function(word){
+        var test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width > maxW && line){ out.push(line); line = word; }
+        else line = test;
+      });
+      if (line) out.push(line);
+      out.forEach(function(row){
+        var lh = Math.round(ln.px * 1.28);
+        top += lh;
+        var tw = ctx.measureText(row).width, tx = x + 8;
+        if (ln.align === 'ctr') tx = x + (w - tw) / 2;
+        else if (ln.align === 'r') tx = x + w - tw - 8;
+        ctx.fillText(row, Math.max(4, tx), top);
+      });
+    });
+  }
+  return cv;
+}
+
+function canvasesToPdf(canvases){
+  var doc = null;
+  var chain = PDFLib.PDFDocument.create().then(function(d){ doc = d; });
+  canvases.forEach(function(cv){
+    chain = chain.then(function(){
+      return new Promise(function(res){
+        if (!cv.toBlob){ res(null); return; }
+        cv.toBlob(function(b){ res(b); }, 'image/jpeg', 0.85);
+      });
+    }).then(function(blob){
+      if (!blob) return;
+      return blob.arrayBuffer().then(function(buf){ return doc.embedJpg(buf); }).then(function(emb){
+        var W = 595.28, H = W * (emb.height / emb.width);
+        var page = doc.addPage([W, H]);
+        page.drawImage(emb, { x:0, y:0, width:W, height:H });
+      });
+    });
+  });
+  return chain.then(function(){ return doc.save(); });
+}
+
+function addOfficeBatch(list){
+  var chain = Promise.resolve();
+  list.forEach(function(item){
+    chain = chain.then(function(){ return officeOne(item.file, item.kind); });
+  });
+  return chain;
+}
+function officeOne(file, kind){
+  var rec = { id: ++state.seq, name:(cleanName(file.name) || ('ملف ' + state.seq)), pages:0, pdf:null, error:null, cfg:newCfg() };
+  state.files.push(rec);
+  renderCards(); syncCard(rec);
+  setStatus('info', 'جاري تحويل «' + file.name + '» لملف PDF…');
+  setProgress(0);
+  var bufP = file.arrayBuffer ? file.arrayBuffer() : new Promise(function(res, rej){
+    var fr = new FileReader();
+    fr.onload = function(){ res(fr.result); };
+    fr.onerror = function(){ rej(new Error('الملف مش مقروء')); };
+    fr.readAsArrayBuffer(file);
+  });
+  return bufP.then(function(buf){
+    return (kind === 'pptx' ? pptxPages(buf) : docxPages(buf));
+  }).then(function(canvases){
+    if (!canvases || !canvases.length) throw new Error('الملف فاضي — مفيش صفحات تتحول');
+    return canvasesToPdf(canvases);
+  }).then(function(bytes){
+    var blob = new Blob([bytes], { type:'application/pdf' });
+    return blob.arrayBuffer();
+  }).then(function(buf){
+    return pdfjsLib.getDocument({ data:new Uint8Array(buf) }).promise;
+  }).then(function(pdf){
+    rec.pdf = pdf;
+    rec.pages = pdf.numPages;
+    rec.error = null;
+    setProgress(null);
+    renderCards(); syncCardsAll(); refresh();
+    setStatus('ok', 'اتحول «' + rec.name + '» لملف PDF فيه ' + rec.pages + ' صفحة.');
+    return renderPreview();
+  }).catch(function(err){
+    rec.error = (kind === 'pptx'
+      ? 'تعذّر تحويل ملف PowerPoint. جرّب تحفظه PDF من الكمبيوتر وترفعه.'
+      : 'تعذّر تحويل ملف Word. جرّب تحفظه PDF من الكمبيوتر وترفعه.');
+    setProgress(null);
+    renderCards(); refresh();
+    setStatus('err', rec.error);
   });
 }
 
