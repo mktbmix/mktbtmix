@@ -661,7 +661,8 @@ function fitRect(imgW, imgH, box){
 
 /* ---------- rasterise one source page ---------- */
 function getPageCanvas(fileIdx, pageNo, dpi){
-  var key = fileIdx + ':' + pageNo + ':' + dpi;
+  var f0 = state.files[fileIdx];
+  var key = (f0 ? f0.id : fileIdx) + ':' + pageNo + ':' + dpi;
   var cached = (dpi <= 40) ? state.thumbs.get(key) : null;
   if (cached) return Promise.resolve(cached);
   var f = state.files[fileIdx];
@@ -976,6 +977,15 @@ function renderPreview(){
   var PREVIEW_DPI = 40, CAP = 80, shown = 0;
   var chain = Promise.resolve();
   var swaps = [];
+  /* أول ورقة تظهر لوحدها على طول، والباقي يكمّل وراها من غير ما يقفل الصفحة */
+  function swapGroup(sw){
+    if (!sw || sw.done) return;
+    sw.done = true;
+    sw.grid.innerHTML = '';
+    while (sw.stage.firstChild) sw.grid.appendChild(sw.stage.firstChild);
+    sw.card.classList.remove('updating');
+    if (sw.grid.__kick) sw.grid.__kick();
+  }
   plan.groups.forEach(function(g){
     var card = document.getElementById('card-' + g.id);
     if (!card) return;
@@ -1008,7 +1018,9 @@ function renderPreview(){
     stage.className = grid.className;
     stage.style.direction = grid.style.direction;
     var cells = [];
-    g.sides.forEach(function(side){
+    var sw = { card:card, grid:grid, stage:stage, done:false };
+    swaps.push(sw);
+    g.sides.forEach(function(side, si){
       if (shown >= CAP) return;
       shown++;
       var cell = el('div','sheet');
@@ -1038,9 +1050,8 @@ function renderPreview(){
           });
         });
       });
+      if (si === 0) chain = chain.then(function(){ if (token === state.token) swapGroup(sw); });
     });
-
-    swaps.push({ card:card, grid:grid, stage:stage });
     (function(){
       var isLtr = (g.dir === 'ltr');
       stage.style.direction = isLtr ? 'ltr' : 'rtl';
@@ -1096,12 +1107,7 @@ function renderPreview(){
   });
   return chain.then(function(){
     if (token !== state.token) return;
-    swaps.forEach(function(sw){
-      sw.grid.innerHTML = '';
-      while (sw.stage.firstChild) sw.grid.appendChild(sw.stage.firstChild);
-      sw.card.classList.remove('updating');
-      if (sw.grid.__kick) sw.grid.__kick();
-    });
+    swaps.forEach(swapGroup);
   }, function(err){
     swaps.forEach(function(sw){ sw.card.classList.remove('updating'); });
     throw err;
@@ -1412,6 +1418,7 @@ function addFiles(fileList){
 
 function removeFile(f){
   state.files = state.files.filter(function(o){ return o.id !== f.id; });
+  state.thumbs.clear();
   renderCards(); syncCardsAll(); refresh();
   renderPreview();
 }
@@ -1423,8 +1430,8 @@ function revokeBuilt(){
   state.built = null;
 }
 function invalidate(){
+  /* مش بنمسح كاش رسم صفحات المصدر هنا: تغيير الإعدادات مش بيغيّر البكسلات دي */
   revokeBuilt();
-  state.thumbs.clear();
 }
 
 /* ---------- logo for blank slots ---------- */
@@ -2112,7 +2119,8 @@ function fitRect(imgW, imgH, box){
 
 /* ---------- rasterise one source page ---------- */
 function getPageCanvas(fileIdx, pageNo, dpi){
-  var key = fileIdx + ':' + pageNo + ':' + dpi;
+  var f0 = state.files[fileIdx];
+  var key = (f0 ? f0.id : fileIdx) + ':' + pageNo + ':' + dpi;
   var cached = (dpi <= 40) ? state.thumbs.get(key) : null;
   if (cached) return Promise.resolve(cached);
   var f = state.files[fileIdx];
@@ -2427,6 +2435,15 @@ function renderPreview(){
   var PREVIEW_DPI = 40, CAP = 80, shown = 0;
   var chain = Promise.resolve();
   var swaps = [];
+  /* أول ورقة تظهر لوحدها على طول، والباقي يكمّل وراها من غير ما يقفل الصفحة */
+  function swapGroup(sw){
+    if (!sw || sw.done) return;
+    sw.done = true;
+    sw.grid.innerHTML = '';
+    while (sw.stage.firstChild) sw.grid.appendChild(sw.stage.firstChild);
+    sw.card.classList.remove('updating');
+    if (sw.grid.__kick) sw.grid.__kick();
+  }
   plan.groups.forEach(function(g){
     var card = document.getElementById('card-' + g.id);
     if (!card) return;
@@ -2459,7 +2476,9 @@ function renderPreview(){
     stage.className = grid.className;
     stage.style.direction = grid.style.direction;
     var cells = [];
-    g.sides.forEach(function(side){
+    var sw = { card:card, grid:grid, stage:stage, done:false };
+    swaps.push(sw);
+    g.sides.forEach(function(side, si){
       if (shown >= CAP) return;
       shown++;
       var cell = el('div','sheet');
@@ -2489,9 +2508,8 @@ function renderPreview(){
           });
         });
       });
+      if (si === 0) chain = chain.then(function(){ if (token === state.token) swapGroup(sw); });
     });
-
-    swaps.push({ card:card, grid:grid, stage:stage });
     (function(){
       var isLtr = (g.dir === 'ltr');
       stage.style.direction = isLtr ? 'ltr' : 'rtl';
@@ -2547,12 +2565,7 @@ function renderPreview(){
   });
   return chain.then(function(){
     if (token !== state.token) return;
-    swaps.forEach(function(sw){
-      sw.grid.innerHTML = '';
-      while (sw.stage.firstChild) sw.grid.appendChild(sw.stage.firstChild);
-      sw.card.classList.remove('updating');
-      if (sw.grid.__kick) sw.grid.__kick();
-    });
+    swaps.forEach(swapGroup);
   }, function(err){
     swaps.forEach(function(sw){ sw.card.classList.remove('updating'); });
     throw err;
@@ -2863,6 +2876,7 @@ function addFiles(fileList){
 
 function removeFile(f){
   state.files = state.files.filter(function(o){ return o.id !== f.id; });
+  state.thumbs.clear();
   renderCards(); syncCardsAll(); refresh();
   renderPreview();
 }
@@ -2874,8 +2888,8 @@ function revokeBuilt(){
   state.built = null;
 }
 function invalidate(){
+  /* مش بنمسح كاش رسم صفحات المصدر هنا: تغيير الإعدادات مش بيغيّر البكسلات دي */
   revokeBuilt();
-  state.thumbs.clear();
 }
 
 /* ---------- logo for blank slots ---------- */
