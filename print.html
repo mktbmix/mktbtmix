@@ -390,6 +390,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <button class="btn dark" id="btnOpen">🖨️ فتح وطباعة</button>
   <button class="btn wa" id="btnWa">📤 ابعت الملف على واتساب</button>
 </div>
+<div class="bar" id="barWa"><i></i></div>
 <!--printseq-start-->
 <div class="pseq" id="pseq">
   <div class="pseq-row"><button type="button" class="btn primary" id="pseqPrint">🖨️ بدء الطباعة دفعة واحدة</button></div>
@@ -1109,10 +1110,14 @@ function setStatus(kind, text){
   s.innerHTML = text;
 }
 function setProgress(frac){
-  var b = $('#bar');
-  if (frac == null){ b.className = 'bar'; b.firstElementChild.style.width = '0%'; return; }
-  b.className = 'bar show';
-  b.firstElementChild.style.width = Math.round(frac*100) + '%';
+  /* نفس الشريط بيظهر فوق في قسم الملفات وتحت زر واتساب */
+  var bars = [document.getElementById('bar'), document.getElementById('barWa')];
+  bars.forEach(function(b){
+    if (!b) return;
+    if (frac == null){ b.className = 'bar'; if (b.firstElementChild) b.firstElementChild.style.width = '0%'; return; }
+    b.className = 'bar show';
+    if (b.firstElementChild) b.firstElementChild.style.width = Math.round(frac*100) + '%';
+  });
 }
 function showFails(list){
   var f = $('#fails');
@@ -1817,6 +1822,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <button class="btn dark" id="btnOpen">🖨️ فتح وطباعة</button>
   <button class="btn wa" id="btnWa">📤 ابعت الملف على واتساب</button>
 </div>
+<div class="bar" id="barWa"><i></i></div>
 <!--printseq-start-->
 <div class="pseq" id="pseq">
   <div class="pseq-row"><button type="button" class="btn primary" id="pseqPrint">🖨️ بدء الطباعة دفعة واحدة</button></div>
@@ -2537,10 +2543,14 @@ function setStatus(kind, text){
   s.innerHTML = text;
 }
 function setProgress(frac){
-  var b = $('#bar');
-  if (frac == null){ b.className = 'bar'; b.firstElementChild.style.width = '0%'; return; }
-  b.className = 'bar show';
-  b.firstElementChild.style.width = Math.round(frac*100) + '%';
+  /* نفس الشريط بيظهر فوق في قسم الملفات وتحت زر واتساب */
+  var bars = [document.getElementById('bar'), document.getElementById('barWa')];
+  bars.forEach(function(b){
+    if (!b) return;
+    if (frac == null){ b.className = 'bar'; if (b.firstElementChild) b.firstElementChild.style.width = '0%'; return; }
+    b.className = 'bar show';
+    if (b.firstElementChild) b.firstElementChild.style.width = Math.round(frac*100) + '%';
+  });
 }
 function showFails(list){
   var f = $('#fails');
