@@ -683,6 +683,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     publisher: publisherVal,
                     subject: subjectVal,
                     title: titleVal,
+                    keywords: (row['كلمات مفتاحية'] || ''),
                     rawPriceBefore: rawBefore,
                     rawPriceAfter: rawAfter,
                     originalPrice: parseFloat(rawBefore) || 0,
@@ -1613,7 +1614,7 @@ mktbPaintBadge();
   }
 
   function hay(it) {
-    return norm([it.title, it.rawName, it.subject, it.publisher, it.grade2, it.grade].join(' '));
+    return norm([it.title, it.rawName, it.subject, it.publisher, it.grade2, it.grade, it.keywords || ''].join(' '));
   }
 
   /* كلام مصري للصفوف: «سنة أولى» = الصف الأول ... */
