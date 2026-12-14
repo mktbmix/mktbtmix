@@ -382,6 +382,62 @@
 .nb-noprice{color:#dc2626 !important;font-size:12px !important;}
 </style>
 <style id="offheadcss">header{font-size:19px;padding:14px 66px;line-height:1.5;}</style>
+<style id="bkhdrcss">
+.bkhdr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;}
+.bkbtn{flex:1 1 150px;display:inline-block;text-align:center;background:#16a34a;color:#fff;padding:10px 12px;text-decoration:none;border-radius:12px;font-size:13.5px;font-weight:800;box-shadow:0 4px 15px rgba(22,163,74,.3);}
+.bkaxis{flex:0 0 auto;display:flex;gap:5px;}
+.bkchip{font-family:inherit;font-size:11.5px;font-weight:700;color:#166534;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:7px 9px;cursor:pointer;line-height:1;white-space:nowrap;}
+.bkchip.on{background:#16a34a;border-color:#16a34a;color:#fff;}
+.bksearch{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:3px 6px 3px 10px;margin-bottom:6px;}
+.bki{flex:0 0 auto;display:inline-flex;color:#166534;}
+.bksearch input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;font-family:inherit;font-weight:700;font-size:14px;color:#166534;padding:4px 0;}
+.bkmic{flex:0 0 auto;width:32px;height:32px;border-radius:999px;border:1.5px solid #b7e0c3;background:#fff;color:#166534;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+.bkx{flex:0 0 auto;background:transparent;border:0;color:#166534;font-size:13px;cursor:pointer;}
+.bkprice{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:0 0 6px;}
+.bkprice::-webkit-scrollbar{display:none;}
+.bklbl{flex:0 0 auto;font-size:11.5px;font-weight:700;color:#475569;}
+.bkbuy{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px;padding:6px 7px;border:1.5px dashed #b7e0c3;border-radius:12px;background:#f7fbf8;flex:0 0 auto;}
+.bkdlv{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#166534;}
+.bkbuy input[type=text]{flex:1 1 80px;min-width:0;border:1px solid #d1d5db;border-radius:8px;padding:5px 7px;font-family:inherit;font-size:12px;font-weight:700;}
+.bktot{flex:1 1 100%;font-size:11.5px;font-weight:800;color:#166534;line-height:1.4;}
+.bkw{flex:1 1 130px;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:8px 9px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+function bkFrame(){return document.getElementById('booksFrame');}
+document.addEventListener('click',function(e){
+  var chip=e.target.closest?e.target.closest('.bkaxis .bkchip'):null;
+  if(chip){[].slice.call(chip.parentNode.children).forEach(function(x){x.classList.toggle('on',x===chip);});
+    var f=bkFrame(); if(f&&f.contentWindow) f.contentWindow.postMessage({mode:chip.getAttribute('data-mode')},'*');}
+  var pchip=e.target.closest?e.target.closest('.bkprice .bkchip'):null;
+  if(pchip){[].slice.call(pchip.parentNode.querySelectorAll('.bkchip')).forEach(function(x){x.classList.toggle('on',x===pchip);});
+    var f2=bkFrame(); if(f2&&f2.contentWindow) f2.contentWindow.postMessage({bkSort:pchip.getAttribute('data-sortbk')},'*');}
+});
+function bkSync(){
+  var f=bkFrame(); if(!f||!f.contentWindow) return;
+  f.contentWindow.postMessage({bkSet:{name:document.getElementById('bkName').value,address:document.getElementById('bkAddr').value,delivery:document.getElementById('bkDlv').checked}},'*');
+}
+document.getElementById('bkDlv').addEventListener('change',bkSync);
+document.getElementById('bkName').addEventListener('input',bkSync);
+document.getElementById('bkAddr').addEventListener('input',bkSync);
+document.getElementById('bkWa').addEventListener('click',function(){var f=bkFrame();if(f&&f.contentWindow)f.contentWindow.postMessage({bkSend:true},'*');});
+document.getElementById('bkQ').addEventListener('input',function(){var f=bkFrame();if(f&&f.contentWindow)f.contentWindow.postMessage({bkQuery:this.value},'*');});
+document.getElementById('bkX').addEventListener('click',function(){document.getElementById('bkQ').value='';var f=bkFrame();if(f&&f.contentWindow)f.contentWindow.postMessage({bkQuery:''},'*');});
+document.getElementById('bkMic').addEventListener('click',function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){alert('المتصفح ده مش بيدعم البحث بالصوت');return;}
+  var inp=document.getElementById('bkQ'), btn=document.getElementById('bkMic');
+  var rec=new SR(); rec.lang='ar-EG'; rec.interimResults=true;
+  rec.onstart=function(){btn.style.background='#16a34a';btn.style.color='#fff';};
+  rec.onresult=function(ev){var t='';for(var i=ev.resultIndex;i<ev.results.length;i++)t+=ev.results[i][0].transcript;inp.value=t;inp.dispatchEvent(new Event('input'));};
+  rec.onend=function(){btn.style.background='#fff';btn.style.color='#166534';};
+  try{rec.start();}catch(err){}
+});
+window.addEventListener('message',function(e){
+  var d=e.data||{};
+  if(d.bkState){document.getElementById('bkTot').textContent=(d.bkState.count||'0 صنف')+' — '+(d.bkState.totals||'').split(String.fromCharCode(10)).join(' · ');}
+});
+});
+</script>
 </head>
   
   <body>
@@ -403,7 +459,7 @@
 <style id="sf-css">
 .sf-fbar{position:sticky;z-index:44;display:flex;align-items:center;gap:6px;padding:5px 0 6px;background:#dde3eb;overflow-x:auto;-webkit-overflow-scrolling:touch;}
 .sf-fbar::-webkit-scrollbar{display:none;}
-.sf-barwho{margin:-2px 0 0;}
+.sf-barwho,.sf-baracc{position:static;background:transparent;margin:0 0 14px;padding:0;box-shadow:none;flex-wrap:wrap;}
 .sf-barprice{margin:0 0 10px;box-shadow:0 6px 8px -8px rgba(15,23,42,.35);}
 .sf-flbl{flex:0 0 auto;font-size:12px;font-weight:700;color:#475569;padding:0 2px;}
 .sf-fbar .sf-fchip{flex:0 0 auto;font-family:inherit;font-size:12px;font-weight:700;color:#166534;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:6px 10px;cursor:pointer;line-height:1;white-space:nowrap;}
@@ -454,16 +510,10 @@ opacity:1;transition:opacity .4s;
 .sf-toast.out{opacity:0;}
 [id$="-section"]{scroll-margin-top:var(--sfstick,196px);}
 </style>
-<div class="sf-fbar sf-barwho" role="group" aria-label="لمين؟">
-<span class="sf-flbl">لمين؟</span>
-<button type="button" class="sf-fchip on" data-aud="all" aria-pressed="true">الكل</button>
-<button type="button" class="sf-fchip" data-aud="w" aria-pressed="false">👦 ولادي</button>
-<button type="button" class="sf-fchip" data-aud="b" aria-pressed="false">👧 بناتي</button>
-</div>
 <div class="sf-fbar sf-barprice" role="group" aria-label="الترتيب">
 <span class="sf-flbl">الترتيب</span>
 <button type="button" class="sf-fchip on" data-sort="base" aria-pressed="true">الأساسي</button>
-<button type="button" class="sf-fchip" data-sort="asc" aria-pressed="false">رخيص الأول</button>
+<button type="button" class="sf-fchip" data-sort="asc" aria-pressed="false">الأقل سعر أولاً</button>
 </div>
       <div class="card" id="notebooks-section">
         <h2>📒 عروض الكراسات</h2>
@@ -643,23 +693,32 @@ opacity:1;transition:opacity .4s;
         </div>
       </div>
 
-      <div class="card" id="books-section" data-offer-id="books" data-line="الكتب الخارجية بخصم 15%">
-          <h2>📚 الكتب الخارجية بخصم 15%</h2>
-          <p>
-              خصم 15% من أول كتاب.
-              <br>
-              <div style="text-align: center; margin: 20px 0;">
-                  <a href="BookClac.html" style="display: inline-block; background: #16a34a; color: white; padding: 15px 25px; text-decoration: none; border-radius: 12px; font-size: 18px; font-weight: bold; box-shadow: 0 4px 15px rgba(22, 163, 74, 0.3);">
-                      📚 اضغط هنا لحساب إجمالي طلبياتك واختيار الكتب بسهولة
-                  </a>
-              </div>
-              <br>
-              اختر كتبك واعرف السعر قبل وبعد الخصم وأرسل طلبيتك مباشرة عبر الواتس آب.
-          </p>
+      <div class="card" id="books-section" data-offer-id="books" data-line="الكتب الخارجية بخصم 15%" style="height:min(767px,100dvh);max-height:min(767px,100dvh);overflow:hidden;box-sizing:border-box;padding:18px 20px;">
+          <div class="bkwrap" style="display:flex;flex-direction:column;height:100%;min-height:0;">
+          <h2 style="margin:0 0 6px;font-size:20px;line-height:1.35;">📚 الكتب الخارجية بخصم 15%</h2>
+          <div class="bkhdr">
+            <a class="bkbtn" href="BookClac.html">📚 احسب طلبياتك واختار الكتب</a>
+            <div class="bkaxis" role="group" aria-label="إعادة الترتيب">
+              <button type="button" class="bkchip on" data-mode="grade">الصف الدراسي</button>
+              <button type="button" class="bkchip" data-mode="publisher">دار النشر</button>
+              <button type="button" class="bkchip" data-mode="subject">نوع المادة</button>
+            </div>
+          </div>
+          <div class="bksearch"><span class="bki"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span><input id="bkQ" type="text" placeholder="دور على كتاب…" autocomplete="off"><button id="bkMic" type="button" class="bkmic" aria-label="دور بالصوت"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button><button id="bkX" type="button" class="bkx" aria-label="امسح">&#10005;</button></div>
+          <div class="bkprice"><span class="bklbl">الترتيب</span><button type="button" class="bkchip on" data-sortbk="base">الأساسي</button><button type="button" class="bkchip" data-sortbk="asc">الأقل سعر أولاً</button></div>
+          <iframe id="booksFrame" src="BookClac.html?embed=2" title="جداول الكتب" loading="lazy" style="flex:1 1 auto;min-height:120px;width:100%;border:0;display:block;border-radius:12px;background:#dde3eb;"></iframe>
+          <div class="bkbuy">
+            <label class="bkdlv"><input type="checkbox" id="bkDlv"> دليفرى</label>
+            <input type="text" id="bkName" placeholder="اسم العميل">
+            <input type="text" id="bkAddr" placeholder="العنوان">
+            <span class="bktot" id="bkTot">0 صنف — المطلوب 0 ج</span>
+            <button type="button" class="bkw" id="bkWa">📤 ارسل لواتس المكتبة</button>
+          </div>
+          </div>
       </div>
-  
       
-      <div class="card" id="pens-section" data-offer-id="pens" data-line="أقلام روتو 12 قلم">
+      
+<div class="card" id="pens-section" data-offer-id="pens" data-line="أقلام روتو 12 قلم">
         <h2>🖊 عروض الأقلام</h2>
         <p>
         دستة قلم روتو
@@ -676,6 +735,12 @@ opacity:1;transition:opacity .4s;
       <div class="card" id="games-section">
         <h2>🎮 ألعاب</h2>
         <p style="margin-bottom:18px;">ألعاب وأطقم ترفيه للأطفال، والأسعار بالجنيه.</p>
+<div class="sf-fbar sf-barwho" role="group" aria-label="لمين؟">
+<span class="sf-flbl">لمين؟</span>
+<button type="button" class="sf-fchip on" data-aud="all" aria-pressed="true">الكل</button>
+<button type="button" class="sf-fchip" data-aud="w" aria-pressed="false">👦 ولادي</button>
+<button type="button" class="sf-fchip" data-aud="b" aria-pressed="false">👧 بناتي</button>
+</div>
         <div class="games-grid">
         <div class="game-card" data-offer-id="games-001" data-line="ألعاب 001 — مسدس لعبة AIR GUN مع سهام">
           <img src="images/catalog/games/001.webp" alt="مسدس لعبة AIR GUN مع سهام" loading="lazy" decoding="async" width="400" height="400">
@@ -1194,6 +1259,22 @@ opacity:1;transition:opacity .4s;
       <div class="card" id="accessories-section">
         <h2>💍 اكسسوارات بناتي</h2>
         <p style="margin-bottom:18px;">توك وكلبسات وحلقان وأطقم شعر بناتي، والأسعار بالجنيه.</p>
+<div class="sf-fbar sf-baracc" role="group" aria-label="النوع">
+<span class="sf-flbl">النوع</span>
+<button type="button" class="sf-fchip on" data-acc="all" aria-pressed="true">الكل</button>
+<button type="button" class="sf-fchip" data-acc="توك كلبس" aria-pressed="false">توك كلبس</button>
+<button type="button" class="sf-fchip" data-acc="توك مشبك" aria-pressed="false">توك مشبك</button>
+<button type="button" class="sf-fchip" data-acc="توك منقار" aria-pressed="false">توك منقار</button>
+<button type="button" class="sf-fchip" data-acc="توك عضاضة أو قفاش" aria-pressed="false">توك عضاضة أو قفاش</button>
+<button type="button" class="sf-fchip" data-acc="طوق" aria-pressed="false">طوق</button>
+<button type="button" class="sf-fchip" data-acc="استيك" aria-pressed="false">استيك</button>
+<button type="button" class="sf-fchip" data-acc="بنس" aria-pressed="false">بنس</button>
+<button type="button" class="sf-fchip" data-acc="بوك" aria-pressed="false">بوك</button>
+<button type="button" class="sf-fchip" data-acc="سلاسل" aria-pressed="false">سلاسل</button>
+<button type="button" class="sf-fchip" data-acc="حلق" aria-pressed="false">حلق</button>
+<button type="button" class="sf-fchip" data-acc="خاتم" aria-pressed="false">خاتم</button>
+<button type="button" class="sf-fchip" data-acc="بروش" aria-pressed="false">بروش</button>
+</div>
                         <div class="games-grid">
         <div class="game-card acc-card" data-offer-id="acc-001" data-line="اكسسوارات بناتي 001 — طوق ستان عريض">
           <span class="acc-id">001</span>
@@ -2461,7 +2542,10 @@ function nbPick(sel){
   /*AUD-BEGIN*/
   var AUD = {'acc-001':'b','acc-002':'b','acc-003':'b','acc-004':'b','acc-005':'b','acc-006':'b','acc-007':'b','acc-008':'b','acc-009':'b','acc-010':'b','acc-011':'b','acc-012':'b','acc-013':'b','acc-014':'b','acc-015':'b','acc-016':'b','acc-017':'b','acc-018':'b','acc-019':'b','acc-020':'b','acc-021':'b','acc-022':'b','acc-023':'b','acc-024':'b','acc-025':'b','acc-026':'b','acc-027':'b','acc-028':'b','acc-029':'b','acc-030':'b','acc-031':'b','acc-032':'b','acc-033':'b','acc-034':'b','acc-035':'b','acc-036':'b','acc-037':'b','acc-038':'b','acc-039':'b','acc-040':'b','acc-041':'b','acc-042':'b','acc-043':'b','acc-044':'b','acc-045':'b','acc-046':'b','acc-047':'b','acc-048':'b','acc-049':'b','acc-050':'b','acc-051':'b','acc-052':'b','acc-053':'b','acc-054':'b','acc-055':'b','acc-056':'b','acc-057':'b','games-001':'w','games-002':'w','games-003':'w','games-005':'b','games-008':'b','games-009':'w','games-012':'w','games-013':'b','games-015':'w','games-017':'w','games-018':'w','games-019':'w','games-020':'w','games-036':'w','games-038':'b','games-046':'w','games-047':'w','games-048':'w','games-049':'w','games-052':'w','games-053':'w','games-054':'w','games-055':'b','games-056':'w','games-058':'w','games-059':'b','games-060':'b','games-061':'w','games-062':'w','games-063':'w','games-064':'w','games-065':'b','games-066':'b','games-067':'b','games-068':'b','games-069':'b','games-070':'b','games-071':'w','games-072':'w','games-073':'w'};
   /*AUD-END*/
-  var audF = 'all', sortF = 'base';
+  /*ACCTYPE-BEGIN*/
+  var ACCTYPE = {'acc-001': 'طوق', 'acc-002': 'طوق', 'acc-003': 'طوق', 'acc-004': 'طوق', 'acc-005': 'طوق', 'acc-006': 'طوق', 'acc-007': 'طوق', 'acc-008': 'طوق', 'acc-009': 'طوق', 'acc-010': 'طوق', 'acc-011': 'طوق', 'acc-012': 'بنس', 'acc-013': 'بنس', 'acc-014': 'بوك', 'acc-015': 'توك مشبك', 'acc-016': 'توك منقار', 'acc-017': 'بنس', 'acc-018': 'توك مشبك', 'acc-019': 'توك مشبك', 'acc-020': 'استيك', 'acc-021': 'بنس', 'acc-022': 'توك عضاضة أو قفاش', 'acc-023': 'توك عضاضة أو قفاش', 'acc-024': 'توك مشبك', 'acc-025': 'توك عضاضة أو قفاش', 'acc-026': 'توك عضاضة أو قفاش', 'acc-027': 'توك كلبس', 'acc-028': 'استيك', 'acc-029': 'توك كلبس', 'acc-030': 'توك مشبك', 'acc-031': 'استيك', 'acc-032': 'استيك', 'acc-033': 'استيك', 'acc-034': 'استيك', 'acc-035': 'استيك', 'acc-036': 'استيك', 'acc-037': 'استيك', 'acc-038': 'توك منقار', 'acc-039': 'توك منقار', 'acc-040': 'توك كلبس', 'acc-041': 'توك كلبس', 'acc-042': 'بروش', 'acc-043': 'بنس', 'acc-044': 'توك عضاضة أو قفاش', 'acc-045': 'سلاسل', 'acc-046': 'بروش', 'acc-047': 'استيك', 'acc-048': 'استيك', 'acc-049': 'استيك', 'acc-050': 'توك عضاضة أو قفاش', 'acc-051': 'حلق', 'acc-052': 'حلق', 'acc-053': 'توك عضاضة أو قفاش', 'acc-054': 'توك عضاضة أو قفاش', 'acc-055': 'استيك', 'acc-056': 'بنس', 'acc-057': 'توك مشبك'};
+  /*ACCTYPE-END*/
+  var audF = 'all', accF = 'all', sortF = 'base';
 
   function audOfItem(it) {
     var code = it.el.getAttribute('data-offer-id') || '';
@@ -2474,19 +2558,18 @@ function nbPick(sel){
     var a = audOfItem(it);
     return a === 't' || a === audF;
   }
-  function filtersOn() { return audF !== 'all'; }
+  function accOfItem(it) { return ACCTYPE[it.el.getAttribute('data-offer-id') || ''] || ''; }
+  function filtersOn() { return audF !== 'all' || accF !== 'all'; }
   function layoutBars() {
     var nav = document.querySelector('.quicknav');
-    var who = document.querySelector('.sf-barwho');
     var pr = document.querySelector('.sf-barprice');
-    if (!nav || !who || !pr) return;
+    if (!nav || !pr) return;
     var n = nav.offsetHeight;
-    who.style.top = n + 'px';
-    pr.style.top = (n + who.offsetHeight) + 'px';
-    document.documentElement.style.setProperty('--sfstick', (n + who.offsetHeight + pr.offsetHeight + 4) + 'px');
+    pr.style.top = n + 'px';
+    document.documentElement.style.setProperty('--sfstick', (n + pr.offsetHeight + 4) + 'px');
   }
   function buildBars() {
-    var groups = [['.sf-barwho', 'data-aud'], ['.sf-barprice', 'data-sort']];
+    var groups = [['.sf-barwho', 'data-aud'], ['.sf-baracc', 'data-acc'], ['.sf-barprice', 'data-sort']];
     groups.forEach(function (g) {
       var bar = document.querySelector(g[0]);
       if (!bar) return;
@@ -2494,7 +2577,7 @@ function nbPick(sel){
       chips.forEach(function (chip) {
         chip.addEventListener('click', function () {
           var v = chip.getAttribute(g[1]);
-          if (g[1] === 'data-aud') audF = v; else sortF = v;
+          if (g[1] === 'data-aud') audF = v; else if (g[1] === 'data-acc') accF = v; else sortF = v;
           chips.forEach(function (c) {
             var on = c === chip;
             c.classList.toggle('on', on);
@@ -2739,7 +2822,8 @@ function nbPick(sel){
     var raw = field ? field.value : '';
     var pl = plan(raw);
     var searching = !admin && pl.active && pl.meaningful;
-    var filtering = filtersOn();
+    var audOn = audF !== 'all';
+    var filtering = audOn;
     var active = searching || filtering;
     var wantSort = (sortF === 'asc') ? 'asc' : pl.price.sort;
     insts.forEach(function (ins) {
@@ -2752,6 +2836,8 @@ function nbPick(sel){
         return;
       }
       ins.sec.classList.remove('sf-sechide');
+      var accOn = accF !== 'all' && ins.key === 'accessories';
+      var secActive = searching || (audOn && ins.key === 'games') || accOn;
       var shown = 0;
       var base = ins.items;
       var matched = base;
@@ -2784,8 +2870,11 @@ function nbPick(sel){
           } else matched = [];
         }
       }
-      if (filtering) {
+      if (audOn && ins.key === 'games') {
         matched = matched.filter(function (it) { return audOk(it); });
+      }
+      if (accOn) {
+        matched = matched.filter(function (it) { return accOfItem(it) === accF; });
       }
       ins.items.forEach(function (it) {
         if (matched.indexOf(it) !== -1) {
@@ -2795,15 +2884,15 @@ function nbPick(sel){
           it.el.classList.add('sf-hide');
         }
       });
-      if (active && shown > 0) {
+      if (secActive && shown > 0) {
         ins.cnt.textContent = 'ظهر ' + plural(shown);
         ins.cnt.classList.add('on');
       } else {
         ins.cnt.textContent = '';
         ins.cnt.classList.remove('on');
       }
-      if (searching && shown === 0) ins.empty.classList.add('on'); else ins.empty.classList.remove('on');
-      if (active && shown === 0) ins.sec.classList.add('sf-sechide'); else ins.sec.classList.remove('sf-sechide');
+      if ((searching || accOn) && shown === 0) ins.empty.classList.add('on'); else ins.empty.classList.remove('on');
+      if ((searching || (audOn && ins.key === 'games')) && shown === 0) ins.sec.classList.add('sf-sechide'); else ins.sec.classList.remove('sf-sechide');
       if (wantSort === 'asc' || wantSort === 'desc') sortGridByPrice(ins.grid, wantSort);
       else sortGrid(ins.grid);
     });
