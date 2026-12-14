@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - tools/offers-patch.diff
+      - .github/workflows/apply-offers-patch.yml
 permissions:
   contents: write
 jobs:
