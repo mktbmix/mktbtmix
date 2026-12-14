@@ -2804,14 +2804,13 @@ function nbPick(sel){
       }
       if (searching && shown === 0) ins.empty.classList.add('on'); else ins.empty.classList.remove('on');
       if (active && shown === 0) ins.sec.classList.add('sf-sechide'); else ins.sec.classList.remove('sf-sechide');
-      if (wantSort) sortGridByPrice(ins.grid, wantSort);
+      if (wantSort === 'asc' || wantSort === 'desc') sortGridByPrice(ins.grid, wantSort);
+      else sortGrid(ins.grid);
     });
     notes.forEach(function (n) {
       if (searching && pl.secs.length && pl.secs.indexOf(n.key) !== -1) n.note.classList.add('on');
       else n.note.classList.remove('on');
     });
-    if (lastSort && !wantSort) insts.forEach(function (ins) { sortGrid(ins.grid); });
-    lastSort = wantSort;
   }
 
   function schedule() {

@@ -421,6 +421,18 @@
         </div>
     </div>
 
+<style id="bksortcss">
+.bk-sortbar{max-width:1400px;margin:0 auto 12px auto;padding:0 20px;display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;font-family:'Cairo',sans-serif;}
+.bk-sortlbl{font-weight:800;color:#166534;font-size:14px;}
+.bk-chip{padding:8px 16px;border-radius:999px;border:1.5px solid #16a34a;background:#fff;color:#166534;font-family:'Cairo',sans-serif;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05);-webkit-tap-highlight-color:transparent;line-height:1.4;}
+.bk-chip.on{background:#16a34a;color:#fff;}
+</style>
+<div class="bk-sortbar" role="group" aria-label="الترتيب">
+  <span class="bk-sortlbl">الترتيب</span>
+  <button type="button" class="bk-chip on" data-bksort="base" aria-pressed="true" onclick="bkSetSort('base')">الأساسي</button>
+  <button type="button" class="bk-chip" data-bksort="asc" aria-pressed="false" onclick="bkSetSort('asc')">رخيص الأول</button>
+</div>
+
     <div class="main-container">
         <div class="scroll-nav-container">
             <div id="sectionsWrapper" class="sections-wrapper" onscroll="syncScroll('bottom')">
@@ -1309,7 +1321,50 @@
             window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
         }
 
+        var bkSort = 'base';
+        var bkMode = 'grade';
+        function bkNorm(x) {
+            x = String(x == null ? '' : x);
+            x = x.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+            x = x.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+            x = x.replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627');
+            x = x.replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A').replace(/\u0624/g, '\u0648').replace(/\u0621/g, '');
+            x = x.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+            x = x.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+            return x.toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+        function bkKey(t) { var k = bkNorm(t); if (k.length > 3 && k.indexOf('ال') === 0) k = k.slice(2); return k; }
+        function bkPrice(it) { var v = Number(it.priceAfter); return isFinite(v) ? v : 0; }
+        function bkSortBooks(arr) {
+            if (bkSort === 'asc') {
+                arr.sort(function (a, b) {
+                    var pa = bkPrice(a), pb = bkPrice(b);
+                    var za = !(pa > 0), zb = !(pb > 0);
+                    if (za !== zb) return za ? 1 : -1;
+                    if (pa !== pb) return pa - pb;
+                    return bkKey(a.title).localeCompare(bkKey(b.title), 'ar', { numeric: true });
+                });
+            } else {
+                arr.sort(function (a, b) {
+                    var c = bkKey(a.title).localeCompare(bkKey(b.title), 'ar', { numeric: true });
+                    if (c !== 0) return c;
+                    return bkPrice(a) - bkPrice(b);
+                });
+            }
+            return arr;
+        }
+        function bkSetSort(v) {
+            bkSort = v;
+            Array.prototype.forEach.call(document.querySelectorAll('.bk-chip'), function (c) {
+                var on = c.getAttribute('data-bksort') === v;
+                c.classList.toggle('on', on);
+                c.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            renderStore(bkMode);
+        }
+
         function renderStore(mode) {
+            bkMode = mode;
             let wrapper = document.getElementById('sectionsWrapper');
             wrapper.innerHTML = '';
             let groups = {};
@@ -1346,7 +1401,7 @@
                 let bodyDiv = document.createElement('div');
                 bodyDiv.className = 'category-body';
 
-                groups[groupName].sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+                bkSortBooks(groups[groupName]);
 
                 groups[groupName].forEach(item => {
                     let card = document.createElement('div');
