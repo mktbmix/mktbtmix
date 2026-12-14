@@ -1,26 +1,5 @@
 {
  "generated_at": "2026-12-14T23:59:40+02:00",
- "applied": [
-  "games-008: name 'عروسه BABY بملابس وردية' -> 'دمية BABY بملابس وردية'",
-  "games-008: data-line updated",
-  "games-008: description updated",
-  "games-008: visible-list line updated to the new name",
-  "games-022: name 'اكسليلوفون أطفال' -> 'زايلوفون أطفال'",
-  "games-022: data-line updated",
-  "games-022: visible-list line updated to the new name",
-  "games-026: name 'كوره بلاستيك أصفر مع خرز' -> 'قرص بلاستيك أصفر مع خرز'",
-  "games-026: data-line updated",
-  "games-026: visible-list line updated to the new name",
-  "games-031: name 'لعبة كونكت فور' -> 'لعبة Line-up 4'",
-  "games-031: data-line updated",
-  "games-031: visible-list line updated to the new name",
-  "games-038: name 'عروسه طفلة بنظارة مع دونيت' -> 'دمية طفلة على كرة'",
-  "games-038: data-line updated",
-  "games-038: description updated",
-  "games-038: visible-list line updated to the new name",
-  "games-045: name 'ورق كوتشينة في علبة ذهبية' -> 'ورق لعب في علبة ذهبية'",
-  "games-045: data-line updated",
-  "games-045: visible-list line updated to the new name"
- ],
+ "applied": [],
  "skipped": []
 }
