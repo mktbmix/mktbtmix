@@ -386,7 +386,7 @@
 .bkhdr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;}
 .bkbtn{flex:1 1 150px;display:inline-block;text-align:center;background:#16a34a;color:#fff;padding:10px 12px;text-decoration:none;border-radius:12px;font-size:13.5px;font-weight:800;box-shadow:0 4px 15px rgba(22,163,74,.3);}
 .bkaxis{flex:0 0 auto;display:flex;gap:5px;}
-.bkchip{font-family:inherit;font-size:11.5px;font-weight:700;color:#166534;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:7px 9px;cursor:pointer;line-height:1;white-space:nowrap;}
+.bkchip{font-family:inherit;font-size:12px;font-weight:700;color:#166534;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:9px 12px;cursor:pointer;line-height:1;white-space:nowrap;min-height:34px;}
 .bkchip.on{background:#16a34a;border-color:#16a34a;color:#fff;}
 .bksearch{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:3px 6px 3px 10px;margin-bottom:6px;}
 .bki{flex:0 0 auto;display:inline-flex;color:#166534;}
@@ -398,7 +398,8 @@
 .bklbl{flex:0 0 auto;font-size:11.5px;font-weight:700;color:#475569;}
 .bkbuy{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px;padding:6px 7px;border:1.5px dashed #b7e0c3;border-radius:12px;background:#f7fbf8;flex:0 0 auto;}
 .bkdlv{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#166534;}
-.bkbuy input[type=text]{flex:1 1 80px;min-width:0;border:1px solid #d1d5db;border-radius:8px;padding:5px 7px;font-family:inherit;font-size:12px;font-weight:700;}
+.bkbuy input[type=text],.bkbuy input[type=tel]{flex:1 1 80px;min-width:0;border:1px solid #d1d5db;border-radius:8px;padding:5px 7px;font-family:inherit;font-size:12px;font-weight:700;}
+.bkbuy input#bkAddr{flex:1 1 100%;}
 .bktot{flex:1 1 100%;font-size:11.5px;font-weight:800;color:#166534;line-height:1.4;}
 .bkw{flex:1 1 130px;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:8px 9px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;}
 </style>
@@ -415,10 +416,11 @@ document.addEventListener('click',function(e){
 });
 function bkSync(){
   var f=bkFrame(); if(!f||!f.contentWindow) return;
-  f.contentWindow.postMessage({bkSet:{name:document.getElementById('bkName').value,address:document.getElementById('bkAddr').value,delivery:document.getElementById('bkDlv').checked}},'*');
+  f.contentWindow.postMessage({bkSet:{name:document.getElementById('bkName').value,phone:document.getElementById('bkPhone').value,address:document.getElementById('bkAddr').value,delivery:document.getElementById('bkDlv').checked}},'*');
 }
 document.getElementById('bkDlv').addEventListener('change',bkSync);
 document.getElementById('bkName').addEventListener('input',bkSync);
+document.getElementById('bkPhone').addEventListener('input',bkSync);
 document.getElementById('bkAddr').addEventListener('input',bkSync);
 document.getElementById('bkWa').addEventListener('click',function(){var f=bkFrame();if(f&&f.contentWindow)f.contentWindow.postMessage({bkSend:true},'*');});
 document.getElementById('bkQ').addEventListener('input',function(){var f=bkFrame();if(f&&f.contentWindow)f.contentWindow.postMessage({bkQuery:this.value},'*');});
@@ -709,8 +711,9 @@ opacity:1;transition:opacity .4s;
           <iframe id="booksFrame" src="BookClac.html?embed=2" title="جداول الكتب" loading="lazy" style="flex:1 1 auto;min-height:120px;width:100%;border:0;display:block;border-radius:12px;background:#dde3eb;"></iframe>
           <div class="bkbuy">
             <label class="bkdlv"><input type="checkbox" id="bkDlv"> دليفرى</label>
-            <input type="text" id="bkName" placeholder="اسم العميل">
-            <input type="text" id="bkAddr" placeholder="العنوان">
+            <input type="text" id="bkName" name="bk-name-x" placeholder="اسم العميل" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <input type="tel" id="bkPhone" name="bk-phone-x" placeholder="تليفون العميل" inputmode="tel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <input type="text" id="bkAddr" name="bk-addr-x" placeholder="العنوان" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <span class="bktot" id="bkTot">0 صنف — المطلوب 0 ج</span>
             <button type="button" class="bkw" id="bkWa">📤 ارسل لواتس المكتبة</button>
           </div>
