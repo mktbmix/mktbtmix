@@ -394,6 +394,13 @@ body.bkembed2 #bkrail .arw{width:22px;height:22px;border-radius:8px;background:#
 body.bkembed2 #bkrail .track{position:relative;flex:1 1 auto;width:14px;border-radius:999px;background:#d7ecdf;}
 body.bkembed2 #bkrail .thumb{position:absolute;left:0;right:0;top:6%;height:44%;border-radius:999px;
   background:linear-gradient(180deg,#22c55e,#16a34a);box-shadow:0 0 0 2px rgba(255,255,255,.65);}
+#bkfStandalone{max-width:1400px;margin:0 auto 10px auto;padding:0 20px;font-family:'Cairo',sans-serif;}
+#bkfStandalone .row{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:5px 8px 5px 12px;box-shadow:0 2px 8px rgba(16,24,40,.06);}
+#bkfStandalone input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;font-family:inherit;font-weight:700;font-size:15px;color:#166534;padding:7px 0;}
+#bkfStandalone .mic{flex:0 0 auto;width:40px;height:40px;border-radius:999px;border:1.5px solid #16a34a;background:#16a34a;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+#bkfStandalone .mic.on{background:#dc2626;border-color:#dc2626;}
+#bkfStandalone .cnt{font-size:12px;font-weight:800;color:#166534;padding:6px 4px 0;text-align:center;}
+body.bkembed2 #bkfStandalone{display:none !important;}
 body.bkembed2 #bkrail .thumb::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:4px;height:22px;border-radius:999px;background:rgba(255,255,255,.55);}
 body.bkembed2 .category-column{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden;}
@@ -1790,7 +1797,45 @@ mktbPaintBadge();
     if(d.bkPrice){ PMAX=d.bkPrice; applyFilter(); }
     if(d.bkSort){ SORTF=d.bkSort; applyFilter(); }
   });
+  function buildStandaloneSearch() {
+    if (document.getElementById('bkfStandalone')) return;
+    var bar = document.createElement('div');
+    bar.id = 'bkfStandalone';
+    bar.innerHTML = '<div class="row"><input id="bkStandQ" type="text" placeholder="دوّر على كتاب… (أو دوس على المايك واتكلم)" autocomplete="off" autocorrect="off" spellcheck="false">' +
+      '<button type="button" class="mic" id="bkStandMic" aria-label="دوّر بالصوت"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button></div>' +
+      '<div class="cnt" id="bkStandCnt"></div>';
+    var host = document.querySelector('.sub-bar') || document.querySelector('.main-container');
+    if (!host) return;
+    host.parentNode.insertBefore(bar, host.nextSibling);
+    var inp = document.getElementById('bkStandQ');
+    inp.addEventListener('input', function () {
+      Q = this.value;
+      applyFilter();
+      var c = document.getElementById('bkStandCnt');
+      if (c) c.textContent = this.value.trim() ? ('ظهر ' + (document.querySelectorAll('.book-card').length) + ' صنف') : '';
+    });
+    var rec = null;
+    document.getElementById('bkStandMic').addEventListener('click', function () {
+      var btn = this;
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { inp.focus(); return; }
+      if (rec) { try { rec.stop(); } catch (e) {} rec = null; btn.classList.remove('on'); return; }
+      rec = new SR(); rec.lang = 'ar-EG'; rec.interimResults = true;
+      rec.onstart = function () { btn.classList.add('on'); };
+      rec.onresult = function (ev) {
+        var t = ''; for (var i = ev.resultIndex; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+        inp.value = t; inp.dispatchEvent(new Event('input'));
+      };
+      rec.onend = function () { btn.classList.remove('on'); rec = null; };
+      try { rec.start(); } catch (e) {}
+    });
+  }
+
   var EMBED2 = location.search.indexOf('embed=2') !== -1;
+  if (!EMBED2) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildStandaloneSearch);
+    else buildStandaloneSearch();
+  }
   if (EMBED2) {
     if (document.body) document.body.classList.add('bkembed2');
     document.addEventListener('DOMContentLoaded', function(){ document.body.classList.add('bkembed2'); push(); });
