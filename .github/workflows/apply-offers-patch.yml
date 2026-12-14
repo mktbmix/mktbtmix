@@ -1,0 +1,40 @@
+name: Apply offers patch
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/offers-patch.diff
+      - .github/workflows/apply-offers-patch.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply on main
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp tools/offers-patch.diff /tmp/offers-patch.diff
+          git checkout main
+          git apply --verbose /tmp/offers-patch.diff
+          git add offers.html
+          git commit -m "Accessories type filter: build chips from the types actually in the items"
+          echo "MAIN_SHA=$(git rev-parse HEAD)"
+          git rm -q tools/offers-patch.diff .github/workflows/apply-offers-patch.yml
+          git commit -m "Remove the one-off offers patch helper"
+          git push origin main
+      - name: Apply on cf-nostrip
+        run: |
+          set -e
+          git fetch origin cf-nostrip
+          git checkout -B cf-nostrip origin/cf-nostrip
+          git apply --verbose /tmp/offers-patch.diff
+          git add offers.html
+          git commit -m "Accessories type filter: build chips from the types actually in the items"
+          echo "NOSTRIP_SHA=$(git rev-parse HEAD)"
+          git push origin cf-nostrip
