@@ -383,23 +383,20 @@
 </style>
 <style id="offheadcss">header{font-size:19px;padding:14px 66px;line-height:1.5;}</style>
 <style id="bkhdrcss">
-.bkhdr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;}
-.bkbtn{flex:1 1 150px;display:inline-block;text-align:center;background:#16a34a;color:#fff;padding:10px 12px;text-decoration:none;border-radius:12px;font-size:13.5px;font-weight:800;box-shadow:0 4px 15px rgba(22,163,74,.3);}
-.bkaxis{flex:0 0 auto;display:flex;gap:5px;}
-.bkchip{font-family:inherit;font-size:12px;font-weight:700;color:#166534;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:9px 12px;cursor:pointer;line-height:1;white-space:nowrap;min-height:34px;}
+.bkhdr{display:flex;align-items:center;gap:8px;margin:0 0 9px;}
+.bktitle{margin:0;flex:1 1 auto;font-size:16px;line-height:1.3;color:#16a34a;font-weight:800;text-align:right;}
+.bkbtn{flex:0 0 auto;text-align:center;background:#16a34a;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:800;line-height:1.25;text-decoration:none;box-shadow:0 5px 14px rgba(22,163,74,.3);}
+.bkaxis{display:flex;gap:6px;align-items:center;}
+.bkchip{flex:1 1 auto;font-family:inherit;font-size:12.5px;font-weight:800;color:#166534;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:9px 8px;cursor:pointer;line-height:1;white-space:nowrap;text-align:center;min-height:36px;}
 .bkchip.on{background:#16a34a;border-color:#16a34a;color:#fff;}
-.bksearch{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:3px 6px 3px 10px;margin-bottom:6px;}
-.bki{flex:0 0 auto;display:inline-flex;color:#166534;}
-.bksearch input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;font-family:inherit;font-weight:700;font-size:14px;color:#166534;padding:4px 0;}
-.bkmic{flex:0 0 auto;width:32px;height:32px;border-radius:999px;border:1.5px solid #b7e0c3;background:#fff;color:#166534;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
-.bkx{flex:0 0 auto;background:transparent;border:0;color:#166534;font-size:13px;cursor:pointer;}
-.bkprice{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:0 0 6px;}
-.bkprice::-webkit-scrollbar{display:none;}
-.bklbl{flex:0 0 auto;font-size:11.5px;font-weight:700;color:#475569;}
+.bkmic{flex:0 0 auto;width:38px;height:38px;border-radius:999px;border:1.5px solid #16a34a;background:#16a34a;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.bkmic.on{background:#dc2626;border-color:#dc2626;}
+.bksearch{display:flex;align-items:center;gap:7px;background:#fff;border:1.5px solid #b7e0c3;border-radius:999px;padding:5px 10px;margin-top:8px;}
+.bksearch input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;font-family:inherit;font-weight:700;font-size:13.5px;color:#166534;padding:5px 0;}
+.bkx{flex:0 0 auto;background:transparent;border:0;color:#166534;font-size:13px;cursor:pointer;font-weight:800;padding:0 2px;}
 .bkbuy{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px;padding:6px 7px;border:1.5px dashed #b7e0c3;border-radius:12px;background:#f7fbf8;flex:0 0 auto;}
 .bkdlv{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#166534;}
-.bkbuy input[type=text],.bkbuy input[type=tel]{flex:1 1 80px;min-width:0;border:1px solid #d1d5db;border-radius:8px;padding:5px 7px;font-family:inherit;font-size:12px;font-weight:700;}
-.bkbuy input#bkAddr{flex:1 1 100%;}
+.bkbuy input[type=text],.bkbuy input[type=tel]{flex:1 1 110px;min-width:0;border:1px solid #d1d5db;border-radius:8px;padding:5px 7px;font-family:inherit;font-size:12px;font-weight:700;}
 .bktot{flex:1 1 100%;font-size:11.5px;font-weight:800;color:#166534;line-height:1.4;}
 .bkw{flex:1 1 130px;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:8px 9px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;}
 </style>
@@ -410,29 +407,42 @@ document.addEventListener('click',function(e){
   var chip=e.target.closest?e.target.closest('.bkaxis .bkchip'):null;
   if(chip){[].slice.call(chip.parentNode.children).forEach(function(x){x.classList.toggle('on',x===chip);});
     var f=bkFrame(); if(f&&f.contentWindow) f.contentWindow.postMessage({mode:chip.getAttribute('data-mode')},'*');}
-  var pchip=e.target.closest?e.target.closest('.bkprice .bkchip'):null;
-  if(pchip){[].slice.call(pchip.parentNode.querySelectorAll('.bkchip')).forEach(function(x){x.classList.toggle('on',x===pchip);});
-    var f2=bkFrame(); if(f2&&f2.contentWindow) f2.contentWindow.postMessage({bkSort:pchip.getAttribute('data-sortbk')},'*');}
 });
 function bkSync(){
   var f=bkFrame(); if(!f||!f.contentWindow) return;
-  f.contentWindow.postMessage({bkSet:{name:document.getElementById('bkName').value,phone:document.getElementById('bkPhone').value,address:document.getElementById('bkAddr').value,delivery:document.getElementById('bkDlv').checked}},'*');
+  f.contentWindow.postMessage({bkSet:{phone:document.getElementById('bkPhone').value,address:document.getElementById('bkAddr').value,delivery:document.getElementById('bkDlv').checked}},'*');
 }
 document.getElementById('bkDlv').addEventListener('change',bkSync);
-document.getElementById('bkName').addEventListener('input',bkSync);
 document.getElementById('bkPhone').addEventListener('input',bkSync);
 document.getElementById('bkAddr').addEventListener('input',bkSync);
 document.getElementById('bkWa').addEventListener('click',function(){var f=bkFrame();if(f&&f.contentWindow)f.contentWindow.postMessage({bkSend:true},'*');});
 document.getElementById('bkQ').addEventListener('input',function(){var f=bkFrame();if(f&&f.contentWindow)f.contentWindow.postMessage({bkQuery:this.value},'*');});
 document.getElementById('bkX').addEventListener('click',function(){document.getElementById('bkQ').value='';var f=bkFrame();if(f&&f.contentWindow)f.contentWindow.postMessage({bkQuery:''},'*');});
+var bkRec=null;
+function bkShowSearch(){var row=document.getElementById('bkSearchRow');row.style.display='flex';
+  var q=document.getElementById('bkQ'); setTimeout(function(){try{q.focus();}catch(e){}},60);}
+function bkHideSearch(){var row=document.getElementById('bkSearchRow');row.style.display='none';
+  var q=document.getElementById('bkQ'); q.value='';
+  var f=bkFrame(); if(f&&f.contentWindow) f.contentWindow.postMessage({bkQuery:''},'*');}
 document.getElementById('bkMic').addEventListener('click',function(){
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){alert('المتصفح ده مش بيدعم البحث بالصوت');return;}
-  var inp=document.getElementById('bkQ'), btn=document.getElementById('bkMic');
-  var rec=new SR(); rec.lang='ar-EG'; rec.interimResults=true;
-  rec.onstart=function(){btn.style.background='#16a34a';btn.style.color='#fff';};
-  rec.onresult=function(ev){var t='';for(var i=ev.resultIndex;i<ev.results.length;i++)t+=ev.results[i][0].transcript;inp.value=t;inp.dispatchEvent(new Event('input'));};
-  rec.onend=function(){btn.style.background='#fff';btn.style.color='#166534';};
+  var btn=this; bkShowSearch();
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){return;}
+  if(bkRec){try{bkRec.stop();}catch(e){} bkRec=null; btn.classList.remove('on'); return;}
+  var rec=new SR(); rec.lang='ar-EG'; rec.interimResults=true; bkRec=rec;
+  var inp=document.getElementById('bkQ');
+  rec.onstart=function(){btn.classList.add('on');};
+  rec.onresult=function(ev){var t='';for(var i=ev.resultIndex;i<ev.results.length;i++)t+=ev.results[i][0].transcript;
+    inp.value=t; inp.dispatchEvent(new Event('input'));};
+  rec.onend=function(){btn.classList.remove('on'); bkRec=null;};
   try{rec.start();}catch(err){}
+});
+document.getElementById('bkX').addEventListener('click',function(){
+  if(bkRec){try{bkRec.stop();}catch(e){} bkRec=null;}
+  bkHideSearch();
+});
+document.getElementById('bkQ').addEventListener('input',function(){
+  var f=bkFrame(); if(f&&f.contentWindow) f.contentWindow.postMessage({bkQuery:this.value},'*');
 });
 window.addEventListener('message',function(e){
   var d=e.data||{};
@@ -697,23 +707,25 @@ opacity:1;transition:opacity .4s;
 
       <div class="card" id="books-section" data-offer-id="books" data-line="الكتب الخارجية بخصم 15%" style="height:min(767px,100dvh);max-height:min(767px,100dvh);overflow:hidden;box-sizing:border-box;padding:18px 20px;">
           <div class="bkwrap" style="display:flex;flex-direction:column;height:100%;min-height:0;">
-          <h2 style="margin:0 0 6px;font-size:20px;line-height:1.35;">📚 الكتب الخارجية بخصم 15%</h2>
           <div class="bkhdr">
-            <a class="bkbtn" href="BookClac.html">📚 احسب طلبياتك واختار الكتب</a>
-            <div class="bkaxis" role="group" aria-label="إعادة الترتيب">
-              <button type="button" class="bkchip on" data-mode="grade">الصف الدراسي</button>
-              <button type="button" class="bkchip" data-mode="publisher">دار النشر</button>
-              <button type="button" class="bkchip" data-mode="subject">نوع المادة</button>
-            </div>
+            <h2 class="bktitle">الكتب الخارجية بخصم 15%</h2>
+            <a class="bkbtn" href="BookClac.html">كبّر الشاشة</a>
           </div>
-          <div class="bksearch"><span class="bki"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span><input id="bkQ" type="text" placeholder="دور على كتاب…" autocomplete="off"><button id="bkMic" type="button" class="bkmic" aria-label="دور بالصوت"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button><button id="bkX" type="button" class="bkx" aria-label="امسح">&#10005;</button></div>
-          <div class="bkprice"><span class="bklbl">الترتيب</span><button type="button" class="bkchip on" data-sortbk="base">الأساسي</button><button type="button" class="bkchip" data-sortbk="asc">الأقل سعر أولاً</button></div>
-          <iframe id="booksFrame" src="BookClac.html?embed=2" title="جداول الكتب" loading="lazy" style="flex:1 1 auto;min-height:120px;width:100%;border:0;display:block;border-radius:12px;background:#dde3eb;"></iframe>
+          <div class="bkaxis" role="group" aria-label="إعادة الترتيب">
+            <button type="button" class="bkchip on" data-mode="grade">الصف الدراسي</button>
+            <button type="button" class="bkchip" data-mode="publisher">دار النشر</button>
+            <button type="button" class="bkchip" data-mode="subject">نوع المادة</button>
+            <button type="button" class="bkmic" id="bkMic" aria-label="دوّر بالصوت"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button>
+          </div>
+          <div class="bksearch" id="bkSearchRow" style="display:none;">
+            <button type="button" class="bkx" id="bkX" aria-label="اقفل البحث">&#10005;</button>
+            <input id="bkQ" type="text" placeholder="اتكلم أو اكتب…" autocomplete="off">
+          </div>
+          <iframe id="booksFrame" src="BookClac.html?embed=2" title="جداول الكتب" loading="lazy" style="flex:1 1 auto;min-height:120px;width:100%;border:0;display:block;border-radius:12px;background:#dde3eb;margin-top:8px;"></iframe>
           <div class="bkbuy">
             <label class="bkdlv"><input type="checkbox" id="bkDlv"> دليفرى</label>
-            <input type="text" id="bkName" name="bk-name-x" placeholder="اسم العميل" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-            <input type="tel" id="bkPhone" name="bk-phone-x" placeholder="تليفون العميل" inputmode="tel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-            <input type="text" id="bkAddr" name="bk-addr-x" placeholder="العنوان" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <input type="text" id="bkAddr" name="bk-addr-x" placeholder="عنوان التوصيل" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <input type="tel" id="bkPhone" name="bk-phone-x" placeholder="تليفون التواصل" inputmode="tel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <span class="bktot" id="bkTot">0 صنف — المطلوب 0 ج</span>
             <button type="button" class="bkw" id="bkWa">📤 ارسل لواتس المكتبة</button>
           </div>
