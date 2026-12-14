@@ -93,6 +93,25 @@ def set_wa(card, name, price, img):
 
 def apply_card(card, code, fields, kind, log):
     touched = False
+    kw = fields.get('keywords')
+    if kw is not None:
+        attr = ' data-keywords="%s"' % html.escape(str(kw), quote=True)
+        m = re.search(r'\sdata-keywords="[^"]*"', card)
+        if m:
+            if html.unescape(m.group(0).split('"')[1]) != str(kw):
+                card = card[:m.start()] + attr + card[m.end():]
+                log.append('%s: keywords updated' % code)
+                touched = True
+        else:
+            dl = re.search(r'data-line="[^"]*"', card)
+            if dl:
+                card = card[:dl.end()] + attr + card[dl.end():]
+            else:
+                op = re.search(r'<div class="[^"]*"[^>]*>', card)
+                if op:
+                    card = card[:op.end() - 1] + attr + '>' + card[op.end():]
+            log.append('%s: keywords added' % code)
+            touched = True
     name, price, img, desc = fields.get('name'), fields.get('price'), fields.get('img'), fields.get('desc')
     if fields.get('price_text') is not None and price is None:
         price = None
