@@ -2928,8 +2928,8 @@ function nbPick(sel){
       if (searching && pl.secs.length && pl.secs.indexOf(n.key) !== -1) n.note.classList.add('on');
       else n.note.classList.remove('on');
     });
-    syncBooksQuery(searching && pl.secs.indexOf('books') !== -1 ? raw : '');
     /* أقسام من غير كروت (الكتب/الأقلام): تختفي لو البحث مش ليها */
+    var looseHide = {};
     Array.prototype.forEach.call(document.querySelectorAll('.container > .card[id$="-section"]'), function (sec) {
       var inGrid = false;
       insts.forEach(function (i) { if (i.sec === sec) inGrid = true; });
@@ -2939,12 +2939,15 @@ function nbPick(sel){
       if (searching) {
         if (pl.secs.length) hide = pl.secs.indexOf(key) === -1;
         else if (pl.words.length) {
-          var txt = norm(sec.textContent || '');
+          var txt = norm((sec.textContent || '') + ' ' + (sec.getAttribute('data-line') || '') + ' ' + (sec.getAttribute('data-keywords') || ''));
           hide = !pl.words.some(function (w) { return txt.indexOf(w) !== -1; });
         }
       }
+      looseHide[key] = hide;
       if (hide) sec.classList.add('sf-sechide'); else sec.classList.remove('sf-sechide');
     });
+    /* كروت الأقسام بقت بتقرا data-keywords، فلو قسم الكتب ظاهر نبعت الكلمة للكتب كمان */
+    syncBooksQuery(searching && !looseHide.books && (pl.secs.indexOf('books') !== -1 || pl.words.length) ? raw : '');
   }
 
   var lastBookQ = null;
