@@ -383,10 +383,7 @@ body.bkembed2 .bk-sortbar {display:none !important;}
 body.bkembed2{padding:0 !important;background:#dde3eb !important;overflow:hidden;}
 body.bkembed2 .main-container{max-width:none !important;margin:0 !important;padding:0 4px !important;height:100vh;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;}
 body.bkembed2 .scroll-nav-container{flex:1 1 auto;min-height:0;margin-bottom:0;align-items:stretch;}
-body.bkembed2 .sections-wrapper{flex:1 1 auto;min-height:0;height:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-left:40px;scroll-snap-type:x mandatory;}
-body.bkembed2 .category-column{flex:0 0 100% !important;max-width:none !important;min-width:0 !important;scroll-snap-align:start;}
-body.bkembed2 .category-body{scrollbar-width:none;-ms-overflow-style:none;}
-body.bkembed2 .category-body::-webkit-scrollbar{display:none;}
+body.bkembed2 .sections-wrapper{flex:1 1 auto;min-height:0;height:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-left:40px;}
 body.bkembed2 #bkrail{position:fixed;left:4px;top:6px;bottom:6px;width:30px;display:flex;flex-direction:column;align-items:center;gap:5px;
   background:#eef7f1;border:1.5px solid #cfe9d8;border-radius:14px;padding:5px 0;z-index:60;touch-action:none;}
 body.bkembed2 #bkrail .arw{width:22px;height:22px;border-radius:8px;background:#fff;border:1.5px solid #b7e0c3;color:#166534;
@@ -461,11 +458,6 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 .bk-chip{padding:8px 16px;border-radius:999px;border:1.5px solid #16a34a;background:#fff;color:#166534;font-family:'Cairo',sans-serif;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05);-webkit-tap-highlight-color:transparent;line-height:1.4;}
 .bk-chip.on{background:#16a34a;color:#fff;}
 </style>
-<div class="bk-sortbar" role="group" aria-label="الترتيب">
-  <span class="bk-sortlbl">الترتيب</span>
-  <button type="button" class="bk-chip on" data-bksort="base" aria-pressed="true" onclick="bkSetSort('base')">الأساسي</button>
-  <button type="button" class="bk-chip" data-bksort="asc" aria-pressed="false" onclick="bkSetSort('asc')">الأقل سعر أولاً</button>
-</div>
 
     <div class="main-container">
         <div class="scroll-nav-container">
@@ -1392,7 +1384,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         }
         function bkSetSort(v) {
             bkSort = v;
-            Array.prototype.forEach.call(document.querySelectorAll('.bk-chip'), function (c) {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bksort]'), function (c) {
                 var on = c.getAttribute('data-bksort') === v;
                 c.classList.toggle('on', on);
                 c.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1812,13 +1804,23 @@ mktbPaintBadge();
     if (document.getElementById('bkfStandalone')) return;
     var bar = document.createElement('div');
     bar.id = 'bkfStandalone';
-    bar.innerHTML = '<div class="row"><input id="bkStandQ" type="text" placeholder="دوّر على كتاب… (أو دوس على المايك واتكلم)" autocomplete="off" autocorrect="off" spellcheck="false">' +
+    bar.innerHTML = '<div class="row"><input id="bkStandQ" name="bk-stand-q-x" type="text" value="" placeholder="دوّر على كتاب… (أو دوس على المايك واتكلم)" autocomplete="off" autocorrect="off" spellcheck="false">' +
       '<button type="button" class="mic" id="bkStandMic" aria-label="دوّر بالصوت"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button></div>' +
       '<div class="cnt" id="bkStandCnt"></div>';
     var host = document.querySelector('.sub-bar') || document.querySelector('.main-container');
     if (!host) return;
     host.parentNode.insertBefore(bar, host.nextSibling);
     var inp = document.getElementById('bkStandQ');
+    /* الخانة تبدأ فاضية: لو المتصفح حط قيمة محفوظة (زي اسم مستخدم) نشيلها قبل ما المستخدم يكتب */
+    inp.value = ''; Q = '';
+    ['pointerdown', 'keydown'].forEach(function (ev) {
+      inp.addEventListener(ev, function () { inp.dataset.touched = '1'; }, { once: true });
+    });
+    [0, 500, 1500].forEach(function (t) {
+      setTimeout(function () {
+        if (!inp.dataset.touched && inp.value) { inp.value = ''; Q = ''; try { applyFilter(); } catch (e) {} }
+      }, t);
+    });
     inp.addEventListener('input', function () {
       Q = this.value;
       applyFilter();
