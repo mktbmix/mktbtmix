@@ -1,8 +1,6 @@
-diff --git a/a/offers.html b/b/offers.html
-index 913f76e..e4421a5 100644
---- a/a/offers.html
-+++ b/b/offers.html
-@@ -2559,8 +2559,7 @@ function nbPick(sel){
+--- a/offers.html
++++ b/offers.html
+@@ -2559,8 +2559,7 @@
    var rec = null, listening = false, lastSort = null;
  
    /*AUD-BEGIN*/
@@ -12,7 +10,7 @@ index 913f76e..e4421a5 100644
    /*ACCTYPE-BEGIN*/
    var ACCTYPE = {'acc-001': 'طوق', 'acc-002': 'طوق', 'acc-003': 'طوق', 'acc-004': 'طوق', 'acc-005': 'طوق', 'acc-006': 'طوق', 'acc-007': 'طوق', 'acc-008': 'طوق', 'acc-009': 'طوق', 'acc-010': 'طوق', 'acc-011': 'طوق', 'acc-012': 'توك كلبس', 'acc-013': 'توك كلبس', 'acc-014': 'بوك', 'acc-015': 'توك كلبس', 'acc-016': 'توك كلبس', 'acc-017': 'توك كلبس', 'acc-018': 'توك كلبس', 'acc-019': 'توك كلبس', 'acc-020': 'استيك', 'acc-021': 'توك كلبس', 'acc-022': 'توك عضاضة أو قفاش', 'acc-023': 'توك عضاضة أو قفاش', 'acc-024': 'توك كلبس', 'acc-025': 'توك عضاضة أو قفاش', 'acc-026': 'توك عضاضة أو قفاش', 'acc-027': 'استيك', 'acc-028': 'استيك', 'acc-029': 'توك كلبس', 'acc-030': 'توك كلبس', 'acc-031': 'استيك', 'acc-032': 'استيك', 'acc-033': 'استيك', 'acc-034': 'استيك', 'acc-035': 'استيك', 'acc-036': 'استيك', 'acc-037': 'استيك', 'acc-038': 'توك كلبس', 'acc-039': 'توك كلبس', 'acc-040': 'توك كلبس', 'acc-041': 'توك كلبس', 'acc-042': 'بروش', 'acc-043': 'توك كلبس', 'acc-044': 'توك عضاضة أو قفاش', 'acc-045': 'سلاسل', 'acc-046': 'دبوس', 'acc-047': 'استيك', 'acc-048': 'استيك', 'acc-049': 'استيك', 'acc-050': 'توك عضاضة أو قفاش', 'acc-051': 'حلق', 'acc-052': 'حلق', 'acc-053': 'توك عضاضة أو قفاش', 'acc-054': 'توك عضاضة أو قفاش', 'acc-055': 'استيك', 'acc-056': 'توك كلبس', 'acc-057': 'توك كلبس'};
    /*ACCTYPE-END*/
-@@ -2570,12 +2569,20 @@ function nbPick(sel){
+@@ -2570,12 +2569,20 @@
      var code = it.el.getAttribute('data-offer-id') || '';
      if (AUD[code]) return AUD[code];
      if (code.indexOf('acc-') === 0) return 'b';
@@ -35,7 +33,7 @@ index 913f76e..e4421a5 100644
    }
    function accOfItem(it) { return ACCTYPE[it.el.getAttribute('data-offer-id') || ''] || ''; }
    function filtersOn() { return audF !== 'all' || accF !== 'all'; }
-@@ -2794,6 +2801,8 @@ function nbPick(sel){
+@@ -2794,6 +2801,8 @@
      var cards = gridCards(grid);
      if (cards.length < 2) return;
      cards.sort(function (a, b) {
@@ -44,7 +42,7 @@ index 913f76e..e4421a5 100644
        var c = sortKey(a).localeCompare(sortKey(b), 'ar', { numeric: true });
        if (c !== 0) return c;
        var ia = a.getAttribute('data-offer-id') || '', ib = b.getAttribute('data-offer-id') || '';
-@@ -2809,6 +2818,8 @@ function nbPick(sel){
+@@ -2809,6 +2818,8 @@
      var cards = gridCards(grid);
      if (cards.length < 2) return;
      cards.sort(function (a, b) {
