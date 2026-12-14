@@ -2827,7 +2827,7 @@ function nbPick(sel){
       if (items.length < 2) return;
       var list = items.map(function (el) {
         var h = el.querySelector('h3') || el.querySelector('h2');
-        return { el: el, name: norm((h ? h.textContent : '') + ' ' + (el.getAttribute('data-line') || '')), price: cardPrice(el) };
+        return { el: el, name: norm((h ? h.textContent : '') + ' ' + (el.getAttribute('data-line') || '') + ' ' + (el.getAttribute('data-keywords') || '')), price: cardPrice(el) };
       });
       var cnt = document.createElement('div');
       cnt.className = 'sf-count';
