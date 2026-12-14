@@ -2559,8 +2559,7 @@ function nbPick(sel){
   var rec = null, listening = false, lastSort = null;
 
   /*AUD-BEGIN*/
-  var AUD = {'acc-001':'b','acc-002':'b','acc-003':'b','acc-004':'b','acc-005':'b','acc-006':'b','acc-007':'b','acc-008':'b','acc-009':'b','acc-010':'b','acc-011':'b','acc-012':'b','acc-013':'b','acc-014':'b','acc-015':'b','acc-016':'b','acc-017':'b','acc-018':'b','acc-019':'b','acc-020':'b','acc-021':'b','acc-022':'b','acc-023':'b','acc-024':'b','acc-025':'b','acc-026':'b','acc-027':'b','acc-028':'b','acc-029':'b','acc-030':'b','acc-031':'b','acc-032':'b','acc-033':'b','acc-034':'b','acc-035':'b','acc-036':'b','acc-037':'b','acc-038':'b','acc-039':'b','acc-040':'b','acc-041':'b','acc-042':'b','acc-043':'b','acc-044':'b','acc-045':'b','acc-046':'b','acc-047':'b','acc-048':'b','acc-049':'b','acc-050':'b','acc-051':'b','acc-052':'b','acc-053':'b','acc-054':'b','acc-055':'b','acc-056':'b','acc-057':'b','games-001':'w','games-002':'w','games-003':'w','games-005':'b','games-008':'b','games-009':'w','games-012':'w','games-013':'b','games-015':'w','games-017':'w','games-018':'w','games-019':'w','games-020':'w','games-036':'w','games-038':'b','games-046':'w','games-047':'w','games-048':'w','games-049':'w','games-052':'w','games-053':'w','games-054':'w','games-055':'b','games-056':'w','games-058':'w','games-059':'b','games-060':'b','games-061':'w','games-062':'w','games-063':'w','games-064':'w','games-065':'b','games-066':'b','games-067':'b','games-068':'b','games-069':'b','games-070':'b','games-071':'w','games-072':'w','games-073':'w'};
-  /*AUD-END*/
+  var AUD = {'games-001': 'w', 'games-002': 'w', 'games-003': 'w', 'games-004': 'n', 'games-005': 'b', 'games-006': 'n', 'games-007': 'n', 'games-008': 'b', 'games-009': 'w', 'games-010': 'n', 'games-011': 'n', 'games-012': 'w', 'games-013': 'b', 'games-014': 'n', 'games-015': 'w', 'games-016': 'n', 'games-017': 'w', 'games-018': 'w', 'games-019': 'w', 'games-020': 'w', 'games-021': 'n', 'games-022': 'n', 'games-023': 'n', 'games-024': 'n', 'games-025': 'n', 'games-026': 'n', 'games-027': 'n', 'games-028': 'n', 'games-029': 'n', 'games-030': 'n', 'games-031': 'n', 'games-032': 'n', 'games-033': 'n', 'games-034': 'n', 'games-035': 'n', 'games-036': 'w', 'games-037': 'n', 'games-038': 'b', 'games-039': 'n', 'games-040': 'n', 'games-041': 'n', 'games-042': 'n', 'games-043': 'n', 'games-044': 'n', 'games-045': 'n', 'games-046': 'w', 'games-047': 'w', 'games-048': 'w', 'games-049': 'w', 'games-050': 'n', 'games-051': 'n', 'games-052': 'w', 'games-053': 'w', 'games-054': 'w', 'games-055': 'b', 'games-056': 'w', 'games-057': 'n', 'games-058': 'w', 'games-059': 'b', 'games-060': 'b', 'games-061': 'w', 'games-062': 'w', 'games-063': 'w', 'games-064': 'w', 'games-065': 'b', 'games-066': 'b', 'games-067': 'b', 'games-068': 'b', 'games-069': 'b', 'games-070': 'b', 'games-071': 'w', 'games-072': 'w', 'games-073': 'w', 'acc-001': 'b', 'acc-002': 'b', 'acc-003': 'b', 'acc-004': 'b', 'acc-005': 'b', 'acc-006': 'b', 'acc-007': 'b', 'acc-008': 'b', 'acc-009': 'b', 'acc-010': 'b', 'acc-011': 'b', 'acc-012': 'b', 'acc-013': 'b', 'acc-014': 'b', 'acc-015': 'b', 'acc-016': 'b', 'acc-017': 'b', 'acc-018': 'b', 'acc-019': 'b', 'acc-020': 'b', 'acc-021': 'b', 'acc-022': 'b', 'acc-023': 'b', 'acc-024': 'b', 'acc-025': 'b', 'acc-026': 'b', 'acc-027': 'b', 'acc-028': 'b', 'acc-029': 'b', 'acc-030': 'b', 'acc-031': 'b', 'acc-032': 'b', 'acc-033': 'b', 'acc-034': 'b', 'acc-035': 'b', 'acc-036': 'b', 'acc-037': 'b', 'acc-038': 'b', 'acc-039': 'b', 'acc-040': 'b', 'acc-041': 'b', 'acc-042': 'b', 'acc-043': 'b', 'acc-044': 'b', 'acc-045': 'b', 'acc-046': 'b', 'acc-047': 'b', 'acc-048': 'b', 'acc-049': 'b', 'acc-050': 'b', 'acc-051': 'b', 'acc-052': 'b', 'acc-053': 'b', 'acc-054': 'b', 'acc-055': 'b', 'acc-056': 'b', 'acc-057': 'b'};/*AUD-END*/
   /*ACCTYPE-BEGIN*/
   var ACCTYPE = {'acc-001': 'طوق', 'acc-002': 'طوق', 'acc-003': 'طوق', 'acc-004': 'طوق', 'acc-005': 'طوق', 'acc-006': 'طوق', 'acc-007': 'طوق', 'acc-008': 'طوق', 'acc-009': 'طوق', 'acc-010': 'طوق', 'acc-011': 'طوق', 'acc-012': 'توك كلبس', 'acc-013': 'توك كلبس', 'acc-014': 'بوك', 'acc-015': 'توك كلبس', 'acc-016': 'توك كلبس', 'acc-017': 'توك كلبس', 'acc-018': 'توك كلبس', 'acc-019': 'توك كلبس', 'acc-020': 'استيك', 'acc-021': 'توك كلبس', 'acc-022': 'توك عضاضة أو قفاش', 'acc-023': 'توك عضاضة أو قفاش', 'acc-024': 'توك كلبس', 'acc-025': 'توك عضاضة أو قفاش', 'acc-026': 'توك عضاضة أو قفاش', 'acc-027': 'استيك', 'acc-028': 'استيك', 'acc-029': 'توك كلبس', 'acc-030': 'توك كلبس', 'acc-031': 'استيك', 'acc-032': 'استيك', 'acc-033': 'استيك', 'acc-034': 'استيك', 'acc-035': 'استيك', 'acc-036': 'استيك', 'acc-037': 'استيك', 'acc-038': 'توك كلبس', 'acc-039': 'توك كلبس', 'acc-040': 'توك كلبس', 'acc-041': 'توك كلبس', 'acc-042': 'بروش', 'acc-043': 'توك كلبس', 'acc-044': 'توك عضاضة أو قفاش', 'acc-045': 'سلاسل', 'acc-046': 'دبوس', 'acc-047': 'استيك', 'acc-048': 'استيك', 'acc-049': 'استيك', 'acc-050': 'توك عضاضة أو قفاش', 'acc-051': 'حلق', 'acc-052': 'حلق', 'acc-053': 'توك عضاضة أو قفاش', 'acc-054': 'توك عضاضة أو قفاش', 'acc-055': 'استيك', 'acc-056': 'توك كلبس', 'acc-057': 'توك كلبس'};
   /*ACCTYPE-END*/
@@ -2570,12 +2569,20 @@ function nbPick(sel){
     var code = it.el.getAttribute('data-offer-id') || '';
     if (AUD[code]) return AUD[code];
     if (code.indexOf('acc-') === 0) return 'b';
-    return 't';
+    return 'n';
   }
   function audOk(it) {
     if (audF === 'all') return true;
     var a = audOfItem(it);
-    return a === 't' || a === audF;
+    return a === 't' || a === 'n' || a === audF;
+  }
+  /* ترتيب المجموعات جوه قسم الألعاب: الزرار المختار الأول، بعده «الاتنين»، وبعده أي صنف مش متحدد */
+  function audRankOf(el) {
+    if (audF === 'all') return 0;
+    var a = audOfItem({ el: el });
+    if (a === audF) return 0;
+    if (a === 'n' || a === 't') return 1;
+    return 2;
   }
   function accOfItem(it) { return ACCTYPE[it.el.getAttribute('data-offer-id') || ''] || ''; }
   function filtersOn() { return audF !== 'all' || accF !== 'all'; }
@@ -2794,6 +2801,8 @@ function nbPick(sel){
     var cards = gridCards(grid);
     if (cards.length < 2) return;
     cards.sort(function (a, b) {
+      var r = audRankOf(a) - audRankOf(b);
+      if (r !== 0) return r;
       var c = sortKey(a).localeCompare(sortKey(b), 'ar', { numeric: true });
       if (c !== 0) return c;
       var ia = a.getAttribute('data-offer-id') || '', ib = b.getAttribute('data-offer-id') || '';
@@ -2809,6 +2818,8 @@ function nbPick(sel){
     var cards = gridCards(grid);
     if (cards.length < 2) return;
     cards.sort(function (a, b) {
+      var r = audRankOf(a) - audRankOf(b);
+      if (r !== 0) return r;
       var pa = cardPrice(a), pb = cardPrice(b);
       var za = !(pa > 0), zb = !(pb > 0);
       if (za !== zb) return za ? 1 : -1;
