@@ -2622,8 +2622,20 @@ function nbPick(sel){
     order.forEach(function (t) { chip(t, t, accF === t); });
   }
 
+  /* رجّع سكة القسم لأولها بعد أي فلتر، عشان أول كروت تظهر تبقى من المجموعة المختارة */
+  function resetRowScroll(secId) {
+    var sec = document.getElementById(secId);
+    if (!sec) return;
+    Array.prototype.forEach.call(sec.querySelectorAll('.games-grid'), function (grid) {
+      /* بنوقف الـ snap لحظة الرجوع، وإلا المتصفح بيرجع بالسحب الناعم على مهله */
+      var prev = grid.style.scrollSnapType;
+      grid.style.scrollSnapType = 'none';
+      grid.scrollLeft = 0;
+      setTimeout(function () { grid.style.scrollSnapType = prev; }, 150);
+    });
+  }
   function buildBars() {
-    var groups = [['.sf-barwho', 'data-aud'], ['.sf-baracc', 'data-acc'], ['.sf-barprice', 'data-sort']];
+    var groups = [['.sf-barwho', 'data-aud', 'games-section'], ['.sf-baracc', 'data-acc', 'accessories-section'], ['.sf-barprice', 'data-sort', '']];
     groups.forEach(function (g) {
       var bar = document.querySelector(g[0]);
       if (!bar) return;
@@ -2638,6 +2650,7 @@ function nbPick(sel){
             c.setAttribute('aria-pressed', on ? 'true' : 'false');
           });
           paint();
+          if (g[2]) resetRowScroll(g[2]);
         });
       });
     });
