@@ -813,9 +813,392 @@ opacity:1;transition:opacity .4s;
         بسعر
         <b>50 جنيه</b>
         </p>
+<style id="pens-css">
+.pens-grid{display:flex;flex-wrap:nowrap;gap:18px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:#16a34a #e3eee7;}
+.pens-grid > *{flex:0 0 210px;width:210px;scroll-snap-align:start;}
+.pens-grid::-webkit-scrollbar{height:8px;}
+.pens-grid::-webkit-scrollbar-thumb{background:#16a34a;border-radius:8px;}
+.pen-card{justify-content:flex-start;overflow:visible;}
+.pen-shot{width:100%;height:190px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #eef4f0;}
+.pen-shot img{height:100%;width:auto;max-width:100%;aspect-ratio:auto;object-fit:contain;border-radius:0;}
+.pen-code{align-self:flex-start;background:#eef2f7;color:#475569;font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;margin-bottom:6px;direction:ltr;}
+.pen-name{font-size:14.5px;color:#14532d;margin:8px 0 2px;line-height:1.55;min-height:68px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;}
+.pen-name .col{color:#16a34a;font-weight:800;white-space:nowrap;}
+.pen-pick{position:relative;width:100%;margin-top:4px;}
+.pen-lbl{display:block;font-size:11px;font-weight:700;color:#64748b;margin-bottom:3px;}
+.pen-select{width:100%;border:1.5px solid #16a34a;border-radius:9px;padding:6px 8px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;color:#14532d;background:#fff;text-align:center;}
+.pen-empty{height:50px;}
+.pen-price{width:100%;margin:10px 0;min-height:30px;border:1.5px dashed #c3d3c9;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#a3b3a9;background:#fff;}
+.pen-row{display:flex;gap:8px;align-items:center;width:100%;margin-top:auto;}
+.pen-order{flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;background:#16a34a;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:700;font-size:15px;font-family:'Cairo',sans-serif;}
+.pen-add{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:#fff;border:1.5px solid #16a34a;color:#15803d;display:none;align-items:center;justify-content:center;position:relative;cursor:pointer;padding:0;}
+.pen-add .plus{position:absolute;bottom:-2px;left:-2px;width:14px;height:14px;border-radius:50%;background:#16a34a;color:#fff;font-size:11px;font-weight:700;line-height:13px;text-align:center;}
+</style>
+<div class="pens-grid">
+<div class="game-card pen-card" data-pen="P001" data-name="قلم جل أزرق M&amp;G M5 0.5" data-mode="body" data-line="قلم جل أزرق M&amp;G M5 0.5 — جسم أصفر" data-keywords="قلم,جل,M&amp;G,M5,باستيل">
+  <div class="pen-code">P001</div>
+  <div class="pen-shot"><img src="images/pens/P001.webp" alt="قلم جل أزرق M&amp;G M5 0.5" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جل أزرق M&G M5 0.5</h3>
+  <div class="pen-pick"><span class="pen-lbl">لون القلم</span><select class="pen-select" aria-label="لون القلم"><option value="أصفر" selected data-code="P001" data-img="images/pens/P001.webp">أصفر</option><option value="أخضر" data-code="P002" data-img="images/pens/P001.webp">أخضر</option><option value="أزرق" data-code="P003" data-img="images/pens/P001.webp">أزرق</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D9%84%20%D8%A3%D8%B2%D8%B1%D9%82%20M%26G%20M5%200.5%20%E2%80%94%20%D8%AC%D8%B3%D9%85%20%D8%A3%D8%B5%D9%81%D8%B1%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP001.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P004" data-name="قلم جاف Pensan Triball 1003 1.0 مم" data-mode="ink" data-line="قلم جاف Pensan Triball 1003 1.0 مم — أسود" data-keywords="قلم,جاف,بنسان,Pensan,تريبال,Triball">
+  <div class="pen-code">P004</div>
+  <div class="pen-shot"><img src="images/pens/P004.png" alt="قلم جاف Pensan Triball 1003 1.0 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف Pensan Triball 1003 1.0 مم <span class="col">أسود</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أسود" selected data-code="P004" data-img="images/pens/P004.png">أسود</option><option value="أخضر" data-code="P005" data-img="images/pens/P005.png">أخضر</option><option value="أزرق" data-code="P006" data-img="images/pens/P006.png">أزرق</option><option value="أحمر" data-code="P007" data-img="images/pens/P007.png">أحمر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20Pensan%20Triball%201003%201.0%20%D9%85%D9%85%20%E2%80%94%20%D8%A3%D8%B3%D9%88%D8%AF%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP004.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P008" data-name="قلم جاف Pensan My-Tech 2240 0.7 مم" data-mode="ink" data-line="قلم جاف Pensan My-Tech 2240 0.7 مم — أزرق" data-keywords="قلم,جاف,بنسان,Pensan,ماي تك,My-Tech">
+  <div class="pen-code">P008</div>
+  <div class="pen-shot"><img src="images/pens/P008.png" alt="قلم جاف Pensan My-Tech 2240 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف Pensan My-Tech 2240 0.7 مم <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-code="P008" data-img="images/pens/P008.png">أزرق</option><option value="أسود" data-code="P009" data-img="images/pens/P009.png">أسود</option><option value="أحمر" data-code="P010" data-img="images/pens/P010.png">أحمر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20Pensan%20My-Tech%202240%200.7%20%D9%85%D9%85%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP008.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P011" data-name="قلم جاف A&amp;G Ultra XL 1.0 مم" data-mode="body" data-line="قلم جاف A&amp;G Ultra XL 1.0 مم — جسم أخضر غامق" data-keywords="قلم,جاف,A&amp;G,الترا,Ultra">
+  <div class="pen-code">P011</div>
+  <div class="pen-shot"><img src="images/pens/P011.png" alt="قلم جاف A&amp;G Ultra XL 1.0 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف A&G Ultra XL 1.0 مم</h3>
+  <div class="pen-pick"><span class="pen-lbl">لون القلم</span><select class="pen-select" aria-label="لون القلم"><option value="أخضر غامق" selected data-code="P011" data-img="images/pens/P011.png">أخضر غامق</option><option value="أبيض" data-code="P012" data-img="images/pens/P012.png">أبيض</option><option value="أزرق" data-code="P013" data-img="images/pens/P013.png">أزرق</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20A%26G%20Ultra%20XL%201.0%20%D9%85%D9%85%20%E2%80%94%20%D8%AC%D8%B3%D9%85%20%D8%A3%D8%AE%D8%B6%D8%B1%20%D8%BA%D8%A7%D9%85%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP011.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P014" data-name="قلم جاف سيجما بلس جولد - كلارو 0.7 مم" data-mode="" data-line="قلم جاف سيجما بلس جولد - كلارو 0.7 مم" data-keywords="قلم,جاف,كلارو,Claro,سيجما,Sigma,جولد">
+  <div class="pen-code">P014</div>
+  <div class="pen-shot"><img src="images/pens/P014.webp" alt="قلم جاف سيجما بلس جولد - كلارو 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف سيجما بلس جولد - كلارو 0.7 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B3%D9%8A%D8%AC%D9%85%D8%A7%20%D8%A8%D9%84%D8%B3%20%D8%AC%D9%88%D9%84%D8%AF%20-%20%D9%83%D9%84%D8%A7%D8%B1%D9%88%200.7%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP014.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P015" data-name="قلم جل Lovein Sport Air 622 0.5 مم" data-mode="" data-line="قلم جل Lovein Sport Air 622 0.5 مم" data-keywords="قلم,جل,لوفين,Lovein,سبورت,Sport">
+  <div class="pen-code">P015</div>
+  <div class="pen-shot"><img src="images/pens/P015.png" alt="قلم جل Lovein Sport Air 622 0.5 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جل Lovein Sport Air 622 0.5 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D9%84%20Lovein%20Sport%20Air%20622%200.5%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP015.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P017" data-name="قلم جاف Doms Inxo Classic 0.7 مم" data-mode="" data-line="قلم جاف Doms Inxo Classic 0.7 مم" data-keywords="قلم,جاف,دومز,Doms,انكسو,Inxo">
+  <div class="pen-code">P017</div>
+  <div class="pen-shot"><img src="images/pens/P017.png" alt="قلم جاف Doms Inxo Classic 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف Doms Inxo Classic 0.7 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20Doms%20Inxo%20Classic%200.7%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP017.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P018" data-name="قلم خط LinePlus 2.0 مم" data-mode="" data-line="قلم خط LinePlus 2.0 مم" data-keywords="قلم,خط,لاين بلس,LinePlus,خط عربي">
+  <div class="pen-code">P018</div>
+  <div class="pen-shot"><img src="images/pens/P018.png" alt="قلم خط LinePlus 2.0 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم خط LinePlus 2.0 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AE%D8%B7%20LinePlus%202.0%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP018.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P020" data-name="قلم جل POS G-518 0.5 مم" data-mode="ink" data-line="قلم جل POS G-518 0.5 مم — أزرق" data-keywords="قلم,جل,بوس,POS,يوماي,YOUMEI">
+  <div class="pen-code">P020</div>
+  <div class="pen-shot"><img src="images/pens/P020.png" alt="قلم جل POS G-518 0.5 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جل POS G-518 0.5 مم <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-code="P020" data-img="images/pens/P020.png">أزرق</option><option value="أحمر" data-code="P022" data-img="images/pens/P022.png">أحمر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D9%84%20POS%20G-518%200.5%20%D9%85%D9%85%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP020.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P023" data-name="قلم جاف أزرق كلارو فيرتو بلس" data-mode="body" data-line="قلم جاف أزرق كلارو فيرتو بلس — جسم أسود" data-keywords="قلم,جاف,كلارو,Claro,فيرتو,Vertu">
+  <div class="pen-code">P023</div>
+  <div class="pen-shot"><img src="images/pens/P023.webp" alt="قلم جاف أزرق كلارو فيرتو بلس" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف أزرق كلارو فيرتو بلس</h3>
+  <div class="pen-pick"><span class="pen-lbl">لون القلم</span><select class="pen-select" aria-label="لون القلم"><option value="أسود" selected data-img="images/pens/P023.webp">أسود</option><option value="أخضر" data-img="images/pens/P023.webp">أخضر</option><option value="بمبي" data-img="images/pens/P023.webp">بمبي</option><option value="أزرق" data-img="images/pens/P023.webp">أزرق</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%A3%D8%B2%D8%B1%D9%82%20%D9%83%D9%84%D8%A7%D8%B1%D9%88%20%D9%81%D9%8A%D8%B1%D8%AA%D9%88%20%D8%A8%D9%84%D8%B3%20%E2%80%94%20%D8%AC%D8%B3%D9%85%20%D8%A3%D8%B3%D9%88%D8%AF%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP023.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P025" data-name="قلم كلارو جاف 0.7 مم" data-mode="body" data-line="قلم كلارو جاف 0.7 مم — جسم فضي" data-keywords="قلم,جاف,كلارو,Claro,معدني">
+  <div class="pen-code">P025</div>
+  <div class="pen-shot"><img src="images/pens/P025.webp" alt="قلم كلارو جاف 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم كلارو جاف 0.7 مم</h3>
+  <div class="pen-pick"><span class="pen-lbl">لون القلم</span><select class="pen-select" aria-label="لون القلم"><option value="فضي" selected data-img="images/pens/P025.webp">فضي</option><option value="أخضر" data-img="images/pens/P025.webp">أخضر</option><option value="كحلي" data-img="images/pens/P025.webp">كحلي</option><option value="برتقالي" data-img="images/pens/P025.webp">برتقالي</option><option value="بمبي" data-img="images/pens/P025.webp">بمبي</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D9%83%D9%84%D8%A7%D8%B1%D9%88%20%D8%AC%D8%A7%D9%81%200.7%20%D9%85%D9%85%20%E2%80%94%20%D8%AC%D8%B3%D9%85%20%D9%81%D8%B6%D9%8A%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP025.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P026" data-name="قلم روتو رابيد فلو 0.7" data-mode="ink" data-line="قلم روتو رابيد فلو 0.7 — أزرق" data-keywords="قلم,جاف,روتو,Roto,رابيد,Rapid">
+  <div class="pen-code">P026</div>
+  <div class="pen-shot"><img src="images/pens/P026.webp" alt="قلم روتو رابيد فلو 0.7" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم روتو رابيد فلو 0.7 <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-img="images/pens/P026.webp">أزرق</option><option value="أسمر" data-img="images/pens/P026.webp">أسمر</option><option value="أحمر" data-img="images/pens/P026.webp">أحمر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%B1%D9%88%D8%AA%D9%88%20%D8%B1%D8%A7%D8%A8%D9%8A%D8%AF%20%D9%81%D9%84%D9%88%200.7%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP026.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P027" data-name="قلم جاف M&amp;G Ultra Smooth 0.7 مم" data-mode="" data-line="قلم جاف M&amp;G Ultra Smooth 0.7 مم" data-keywords="قلم,جاف,M&amp;G,الترا سموث,Ultra Smooth">
+  <div class="pen-code">P027</div>
+  <div class="pen-shot"><img src="images/pens/P027.png" alt="قلم جاف M&amp;G Ultra Smooth 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف M&G Ultra Smooth 0.7 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20M%26G%20Ultra%20Smooth%200.7%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP027.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P028" data-name="قلم جاف Rox Gold 0.7 مم" data-mode="" data-line="قلم جاف Rox Gold 0.7 مم" data-keywords="قلم,جاف,روكس,Rox,جولد">
+  <div class="pen-code">P028</div>
+  <div class="pen-shot"><img src="images/pens/P028.png" alt="قلم جاف Rox Gold 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف Rox Gold 0.7 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20Rox%20Gold%200.7%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP028.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P030" data-name="قلم جاف روتو جولدن آي 0.7 مم" data-mode="" data-line="قلم جاف روتو جولدن آي 0.7 مم" data-keywords="قلم,جاف,روتو,Roto,جولدن,Golden Eye">
+  <div class="pen-code">P030</div>
+  <div class="pen-shot"><img src="images/pens/P030.png" alt="قلم جاف روتو جولدن آي 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف روتو جولدن آي 0.7 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B1%D9%88%D8%AA%D9%88%20%D8%AC%D9%88%D9%84%D8%AF%D9%86%20%D8%A2%D9%8A%200.7%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP030.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P031" data-name="قلم بريما نون" data-mode="ink" data-line="قلم بريما نون — أزرق" data-keywords="قلم,جاف,بريما,Prima,نون">
+  <div class="pen-code">P031</div>
+  <div class="pen-shot"><img src="images/pens/P031.webp" alt="قلم بريما نون" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم بريما نون <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-img="images/pens/P031.webp">أزرق</option><option value="أحمر" data-img="images/pens/P031.webp">أحمر</option><option value="أسمر" data-img="images/pens/P031.webp">أسمر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%A8%D8%B1%D9%8A%D9%85%D8%A7%20%D9%86%D9%88%D9%86%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP031.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P032" data-name="قلم جاف بريما جينتا 0.7 مم" data-mode="body" data-line="قلم جاف بريما جينتا 0.7 مم — جسم أخضر" data-keywords="قلم,جاف,بريما,Prima,جينتا,Genta">
+  <div class="pen-code">P032</div>
+  <div class="pen-shot"><img src="images/pens/P032.png" alt="قلم جاف بريما جينتا 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف بريما جينتا 0.7 مم</h3>
+  <div class="pen-pick"><span class="pen-lbl">لون القلم</span><select class="pen-select" aria-label="لون القلم"><option value="أخضر" selected data-code="P032" data-img="images/pens/P032.png">أخضر</option><option value="أسود" data-code="P033" data-img="images/pens/P033.png">أسود</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%A8%D8%B1%D9%8A%D9%85%D8%A7%20%D8%AC%D9%8A%D9%86%D8%AA%D8%A7%200.7%20%D9%85%D9%85%20%E2%80%94%20%D8%AC%D8%B3%D9%85%20%D8%A3%D8%AE%D8%B6%D8%B1%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP032.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P034" data-name="قلم برونزو" data-mode="ink" data-line="قلم برونزو — أزرق" data-keywords="قلم,جاف,بريما,Prima,برونزو,Bronzo">
+  <div class="pen-code">P034</div>
+  <div class="pen-shot"><img src="images/pens/P034.webp" alt="قلم برونزو" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم برونزو <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-img="images/pens/P034.webp">أزرق</option><option value="أحمر" data-img="images/pens/P034.webp">أحمر</option><option value="أسمر" data-img="images/pens/P034.webp">أسمر</option><option value="أخضر" data-img="images/pens/P034.webp">أخضر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%A8%D8%B1%D9%88%D9%86%D8%B2%D9%88%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP034.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P036" data-name="قلم روتو فاين لاينر" data-mode="ink" data-line="قلم روتو فاين لاينر — أزرق" data-keywords="قلم,فاين لاينر,روتو,Roto,Fineliner,0.2">
+  <div class="pen-code">P036</div>
+  <div class="pen-shot"><img src="images/pens/P036.webp" alt="قلم روتو فاين لاينر" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم روتو فاين لاينر <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-img="images/pens/P036.webp">أزرق</option><option value="أحمر" data-img="images/pens/P036.webp">أحمر</option><option value="أسود" data-img="images/pens/P036.webp">أسود</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%B1%D9%88%D8%AA%D9%88%20%D9%81%D8%A7%D9%8A%D9%86%20%D9%84%D8%A7%D9%8A%D9%86%D8%B1%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP036.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P037" data-name="قلم جاف روتو جي بلس 0.7" data-mode="ink" data-line="قلم جاف روتو جي بلس 0.7 — أزرق" data-keywords="قلم,جاف,روتو,Roto,جي بلس,G-Plus">
+  <div class="pen-code">P037</div>
+  <div class="pen-shot"><img src="images/pens/P037.webp" alt="قلم جاف روتو جي بلس 0.7" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف روتو جي بلس 0.7 <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-img="images/pens/P037.webp">أزرق</option><option value="أحمر" data-img="images/pens/P037.webp">أحمر</option><option value="أسمر" data-img="images/pens/P037.webp">أسمر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B1%D9%88%D8%AA%D9%88%20%D8%AC%D9%8A%20%D8%A8%D9%84%D8%B3%200.7%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP037.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P038" data-name="قلم جاف روتو" data-mode="ink" data-line="قلم جاف روتو — أزرق" data-keywords="قلم,جاف,روتو,Roto">
+  <div class="pen-code">P038</div>
+  <div class="pen-shot"><img src="images/pens/P038.webp" alt="قلم جاف روتو" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف روتو <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-img="images/pens/P038.webp">أزرق</option><option value="أحمر" data-img="images/pens/P038.webp">أحمر</option><option value="أسود" data-img="images/pens/P038.webp">أسود</option><option value="أخضر" data-img="images/pens/P038.webp">أخضر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B1%D9%88%D8%AA%D9%88%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP038.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P039" data-name="قلم جاف روتو بيراميد" data-mode="" data-line="قلم جاف روتو بيراميد" data-keywords="قلم,جاف,روتو,Roto,بيراميد,Pyramid">
+  <div class="pen-code">P039</div>
+  <div class="pen-shot"><img src="images/pens/P039.webp" alt="قلم جاف روتو بيراميد" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف روتو بيراميد</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B1%D9%88%D8%AA%D9%88%20%D8%A8%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D8%AF%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP039.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P040" data-name="قلم جاف روتو بتر بول" data-mode="ink" data-line="قلم جاف روتو بتر بول — أزرق" data-keywords="قلم,جاف,روتو,Roto,بتر بول,Butterball">
+  <div class="pen-code">P040</div>
+  <div class="pen-shot"><img src="images/pens/P040.webp" alt="قلم جاف روتو بتر بول" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف روتو بتر بول <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-img="images/pens/P040.webp">أزرق</option><option value="أسمر" data-img="images/pens/P040.webp">أسمر</option><option value="أخضر" data-img="images/pens/P040.webp">أخضر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B1%D9%88%D8%AA%D9%88%20%D8%A8%D8%AA%D8%B1%20%D8%A8%D9%88%D9%84%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP040.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P041" data-name="قلم جاف روتو تراي تاتش" data-mode="" data-line="قلم جاف روتو تراي تاتش" data-keywords="قلم,جاف,روتو,Roto,تراي تاتش,Tri-Touch">
+  <div class="pen-code">P041</div>
+  <div class="pen-shot"><img src="images/pens/P041.webp" alt="قلم جاف روتو تراي تاتش" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف روتو تراي تاتش</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B1%D9%88%D8%AA%D9%88%20%D8%AA%D8%B1%D8%A7%D9%8A%20%D8%AA%D8%A7%D8%AA%D8%B4%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP041.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P042" data-name="قلم جاف روتو GL 0.7 مم" data-mode="" data-line="قلم جاف روتو GL 0.7 مم" data-keywords="قلم,جاف,روتو,Roto,GL">
+  <div class="pen-code">P042</div>
+  <div class="pen-shot"><img src="images/pens/P042.png" alt="قلم جاف روتو GL 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف روتو GL 0.7 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B1%D9%88%D8%AA%D9%88%20GL%200.7%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP042.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P043" data-name="قلم جاف روتو إيزي فلو 0.7 مم" data-mode="ink" data-line="قلم جاف روتو إيزي فلو 0.7 مم — أزرق" data-keywords="قلم,جاف,روتو,Roto,ايزي فلو,Easy Flow">
+  <div class="pen-code">P043</div>
+  <div class="pen-shot"><img src="images/pens/P043.png" alt="قلم جاف روتو إيزي فلو 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف روتو إيزي فلو 0.7 مم <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-img="images/pens/P043.png">أزرق</option><option value="أحمر" data-img="images/pens/P043.png">أحمر</option><option value="أسود" data-img="images/pens/P043.png">أسود</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B1%D9%88%D8%AA%D9%88%20%D8%A5%D9%8A%D8%B2%D9%8A%20%D9%81%D9%84%D9%88%200.7%20%D9%85%D9%85%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP043.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P045" data-name="قلم جاف برافو 200 1.0 مم" data-mode="" data-line="قلم جاف برافو 200 1.0 مم" data-keywords="قلم,جاف,برافو,Bravo,200">
+  <div class="pen-code">P045</div>
+  <div class="pen-shot"><img src="images/pens/P045.png" alt="قلم جاف برافو 200 1.0 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف برافو 200 1.0 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%A8%D8%B1%D8%A7%D9%81%D9%88%20200%201.0%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP045.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P046" data-name="قلم جاف برافو 300 0.7 مم" data-mode="" data-line="قلم جاف برافو 300 0.7 مم" data-keywords="قلم,جاف,برافو,Bravo,300">
+  <div class="pen-code">P046</div>
+  <div class="pen-shot"><img src="images/pens/P046.png" alt="قلم جاف برافو 300 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف برافو 300 0.7 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%A8%D8%B1%D8%A7%D9%81%D9%88%20300%200.7%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP046.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P047" data-name="قلم جاف روتو ريسر" data-mode="" data-line="قلم جاف روتو ريسر" data-keywords="قلم,جاف,روتو,Roto,ريسر,Racer">
+  <div class="pen-code">P047</div>
+  <div class="pen-shot"><img src="images/pens/P047.png" alt="قلم جاف روتو ريسر" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف روتو ريسر</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%B1%D9%88%D8%AA%D9%88%20%D8%B1%D9%8A%D8%B3%D8%B1%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP047.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P048" data-name="قلم جاف برافو 100 0.7 مم" data-mode="" data-line="قلم جاف برافو 100 0.7 مم" data-keywords="قلم,جاف,برافو,Bravo,100">
+  <div class="pen-code">P048</div>
+  <div class="pen-shot"><img src="images/pens/P048.png" alt="قلم جاف برافو 100 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف برافو 100 0.7 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%A8%D8%B1%D8%A7%D9%81%D9%88%20100%200.7%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP048.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P049" data-name="قلم جاف بريما فورما 1.0 مم" data-mode="" data-line="قلم جاف بريما فورما 1.0 مم" data-keywords="قلم,جاف,بريما,Prima,فورما,Forma">
+  <div class="pen-code">P049</div>
+  <div class="pen-shot"><img src="images/pens/P049.png" alt="قلم جاف بريما فورما 1.0 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف بريما فورما 1.0 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%A8%D8%B1%D9%8A%D9%85%D8%A7%20%D9%81%D9%88%D8%B1%D9%85%D8%A7%201.0%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP049.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P050" data-name="قلم حبر سائل سنو وايت 0.7 مم" data-mode="ink" data-line="قلم حبر سائل سنو وايت 0.7 مم — أسود" data-keywords="قلم,حبر سائل,سنو وايت,Snowhite,رولر">
+  <div class="pen-code">P050</div>
+  <div class="pen-shot"><img src="images/pens/P050.webp" alt="قلم حبر سائل سنو وايت 0.7 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم حبر سائل سنو وايت 0.7 مم <span class="col">أسود</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أسود" selected data-img="images/pens/P050.webp">أسود</option><option value="أحمر" data-img="images/pens/P050.webp">أحمر</option><option value="أخضر" data-img="images/pens/P050.webp">أخضر</option><option value="أزرق" data-img="images/pens/P050.webp">أزرق</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AD%D8%A8%D8%B1%20%D8%B3%D8%A7%D8%A6%D9%84%20%D8%B3%D9%86%D9%88%20%D9%88%D8%A7%D9%8A%D8%AA%200.7%20%D9%85%D9%85%20%E2%80%94%20%D8%A3%D8%B3%D9%88%D8%AF%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP050.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P051" data-name="قلم حبر سائل 0.5 مم شفاف" data-mode="ink" data-line="قلم حبر سائل 0.5 مم شفاف — أزرق" data-keywords="قلم,حبر سائل,شفاف,0.5">
+  <div class="pen-code">P051</div>
+  <div class="pen-shot"><img src="images/pens/P051.webp" alt="قلم حبر سائل 0.5 مم شفاف" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم حبر سائل 0.5 مم شفاف <span class="col">أزرق</span></h3>
+  <div class="pen-pick"><span class="pen-lbl">لون الحبر</span><select class="pen-select" aria-label="لون الحبر"><option value="أزرق" selected data-img="images/pens/P051.webp">أزرق</option><option value="أحمر" data-img="images/pens/P051.webp">أحمر</option><option value="أسمر" data-img="images/pens/P051.webp">أسمر</option></select></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AD%D8%A8%D8%B1%20%D8%B3%D8%A7%D8%A6%D9%84%200.5%20%D9%85%D9%85%20%D8%B4%D9%81%D8%A7%D9%81%20%E2%80%94%20%D8%A3%D8%B2%D8%B1%D9%82%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP051.webp" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+<div class="game-card pen-card" data-pen="P053" data-name="قلم جاف دلي أرو 0.5 مم" data-mode="" data-line="قلم جاف دلي أرو 0.5 مم" data-keywords="قلم,جاف,دلي,Deli,ارو,Arrow">
+  <div class="pen-code">P053</div>
+  <div class="pen-shot"><img src="images/pens/P053.png" alt="قلم جاف دلي أرو 0.5 مم" loading="lazy" decoding="async"></div>
+  <h3 class="pen-name">قلم جاف دلي أرو 0.5 مم</h3>
+  <div class="pen-pick"><div class="pen-empty"></div></div>
+  <div class="game-price pen-price">السعر</div>
+  <div class="pen-row"><button type="button" class="pen-add" aria-label="أضف للسلة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button><a class="pen-order" href="https://wa.me/201093393975?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B7%D9%84%D8%A8%3A%20%D9%82%D9%84%D9%85%20%D8%AC%D8%A7%D9%81%20%D8%AF%D9%84%D9%8A%20%D8%A3%D8%B1%D9%88%200.5%20%D9%85%D9%85%0Ahttps%3A%2F%2Fmktbmix.github.io%2Fmktbtmix%2Fimages%2Fpens%2FP053.png" target="_blank" rel="noopener">اطلب</a></div>
+</div>
+</div>
         <div class="notice">
         ✨ انتظروا التحديثات وظهور الجديد
         </div>
+
+<script id="pens-js">
+(function(){
+  var KEY='mktb_cart', WA='https://wa.me/201093393975?text=', BASE='https://mktbmix.github.io/mktbtmix/';
+  function get(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+  function put(c){try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}paint()}
+  function paint(){var c=get(),n=c.length,el=document.querySelector('.pnav-basket .bcount');if(el){if(n>0){el.textContent=n;el.style.display='block';}else{el.style.display='none';}}}
+  function priceOf(card){var p=card.querySelector('.pen-price');var m=String(p?p.textContent:'').match(/[0-9]+/);return m?parseInt(m[0],10):0;}
+  function abs(src){if(!src)return '';if(src.indexOf('http')===0)return src;return BASE+src.replace(/^\.?\//,'');}
+  function sync(card){
+    var sel=card.querySelector('.pen-select'), o=sel?sel.options[sel.selectedIndex]:null;
+    var col=o?o.value:'', mode=card.getAttribute('data-mode'), base=card.getAttribute('data-name')||'';
+    var colEl=card.querySelector('.pen-name .col');
+    if(colEl&&col)colEl.textContent=col;
+    var code=o?o.getAttribute('data-code'):'', chip=card.querySelector('.pen-code');
+    if(code&&chip)chip.textContent=code;
+    var im=o?o.getAttribute('data-img'):'', img=card.querySelector('.pen-shot img');
+    if(im&&img&&img.getAttribute('src')!==im)img.setAttribute('src',im);
+    var nm=base+((mode==='ink'&&col)?(' — '+col):'');
+    card.setAttribute('data-line',nm+(mode==='body'&&col?(' — جسم '+col):''));
+    var pr=priceOf(card), a=card.querySelector('.pen-order'), add=card.querySelector('.pen-add');
+    if(a){
+      var t='عايز أطلب: '+nm;
+      if(mode==='body'&&col)t+=' — جسم '+col;
+      if(pr)t+='\nالسعر: '+pr+' جنيه';
+      t+='\n'+abs(img?img.getAttribute('src'):'');
+      a.setAttribute('href',WA+encodeURIComponent(t));
+    }
+    if(add)add.style.display=pr?'inline-flex':'none';
+    card.setAttribute('data-price',pr);
+    card.setAttribute('data-colour',col);
+    return pr;
+  }
+  function addItem(card){
+    var pr=priceOf(card); if(!pr)return;
+    var col=card.getAttribute('data-colour')||'', mode=card.getAttribute('data-mode');
+    var base=card.getAttribute('data-name')||'', img=card.querySelector('.pen-shot img');
+    var nm=base+((mode==='ink'&&col)?(' — '+col):'');
+    var det=(mode==='body'&&col?('جسم '+col+' — '):'')+pr+'ج للقطعة';
+    var it={id:'pen|'+(card.getAttribute('data-pen')||nm)+'|'+col,name:nm,detail:det,price:pr,q:1,
+            img:img?img.getAttribute('src'):'',note:''};
+    var c=get(),f=null,i;
+    for(i=0;i<c.length;i++){if(c[i].id===it.id){f=c[i];break;}}
+    if(f){f.q+=1;}else{c.push(it);}
+    put(c);
+    var b=card.querySelector('.pen-add');
+    if(b){b.style.background='#16a34a';b.style.color='#fff';setTimeout(function(){b.style.background='#fff';b.style.color='#15803d';},700);}
+  }
+  function arrows(){
+    var row=document.querySelector('.pens-grid');
+    if(!row||row.dataset.hs)return;
+    row.dataset.hs='1';
+    var wrap=document.createElement('div');wrap.className='row-wrap';
+    row.parentNode.insertBefore(wrap,row);wrap.appendChild(row);
+    var prev=document.createElement('button'),next=document.createElement('button');
+    prev.type='button';prev.className='row-arrow prev';prev.setAttribute('aria-label','السابق');prev.innerHTML='&#8250;';
+    next.type='button';next.className='row-arrow next';next.setAttribute('aria-label','التالي');next.innerHTML='&#8249;';
+    wrap.appendChild(prev);wrap.appendChild(next);
+    function step(){var k=row.children;if(!k.length)return 220;var gap=parseFloat(getComputedStyle(row).columnGap)||18;return k[0].getBoundingClientRect().width+gap;}
+    function go(d){var s=step(),pos=Math.abs(row.scrollLeft),idx=Math.round(pos/s),t=idx+d*2;
+      if(t<0)t=0;if(t>row.children.length-1)t=row.children.length-1;
+      row.children[t].scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'});}
+    function upd(){var max=row.scrollWidth-row.clientWidth,pos=Math.abs(row.scrollLeft);
+      prev.disabled=(pos<=2);next.disabled=(pos>=max-2);}
+    prev.addEventListener('click',function(){go(-1);});
+    next.addEventListener('click',function(){go(1);});
+    row.addEventListener('scroll',upd,{passive:true});
+    window.addEventListener('resize',upd);
+    setTimeout(upd,400);
+  }
+  function init(){
+    arrows();
+    var cards=document.querySelectorAll('.pen-card'),i;
+    for(i=0;i<cards.length;i++){
+      (function(card){
+        var sel=card.querySelector('.pen-select');
+        if(sel)sel.addEventListener('change',function(){sync(card);});
+        var add=card.querySelector('.pen-add');
+        if(add)add.addEventListener('click',function(e){e.preventDefault();addItem(card);});
+        sync(card);
+      })(cards[i]);
+    }
+    paint();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
       </div>
 <!--MKTBCARDS-END:pens-->
 
