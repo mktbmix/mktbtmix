@@ -1,0 +1,66 @@
+--- a/offers.html
++++ b/offers.html
+@@ -225,6 +225,13 @@
+       font-size:20px;
+       }
+     /* ===== تحكم المسئول في إخفاء الأصناف ===== */
++      .offers-admin-gate{ display:flex; justify-content:center; margin:10px auto 40px auto; }
++      .offers-admin-gate label{
++        display:flex; align-items:center; gap:6px; cursor:pointer;
++        background:#fff; border:1px solid #d1d5db; border-radius:8px;
++        padding:6px 10px; font-weight:bold; color:#333;
++      }
++      .offers-admin-gate input{ width:16px; height:16px; cursor:pointer; }
+       #offersLoginOverlay{
+         display:none; position:fixed; inset:0; background:rgba(0,0,0,.5);
+         z-index:5000; justify-content:center; align-items:center; padding:15px;
+@@ -1834,6 +1841,12 @@
+       
+     </div>
+   
++<div class="offers-admin-gate">
++      <label>
++        <input type="checkbox" id="offersAdminCheckbox" onchange="handleOffersAdminCheck(this)"> شراء
++      </label>
++    </div>
++
+     <div id="offersLoginOverlay">
+       <div class="offers-login-box">
+         <h3>فتح وضع المسئول</h3>
+@@ -1974,6 +1987,8 @@
+               if (parentCard) parentCard.style.display = (!adminMode && !anyVisible) ? 'none' : '';
+             });
+           });
++          var gate = document.getElementById('offersAdminCheckbox');
++          if (gate) gate.checked = adminMode;
+           if (adminMode) refreshAdminUI();
+         }
+ 
+@@ -2269,7 +2284,17 @@
+           setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+         }
+ 
+-        /* مدخل مخفي: ٣ دوسات ورا بعض (خلال ثانية ونص) على اسم المكتبة في الهيدر */
++        /* المربع الظاهر تحت الصفحة: بيفتح نفس خانة المفتاح */
++        window.handleOffersAdminCheck = function (cb) {
++          if (cb.checked && !adminMode) {
++            cb.checked = false;
++            openLogin();
++          } else if (!cb.checked && adminMode) {
++            cb.checked = true;
++          }
++        };
++
++        /* مدخل تاني مخفي: ٣ دوسات ورا بعض (خلال ثانية ونص) على اسم المكتبة في الهيدر */
+         function bindSecretTap() {
+           var t = document.getElementById('hdrTitle');
+           if (!t) return;
+@@ -2332,6 +2357,8 @@
+ 
+         window.cancelOffersLogin = function () {
+           document.getElementById('offersLoginOverlay').style.display = 'none';
++          var gate = document.getElementById('offersAdminCheckbox');
++          if (gate) gate.checked = false;
+         };
+ 
+         window.exitOffersAdmin = function () {
