@@ -403,6 +403,13 @@
 .bkaddrow textarea{flex:1 1 auto;min-width:0;border:1px solid #d1d5db;border-radius:9px;background:#fff;padding:6px 8px;font-family:inherit;font-size:12.5px;font-weight:700;color:#374151;resize:none;line-height:1.45;height:44px;}
 .bkaddmic{flex:0 0 auto;width:44px;border-radius:11px;border:1.5px solid #16a34a;background:#16a34a;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
 .bkaddmic.on{background:#dc2626;border-color:#dc2626;}
+/* شريط الطلب: الدليفرى على نفس سطر الزر */
+.bkrow{flex:1 1 100%;display:flex;align-items:center;gap:6px;}
+.bkrow .bkdlv{flex:0 0 auto;}
+.bkrow .bkw{flex:1 1 auto;min-width:0;}
+.bkbuy:not(.dlv-on) .bkdv{display:none;}
+.bkbuy.dlv-on .bkdv{animation:bkDlvIn .16s ease-out both;}
+@keyframes bkDlvIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
 </style>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
@@ -465,6 +472,40 @@ window.addEventListener('message',function(e){
   var d=e.data||{};
   if(d.bkState){document.getElementById('bkTot').textContent=(d.bkState.count||'0 صنف')+' — '+(d.bkState.totals||'').split(String.fromCharCode(10)).join(' · ');}
 });
+/* ====== الدليفرى: يظهر/يختفي + بيتحفظ ويرجع تاني ====== */
+var DLV_KEY='mktb_delivery';
+function dlvEl(id){return document.getElementById(id);}
+function dlvApply(){
+  var box=dlvEl('bkBuy'); if(!box) return;
+  var chk=dlvEl('bkDlv');
+  box.classList.toggle('dlv-on',!!(chk&&chk.checked));
+}
+function dlvSave(){
+  try{
+    localStorage.setItem(DLV_KEY,JSON.stringify({
+      address:dlvEl('bkAddr')?dlvEl('bkAddr').value:'',
+      phone:dlvEl('bkPhone')?dlvEl('bkPhone').value:'',
+      delivery:!!(dlvEl('bkDlv')&&dlvEl('bkDlv').checked)
+    }));
+  }catch(e){}
+}
+function dlvLoad(){
+  try{
+    var raw=localStorage.getItem(DLV_KEY); if(!raw) return;
+    var v=JSON.parse(raw); if(!v||typeof v!=='object') return;
+    if(typeof v.address==='string'&&dlvEl('bkAddr')) dlvEl('bkAddr').value=v.address;
+    if(typeof v.phone==='string'&&dlvEl('bkPhone')) dlvEl('bkPhone').value=v.phone;
+    if(v.delivery===true&&dlvEl('bkDlv')) dlvEl('bkDlv').checked=true;
+  }catch(e){}
+}
+dlvLoad();
+dlvApply();
+bkSync();
+if(dlvEl('bkAddr')) dlvEl('bkAddr').addEventListener('input',dlvSave);
+if(dlvEl('bkPhone')) dlvEl('bkPhone').addEventListener('input',dlvSave);
+if(dlvEl('bkDlv')) dlvEl('bkDlv').addEventListener('change',function(){dlvApply();dlvSave();});
+if(dlvEl('booksFrame')) dlvEl('booksFrame').addEventListener('load',bkSync);
+window.addEventListener('load',function(){dlvApply();bkSync();});
 });
 </script>
 </head>
@@ -747,12 +788,14 @@ opacity:1;transition:opacity .4s;
             <input id="bkQ" type="text" name="book-search" placeholder="اتكلم أو اكتب…" autocomplete="off" enterkeyhint="search" autocapitalize="off" spellcheck="false">
           </div>
           <iframe id="booksFrame" src="BookClac.html?embed=2&v=3" title="جداول الكتب" loading="lazy" style="flex:1 1 auto;min-height:120px;width:100%;border:0;display:block;border-radius:12px;background:#dde3eb;margin-top:8px;"></iframe>
-          <div class="bkbuy">
-            <label class="bkdlv"><input type="checkbox" id="bkDlv"> دليفرى</label>
-            <div class="bkaddrow"><textarea id="bkAddr" name="address" rows="2" placeholder="عنوان التوصيل" autocomplete="street-address" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><button type="button" class="bkaddmic" id="bkAddrMic" aria-label="اتكلم واكتب العنوان"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button></div>
-            <input type="tel" id="bkPhone" name="phone" placeholder="تليفون التواصل" inputmode="tel" autocomplete="tel" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <div class="bkbuy" id="bkBuy">
             <span class="bktot" id="bkTot">0 صنف — المطلوب 0 ج</span>
-            <button type="button" class="bkw" id="bkWa">📤 ارسل لواتس المكتبة</button>
+            <div class="bkaddrow bkdv"><textarea id="bkAddr" name="address" rows="2" placeholder="عنوان التوصيل" autocomplete="street-address" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><button type="button" class="bkaddmic" id="bkAddrMic" aria-label="اتكلم واكتب العنوان"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button></div>
+            <input type="tel" id="bkPhone" class="bkdv" name="phone" placeholder="تليفون التواصل" inputmode="tel" autocomplete="tel" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <div class="bkrow">
+              <label class="bkdlv"><input type="checkbox" id="bkDlv"> دليفرى</label>
+              <button type="button" class="bkw" id="bkWa">📤 ارسل لواتس المكتبة</button>
+            </div>
           </div>
           </div>
       </div>
