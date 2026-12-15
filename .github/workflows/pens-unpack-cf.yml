@@ -1,0 +1,21 @@
+name: pens unpack cf
+on: push
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack any root zip
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do echo "unpacking $z"; unzip -o "$z" -d .; rm -f "$z"; done
+      - name: Commit and remove the helper
+        run: |
+          if [ -f .github/workflows/pens-unpack-cf.yml ]; then git rm -q .github/workflows/pens-unpack-cf.yml; fi
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          git commit -m "قسم الأقلام: كارت واحد لكل موديل + اختيار اللون + صور المستخدم" || echo "nothing to commit"
+          git push
