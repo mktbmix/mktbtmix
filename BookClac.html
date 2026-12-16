@@ -1776,7 +1776,24 @@ mktbPaintBadge();
     return false;
   }
 
-  function wordHit(h, w, fuzzy, hng) {
+  function isSubseq(a, b) {
+    var i = 0;
+    for (var j = 0; j < b.length && i < a.length; j++) { if (a.charAt(i) === b.charAt(j)) i++; }
+    return i === a.length;
+  }
+  /* الكلمات القصيرة (2-3 حروف): مطابقة قوية بس — بداية اسم السلسلة/الناشر */
+  function seriesHit(pub, fw) {
+    var t = skelTokens(pub || '')[0];
+    if (!t) return false;
+    if (t.charAt(0) !== fw.charAt(0)) return false;
+    var L = fw.length;
+    var seg = t.substr(0, Math.min(t.length, L + 1));
+    var d = Math.min(editDist(t, fw), editDist(seg, fw));
+    if (d > 1) return false;
+    if (L <= 2) return true;                    /* حرفين: تبديل حرف مسموح (بد = بت) */
+    return isSubseq(t, fw) || isSubseq(fw, t);  /* تلاتة: حرف زايد أو ناقص بس (بنت/بيت = بت) */
+  }
+  function wordHit(h, w, fuzzy, hng, pub) {
     var hb = bareAl(h);
     var vs = expandWord(w), i;
     for (i = 0; i < vs.length; i++) {
@@ -1795,7 +1812,10 @@ mktbPaintBadge();
     if (alts) { for (i = 0; i < alts.length; i++) { if (h.indexOf(alts[i]) !== -1) return true; } }
     if (fuzzy) {
       var fw = fold(w);
-      if (fw && fw.length >= 2 && nearHit(skelTokens(hng || h), fw)) return true;
+      if (fw && fw.length >= 2) {
+        if (fw.length <= 3) { if (seriesHit(pub, fw)) return true; }
+        else if (nearHit(skelTokens(hng || h), fw)) return true;
+      }
     }
     return false;
   }
@@ -1911,7 +1931,7 @@ mktbPaintBadge();
     }
     if (pl.words.length) {
       var hng = pl.fuzzy ? hayNoGrade(it) : null;
-      var all = pl.words.every(function (w) { return wordHit(h, w, pl.fuzzy, hng); });
+      var all = pl.words.every(function (w) { return wordHit(h, w, pl.fuzzy, hng, it.publisher || ''); });
       if (!all) return false;
     }
     return true;
