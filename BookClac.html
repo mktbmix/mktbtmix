@@ -1648,7 +1648,7 @@ mktbPaintBadge();
   var ORD_FORM = {};
   [['اول', 1], ['اولي', 1], ['تاني', 2], ['تانيه', 2], ['ثاني', 2], ['ثانيه', 2],
    ['تالت', 3], ['تالته', 3], ['ثالث', 3], ['ثالثه', 3],
-   ['رابع', 4], ['رابعه', 4], ['خامس', 5], ['خامسه', 5],
+   ['رابع', 4], ['رابعه', 4], ['ربعه', 4], ['خامس', 5], ['خامسه', 5], ['خمسه', 5],
    ['سادس', 6], ['سادسه', 6], ['سته', 6], ['ساته', 6]].forEach(function (p) { ORD_FORM[p[0]] = p[1]; });
   var STAGE_FORM = { 'ابتدايي': 'prim', 'اعدادي': 'prep', 'ثانوي': 'sec', 'ثانويه': 'sec', 'تاسيس': 'base' };
   var STAGE_WORD = { prim: 'ابتدايي', prep: 'اعدادي', sec: 'ثانوي', base: 'تاسيس' };
@@ -1662,16 +1662,26 @@ mktbPaintBadge();
   /* بيرجّع الصف المطلوب (أو المرحلة) وباقي كلام البحث بعد شيل كلمات الصف */
   function resolveGrade(q) {
     var toks = String(q || '').split(' ').filter(function (t) { return t.length; });
-    var ord = 0, stage = '', kept = [];
+    var ord = 0, stage = '', ctx = false, kept = [];
+    function isCtx(v) { return v === 'صف' || v === 'سنه' || v === 'سن' || v === 'دراسي' || v === 'دراسيه'; }
+    /* مرحلة أولى: المرحلة (ابتدائي/اعدادي/ثانوي) وهل فيه «صف/سنه/دراسي» */
     toks.forEach(function (t) {
-      var vs = variants(t), i, hit = false;
+      var vs = variants(t), i;
+      for (i = 0; i < vs.length; i++) {
+        if (!stage && STAGE_FORM[vs[i]]) stage = STAGE_FORM[vs[i]];
+        if (isCtx(vs[i])) ctx = true;
+      }
+    });
+    /* مرحلة تانية: الرقم — بالحروف دايماً، وبالأرقام لو معاه صف/سنه/مرحلة */
+    toks.forEach(function (t) {
+      var vs = variants(t), i, used = false;
       for (i = 0; i < vs.length; i++) {
         var v = vs[i];
-        if (!ord && ORD_FORM[v]) { ord = ORD_FORM[v]; hit = true; break; }
-        if (!stage && STAGE_FORM[v]) { stage = STAGE_FORM[v]; hit = true; break; }
-        if (v === 'صف' || v === 'سنه' || v === 'سن' || v === 'دراسي') { hit = true; break; }
+        if (!ord && ORD_FORM[v]) { ord = ORD_FORM[v]; used = true; break; }
+        if (!ord && (ctx || stage) && /^[1-6]$/.test(v)) { ord = parseInt(v, 10); used = true; break; }
+        if (isCtx(v) || STAGE_FORM[v]) { used = true; break; }
       }
-      if (!hit) kept.push(t);
+      if (!used) kept.push(t);
     });
     if (!ord && !stage) return { rest: q, label: null, stageOnly: null };
     var label = null, stageOnly = null;
