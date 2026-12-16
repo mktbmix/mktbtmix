@@ -3492,9 +3492,13 @@ function nbPick(sel){
     accessories: ['توك','توكه','توكهات','اكسسوار','اكسسوارات','اكسسوارت','اكسوارات','بروش','بروشات','كلبس','كلبسات','حلقان','حلق','فيونكه','فيونكات','مشابك','مشبك','طوق','عقله','عقلتين','بناتي','بنات','بنوته','شعر','ورد'],
     notebooks: ['كراسه','كراسات','كشكول','كشاكيل','كشكولات','دفتر','دفاتر','نوته','نوت','كوبي','سلك','مذكرات'],
     books: ['كتب','كتاب','قصه','قصص','روايه','روايات','حكايات'],
-    pens: ['قلم','اقلام','رصاص','جاف','ماركر','سوفت','فلوماستر','الوان','لون','تلوين','مسطره','استيك']
+    pens: ['قلم','اقلام','الاقلام','الم','المم','الالم','رصاص','جاف','ماركر','سوفت','فلوماستر','الوان','لون','تلوين','مسطره','استيك','pens','pen']
   };
   Object.keys(SECWORDS).forEach(function (k) { SECWORDS[k] = SECWORDS[k].map(norm); });
+
+  /* مرادفات: المصريين بيقولوا «ألم» يعني «قلم» — بنحوّلها لكلمة قلم قبل الفلترة */
+  var SYNONYM = {};
+  ['الم', 'المم', 'الالم', 'اقلام', 'الاقلام', 'pens', 'pen'].forEach(function (w) { SYNONYM[norm(w)] = 'قلم'; });
 
   /* كلمات بتدل على مين اللي هيستخدم الحاجة، لما مفيش قسم متذكر */
   var AUDIENCE = {
@@ -3571,6 +3575,7 @@ function nbPick(sel){
     var toks = q.split(' ').filter(function (t) { return t.length; });
     var secs = [], secWords = [], prodWords = [], auds = [];
     toks.forEach(function (t) {
+      if (SYNONYM[t]) t = SYNONYM[t];
       if (isFiller(t)) return;
       var sv = matchedVariant(t, secOf);
       if (sv) { var s = secOf(sv); if (secs.indexOf(s) === -1) secs.push(s); secWords.push(sv); return; }
