@@ -1,0 +1,18 @@
+name: sync-searchlog-files
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bring offers.html + BookClac.html from main
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/mktbmix/mktbtmix/7526ef6/offers.html" -o offers.html
+          curl -fsSL "https://raw.githubusercontent.com/mktbmix/mktbtmix/7526ef6/BookClac.html" -o BookClac.html
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add offers.html BookClac.html
+          git commit -m "بحث: تسجيل كلمات البحث بدون نتيجة + كومبو بوكس للأدمن + قسم الكتب في البحث + تصنيف كيتي بناتي" || echo "nothing to commit"
+          git push
