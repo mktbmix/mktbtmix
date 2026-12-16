@@ -1553,6 +1553,33 @@ mktbPaintBadge();
   }
   var ALL=null, Q='', PMAX='all', MODE='grade', SORTF='base', LASTPLAN=null;
 
+  /* ===== تسجيل كلمات البحث اللي مطلعتش نتيجة (بتتقرا من وضع الأدمن في صفحة المتجر) ===== */
+  var ZLOG_URL = 'https://mktb-searchlog.mktbtmix01093393975.workers.dev';
+  var ZLOG_OFF = false;              /* بيتقفل وقت ما الأدمن يفتح وضعه عشان تجاربه متزوّدش الأرقام */
+  var zlogSeen = {}, zlogTimer = null, zlogPending = null;
+  function bkLogZero(q) {
+    if (ZLOG_OFF) return;
+    var t = String(q == null ? '' : q).replace(/\s+/g, ' ').trim();
+    if (t.length < 2 || t.length > 80) return;
+    var now = Date.now();
+    if (zlogSeen[t] && now - zlogSeen[t] < 15000) return;
+    zlogPending = { q: t, p: 'books' };
+    if (zlogTimer) clearTimeout(zlogTimer);
+    zlogTimer = setTimeout(function () {
+      var item = zlogPending;
+      if (!item) return;
+      zlogSeen[item.q] = Date.now();
+      try {
+        fetch(ZLOG_URL + '/log', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(item),
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) {}
+    }, 1500);
+  }
+
   function norm(s) {
     s = String(s == null ? '' : s);
     s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
@@ -1775,6 +1802,10 @@ mktbPaintBadge();
         return pl.price.sort === 'asc' ? x - y : y - x;
       });
     }
+    /* مفيش نتيجة خالص؟ نسجّل الكلمة (بعد ما البحث يستقر، ومش وقت وضع الأدمن) */
+    if (!f.length && Q && pl.meaningful && (pl.words.length || pl.gradeLabel || pl.gradeStage)) {
+      try { bkLogZero(Q); } catch (e) {}
+    }
     globalExcelData = f;
     try { renderStore(MODE); } finally { globalExcelData = ALL; }
     if (SORTF === 'asc') sortColumns();
@@ -1870,6 +1901,7 @@ mktbPaintBadge();
     }
     if(d.bkSend){ try{ sendLibraryWhatsApp(); }catch(err){} }
     if(d.mode){ MODE=d.mode; try{ changeClassification(d.mode); }catch(err){} applyFilter(); }
+    if(typeof d.bkAdmin==='boolean'){ ZLOG_OFF = d.bkAdmin; }
     if(typeof d.bkQuery==='string'){ Q=d.bkQuery; applyFilter(); }
     if(d.bkPrice){ PMAX=d.bkPrice; applyFilter(); }
     if(d.bkSort){ SORTF=d.bkSort; applyFilter(); }
