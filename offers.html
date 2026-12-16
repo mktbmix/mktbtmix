@@ -582,7 +582,7 @@ opacity:1;transition:opacity .4s;
 </style>
 <div class="sf-fbar sf-barprice" role="group" aria-label="الترتيب">
 <span class="sf-flbl">الترتيب</span>
-<button type="button" class="sf-fchip on" data-sort="base" aria-pressed="true">الأساسي</button>
+<button type="button" class="sf-fchip on" data-sort="az" aria-pressed="true">ترتيب أبجدي</button>
 <button type="button" class="sf-fchip" data-sort="asc" aria-pressed="false">الأقل سعر أولاً</button>
 </div>
       <div class="card" id="notebooks-section">
@@ -3363,7 +3363,7 @@ function nbPick(sel){
   /*ACCTYPE-BEGIN*/
   var ACCTYPE = {'acc-001': 'طوق', 'acc-002': 'طوق', 'acc-003': 'طوق', 'acc-004': 'طوق', 'acc-005': 'طوق', 'acc-006': 'طوق', 'acc-007': 'طوق', 'acc-008': 'طوق', 'acc-009': 'طوق', 'acc-010': 'طوق', 'acc-011': 'طوق', 'acc-012': 'توك كلبس', 'acc-013': 'توك كلبس', 'acc-014': 'بوك', 'acc-015': 'توك كلبس', 'acc-016': 'توك كلبس', 'acc-017': 'توك كلبس', 'acc-018': 'توك كلبس', 'acc-019': 'توك كلبس', 'acc-020': 'استيك', 'acc-021': 'توك كلبس', 'acc-022': 'توك عضاضة أو قفاش', 'acc-023': 'توك عضاضة أو قفاش', 'acc-024': 'توك كلبس', 'acc-025': 'توك عضاضة أو قفاش', 'acc-026': 'توك عضاضة أو قفاش', 'acc-027': 'استيك', 'acc-028': 'استيك', 'acc-029': 'توك كلبس', 'acc-030': 'توك كلبس', 'acc-031': 'استيك', 'acc-032': 'استيك', 'acc-033': 'استيك', 'acc-034': 'استيك', 'acc-035': 'استيك', 'acc-036': 'استيك', 'acc-037': 'استيك', 'acc-038': 'توك كلبس', 'acc-039': 'توك كلبس', 'acc-040': 'توك كلبس', 'acc-041': 'توك كلبس', 'acc-042': 'بروش', 'acc-043': 'توك كلبس', 'acc-044': 'توك عضاضة أو قفاش', 'acc-045': 'سلاسل', 'acc-046': 'دبوس', 'acc-047': 'استيك', 'acc-048': 'استيك', 'acc-049': 'استيك', 'acc-050': 'توك عضاضة أو قفاش', 'acc-051': 'حلق', 'acc-052': 'حلق', 'acc-053': 'توك عضاضة أو قفاش', 'acc-054': 'توك عضاضة أو قفاش', 'acc-055': 'استيك', 'acc-056': 'توك كلبس', 'acc-057': 'توك كلبس'};
   /*ACCTYPE-END*/
-  var audF = 'all', accF = 'all', sortF = 'base';
+  var audF = 'all', accF = 'all', sortF = 'az', sortPicked = false;
 
   function audOfItem(it) {
     var code = it.el.getAttribute('data-offer-id') || '';
@@ -3443,7 +3443,7 @@ function nbPick(sel){
       chips.forEach(function (chip) {
         chip.addEventListener('click', function () {
           var v = chip.getAttribute(g[1]);
-          if (g[1] === 'data-aud') audF = v; else if (g[1] === 'data-acc') accF = v; else sortF = v;
+          if (g[1] === 'data-aud') audF = v; else if (g[1] === 'data-acc') accF = v; else { sortF = v; sortPicked = true; }
           chips.forEach(function (c) {
             var on = c === chip;
             c.classList.toggle('on', on);
@@ -3647,6 +3647,16 @@ function nbPick(sel){
     grid.appendChild(frag);
   }
 
+  /* اسم القلم للترتيب الأبجدي (data-name هو الاسم الكامل) */
+  function penKey(card) {
+    var n = card.getAttribute('data-name');
+    if (!n) {
+      var h = card.querySelector('.pen-name') || card.querySelector('h3');
+      n = h ? h.textContent : (card.getAttribute('data-line') || '');
+    }
+    return norm(n);
+  }
+
   function cardPrice(card) {
     var pr = card.querySelector('.game-price') || card.querySelector('.acc-price');
     var t = pr ? pr.textContent : '';
@@ -3694,7 +3704,9 @@ function nbPick(sel){
     var audOn = audF !== 'all';
     var filtering = audOn;
     var active = searching || filtering;
-    var wantSort = (sortF === 'asc') ? 'asc' : pl.price.sort;
+    /* «ترتيب أبجدي» هو الافتراضي. لو العميل داس على زر ترتيب بإيده، اختياره يمشي ويلغي
+       أي ترتيب جاي من كلام البحث (زي «أرخص قلم»)، وإلا كلام البحث هو اللي يرتب */
+    var wantSort = (sortF === 'asc' || sortF === 'desc') ? sortF : (sortPicked ? 'az' : (pl.price.sort || 'az'));
     insts.forEach(function (ins) {
       var secHit = pl.secs.length === 0 || pl.secs.indexOf(ins.key) !== -1;
       if (searching && pl.secs.length && !secHit) {
@@ -3781,7 +3793,10 @@ function nbPick(sel){
           return 0;
         });
       } else {
+        /* ترتيب أبجدي باسم القلم؛ ولو الاسمين زي بعض نرجع لترتيب الكاتالوج (data-ord) */
         sorted.sort(function (a, b) {
+          var c = penKey(a).localeCompare(penKey(b), 'ar', { numeric: true });
+          if (c !== 0) return c;
           return (parseInt(a.getAttribute('data-ord') || '0', 10)) - (parseInt(b.getAttribute('data-ord') || '0', 10));
         });
       }
