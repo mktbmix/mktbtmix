@@ -1644,8 +1644,66 @@ mktbPaintBadge();
     return false;
   }
 
+  /* ===== الصف من كلام العميل: «سنة أولى» = «اولي» = «أول» = «الصف الأول» ===== */
+  var ORD_FORM = {};
+  [['اول', 1], ['اولي', 1], ['تاني', 2], ['تانيه', 2], ['ثاني', 2], ['ثانيه', 2],
+   ['تالت', 3], ['تالته', 3], ['ثالث', 3], ['ثالثه', 3],
+   ['رابع', 4], ['رابعه', 4], ['خامس', 5], ['خامسه', 5],
+   ['سادس', 6], ['سادسه', 6], ['سته', 6], ['ساته', 6]].forEach(function (p) { ORD_FORM[p[0]] = p[1]; });
+  var STAGE_FORM = { 'ابتدايي': 'prim', 'اعدادي': 'prep', 'ثانوي': 'sec', 'ثانويه': 'sec', 'تاسيس': 'base' };
+  var STAGE_WORD = { prim: 'ابتدايي', prep: 'اعدادي', sec: 'ثانوي', base: 'تاسيس' };
+  var GRADE_LABEL = {
+    p1: '🎒 الصف الأول الابتدائي', p2: '🎒 الصف الثاني الابتدائي', p3: '🎒 الصف الثالث الابتدائي',
+    p4: '🎒 الصف الرابع الابتدائي', p5: '🎒 الصف الخامس الابتدائي', p6: '🎒 الصف السادس الابتدائي',
+    i1: '🎒 الصف الأول الإعدادي', i2: '🎒 الصف الثاني الإعدادي', i3: '🎒 الصف الثالث الإعدادي',
+    s1: '🎓 الثانوية العامة (أولى ثانوي)', s2: '🎓 الثانوية العامة (تانية ثانوي)', s3: '🎓 الثانوية العامة (تالتة ثانوي)',
+    base: 'كتب التأسيس'
+  };
+  /* بيرجّع الصف المطلوب (أو المرحلة) وباقي كلام البحث بعد شيل كلمات الصف */
+  function resolveGrade(q) {
+    var toks = String(q || '').split(' ').filter(function (t) { return t.length; });
+    var ord = 0, stage = '', kept = [];
+    toks.forEach(function (t) {
+      var vs = variants(t), i, hit = false;
+      for (i = 0; i < vs.length; i++) {
+        var v = vs[i];
+        if (!ord && ORD_FORM[v]) { ord = ORD_FORM[v]; hit = true; break; }
+        if (!stage && STAGE_FORM[v]) { stage = STAGE_FORM[v]; hit = true; break; }
+        if (v === 'صف' || v === 'سنه' || v === 'سن' || v === 'دراسي') { hit = true; break; }
+      }
+      if (!hit) kept.push(t);
+    });
+    if (!ord && !stage) return { rest: q, label: null, stageOnly: null };
+    var label = null, stageOnly = null;
+    if (ord) {
+      var st = stage || 'prim';   /* من غير مرحلة = ابتدائي (الرابع/الخامس/السادس ابتدائي بس) */
+      if (st === 'prim' && ord <= 6) label = GRADE_LABEL['p' + ord];
+      else if (st === 'prep' && ord <= 3) label = GRADE_LABEL['i' + ord];
+      else if (st === 'sec' && ord <= 3) label = GRADE_LABEL['s' + ord];
+      else label = '__none__';    /* الصف ده مش موجود في الجدول */
+    } else if (stage === 'base') {
+      label = GRADE_LABEL.base;
+    } else {
+      stageOnly = stage;
+    }
+    return { rest: kept.join(' '), label: label, stageOnly: stageOnly };
+  }
+  function gradePass(it, pl) {
+    var g = norm((it && (it.grade2 || it.grade)) || '');
+    if (!g) return false;
+    if (pl.gradeLabel) {
+      if (pl.gradeLabel === '__none__') return false;
+      var b = norm(pl.gradeLabel);
+      return g === b || g.indexOf(b) !== -1 || b.indexOf(g) !== -1;
+    }
+    var w = STAGE_WORD[pl.gradeStage];
+    return !!w && g.indexOf(w) !== -1;
+  }
+
   function plan(raw) {
     var q = norm(raw);
+    var gd = resolveGrade(q);
+    q = gd.rest;
     GRADEMAP.forEach(function (g) { q = q.replace(g[0], g[1]); });
     var price = parsePrice(q);
     q = price.rest;
@@ -1659,7 +1717,8 @@ mktbPaintBadge();
     });
     var hasPrice = price.min != null || price.max != null;
     return { words: words, price: price, hasPrice: hasPrice, active: norm(raw) !== '',
-             meaningful: !!(words.length || hasPrice || price.sort) };
+             gradeLabel: gd.label, gradeStage: gd.stageOnly,
+             meaningful: !!(words.length || hasPrice || price.sort || gd.label || gd.stageOnly) };
   }
 
   function pass(it, pl) {
@@ -1669,6 +1728,7 @@ mktbPaintBadge();
       if (PMAX === 'over') { if (p <= 150) return false; } else { if (p > parseFloat(PMAX)) return false; }
     }
     if (!pl || !pl.meaningful) return true;
+    if (pl.gradeLabel || pl.gradeStage) { if (!gradePass(it, pl)) return false; }
     var h = hay(it);
     if (pl.hasPrice) {
       var pr = Number(it.priceAfter) || 0;
@@ -1687,7 +1747,7 @@ mktbPaintBadge();
     var pl = plan(Q);
     LASTPLAN = pl;
     var f = ALL.filter(function (it) { return pass(it, pl); });
-    if (!f.length && pl.words.length > 1) {
+    if (!f.length && pl.words.length > 1 && !pl.gradeLabel && !pl.gradeStage) {
       /* لو مفيش نتيجة بكل الكلمات، جرّب أقوى كلمة لوحدها */
       var best = null, bestN = -1;
       pl.words.forEach(function (w) {
@@ -1808,23 +1868,27 @@ mktbPaintBadge();
     if (document.getElementById('bkfStandalone')) return;
     var bar = document.createElement('div');
     bar.id = 'bkfStandalone';
-    bar.innerHTML = '<div class="row"><input id="bkStandQ" name="bk-stand-q-x" type="text" value="" placeholder="دوّر على كتاب… (أو دوس على المايك واتكلم)" autocomplete="off" autocorrect="off" spellcheck="false">' +
+    bar.innerHTML = '<div class="row"><input id="bkStandQ" name="bk-search-q" type="search" value="" placeholder="ابحث…" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="search" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="ابحث في الكتب">' +
       '<button type="button" class="mic" id="bkStandMic" aria-label="دوّر بالصوت"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button></div>' +
       '<div class="cnt" id="bkStandCnt"></div>';
     var host = document.querySelector('.sub-bar') || document.querySelector('.main-container');
     if (!host) return;
     host.parentNode.insertBefore(bar, host.nextSibling);
     var inp = document.getElementById('bkStandQ');
-    /* الخانة تبدأ فاضية: لو المتصفح حط قيمة محفوظة (زي اسم مستخدم) نشيلها قبل ما المستخدم يكتب */
+    /* الخانة تبدأ فاضية ومحايدة: لو المتصفح حط قيمة محفوظة (زي اسم مستخدم) نشيلها قبل ما المستخدم يكتب */
     inp.value = ''; Q = '';
-    ['pointerdown', 'keydown'].forEach(function (ev) {
+    function clearIfUntouched() {
+      if (inp.dataset.touched || !inp.value) return;
+      inp.value = ''; Q = '';
+      var c = document.getElementById('bkStandCnt');
+      if (c) c.textContent = '';
+      try { applyFilter(); } catch (e) {}
+    }
+    ['pointerdown', 'keydown', 'paste'].forEach(function (ev) {
       inp.addEventListener(ev, function () { inp.dataset.touched = '1'; }, { once: true });
     });
-    [0, 500, 1500].forEach(function (t) {
-      setTimeout(function () {
-        if (!inp.dataset.touched && inp.value) { inp.value = ''; Q = ''; try { applyFilter(); } catch (e) {} }
-      }, t);
-    });
+    inp.addEventListener('focus', function () { setTimeout(clearIfUntouched, 60); setTimeout(clearIfUntouched, 500); });
+    [0, 300, 800, 1500, 2500].forEach(function (t) { setTimeout(clearIfUntouched, t); });
     inp.addEventListener('input', function () {
       Q = this.value;
       applyFilter();
