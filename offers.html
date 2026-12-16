@@ -3782,10 +3782,18 @@ function nbPick(sel){
       if (wantSort === 'asc' || wantSort === 'desc') sortGridByPrice(ins.grid, wantSort);
       else sortGrid(ins.grid);
     });
-    /* قسم الأقلام: كروته مش data-offer-id (عشان نظام الإدارة) — بنرتّبها هنا */
+    /* قسم الأقلام: كروته مش data-offer-id (عشان نظام الإدارة) — بنفلترها ونرتّبها هنا */
+    var penFilter = searching && pl.words.length > 0 && (pl.secs.length === 0 || pl.secs.indexOf('pens') !== -1);
     Array.prototype.forEach.call(document.querySelectorAll('.pens-grid'), function (pg) {
       var pc = Array.prototype.slice.call(pg.children).filter(function (el) {
         return el.classList && el.classList.contains('pen-card');
+      });
+      if (!pc.length) return;
+      pc.forEach(function (c) {
+        if (!penFilter) { c.classList.remove('sf-hide'); return; }
+        var nm = norm((c.getAttribute('data-name') || '') + ' ' + (c.getAttribute('data-line') || '') + ' ' + (c.getAttribute('data-keywords') || ''));
+        var ok = pl.words.every(function (w) { return nm.indexOf(w) !== -1; });
+        if (ok) c.classList.remove('sf-hide'); else c.classList.add('sf-hide');
       });
       if (pc.length < 2) return;
       var sorted = pc.slice();
