@@ -1,0 +1,32 @@
+name: egg-016-image
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: apply new image on main and cf-nostrip
+        run: |
+          set -e
+          git fetch origin main cf-nostrip
+          curl -fsSL "https://raw.githubusercontent.com/mktbmix/mktbtmix/main/016.webp" -o /tmp/egg.webp
+          ls -l /tmp/egg.webp
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          for B in main cf-nostrip; do
+            git checkout -B "$B" "origin/$B"
+            cp /tmp/egg.webp images/catalog/games/016.webp
+            sed -i 's|images/catalog/games/016.webp"|images/catalog/games/016.webp?v=2"|' offers.html
+            git add images/catalog/games/016.webp offers.html
+            if [ "$B" = "main" ]; then
+              rm -f 016.webp
+              git add -A
+            fi
+            git commit -m "لعبة بيضة مكعبات (016): صورة المنتج الجديدة" || echo "nothing to commit"
+            git push origin "$B"
+          done
