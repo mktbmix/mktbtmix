@@ -1,0 +1,23 @@
+name: offers fix
+on: push
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and clean
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do echo "unpacking [$z]"; unzip -o "$z" -d .; done
+          rm -f *.zip
+          rm -f offers\ \(*.html
+      - name: Commit
+        run: |
+          git rm -q .github/workflows/fix1.yml 2>/dev/null || true
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          git commit -m "offers.html: فلترة كروت الأقلام + شيل نسخ offers المكررة" || echo nothing
+          git push
