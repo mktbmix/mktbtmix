@@ -1,0 +1,23 @@
+name: pens p047 photo
+on: push
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack any root zip
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do echo "unpacking $z"; unzip -o "$z" -d .; rm -f "$z"; done
+      - name: Remove the old P047 image
+        run: git rm -q -f --ignore-unmatch "images/pens/P047.png"
+      - name: Commit and remove the helper
+        run: |
+          git rm -q .github/workflows/pens10-unpack.yml 2>/dev/null || true
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          git commit -m "صورة جديدة لقلم روتو ريسر P047" || echo "nothing to commit"
+          git push
