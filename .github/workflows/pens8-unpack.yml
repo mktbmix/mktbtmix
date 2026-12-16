@@ -1,0 +1,24 @@
+name: pens prices
+on: push
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack any root zip
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do echo "unpacking $z"; unzip -o "$z" -d .; rm -f "$z"; done
+      - name: Remove old pen images
+        run: git rm -q -f --ignore-unmatch "images/pens/P001.png" "images/pens/P002.png" "images/pens/P003.png" "images/pens/P009.png" "images/pens/P010.png" "images/pens/P014.png" "images/pens/P016.png" "images/pens/P019.png" "images/pens/P021.png" "images/pens/P022.png" "images/pens/P023.png" "images/pens/P024.png" "images/pens/P025.png" "images/pens/P026.png" "images/pens/P029.png" "images/pens/P031.png" "images/pens/P032.png" "images/pens/P033.png" "images/pens/P034.png" "images/pens/P035.png" "images/pens/P036.png" "images/pens/P037.png" "images/pens/P038.png" "images/pens/P039.png" "images/pens/P040.png" "images/pens/P041.png" "images/pens/P044.png" "images/pens/P050.png" "images/pens/P051.png" "images/pens/P052.png" "images/pens/P054.png" "images/pens/P055.png" "images/pens/P056.png"
+      - name: Commit and remove the helper
+        run: |
+          git rm -q .github/workflows/pens8-unpack.yml 2>/dev/null || true
+          rm -f pens7-unpack.yml
+          git config user.name "mktbmix"
+          git config user.email "mktbtmix01093393975@gmail.com"
+          git add -A
+          git commit -m "اسعار الاقلام + صورة جينتا + تنضيف الصور القديمة" || echo "nothing to commit"
+          git push
