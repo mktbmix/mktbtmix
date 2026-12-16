@@ -1639,6 +1639,10 @@ mktbPaintBadge();
   function hay(it) {
     return norm([it.title, it.rawName, it.subject, it.publisher, it.grade2, it.grade, it.keywords || ''].join(' '));
   }
+  /* للمطابقة الصوتية: من غير اسم الصف (كلمة زي «الابتدائي» بتلخبط الكلمات القصيرة) */
+  function hayNoGrade(it) {
+    return norm([it.title, it.rawName, it.subject, it.publisher, it.keywords || ''].join(' '));
+  }
 
   /* كلام مصري للصفوف: «سنة أولى» = الصف الأول ... */
   var GRADEMAP = [
@@ -1684,7 +1688,7 @@ mktbPaintBadge();
       add(v);
       if (v.length > 2 && v.slice(0, 2) === 'ال') add(v.slice(2));
       if (v.length > 1 && v.slice(0, 2) !== 'ال') add('ال' + v);
-      if (v.length > 2 && 'لبكو'.indexOf(v.charAt(0)) !== -1) add(v.slice(1));
+      if (v.length > 3 && 'لبكو'.indexOf(v.charAt(0)) !== -1) add(v.slice(1));
       var syn = SUBJ_SYN[v];
       if (syn) syn.forEach(add);
     });
@@ -1722,20 +1726,25 @@ mktbPaintBadge();
   }
   /* مقارنة صوتية على مستوى الكلمات (مش جوه الكلمة) عشان مفيش نتايج عشوائية */
   function skelTokens(h) {
-    return String(h == null ? '' : h).split(/\s+/).map(fold).filter(function (t) { return t && t.length >= 2; });
+    return String(h == null ? '' : h).split(/\s+/).map(fold)
+      .filter(function (t) { return t && t.length >= 2 && !/[0-9]/.test(t); });  /* الأرقام مش أصوات */
   }
   function bestDistT(tokens, fw) {
     var L = fw.length, best = 99;
+    var short = L <= 3;                     /* الكلمات القصيرة: مطابقة أدق عشان مفيش لخبطة */
     for (var i = 0; i < tokens.length; i++) {
       var cands = [tokens[i]];
-      if (i + 1 < tokens.length) cands.push(tokens[i] + tokens[i + 1]);
+      if (!short && i + 1 < tokens.length) cands.push(tokens[i] + tokens[i + 1]);
       for (var c = 0; c < cands.length; c++) {
         var t = cands[c];
         if (t.charAt(0) !== fw.charAt(0)) continue;
-        if (t.indexOf(fw) === 0) return 0;
-        for (var len = Math.max(3, L - 2); len <= L + 2; len++) {
+        if (t === fw) return 0;
+        if (!short && t.indexOf(fw) === 0) return 0;
+        var lo = short ? Math.max(2, L - 1) : Math.max(3, L - 2);
+        var hi = L + (short ? 1 : 2);
+        for (var len = lo; len <= hi; len++) {
           var seg = t.substr(0, len);
-          if (seg.length < 3) continue;
+          if (seg.length < 2) continue;
           var d = editDist(seg, fw);
           if (d < best) best = d;
           if (best === 0) return 0;
@@ -1746,26 +1755,44 @@ mktbPaintBadge();
   }
   function nearHit(tokens, fw) {
     var L = fw.length;
-    if (L < 4) return false;
+    if (L < 2) return false;
     var maxd = L >= 7 ? 2 : 1;
     return bestDistT(tokens, fw) <= maxd;
   }
 
-  function wordHit(h, w, fuzzy) {
+  /* الكلمات القصيرة (أقل من 4 حروف) لازم تطابق بداية كلمة، مش أي جزء جوه كلمة
+     (وإلا «بت» هتلاقيها جوه «الابتدائي») */
+  function hasToken(h, v) {
+    if (!v) return false;
+    var toks = String(h).split(/[^\u0621-\u064A0-9a-z]+/);
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      if (!t) continue;
+      if (t === v || t.indexOf(v) === 0) return true;
+    }
+    return false;
+  }
+
+  function wordHit(h, w, fuzzy, hng) {
     var hb = bareAl(h);
     var vs = expandWord(w), i;
     for (i = 0; i < vs.length; i++) {
       var v = vs[i];
       if (!v) continue;
-      if (h.indexOf(v) !== -1) return true;
       var vb = v.replace(/^ال/, '');
+      if (v.length < 4 || vb.length < 4) {
+        if (hasToken(h, v)) return true;
+        if (vb && vb !== v && hasToken(hb, vb)) return true;
+        continue;
+      }
+      if (h.indexOf(v) !== -1) return true;
       if (vb && hb.indexOf(vb) !== -1) return true;
     }
     var alts = ALTS[w];
     if (alts) { for (i = 0; i < alts.length; i++) { if (h.indexOf(alts[i]) !== -1) return true; } }
     if (fuzzy) {
       var fw = fold(w);
-      if (fw && fw.length >= 4 && nearHit(skelTokens(h), fw)) return true;
+      if (fw && fw.length >= 2 && nearHit(skelTokens(hng || h), fw)) return true;
     }
     return false;
   }
@@ -1880,7 +1907,8 @@ mktbPaintBadge();
       if (pr < pl.price.min - 0.001 || pr > pl.price.max + 0.001) return false;
     }
     if (pl.words.length) {
-      var all = pl.words.every(function (w) { return wordHit(h, w, pl.fuzzy); });
+      var hng = pl.fuzzy ? hayNoGrade(it) : null;
+      var all = pl.words.every(function (w) { return wordHit(h, w, pl.fuzzy, hng); });
       if (!all) return false;
     }
     return true;
@@ -1888,7 +1916,7 @@ mktbPaintBadge();
 
   /* أقل مسافة صوتية بين الكلمة والاسم (0 = مطابقة بالظبط) */
   function distOf(it, pl) {
-    var tokens = skelTokens(hay(it)), total = 0;
+    var tokens = skelTokens(hayNoGrade(it)), total = 0;
     pl.words.forEach(function (w) {
       if (wordHit(hay(it), w, false)) return;
       var fw = fold(w);
