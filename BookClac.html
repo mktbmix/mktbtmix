@@ -1681,8 +1681,7 @@ mktbPaintBadge();
     function add(x) { if (x && !seen[x]) { seen[x] = 1; out.push(x); } }
     variants(w).forEach(function (v) {
       add(v);
-      if (v.length > 2 && v.slice(0, 2) === 'ال') add(v.slice(2));
-      if (v.length > 1 && v.slice(0, 2) !== 'ال') add('ال' + v);
+      if (v.length > 3 && v.slice(0, 2) === 'ال') add(v.slice(2));
       if (v.length > 2 && 'لبكو'.indexOf(v.charAt(0)) !== -1) add(v.slice(1));
       var syn = SUBJ_SYN[v];
       if (syn) syn.forEach(add);
@@ -1690,19 +1689,9 @@ mktbPaintBadge();
     return out;
   }
 
-  /* «ال» التعريف مش بتفرق: معاصر = المعاصر (على ناحية البحث وناحية الاسم) */
-  function bareAl(s) { return String(s == null ? '' : s).replace(/(^|\s)ال(?=\S)/g, '$1'); }
-
   function wordHit(h, w) {
-    var hb = bareAl(h);
     var vs = expandWord(w), i;
-    for (i = 0; i < vs.length; i++) {
-      var v = vs[i];
-      if (!v) continue;
-      if (h.indexOf(v) !== -1) return true;
-      var vb = v.replace(/^ال/, '');
-      if (vb && hb.indexOf(vb) !== -1) return true;
-    }
+    for (i = 0; i < vs.length; i++) { if (vs[i] && h.indexOf(vs[i]) !== -1) return true; }
     var alts = ALTS[w];
     if (alts) { for (i = 0; i < alts.length; i++) { if (h.indexOf(alts[i]) !== -1) return true; } }
     return false;

@@ -3626,16 +3626,6 @@ function nbPick(sel){
     });
   }
 
-  /* «ال» التعريف مش بتفرق في البحث: معاصر = المعاصر */
-  function bareAl(s) { return String(s == null ? '' : s).replace(/(^|\s)ال(?=\S)/g, '$1'); }
-  function wordInName(name, w) {
-    if (!w) return true;
-    if (name.indexOf(w) !== -1) return true;
-    var wb = w.replace(/^ال/, '');
-    if (!wb) return false;
-    return bareAl(name).indexOf(wb) !== -1;
-  }
-
   function norm(s) {
     s = String(s == null ? '' : s);
     s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
@@ -3907,17 +3897,17 @@ function nbPick(sel){
       if (searching) {
         if (pl.words.length) {
           matched = base.filter(function (it) {
-            return pl.words.every(function (w) { return wordInName(it.name, w); });
+            return pl.words.every(function (w) { return it.name.indexOf(w) !== -1; });
           });
           if (!matched.length && pl.words.length > 1) {
             var best = null, bestN = -1;
             pl.words.forEach(function (w) {
               var n = 0;
-              base.forEach(function (it) { if (wordInName(it.name, w)) n++; });
+              base.forEach(function (it) { if (it.name.indexOf(w) !== -1) n++; });
               if (n > bestN || (n === bestN && best && w.length > best.length)) { bestN = n; best = w; }
             });
             if (best && bestN > 0) {
-              matched = base.filter(function (it) { return wordInName(it.name, best); });
+              matched = base.filter(function (it) { return it.name.indexOf(best) !== -1; });
             }
           }
           if (!matched.length && pl.secs.length) matched = base;
@@ -3969,7 +3959,7 @@ function nbPick(sel){
       pc.forEach(function (c) {
         if (!penFilter) { c.classList.remove('sf-hide'); return; }
         var nm = norm((c.getAttribute('data-name') || '') + ' ' + (c.getAttribute('data-line') || '') + ' ' + (c.getAttribute('data-keywords') || ''));
-        var ok = pl.words.every(function (w) { return wordInName(nm, w); });
+        var ok = pl.words.every(function (w) { return nm.indexOf(w) !== -1; });
         if (ok) c.classList.remove('sf-hide'); else c.classList.add('sf-hide');
       });
       if (pc.length < 2) return;
