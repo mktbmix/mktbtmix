@@ -1739,6 +1739,7 @@ mktbPaintBadge();
       for (var c = 0; c < cands.length; c++) {
         var t = cands[c];
         if (t.charAt(0) !== fw.charAt(0)) continue;
+        if (short && Math.abs(t.length - L) > 1) continue;   /* «بد» متطابقش جوه «بدون» */
         if (t === fw) return 0;
         if (!short && t.indexOf(fw) === 0) return 0;
         var lo = short ? Math.max(2, L - 1) : Math.max(3, L - 2);
@@ -1769,7 +1770,8 @@ mktbPaintBadge();
     for (var i = 0; i < toks.length; i++) {
       var t = toks[i];
       if (!t) continue;
-      if (t === v || t.indexOf(v) === 0) return true;
+      if (t === v) return true;
+      if (t.indexOf(v) === 0 && t.length <= v.length + 1) return true;
     }
     return false;
   }
@@ -1916,6 +1918,15 @@ mktbPaintBadge();
   }
 
   /* أقل مسافة صوتية بين الكلمة والاسم (0 = مطابقة بالظبط) */
+  /* قرب الكلمة من اسم السلسلة/دار النشر — للترتيب لما المسافات تتساوى */
+  function pubDistOf(it, pl) {
+    var tokens = skelTokens(it.publisher || ''), total = 0;
+    pl.words.forEach(function (w) {
+      var fw = fold(w);
+      if (fw) total += bestDistT(tokens, fw);
+    });
+    return total;
+  }
   function distOf(it, pl) {
     var tokens = skelTokens(hayNoGrade(it)), total = 0;
     pl.words.forEach(function (w) {
@@ -1956,10 +1967,13 @@ mktbPaintBadge();
     }
     if (fuzzyUsed && pl.words.length) {
       /* الأقرب بس: نرتّب بالمسافة الصوتية ونحتفظ بالأقرب لوحده */
-      var scored = f.map(function (it) { return { it: it, d: distOf(it, pl) }; });
-      scored.sort(function (a, b) { return a.d - b.d; });
-      var bestD = scored.length ? scored[0].d : 0;
-      f = scored.filter(function (x) { return x.d <= bestD; }).map(function (x) { return x.it; });
+      var scored = f.map(function (it) { return { it: it, d: distOf(it, pl), p: pubDistOf(it, pl) }; });
+      scored.sort(function (a, b) {
+        if (a.d !== b.d) return a.d - b.d;
+        if (a.p !== b.p) return a.p - b.p;
+        return String(a.it.title).localeCompare(String(b.it.title), 'ar');
+      });
+      f = scored.slice(0, 40).map(function (x) { return x.it; });
     }
     if (pl.price.sort) {
       f = f.slice().sort(function (a, b) {
