@@ -1662,12 +1662,49 @@ mktbPaintBadge();
     'تالت': ['الثالث', 'تالته', 'تالته ثانوي'],
     'رابع': ['الرابع'], 'خامس': ['الخامس'], 'سادس': ['السادس']
   };
+  /* مرادفات المواد: انجليزي / إنجليزي / إنجليزى / english / لغة إنجليزية … كلهم لكلمة واحدة */
+  var SUBJ_SYN = {};
+  [['انجليزي', ['انجليزي', 'انجليزى', 'انجليزيه', 'انجلش', 'english', 'eng']],
+   ['عربي', ['عربي', 'عربى', 'عربيه', 'arabic']],
+   ['رياضه', ['رياضه', 'رياضيات', 'رياضة', 'ماث', 'math', 'maths', 'حساب', 'حسابي']],
+   ['علوم', ['علوم', 'ساينس', 'science']],
+   ['دراسات', ['دراسات', 'سوشيال', 'اجتماعيات', 'social']],
+   ['دين', ['دين', 'تربيه دينيه', 'religion']],
+   ['بلس', ['بلس', 'plus']]].forEach(function (g) {
+    var all = g[1].map(norm);
+    all.forEach(function (v) { SUBJ_SYN[v] = all; });
+  });
+
+  /* كل الأشكال اللي الكلمة ممكن تتكتب بيها: من غير «ال»، ومرادفات المادة */
+  function expandWord(w) {
+    var out = [], seen = {};
+    function add(x) { if (x && !seen[x]) { seen[x] = 1; out.push(x); } }
+    variants(w).forEach(function (v) {
+      add(v);
+      if (v.length > 2 && v.slice(0, 2) === 'ال') add(v.slice(2));
+      if (v.length > 1 && v.slice(0, 2) !== 'ال') add('ال' + v);
+      if (v.length > 2 && 'لبكو'.indexOf(v.charAt(0)) !== -1) add(v.slice(1));
+      var syn = SUBJ_SYN[v];
+      if (syn) syn.forEach(add);
+    });
+    return out;
+  }
+
+  /* «ال» التعريف مش بتفرق: معاصر = المعاصر (على ناحية البحث وناحية الاسم) */
+  function bareAl(s) { return String(s == null ? '' : s).replace(/(^|\s)ال(?=\S)/g, '$1'); }
+
   function wordHit(h, w) {
-    if (h.indexOf(w) !== -1) return true;
-    var syn = SYN[w];
-    if (syn && h.indexOf(syn) !== -1) return true;
+    var hb = bareAl(h);
+    var vs = expandWord(w), i;
+    for (i = 0; i < vs.length; i++) {
+      var v = vs[i];
+      if (!v) continue;
+      if (h.indexOf(v) !== -1) return true;
+      var vb = v.replace(/^ال/, '');
+      if (vb && hb.indexOf(vb) !== -1) return true;
+    }
     var alts = ALTS[w];
-    if (alts) { for (var i = 0; i < alts.length; i++) { if (h.indexOf(alts[i]) !== -1) return true; } }
+    if (alts) { for (i = 0; i < alts.length; i++) { if (h.indexOf(alts[i]) !== -1) return true; } }
     return false;
   }
 
@@ -1739,6 +1776,11 @@ mktbPaintBadge();
 
   function plan(raw) {
     var q = norm(raw);
+    /* «لغة إنجليزية» و«دراسات اجتماعية» … كلمة واحدة */
+    q = q.replace(/لغه\s+(انجليزيه|انجليزي|انجليزى|انجلش)/g, 'انجليزي')
+         .replace(/لغه\s+(عربيه|عربي|عربى)/g, 'عربي')
+         .replace(/دراسات\s+اجتماعيه/g, 'دراسات')
+         .replace(/تربيه\s+دينيه/g, 'دين');
     var gd = resolveGrade(q);
     q = gd.rest;
     GRADEMAP.forEach(function (g) { q = q.replace(g[0], g[1]); });
@@ -1784,7 +1826,7 @@ mktbPaintBadge();
     var pl = plan(Q);
     LASTPLAN = pl;
     var f = ALL.filter(function (it) { return pass(it, pl); });
-    if (!f.length && pl.words.length > 1 && !pl.gradeLabel && !pl.gradeStage) {
+    if (!f.length && pl.words.length > 1) {
       /* لو مفيش نتيجة بكل الكلمات، جرّب أقوى كلمة لوحدها */
       var best = null, bestN = -1;
       pl.words.forEach(function (w) {
