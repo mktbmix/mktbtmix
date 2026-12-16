@@ -3537,7 +3537,18 @@ function nbPick(sel){
   /*ACCTYPE-END*/
   var audF = 'all', accF = 'all', penF = 'all', sortF = 'az', sortPicked = false;
   var penAuto = true, gameAuto = 'auto', accAuto = 'auto', lastPenQ = null;
-  function penTypeOf(el) { return el.getAttribute('data-ptype') || 'ball'; }
+  function penTypeOf(el) {
+    var t = el.getAttribute('data-ptype');
+    if (t) return t;
+    /* أي قلم جديد يتضاف من غير تصنيف: نستنتجه من الاسم/الكلمات (خط / سبورة / ماركر = خط عريض) */
+    var nm = norm((el.getAttribute('data-name') || '') + ' ' + (el.getAttribute('data-keywords') || ''));
+    if (nm.indexOf('جاف') !== -1) return 'ball';
+    if (nm.indexOf('حبر') !== -1) return 'ink';
+    if (nm.indexOf('جل') !== -1) return 'gel';
+    if (nm.indexOf('خط') !== -1 || nm.indexOf('سبوره') !== -1 || nm.indexOf('ماركر') !== -1 ||
+        nm.indexOf('فسفوري') !== -1 || nm.indexOf('هايلايتر') !== -1 || nm.indexOf('هيلايتر') !== -1 || nm.indexOf('highlighter') !== -1) return 'line';
+    return 'ball';
+  }
   /* تحديث علامة التفعيل على الشرائح من غير ما نعيد بناءها (عشان مستمعات الضغط تفضل شغالة) */
   function syncChips(sel, attr, val) {
     Array.prototype.forEach.call(document.querySelectorAll(sel + ' .sf-fchip'), function (c) {
@@ -3557,7 +3568,7 @@ function nbPick(sel){
   function buildPenChips() {
     var bar = document.querySelector('.sf-barpen');
     if (!bar) return;
-    var counts = {}, order = ['gel', 'ball', 'ink', 'line'], labels = { gel: 'قلم جل', ball: 'قلم جاف', ink: 'قلم حبر', line: 'أقلام تانية' }, total = 0;
+    var counts = {}, order = ['gel', 'ball', 'ink', 'line'], labels = { gel: 'قلم جل', ball: 'قلم جاف', ink: 'قلم حبر', line: 'قلم خط عريض' }, total = 0;
     Array.prototype.forEach.call(document.querySelectorAll('.pen-card[data-ptype]'), function (el) {
       var t = penTypeOf(el);
       counts[t] = (counts[t] || 0) + 1; total += 1;
@@ -3963,6 +3974,8 @@ function nbPick(sel){
       if (pws.indexOf('جل') !== -1) pt = 'gel';
       else if (pws.indexOf('جاف') !== -1) pt = 'ball';
       else if (pws.indexOf('حبر') !== -1) pt = 'ink';
+      else if (pws.indexOf('خط') !== -1 || pws.indexOf('سبورة') !== -1 || pws.indexOf('سبوره') !== -1 || pws.indexOf('ماركر') !== -1 ||
+               pws.indexOf('فسفوري') !== -1 || pws.indexOf('هايلايتر') !== -1 || pws.indexOf('هيلايتر') !== -1 || pws.indexOf('highlighter') !== -1) pt = 'line';
       if (pt) setPenF(pt); else if (penF !== 'all') setPenF('all');
       /* نية الألعاب والاكسسوارات من نفس الكلام */
       if (gameAuto) {
