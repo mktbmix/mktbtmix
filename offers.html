@@ -523,6 +523,7 @@ window.addEventListener('load',function(){dlvApply();bkSync();});
         <a href="#notebooks-section">📒 الكراسات</a>
         <a href="#books-section">📚 الكتب</a>
         <a href="#pens-section">🖊 الأقلام</a>
+        <a href="#colors-section" id="colorsNavLink" style="display:none;">🎨 ألوان</a>
         <a href="#games-section">🎮 ألعاب</a>
         <a href="#accessories-section">💍 اكسسوارات بناتي</a>
       </nav>
@@ -815,6 +816,11 @@ opacity:1;transition:opacity .4s;
         بسعر
         <b>50 جنيه</b>
         </p>
+<style id="colors-css">
+.colors-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:2px}
+@media (max-width:640px){.colors-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.colors-grid .game-card{margin:0;width:auto}
+</style>
 <style id="pens-css">
 .pens-grid{display:flex;flex-wrap:nowrap;gap:18px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:#16a34a #e3eee7;}
 .pens-grid > *{flex:0 0 210px;width:210px;scroll-snap-align:start;}
@@ -1227,6 +1233,13 @@ opacity:1;transition:opacity .4s;
 <!--MKTBCARDS-END:pens-->
 
         
+
+      <div class="card" id="colors-section" style="display:none;">
+        <h2>🎨 ألوان</h2>
+        <p style="margin-bottom:14px;">ألوان خشب وشمع وفلوماستر وميه وحجر وزيت وأكريليك — الأسعار بالجنيه.</p>
+        <div class="sf-fbar sf-barcol" role="group" aria-label="نوع الألوان"></div>
+        <div class="colors-grid" id="colorsGrid"></div>
+      </div>
 
       <div class="card" id="games-section">
         <h2>🎮 ألعاب</h2>
@@ -3535,7 +3548,42 @@ function nbPick(sel){
   /*ACCTYPE-BEGIN*/
   var ACCTYPE = {'acc-001': 'طوق', 'acc-002': 'طوق', 'acc-003': 'طوق', 'acc-004': 'طوق', 'acc-005': 'طوق', 'acc-006': 'طوق', 'acc-007': 'طوق', 'acc-008': 'طوق', 'acc-009': 'طوق', 'acc-010': 'طوق', 'acc-011': 'طوق', 'acc-012': 'توك كلبس', 'acc-013': 'توك كلبس', 'acc-014': 'بوك', 'acc-015': 'توك كلبس', 'acc-016': 'توك كلبس', 'acc-017': 'توك كلبس', 'acc-018': 'توك كلبس', 'acc-019': 'توك كلبس', 'acc-020': 'استيك', 'acc-021': 'توك كلبس', 'acc-022': 'توك عضاضة أو قفاش', 'acc-023': 'توك عضاضة أو قفاش', 'acc-024': 'توك كلبس', 'acc-025': 'توك عضاضة أو قفاش', 'acc-026': 'توك عضاضة أو قفاش', 'acc-027': 'استيك', 'acc-028': 'استيك', 'acc-029': 'توك كلبس', 'acc-030': 'توك كلبس', 'acc-031': 'استيك', 'acc-032': 'استيك', 'acc-033': 'استيك', 'acc-034': 'استيك', 'acc-035': 'استيك', 'acc-036': 'استيك', 'acc-037': 'استيك', 'acc-038': 'توك كلبس', 'acc-039': 'توك كلبس', 'acc-040': 'توك كلبس', 'acc-041': 'توك كلبس', 'acc-042': 'بروش', 'acc-043': 'توك كلبس', 'acc-044': 'توك عضاضة أو قفاش', 'acc-045': 'سلاسل', 'acc-046': 'دبوس', 'acc-047': 'استيك', 'acc-048': 'استيك', 'acc-049': 'استيك', 'acc-050': 'توك عضاضة أو قفاش', 'acc-051': 'حلق', 'acc-052': 'حلق', 'acc-053': 'توك عضاضة أو قفاش', 'acc-054': 'توك عضاضة أو قفاش', 'acc-055': 'استيك', 'acc-056': 'توك كلبس', 'acc-057': 'توك كلبس'};
   /*ACCTYPE-END*/
-  var audF = 'all', accF = 'all', penF = 'all', sortF = 'az', sortPicked = false;
+  var audF = 'all', accF = 'all', penF = 'all', colF = 'all', sortF = 'az', sortPicked = false;
+  var colAuto = 'auto';
+  /* نوع الألوان: من data-ctype، ولو مش موجود نستنتجه من الاسم (قابل للتوسعة: زوّد سطر في COLTYPES) */
+  var COLTYPES = [['خشب', 'خشب'], ['شمع', 'شمع'], ['فلوماستر', 'فلوماستر'], ['ميه', 'ميه'], ['مائية', 'ميه'], ['مائيه', 'ميه'], ['حجر', 'حجر'], ['زيت', 'زيت'], ['اكريليك', 'أكريليك'], ['اكريليك', 'أكريليك'], ['جواش', 'جواش'], ['باستيل', 'باستيل']];
+  function colorTypeOf(el) {
+    var t = el.getAttribute('data-ctype');
+    if (t) return t;
+    var nm = norm((el.getAttribute('data-name') || '') + ' ' + (el.getAttribute('data-keywords') || ''));
+    for (var i = 0; i < COLTYPES.length; i++) { if (nm.indexOf(norm(COLTYPES[i][0])) !== -1) return COLTYPES[i][1]; }
+    return 'ألوان تانية';
+  }
+  function buildColorChips() {
+    var bar = document.querySelector('.sf-barcol');
+    if (!bar) return;
+    var counts = {}, order = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#colors-section .color-card'), function (el) {
+      var t = colorTypeOf(el);
+      if (!counts[t]) { counts[t] = 0; order.push(t); }
+      counts[t] += 1;
+    });
+    order.sort(function (a, b) { return counts[b] - counts[a]; });
+    Array.prototype.forEach.call(bar.querySelectorAll('.sf-fchip'), function (c) { bar.removeChild(c); });
+    var tot = 0; order.forEach(function (t) { tot += counts[t]; });
+    function cchip(val, label, on, n) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'sf-fchip' + (on ? ' on' : '');
+      el.setAttribute('data-ctype', val);
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      el.innerHTML = label + '<span class="sf-fn">' + n + '</span>';
+      bar.appendChild(el);
+    }
+    if (colF !== 'all' && !counts[colF]) colF = 'all';
+    cchip('all', 'الكل', colF === 'all', tot);
+    order.forEach(function (t) { cchip(t, t, colF === t, counts[t]); });
+  }
   var penAuto = true, gameAuto = 'auto', accAuto = 'auto', lastPenQ = null;
   function penTypeOf(el) {
     var t = el.getAttribute('data-ptype');
@@ -3685,7 +3733,7 @@ function nbPick(sel){
     });
   }
   function buildBars() {
-    var groups = [['.sf-barwho', 'data-aud', 'games-section'], ['.sf-baracc', 'data-acc', 'accessories-section'], ['.sf-barpen', 'data-ptype', 'pens-section'], ['.sf-barprice', 'data-sort', '']];
+    var groups = [['.sf-barwho', 'data-aud', 'games-section'], ['.sf-baracc', 'data-acc', 'accessories-section'], ['.sf-barpen', 'data-ptype', 'pens-section'], ['.sf-barcol', 'data-ctype', 'colors-section'], ['.sf-barprice', 'data-sort', '']];
     groups.forEach(function (g) {
       var bar = document.querySelector(g[0]);
       if (!bar) return;
@@ -3696,6 +3744,7 @@ function nbPick(sel){
           if (g[1] === 'data-aud') { audF = v; gameAuto = false; }
           else if (g[1] === 'data-acc') { accF = v; accAuto = false; }
           else if (g[1] === 'data-ptype') { penAuto = false; setPenF(v); }
+          else if (g[1] === 'data-ctype') { colAuto = false; colF = v; buildColorChips(); }
           else { sortF = v; sortPicked = true; }
           chips.forEach(function (c) {
             var on = c === chip;
@@ -3755,7 +3804,8 @@ function nbPick(sel){
     accessories: ['توك','توكه','توكهات','اكسسوار','اكسسوارات','اكسسوارت','اكسوارات','بروش','بروشات','كلبس','كلبسات','حلقان','حلق','فيونكه','فيونكات','مشابك','مشبك','طوق','عقله','عقلتين','بناتي','بنات','بنوته','شعر','ورد'],
     notebooks: ['كراسه','كراسات','كشكول','كشاكيل','كشكولات','دفتر','دفاتر','نوته','نوت','كوبي','سلك','مذكرات'],
     books: ['كتب','كتاب','قصه','قصص','روايه','روايات','حكايات'],
-    pens: ['قلم','اقلام','الاقلام','الم','المم','الالم','رصاص','جاف','ماركر','سوفت','فلوماستر','الوان','لون','تلوين','مسطره','استيك','pens','pen']
+    pens: ['قلم','اقلام','الاقلام','الم','المم','الالم','رصاص','جاف','ماركر','سوفت','فلوماستر','مسطره','استيك','pens','pen'],
+    colors: ['الوان','ألوان','لون','تلوين','colors','color','الوان خشب','الوان شمع','اكريليك','جواش','باستيل']
   };
   Object.keys(SECWORDS).forEach(function (k) { SECWORDS[k] = SECWORDS[k].map(norm); });
 
@@ -3970,7 +4020,7 @@ function nbPick(sel){
     var pl = plan(raw);
     var searching = !admin && pl.active && pl.meaningful;
     /* نية العميل: «جل» / «جاف» / «حبر» تفعّل شريحة الأقلام لوحدها */
-    if (raw !== lastPenQ) { lastPenQ = raw; penAuto = true; gameAuto = 'auto'; accAuto = 'auto'; }
+    if (raw !== lastPenQ) { lastPenQ = raw; penAuto = true; gameAuto = 'auto'; accAuto = 'auto'; colAuto = 'auto'; }
     if (penAuto) {
       var pws = norm(raw).split(/\s+/), pt = '';
       if (pws.indexOf('جل') !== -1) pt = 'gel';
@@ -3988,6 +4038,16 @@ function nbPick(sel){
         else if (pws.indexOf('بناتي') !== -1 || pws.indexOf('بنات') !== -1 || pws.indexOf('بنت') !== -1 || pws.indexOf('بنوتات') !== -1) ga = 'b';
         if (ga && audF !== ga) { audF = ga; syncChips('.sf-barwho', 'data-aud', ga); }
         else if (!ga && audF !== 'all' && gameAuto === 'auto') { audF = 'all'; syncChips('.sf-barwho', 'data-aud', 'all'); }
+      }
+      if (colAuto) {
+        var ct = '';
+        pws.forEach(function (w) {
+          for (var ci2 = 0; ci2 < COLTYPES.length; ci2++) {
+            if (w === norm(COLTYPES[ci2][0]) || w === norm(COLTYPES[ci2][1])) ct = COLTYPES[ci2][1];
+          }
+        });
+        if (ct && colF !== ct) { colF = ct; syncChips('.sf-barcol', 'data-ctype', ct); }
+        else if (!ct && colF !== 'all' && colAuto === 'auto') { colF = 'all'; syncChips('.sf-barcol', 'data-ctype', 'all'); }
       }
       if (accAuto) {
         var types = {};
@@ -4116,6 +4176,38 @@ function nbPick(sel){
       sorted.forEach(function (el) { frag.appendChild(el); });
       pg.appendChild(frag);
     });
+    /* قسم الألوان: النوع + البحث + الترتيب */
+    var colSec = document.getElementById('colors-section');
+    if (colSec) {
+      var colCards = Array.prototype.slice.call(colSec.querySelectorAll('.color-card'));
+      colSec.style.display = colCards.length ? '' : 'none';
+      var colNav = document.getElementById('colorsNavLink');
+      if (colNav) colNav.style.display = colCards.length ? '' : 'none';
+      var colFilter = searching && pl.words.length > 0 && (pl.secs.length === 0 || pl.secs.indexOf('colors') !== -1);
+      colCards.forEach(function (c) {
+        var hide = (colF !== 'all' && colorTypeOf(c) !== colF);
+        if (!hide && colFilter) {
+          var nm = norm((c.getAttribute('data-name') || '') + ' ' + (c.getAttribute('data-keywords') || ''));
+          hide = !pl.words.every(function (w) { return wordInName(nm, w); });
+        }
+        if (hide) c.classList.add('sf-hide'); else c.classList.remove('sf-hide');
+      });
+      if (colCards.length > 1) {
+        var csorted = colCards.slice();
+        if (wantSort === 'asc' || wantSort === 'desc') {
+          csorted.sort(function (a, b) { var pa = cardPrice(a), pb = cardPrice(b); return wantSort === 'asc' ? pa - pb : pb - pa; });
+        } else {
+          csorted.sort(function (a, b) { return norm(a.getAttribute('data-name') || '').localeCompare(norm(b.getAttribute('data-name') || ''), 'ar', { numeric: true }); });
+        }
+        var same = true, ci;
+        for (ci = 0; ci < colCards.length; ci++) { if (colCards[ci] !== csorted[ci]) { same = false; break; } }
+        if (!same) {
+          var cfrag = document.createDocumentFragment();
+          csorted.forEach(function (el) { cfrag.appendChild(el); });
+          colSec.querySelector('.colors-grid').appendChild(cfrag);
+        }
+      }
+    }
     notes.forEach(function (n) {
       if (searching && pl.secs.length && pl.secs.indexOf(n.key) !== -1) n.note.classList.add('on');
       else n.note.classList.remove('on');
@@ -4320,6 +4412,11 @@ function nbPick(sel){
     buildAccChips();
     buildPenChips();
     buildGameChips();
+    buildColorChips();
+    if (document.querySelectorAll('#colors-section .color-card').length) {
+      document.getElementById('colors-section').style.display = '';
+      var nl = document.getElementById('colorsNavLink'); if (nl) nl.style.display = '';
+    }
     buildBars();
     layoutBars();
     window.addEventListener('resize', layoutBars);
