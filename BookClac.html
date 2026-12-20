@@ -1552,6 +1552,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
             zip.file(sheetPath, sheet2);
             zip.file(tablePath, table2);
+            try { bkFillPayInvoices(); bkRenderBalance(); } catch (e) {}
         }
         function bkRenderBalance() {
             var el = document.getElementById('bkBalanceVal');
