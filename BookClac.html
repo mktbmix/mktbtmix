@@ -862,6 +862,47 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     selected: false
                 };
             });
+            /* ===== جدول نسب الدار: أكتر نسبة متكررة لكل دار ===== */
+            (function () {
+                var counts = {};
+                globalExcelData.forEach(function (it) {
+                    var d = Number(it.publisherDiscount);
+                    if (!isFinite(d) || d <= 0 || d >= 100) return;
+                    var k = String(it.publisher || '').trim();
+                    if (!k) return;
+                    counts[k] = counts[k] || {};
+                    counts[k][d] = (counts[k][d] || 0) + 1;
+                });
+                var map = {};
+                Object.keys(counts).forEach(function (k) {
+                    var best = null, bestN = 0;
+                    Object.keys(counts[k]).forEach(function (d) {
+                        if (counts[k][d] > bestN) { best = parseFloat(d); bestN = counts[k][d]; }
+                    });
+                    if (best !== null) map[k] = best;
+                });
+                window.BK_PUB_PCT = map;
+
+                /* أي صف ناقص نسبة الدار: ناخدها من جدول الدار */
+                globalExcelData.forEach(function (it) {
+                    if (it.publisherDiscount === null || it.publisherDiscount === undefined) {
+                        var k2 = String(it.publisher || '').trim();
+                        if (map[k2] != null) { it.publisherDiscount = map[k2]; it.pubDiscAuto = true; }
+                    }
+                    /* سعر الشراء الناقص: يتحسب من الغلاف ونسبة الدار */
+                    if ((!isFinite(Number(it.purchasePrice)) || Number(it.purchasePrice) <= 0)
+                        && Number(it.priceBefore) > 0 && it.publisherDiscount != null) {
+                        var pv = Math.round(Number(it.priceBefore) * (1 - Number(it.publisherDiscount) / 100) * 100) / 100;
+                        if (isFinite(pv) && pv > 0) {
+                            it.purchasePrice = pv;
+                            it.purchasePriceInput = formatPurchaseInput(pv);
+                            it.purchasePriceStart = it.purchasePriceInput;
+                            it.purchaseAuto = true;
+                        }
+                    }
+                });
+            })();
+
             renderStore('grade');
             try { await bkPrimePayBox(data); } catch (eP) { console.warn('prime', eP); }
         }
@@ -3056,6 +3097,15 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     ['ai_cover', 'ai_pubdisc'].forEach(function (id) {
                         var el = document.getElementById(id);
                         if (el) el.addEventListener('input', bkAddPreview);
+                    });
+                    /* اختيار الدار: نسبة الخصم تتملى لوحدها من جدول الدار */
+                    var pubSel = document.getElementById('ai_pub');
+                    if (pubSel) pubSel.addEventListener('change', function () {
+                        var discEl = document.getElementById('ai_pubdisc');
+                        if (!discEl) return;
+                        var pct = (window.BK_PUB_PCT || {})[String(pubSel.value || '').trim()];
+                        if (pct != null) { discEl.value = String(pct); }
+                        bkAddPreview();
                     });
 
                 }
