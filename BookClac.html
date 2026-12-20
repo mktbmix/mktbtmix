@@ -2851,12 +2851,16 @@ mktbPaintBadge();
     var limit = top + (bar.offsetHeight || 0) + 4;          /* الحد اللي عنوان العمود بيتثبت عنده */
     var colsH = Math.max(240, window.innerHeight - limit - 2); /* ارتفاع العمود = باقي الشاشة، ثابت مهما نزلت */
     if (colsH !== lastColsH) { lastColsH = colsH; root.style.setProperty('--bk-cols-h', colsH + 'px'); }
+    /* الأعمدة بتترسم من جديد بعد كل بحث، فلو العدد اتغير نلمّهم من الأول */
+    if (document.querySelectorAll('.category-column').length !== items.length) collect();
     for (var i = items.length - 1; i >= 0; i--) {
       var it = items[i];
       if (!it.col.isConnected) { items.splice(i, 1); continue; }
       var r = it.col.getBoundingClientRect();
       var hh = it.head.offsetHeight || 0;
-      var d = limit - r.top;
+      var cur = it.on ? (parseFloat(String(it.head.style.transform).replace(/[^0-9.\-]/g, '')) || 0) : 0;
+      var natTop = it.head.getBoundingClientRect().top - cur;   /* مكان العنوان الطبيعي (من غير التزحيق) */
+      var d = limit - natTop;
       var maxD = Math.max(0, r.height - hh - 40);
       if (d > 1 && hh > 0 && r.bottom > limit + 40) {
         if (d > maxD) d = maxD;
