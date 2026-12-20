@@ -2212,6 +2212,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
         /* خريطة «الصف الدراسي» (كود G) → «الصف» (الاسم الكامل A) — مأخوذة من الملف نفسه:
            لكل كود بنشوف الأسماء اللي ظهرت معاه في عمود A وبناخد الأكتر تكرارًا */
+        /* «الإجمالي» بس هي اللي مش صف دراسي — أي قيمة تانية (مدفوعات، صافي، خصم…) بتفضل زي ما هي */
+        function bkIsNotGradeValue(v) {
+            var t = String(v == null ? '' : v).trim();
+            if (!t) return true;
+            return /اجمال|إجمال/.test(t);
+        }
         function bkGradeNameMap() {
             var counts = {};
             var data = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
@@ -2220,7 +2226,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 var code = String(it.grade == null ? '' : it.grade).trim();
                 var name = String(it.grade2 == null ? '' : it.grade2).trim();
                 if (!code || !name) return;
-                if (/اجمال|إجمال/.test(name) || /اجمال|إجمال/.test(code)) return;   /* صف الإجمالي */
+                if (bkIsNotGradeValue(name) || bkIsNotGradeValue(code)) return;   /* صفوف الحساب */
                 var k = bkNorm(code);
                 if (!counts[k]) counts[k] = { best: name, bestN: 0, seen: {} };
                 var nm = counts[k].seen[name] || 0;
@@ -2419,10 +2425,10 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             data.forEach(function (it) {
                 if (!it) return;
                 var gg = String(it.grade2 == null ? '' : it.grade2).trim();
-                if (gg && !/اجمال|إجمال/.test(gg)) g2.push(it.grade2);   /* صف الإجمالي مش صف دراسي */
+                if (!bkIsNotGradeValue(gg)) g2.push(it.grade2);   /* صفوف الحساب مش صفوف دراسية */
                 pub.push(it.publisher);
                 var gc = String(it.grade == null ? '' : it.grade).trim();
-                if (gc && !/اجمال|إجمال/.test(gc)) g1.push(gc);
+                if (!bkIsNotGradeValue(gc)) g1.push(gc);
             });
             /* خانة «الصف» A بقت بتتحدد من «الصف الدراسي» G — مش قائمة مستقلة */
             fill(document.getElementById('ai_pub'), pub);
