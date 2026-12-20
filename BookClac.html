@@ -1375,6 +1375,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             textarea.value = plainTextLines.join('\n');
             autoResizeTextarea(textarea);
 
+            try { bkUpdateCurrentInvoice(); } catch (eBI) {}
             prepareInvoice(totalOriginal, totalFinal);
             setTimeout(() => {
                 let targetElement = document.getElementById('last-modified-invoice-item');
@@ -1418,6 +1419,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         var BK_SUMMARY_SHEET = 'ملخص الفواتير';   /* جدول الملخص (صف لكل فاتورة) */
         var BK_TOTALS_SHEET = 'الإجماليات';        /* مصفوفة الأصناف × الفواتير (للطباعة) */
         var BK_NOTES = {};         /* اسم عمود الفاتورة → ملاحظات الفاتورة */
+        var BK_CUR_INV = '';       /* اسم الفاتورة الحالية اللي بتتعمل دلوقتي */
 
         function bkXmlEsc(t) {
             return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1461,41 +1463,104 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             } catch (e) { console.warn('totals read', e); }
             try { bkFillPayInvoices(); bkRenderBalance(); } catch (e2) {}
         }
+        /* أسماء أعمدة الفواتير من جدول الشيت الأساسي */
+        async function bkInvoiceNamesFromFile(zip) {
+            var out = [];
+            try {
+                var tFiles = Object.keys(zip.files).filter(function (p2) { return /^xl\/tables\/.*\.xml$/.test(p2); });
+                if (!tFiles.length) return out;
+                var txml = await zip.file(tFiles[0]).async('string');
+                (txml.match(/<tableColumn\b[^>]*name="([^"]*)"/g) || []).forEach(function (c) {
+                    var nm = ((c.match(/name="([^"]*)"/) || [])[1] || '')
+                        .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+                    if (nm.indexOf('فاتورة شراء') !== -1 && out.indexOf(nm) === -1) out.push(nm);
+                });
+            } catch (e) { console.warn('names', e); }
+            return out;
+        }
+        /* مجموع كل عمود فاتورة من الشيت الأساسي (كمية × سعر الشراء) — بدون صف الإجمالي */
+        async function bkInvoiceSumsFromSheet(zip) {
+            var out = {};
+            try {
+                var tFiles = Object.keys(zip.files).filter(function (p2) { return /^xl\/tables\/.*\.xml$/.test(p2); });
+                if (!tFiles.length) return out;
+                var txml = await zip.file(tFiles[0]).async('string');
+                var names = (txml.match(/<tableColumn\b[^>]*name="([^"]*)"/g) || []).map(function (c) {
+                    return ((c.match(/name="([^"]*)"/) || [])[1] || '')
+                        .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+                });
+                var refM = txml.match(/ref="[A-Z]+1:[A-Z]+(\d+)"/);
+                var lastRow = refM ? parseInt(refM[1], 10) : 0;
+                var totCount = parseInt((txml.match(/totalsRowCount="(\d+)"/) || [])[1] || '0', 10);
+                var dataEnd = lastRow ? (lastRow - totCount) : 0;
+                var priceIdx = names.indexOf('سعر الشراء');
+                if (priceIdx < 0) return out;
+                var sheetXml = await zip.file('xl/worksheets/sheet1.xml').async('string');
+                names.forEach(function (nm, idx) {
+                    if (nm.indexOf('فاتورة شراء') === -1) return;
+                    var L = bkColLetter(idx + 1), P = bkColLetter(priceIdx + 1), sum = 0;
+                    var re = new RegExp('<c r="' + L + '(\\d+)"[^>]*>(?:<f>[\\s\\S]*?</f>)?<v>([^<]*)</v>', 'g'), mm;
+                    while ((mm = re.exec(sheetXml)) !== null) {
+                        var rn = parseInt(mm[1], 10);
+                        if (rn < 2 || (dataEnd && rn > dataEnd)) continue;
+                        var q = parseFloat(mm[2]); if (!isFinite(q)) continue;
+                        var pm = sheetXml.match(new RegExp('<c r="' + P + rn + '"[^>]*>(?:<f>[\\s\\S]*?</f>)?<v>([^<]*)</v>'));
+                        var pr = pm ? parseFloat(pm[1]) : 0;
+                        if (isFinite(pr)) sum += q * pr;
+                    }
+                    out[nm] = Math.round(sum * 100) / 100;
+                });
+            } catch (e) { console.warn('sums', e); }
+            return out;
+        }
         /* تجهيز مربع «دفعة» والرصيد أول ما الصفحة تفتح — من الملف نفسه بدون أي حفظ */
         async function bkPrimePayBox(data) {
-            try {
-                if (typeof JSZip !== 'undefined' && data) {
-                    var zip = await JSZip.loadAsync(data);
-                    await bkReadTotalsSheet(zip);   /* تاب الملخص لو موجود: مدفوعات + ملاحظات */
-                }
-            } catch (e) { console.warn('prime totals', e); }
-            try {
-                var rows = window.__bkRawRows || [];
-                var names = [];
-                var firstRow = rows[0] || {};
-                Object.keys(firstRow).forEach(function (k) {
-                    if (String(k).indexOf('فاتورة شراء') !== -1) names.push(k);
-                });
-                names.forEach(function (nm) {
-                    if (BK_INV_SUMMARY[nm]) { BK_INV_SUMMARY[nm].paid = Number(BK_PAYMENTS[nm]) || 0; return; }
-                    var total = 0;
-                    rows.forEach(function (r) {
-                        var q = Number(r[nm]) || 0;
-                        var pr = Number(r['سعر الشراء']) || 0;
-                        total += q * pr;
-                    });
-                    total = Math.round(total * 100) / 100;
-                    var disc = Math.round(total * 2) / 100;
-                    BK_INV_SUMMARY[nm] = {
-                        total: total,
-                        disc: disc,
-                        net: Math.round((total - disc) * 100) / 100,
-                        paid: Number(BK_PAYMENTS[nm]) || 0
-                    };
-                });
-                bkFillPayInvoices();
-                bkRenderBalance();
-            } catch (e2) { console.warn('prime paybox', e2); }
+            var zip = null;
+            try { if (typeof JSZip !== 'undefined' && data) zip = await JSZip.loadAsync(data); } catch (e0) { console.warn('prime zip', e0); }
+            if (zip) { try { await bkReadTotalsSheet(zip); } catch (e1) { console.warn('prime totals', e1); } }
+            var names = [];
+            var sums = {};
+            if (zip) {
+                try { names = await bkInvoiceNamesFromFile(zip); } catch (e2) {}
+                try { sums = await bkInvoiceSumsFromSheet(zip); } catch (e3) {}
+            }
+            var maxNum = 0;
+            names.forEach(function (nm) {
+                var mm = String(nm).match(/(\d+)\s*$/);
+                if (mm) maxNum = Math.max(maxNum, parseInt(mm[1], 10));
+            });
+            var nextName = 'فاتورة شراء - ' + (maxNum + 1);
+            BK_CUR_INV = nextName;
+            names.concat([nextName]).forEach(function (nm) {
+                if (BK_INV_SUMMARY[nm]) { BK_INV_SUMMARY[nm].paid = Number(BK_PAYMENTS[nm]) || 0; return; }
+                var total = Number(sums[nm]) || 0;
+                var disc = Math.round(total * 2) / 100;
+                BK_INV_SUMMARY[nm] = { total: total, disc: disc, net: Math.round((total - disc) * 100) / 100, paid: Number(BK_PAYMENTS[nm]) || 0 };
+            });
+            bkFillPayInvoices();
+            bkRenderBalance();
+        }
+
+        /* مجموع الفاتورة الحالية من اللي متحدد على الصفحة دلوقتي */
+        function bkCurrentInvoiceTotal() {
+            var tot = 0;
+            (globalExcelData || []).forEach(function (it) {
+                var q = Number(it.qty) || 0;
+                if (q > 0) tot += q * (Number(it.purchasePrice) || 0);
+            });
+            return Math.round(tot * 100) / 100;
+        }
+        function bkUpdateCurrentInvoice() {
+            if (!BK_CUR_INV) return;
+            var tot = bkCurrentInvoiceTotal();
+            var disc = Math.round(tot * 2) / 100;
+            BK_INV_SUMMARY[BK_CUR_INV] = {
+                total: tot, disc: disc,
+                net: Math.round((tot - disc) * 100) / 100,
+                paid: Number(BK_PAYMENTS[BK_CUR_INV]) || 0
+            };
+            bkFillPayInvoices();
+            bkRenderBalance();
         }
 
         async function bkEnsureSheet(zip, name, sheetPathHint) {
@@ -1794,13 +1859,16 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             var sel = document.getElementById('bkPayInvoice');
             if (!sel) return;
             var cur = sel.value;
-            sel.innerHTML = '<option value="">اختار الفاتورة…</option>';
-            Object.keys(BK_INV_SUMMARY).forEach(function (k) {
+            var keys = Object.keys(BK_INV_SUMMARY);
+            sel.innerHTML = '';
+            keys.forEach(function (k) {
                 var o = document.createElement('option');
-                o.value = k; o.textContent = k;
+                o.value = k;
+                o.textContent = k + (k === BK_CUR_INV ? ' (الحالية)' : '');
                 sel.appendChild(o);
             });
-            if (cur) sel.value = cur;
+            if (cur && keys.indexOf(cur) !== -1) sel.value = cur;
+            else if (BK_CUR_INV && keys.indexOf(BK_CUR_INV) !== -1) sel.value = BK_CUR_INV;
         }
         function bkRecordPayment() {
             var amt = parseFloat(String((document.getElementById('bkPayAmount') || {}).value || '').replace(/[^0-9.]/g, ''));
@@ -2108,6 +2176,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     if (nm.indexOf('فاتورة شراء') !== -1) invoiceCols.push({ name: nm, col: excelColumnLetters(startCol + ic) });
                 }
                 invoiceCols.push({ name: newColumnName, col: newColLetters });
+                BK_CUR_INV = newColumnName;
 
                 /* ===== تحت صف الإجمالي: صف «خصم N%» وصف «الصافي» ===== */
                 let existingDiscountRow = 0, existingNetRow = 0;
