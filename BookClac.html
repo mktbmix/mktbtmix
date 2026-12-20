@@ -1578,7 +1578,6 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                         if (!hasCover) { skippedNoDiscount.push({ title: coverItem.title, publisher: coverItem.publisher }); continue; }
                         finalCover = Math.round(typedCoverNum * 100) / 100;
                         coverOnly = true;
-                        if (hasPurchase) skippedNoDiscount.push({ title: coverItem.title, publisher: coverItem.publisher });
                     } else if (coverItem.lastPriceEdit === 'cover' && hasCover) {
                         // آخر خانة اتكتب فيها هي الغلاف → سعر الشراء يتحسب منها
                         finalCover = Math.round(typedCoverNum * 100) / 100;
