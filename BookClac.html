@@ -481,8 +481,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 </style>
 <style id="bksimcss">
 /* تنبيه صنف مشابه: الكارت بيفضل ينوّر كام ثانية */
-@keyframes bkSimPulse{0%,100%{box-shadow:0 0 0 3px #f59e0b;}50%{box-shadow:0 0 0 8px rgba(245,158,11,.45);}}
-.book-card.bk-similar-flash{border-color:#f59e0b !important;animation:bkSimPulse 1s ease-in-out 4;}
+@keyframes bkSimPulse{0%,100%{box-shadow:0 0 0 3px #dc2626;}50%{box-shadow:0 0 0 9px rgba(220,38,38,.35);}}
+.book-card.bk-similar-flash{border-color:#dc2626 !important;border-width:3px !important;animation:bkSimPulse 1s ease-in-out 5;}
+.bk-sim-note{margin:0 0 6px;background:#fef2f2;color:#b91c1c;border:1.5px solid #fca5a5;border-radius:8px;padding:5px 8px;font-size:12px;font-weight:800;line-height:1.5;text-align:center;}
 </style>
 <style id="bkadditemcss">
 /* ===== إضافة صنف جديد من شريط الإدارة (أدمن فقط) ===== */
@@ -2291,7 +2292,34 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             });
             return best;
         }
-        function bkHighlightItem(it) {
+        function bkCenterDist(el, card) {
+            var er = el.getBoundingClientRect(), cr = card.getBoundingClientRect();
+            return Math.abs((cr.left + cr.width / 2) - (er.left + er.width / 2));
+        }
+        function bkScrollToCard(card) {
+            if (!card) return;
+            try { card.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' }); } catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
+            /* لو العمود بعيد يمين/شمال: نمرر أي حاوية أفقية حوالين الكارت (بالحساب لأن الصفحة RTL) */
+            var el = card.parentElement;
+            while (el && el !== document.documentElement) {
+                if (el.scrollWidth > el.clientWidth + 4) {
+                    var er = el.getBoundingClientRect();
+                    var cr = card.getBoundingClientRect();
+                    var delta = (cr.left + cr.width / 2) - (er.left + er.width / 2);
+                    if (Math.abs(delta) > 4) {
+                        var before = bkCenterDist(el, card);
+                        el.scrollLeft += delta;
+                        if (bkCenterDist(el, card) > before) el.scrollLeft -= 2 * delta;   /* RTL معكوس */
+                    }
+                }
+                el = el.parentElement;
+            }
+            var r = card.getBoundingClientRect();
+            if (r.top < 60 || r.bottom > window.innerHeight - 40) {
+                window.scrollBy(0, r.top - (window.innerHeight / 2 - r.height / 2));
+            }
+        }
+        function bkHighlightItem(it, newName) {
             if (!it) return false;
             var card = null;
             var cv = document.getElementById('cv-' + it.id);
@@ -2306,9 +2334,16 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 }
             }
             if (!card) return false;
-            try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
+            var oldNote = card.querySelector('.bk-sim-note');
+            if (oldNote) oldNote.remove();
+            var note = document.createElement('div');
+            note.className = 'bk-sim-note';
+            note.textContent = '⚠️ الاسم قريب من «' + String(newName || '') + '» — لو ده صنف مختلف، اضغط «إضافة الصنف» تاني.';
+            card.insertBefore(note, card.firstChild);
+            setTimeout(function () { if (note.parentNode) note.remove(); }, 20000);
+            bkScrollToCard(card);
             card.classList.add('bk-similar-flash');
-            setTimeout(function () { card.classList.remove('bk-similar-flash'); }, 6000);
+            setTimeout(function () { card.classList.remove('bk-similar-flash'); }, 8000);
             return true;
         }
         function bkClearAddItemFields() {
@@ -2460,8 +2495,11 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             var confirmed = (bkSimilarConfirm.key === myKey) && ((Date.now() - bkSimilarConfirm.at) < 20000);
             if (similarItem && !confirmed) {
                 bkSimilarConfirm = { key: myKey, at: Date.now() };
-                bkHighlightItem(similarItem);
-                bkToast('فيه صنف قريب: «' + similarItem.title + '» — بص عليه. لو ده صنف مختلف فعلاً، اضغط «إضافة الصنف» تاني خلال 20 ثانية وهيتضاف.', 'warn', 20000);
+                var marked = bkHighlightItem(similarItem, item.rawName || item.title);
+                if (!marked) {
+                    /* احتياطي: لو الكارت مش ظاهر على الشاشة */
+                    bkToast('فيه صنف قريب: «' + similarItem.title + '» — لو ده صنف مختلف، اضغط «إضافة الصنف» تاني.', 'warn', 20000);
+                }
                 return;
             }
             bkSimilarConfirm = { key: '', at: 0 };
