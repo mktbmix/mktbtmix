@@ -807,6 +807,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             renderStore('grade');
         }
 
+        /* إعادة رسم بالبحث الحالي لو فيه بحث شغّال — عشان اختيار صنف ما يرجّعش كل الكتب ويطيّر مكانه */
+        function bkRerenderFiltered() {
+            if (typeof window.__bkSearchRefresh === 'function' && window.__bkSearchRefresh()) return;
+            renderStore(document.getElementById('comboBox_1').value);
+        }
+
         function changeClassification(val) {
             bkMode = val;
             /* لو فيه بحث شغّال: البحث يعيد الرسم بالتصنيف الجديد بدل ما يرجّع كل الكتب */
@@ -866,7 +872,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     scrollPositions[idx] = body.scrollTop;
                 });
 
-                renderStore(document.getElementById('comboBox_1').value);
+                bkRerenderFiltered();
 
                 document.querySelectorAll('.category-body').forEach((body, idx) => {
                     if (scrollPositions[idx] !== undefined) {
@@ -892,7 +898,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     scrollPositions[idx] = body.scrollTop;
                 });
 
-                renderStore(document.getElementById('comboBox_1').value);
+                bkRerenderFiltered();
 
                 document.querySelectorAll('.category-body').forEach((body, idx) => {
                     if (scrollPositions[idx] !== undefined) {
@@ -919,7 +925,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     scrollPositions[idx] = body.scrollTop;
                 });
 
-                renderStore(document.getElementById('comboBox_1').value);
+                bkRerenderFiltered();
 
                 document.querySelectorAll('.category-body').forEach((body, idx) => {
                     if (scrollPositions[idx] !== undefined) {
