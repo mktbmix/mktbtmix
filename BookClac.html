@@ -1455,6 +1455,16 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             } catch (e) { console.warn('totals read', e); }
             try { bkFillPayInvoices(); bkRenderBalance(); } catch (e2) {}
         }
+        function bkSheetCachedValues(sheetXml, rowNum, cols) {
+            var out = {};
+            var row = (sheetXml.match(new RegExp('<row\\b[^>]*\\br="' + rowNum + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
+            (cols || []).forEach(function (c) {
+                var m = row.match(new RegExp('<c r="' + c + rowNum + '"[^>]*>(?:<f>[\\s\\S]*?</f>)?<v>([^<]*)</v>'));
+                var v = m ? parseFloat(m[1]) : NaN;
+                out[c] = isFinite(v) ? v : 0;
+            });
+            return out;
+        }
         async function bkApplyTotalsSheet(zip, o) {
             var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return;
             var wb = await wbFile.async('string');
@@ -1499,16 +1509,24 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             }).join('') + '</row>';
 
             var cols = o.invoiceCols || [];
+            var mainXml = o.mainSheetXml || '';
+            var totVals = bkSheetCachedValues(mainXml, o.totalsRow, cols.map(function (c) { return c.col; }));
+            var discVals = bkSheetCachedValues(mainXml, o.discountRow, cols.map(function (c) { return c.col; }));
+            var netVals = bkSheetCachedValues(mainXml, o.netRow, cols.map(function (c) { return c.col; }));
             cols.forEach(function (ic, idx) {
                 var r = idx + 2;
                 var paid = Number(BK_PAYMENTS[ic.name]) || 0;
+                var tot = totVals[ic.col] || 0, disc = discVals[ic.col] || 0;
+                var net = netVals[ic.col] || (tot - disc);
+                var rest = Math.max(0, net - paid);
+                BK_INV_SUMMARY[ic.name] = { total: tot, disc: disc, net: net, paid: paid };
                 var cells = '<c r="A' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(ic.name) + '</t></is></c>';
                 cells += '<c r="B' + r + '" t="inlineStr"><is><t></t></is></c>';
-                cells += '<c r="C' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.totalsRow) + '</f><v>0</v></c>';
-                cells += '<c r="D' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.discountRow) + '</f><v>0</v></c>';
-                cells += '<c r="E' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.netRow) + '</f><v>0</v></c>';
+                cells += '<c r="C' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.totalsRow) + '</f><v>' + tot + '</v></c>';
+                cells += '<c r="D' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.discountRow) + '</f><v>' + disc + '</v></c>';
+                cells += '<c r="E' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.netRow) + '</f><v>' + net + '</v></c>';
                 cells += '<c r="F' + r + '"><v>' + paid + '</v></c>';
-                cells += '<c r="G' + r + '"><f>MAX(0,E' + r + '-F' + r + ')</f><v>0</v></c>';
+                cells += '<c r="G' + r + '"><f>MAX(0,E' + r + '-F' + r + ')</f><v>' + rest + '</v></c>';
                 rowsXml += '<row r="' + r + '">' + cells + '</row>';
             });
 
@@ -2176,13 +2194,14 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 zip.file(sheetPath, updatedSheetXml);
                 zip.file(tablePath, updatedTableXml);
 
-                /* تاب الإجماليات: نقرا المدفوعات من الملف الأول وبعدين نكتب الصفوف */
-                await bkReadTotalsSheet(zip);
+                /* تاب الإجماليات: نقرا المدفوعات من الملف أول مرة بس، بعدها الذاكرة هي الأصل */
+                if (!Object.keys(BK_PAYMENTS).length) await bkReadTotalsSheet(zip);
                 await bkApplyTotalsSheet(zip, {
                     invoiceCols: invoiceCols,
                     totalsRow: endRow,
                     discountRow: discountRow,
-                    netRow: netRow
+                    netRow: netRow,
+                    mainSheetXml: updatedSheetXml
                 });
 
                 let outputBuffer = await zip.generateAsync({
