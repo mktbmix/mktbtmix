@@ -2182,6 +2182,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         /* ===== إضافة صنف جديد من شريط الإدارة (أدمن فقط) ===== */
         var BK_NEW_ITEMS = [];   /* أصناف اتضافت من الفورم ولسه ما اتكتبتش في الأكسيل */
         var BK_KG_GRADES = ['كيجي ون 1', 'كيجي تو 2'];   /* صفوف الكيجي: بتظهر أول القايمة قبل الصف الأول الابتدائي */
+        var BK_KG_CODES = ['كج1', 'كج2'];   /* أكواد الصف الدراسي للكيجي: أول قايمة «الصف الدراسي» */
 
         /* مفتاح الصنف: الاسم + الصف + الصف الدراسي — عشان الصنف ما يتكررش لا في الكروت ولا في الأكسيل */
         function bkItemNameForKey(it) {
@@ -2307,7 +2308,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             });
             fill(document.getElementById('ai_grade2'), BK_KG_GRADES.concat(g2));
             fill(document.getElementById('ai_pub'), pub);
-            fill(document.getElementById('ai_grade'), g1);
+            fill(document.getElementById('ai_grade'), BK_KG_CODES.concat(g1));
         }
 
         function bkAddPreview() {
