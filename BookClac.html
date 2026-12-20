@@ -586,7 +586,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
     </div>
 
     <div id="addItemRow" class="bk-addrow" style="display:none;">
-        <div class="bk-af"><span class="bk-al"><span>الصف</span><i>A</i></span><select id="ai_grade2"></select></div>
+        <div class="bk-af calc"><span class="bk-al"><span>الصف</span><i>A</i></span><input id="ai_grade2" type="text" readonly tabindex="-1" placeholder="بيتحدد من الصف الدراسي"></div>
         <div class="bk-af"><span class="bk-al"><span>بيان الأصناف</span><i>B</i></span><input id="ai_raw" type="text" placeholder="اسم الصنف" autocomplete="off"></div>
         <div class="bk-af"><span class="bk-al"><span>سعر الغلاف</span><i>C</i></span><input id="ai_cover" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></div>
         <div class="bk-af"><span class="bk-al"><span>دار النشر</span><i>E</i></span><select id="ai_pub"></select></div>
@@ -2184,6 +2184,33 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         var BK_KG_GRADES = ['كيجي ون 1', 'كيجي تو 2'];   /* صفوف الكيجي: بتظهر أول القايمة قبل الصف الأول الابتدائي */
         var BK_KG_CODES = ['كج1', 'كج2'];   /* أكواد الصف الدراسي للكيجي: أول قايمة «الصف الدراسي» */
 
+        /* خريطة «الصف الدراسي» (كود) → «الصف» (الاسم الكامل) — تختار الكود مرة واحدة والاسم يتملى لوحده */
+        function bkGradeNameMap() {
+            var map = {};
+            var data = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
+            data.forEach(function (it) {
+                if (!it) return;
+                var code = String(it.grade == null ? '' : it.grade).trim();
+                var name = String(it.grade2 == null ? '' : it.grade2).trim();
+                if (!code || !name || /اجمال|إجمال/.test(name)) return;
+                var k = bkNorm(code);
+                if (!map[k]) map[k] = { name: name, n: 1 };
+                else { map[k].n++; if (name.length > map[k].name.length) map[k].name = name; }
+            });
+            map[bkNorm('كج1')] = { name: 'كيجي ون 1', n: 999 };
+            map[bkNorm('كج2')] = { name: 'كيجي تو 2', n: 999 };
+            return map;
+        }
+        function bkSyncGradeName() {
+            var codeEl = document.getElementById('ai_grade');
+            var nameEl = document.getElementById('ai_grade2');
+            if (!codeEl || !nameEl) return;
+            var code = String(codeEl.value || '').trim();
+            if (!code) { nameEl.value = ''; return; }
+            var hit = bkGradeNameMap()[bkNorm(code)];
+            nameEl.value = hit ? hit.name : code;
+        }
+
         /* مفتاح الصنف: الاسم + الصف + الصف الدراسي — عشان الصنف ما يتكررش لا في الكروت ولا في الأكسيل */
         function bkItemNameForKey(it) {
             if (!it) return '';
@@ -2306,7 +2333,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 if (gg && !/اجمال|إجمال/.test(gg)) g2.push(it.grade2);   /* صف الإجمالي مش صف دراسي */
                 pub.push(it.publisher); g1.push(it.grade);
             });
-            fill(document.getElementById('ai_grade2'), BK_KG_GRADES.concat(g2));
+            /* خانة «الصف» A بقت بتتحدد من «الصف الدراسي» G — مش قائمة مستقلة */
             fill(document.getElementById('ai_pub'), pub);
             fill(document.getElementById('ai_grade'), BK_KG_CODES.concat(g1));
         }
@@ -2329,12 +2356,15 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             if (btn) btn.textContent = show ? '➕ إضافة الصنف' : '➕ صنف جديد';
             if (show) {
                 bkFillAddItemSelects();
+                bkSyncGradeName();
                 if (!row.dataset.wired) {
                     row.dataset.wired = '1';
                     ['ai_cover', 'ai_pubdisc'].forEach(function (id) {
                         var el = document.getElementById(id);
                         if (el) el.addEventListener('input', bkAddPreview);
                     });
+                    var gSel = document.getElementById('ai_grade');
+                    if (gSel) gSel.addEventListener('change', bkSyncGradeName);
                 }
                 bkAddPreview();
             }
