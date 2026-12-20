@@ -3420,6 +3420,14 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             renderStore(bkMode);
         }
 
+        /* كج1 وكج2 يتجمعوا في عمود واحد اسمه «كي جي» */
+        function bkGradeColumnName(g2) {
+            var g = String(g2 == null ? '' : g2).trim();
+            if (g === 'كي جي ون 1' || g === 'كي جي تو 2' || g === 'كج1' || g === 'كج2'
+                || g.indexOf('كي جي') === 0 || g.indexOf('كيجي') === 0 || g.indexOf('كي جى') === 0) return 'كي جي';
+            return g2;
+        }
+
         function renderStore(mode) {
             bkMode = mode;
             let wrapper = document.getElementById('sectionsWrapper');
@@ -3427,12 +3435,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             let groups = {};
             
             globalExcelData.forEach(item => {
-                let key = mode === 'publisher' ? item.publisher : (mode === 'subject' ? item.subject : item.grade2);
+                let key = mode === 'publisher' ? item.publisher : (mode === 'subject' ? item.subject : bkGradeColumnName(item.grade2));
                 if (!groups[key]) groups[key] = [];
                 groups[key].push(item);
             });
 
-            let gradeOrder = ["كي جي ون 1", "كي جي تو 2", "🎒 الصف الأول الابتدائي", "🎒 الصف الثاني الابتدائي", "🎒 الصف الثالث الابتدائي", "🎒 الصف الرابع الابتدائي", "🎒 الصف الخامس الابتدائي", "🎒 الصف السادس الابتدائي", "🎒 الصف الأول الإعدادي", "🎒 الصف الثاني الإعدادي", "🎒 الصف الثالث الإعدادي", "🎓 الثانوية العامة (أولى ثانوي)", "🎓 الثانوية العامة (تانية ثانوي)", "🎓 الثانوية العامة (تالتة ثانوي)"];
+            let gradeOrder = ["كي جي", "كي جي ون 1", "كي جي تو 2", "🎒 الصف الأول الابتدائي", "🎒 الصف الثاني الابتدائي", "🎒 الصف الثالث الابتدائي", "🎒 الصف الرابع الابتدائي", "🎒 الصف الخامس الابتدائي", "🎒 الصف السادس الابتدائي", "🎒 الصف الأول الإعدادي", "🎒 الصف الثاني الإعدادي", "🎒 الصف الثالث الإعدادي", "🎓 الثانوية العامة (أولى ثانوي)", "🎓 الثانوية العامة (تانية ثانوي)", "🎓 الثانوية العامة (تالتة ثانوي)"];
             let publisherOrder = ["سلاح", "اضواء", "امتحان", "معاصر", "بت", "ستب", "اوكسفورد", "برافو", "تأسيس سليم", "توب", "ذا بيست ستارت", "دار الرحمة", "زج", "سندباد", "شون", "فرانكو", "قناة السويس", "قران كريم", "كيان", "مراجعات", "معلم القراءة", "مندليف", "ميرسي"];                
             
             let sortedGroupNames = Object.keys(groups).sort((a, b) => {
