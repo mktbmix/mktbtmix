@@ -2824,7 +2824,7 @@ mktbPaintBadge();
 (function () {
   if (location.search.indexOf('embed=2') !== -1) return;
   var root = document.documentElement;
-  var bar = null, raf = 0, items = [], lastColsH = -1;
+  var bar = null, raf = 0, items = [], lastColsH = -1, lastPad = 12;
 
   function headerOffset() {
     var h = document.getElementById('topHeader');
@@ -2847,10 +2847,12 @@ mktbPaintBadge();
   }
 
   function unpin(it) {
-    if (!it.on) return;
+    if (!it.on) { return; }
     it.head.style.transform = '';
     it.body.style.paddingTop = '';
     it.on = false;
+    it.pad = 12;
+    lastPad = 12;
   }
 
   function apply() {
@@ -2876,9 +2878,19 @@ mktbPaintBadge();
       if (d > 1 && hh > 0 && r.bottom > limit + 40) {
         if (d > maxD) d = maxD;
         d = Math.round(d);
+        var newPad = 12 + d;
+        var fresh = (it.pad === undefined);          /* عمود اترسم من جديد بعد اختيار صنف أو بحث */
+        var prevPad = fresh ? lastPad : it.pad;
+        var prevScroll = it.body.scrollTop;
         it.head.style.transform = 'translateY(' + d + 'px)';
         /* الحشو بيعوّض المسافة اللي العنوان اتزحلقها، فالكروت ما تستخبىش تحته */
-        it.body.style.paddingTop = (12 + d) + 'px';
+        it.body.style.paddingTop = newPad + 'px';
+        /* العمود الجديد بيرجع scrollTop بتاعه، فلازم نعوّض فرق الحشو عشان الكارت المختار يفضل في مكانه */
+        if (fresh && newPad !== prevPad) {
+          it.body.scrollTop = prevScroll + (newPad - prevPad);
+        }
+        it.pad = newPad;
+        lastPad = newPad;
         it.on = true;
       } else {
         unpin(it);
