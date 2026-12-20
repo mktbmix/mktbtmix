@@ -1661,7 +1661,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 var sheetIds = (wb.match(/sheetId="(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
                 var newSheetId = Math.max.apply(null, sheetIds.concat([0])) + 1;
                 rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + sheetPath.replace(/^xl\//, '') + '"/></Relationships>');
-                wb = wb.replace('</sheets>', '<sheet name="' + BK_TOTALS_SHEET + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
+                wb = wb.replace('</sheets>', '<sheet name="' + bkXmlEsc(BK_SUMMARY_SHEET) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
                 ct = ct.replace('</Types>', '<Override PartName="/' + sheetPath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/' + tablePath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>');
                 zip.file('xl/worksheets/_rels/sheet2.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table2.xml"/></Relationships>');
                 zip.file(relsPath, rels);
