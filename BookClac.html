@@ -184,13 +184,18 @@
         .btn-save-excel:hover{background:#b45309;}
 
         #bkToast{
-          position:fixed; top:0; left:0; right:0; transform:translateY(-110%);
-          background:#065f46; color:#fff; padding:14px 18px; border-radius:0 0 14px 14px;
+          position:fixed; top:0; left:50%; right:auto; transform:translate(-50%,-120%);
+          width:min(96vw, 920px); max-width:100vw; box-sizing:border-box;
+          background:#065f46; color:#fff; padding:12px 22px; border-radius:0 0 14px 14px;
           font-weight:bold; font-size:15px; line-height:1.7; text-align:center;
+          white-space:normal; overflow-wrap:anywhere; word-break:break-word;
           z-index:9500; box-shadow:0 8px 24px rgba(0,0,0,.3);
           transition:transform .3s ease; pointer-events:none;
         }
-        #bkToast.on{ transform:translateY(0); }
+        #bkToast.on{ transform:translate(-50%,0); }
+        @media (max-width:640px){
+          #bkToast{ width:100vw; font-size:13px; line-height:1.55; padding:10px 12px; border-radius:0 0 12px 12px; }
+        }
         #bkToast.saving{ background:#b45309; }
         #bkToast.ok{ background:#065f46; }
         #bkToast.warn{ background:#b91c1c; }
@@ -2494,7 +2499,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 groups[key].push(item);
             });
 
-            let gradeOrder = ["🎒 الصف الأول الابتدائي", "🎒 الصف الثاني الابتدائي", "🎒 الصف الثالث الابتدائي", "🎒 الصف الرابع الابتدائي", "🎒 الصف الخامس الابتدائي", "🎒 الصف السادس الابتدائي", "🎒 الصف الأول الإعدادي", "🎒 الصف الثاني الإعدادي", "🎒 الصف الثالث الإعدادي", "🎓 الثانوية العامة (أولى ثانوي)", "🎓 الثانوية العامة (تانية ثانوي)", "🎓 الثانوية العامة (تالتة ثانوي)"];
+            let gradeOrder = ["كيجي ون 1", "كيجي تو 2", "🎒 الصف الأول الابتدائي", "🎒 الصف الثاني الابتدائي", "🎒 الصف الثالث الابتدائي", "🎒 الصف الرابع الابتدائي", "🎒 الصف الخامس الابتدائي", "🎒 الصف السادس الابتدائي", "🎒 الصف الأول الإعدادي", "🎒 الصف الثاني الإعدادي", "🎒 الصف الثالث الإعدادي", "🎓 الثانوية العامة (أولى ثانوي)", "🎓 الثانوية العامة (تانية ثانوي)", "🎓 الثانوية العامة (تالتة ثانوي)"];
             let publisherOrder = ["سلاح", "اضواء", "امتحان", "معاصر", "بت", "ستب", "اوكسفورد", "برافو", "تأسيس سليم", "توب", "ذا بيست ستارت", "دار الرحمة", "زج", "سندباد", "شون", "فرانكو", "قناة السويس", "قران كريم", "كيان", "مراجعات", "معلم القراءة", "مندليف", "ميرسي"];                
             
             let sortedGroupNames = Object.keys(groups).sort((a, b) => {
