@@ -1936,6 +1936,11 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     return `<c r="${ref}"${style ? ` s="${style}"` : ''}><v>${Number(value) || 0}</v></c>`;
                 }
 
+                function buildFormulaCellV(ref, style, formula, value) {
+                    var vv = Number(value);
+                    if (!isFinite(vv)) vv = 0;
+                    return `<c r="${ref}"${style ? ` s="${style}"` : ''}><f>${escapeXml(formula)}</f><v>${vv}</v></c>`;
+                }
                 function buildFormulaCell(ref, style, formula) {
                     return `<c r="${ref}"${style ? ` s="${style}"` : ''}><f>${escapeXml(formula)}</f><v>0</v></c>`;
                 }
@@ -2069,6 +2074,20 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 let totalsRowXmlNow = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + endRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
                 let labelStyle = getCellStyle(getCellXml(totalsRowXmlNow, 'A' + endRow));
                 let sumStyle = getCellStyle(getCellXml(totalsRowXmlNow, 'J' + endRow));
+                /* مجموع كل عمود فاتورة (كمية × سعر الشراء) — عشان نخزّن القيمة مع المعادلة */
+                let colSums = {};
+                invoiceCols.forEach(function (icc) {
+                    let sum = 0;
+                    for (let rr = dataRowStart; rr <= dataRowEnd; rr++) {
+                        let mq = updatedSheetXml.match(new RegExp('<c r="' + icc.col + rr + '"[^>]*>(?:<f>[\\s\\S]*?</f>)?<v>([^<]*)</v>'));
+                        let q = mq ? parseFloat(mq[1]) : 0;
+                        let it = globalExcelData[rr - dataRowStart];
+                        let pr = it ? (Number(it.purchasePrice) || 0) : 0;
+                        sum += (isFinite(q) ? q : 0) * pr;
+                    }
+                    colSums[icc.col] = Math.round(sum * 100) / 100;
+                });
+
                 /* صف الإجمالي = الإجمالي قبل الخصم لكل أعمدة الفواتير */
                 (function () {
                     let totalsRe = new RegExp('<row\\b[^>]*\\br="' + endRow + '"[^>]*>[\\s\\S]*?</row>', 'i');
@@ -2079,15 +2098,17 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                         let cell = getCellXml(rowXml, icc.col + endRow);
                         if (!cell) return;
                         rowXml = setCellInRowXml(rowXml, icc.col + endRow,
-                            buildFormulaCell(icc.col + endRow, getCellStyle(cell), 'SUMPRODUCT(الجدول1[' + icc.name + '],الجدول1[سعر الشراء])'));
+                            buildFormulaCellV(icc.col + endRow, getCellStyle(cell), 'SUMPRODUCT(الجدول1[' + icc.name + '],الجدول1[سعر الشراء])', colSums[icc.col] || 0));
                     });
                     updatedSheetXml = updatedSheetXml.replace(mm[0], rowXml);
                 })();
 
                 let dcells = buildInlineStringCell('A' + discountRow, labelStyle, 'خصم ' + pctText + '%');
                 invoiceCols.forEach(function (icc) {
-                    dcells += buildFormulaCell(icc.col + discountRow, sumStyle,
-                        'SUMPRODUCT(الجدول1[' + icc.name + '],الجدول1[سعر الشراء])*' + pctText + '%');
+                    let base = colSums[icc.col] || 0;
+                    dcells += buildFormulaCellV(icc.col + discountRow, sumStyle,
+                        'SUMPRODUCT(الجدول1[' + icc.name + '],الجدول1[سعر الشراء])*' + pctText + '%',
+                        Math.round(base * pctVal) / 100);
                 });
 
                 if (discountIsNew) {
@@ -2108,7 +2129,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 let netIsNew = !existingNetRow;
                 let netCells = buildInlineStringCell('A' + netRow, labelStyle, 'الصافي');
                 invoiceCols.forEach(function (icc) {
-                    netCells += buildFormulaCell(icc.col + netRow, sumStyle, icc.col + endRow + '-' + icc.col + discountRow);
+                    let base = colSums[icc.col] || 0;
+                    let disc = Math.round(base * pctVal) / 100;
+                    netCells += buildFormulaCellV(icc.col + netRow, sumStyle, icc.col + endRow + '-' + icc.col + discountRow, Math.round((base - disc) * 100) / 100);
                 });
                 if (netIsNew) {
                     updatedSheetXml = bkShiftSheetRows(updatedSheetXml, netRow, 1);
