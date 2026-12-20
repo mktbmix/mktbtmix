@@ -163,6 +163,18 @@
         .btn-print:hover{background:#047857;}
         .btn-save-excel{background:#d97706;}
         .btn-save-excel:hover{background:#b45309;}
+
+        #bkToast{
+          position:fixed; top:0; left:0; right:0; transform:translateY(-110%);
+          background:#065f46; color:#fff; padding:14px 18px; border-radius:0 0 14px 14px;
+          font-weight:bold; font-size:15px; line-height:1.7; text-align:center;
+          z-index:9500; box-shadow:0 8px 24px rgba(0,0,0,.3);
+          transition:transform .3s ease; pointer-events:none;
+        }
+        #bkToast.on{ transform:translateY(0); }
+        #bkToast.saving{ background:#b45309; }
+        #bkToast.ok{ background:#065f46; }
+        #bkToast.warn{ background:#b91c1c; }
         
         @keyframes pulse-zoom {
             0% { transform: scale(1); }
@@ -492,10 +504,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         <label style="font-weight: bold; background: #fff; padding: 6px 10px; border-radius: 8px; border: 1px solid #d1d5db; display: flex; align-items: center; gap: 5px; cursor: pointer;">
             <input type="checkbox" id="priceTypeCheckbox" onchange="handlePriceTypeChange(this)" style="width:16px;height:16px;"> شراء
         </label>
-        <input type="number" id="extraDiscountInput" min="0" step="0.01" placeholder="خصم إضافي %" oninput="calculateTotals()" style="display:none; width:105px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
+        <input type="number" id="extraDiscountInput" min="0" step="0.01" value="2" placeholder="خصم إضافي %" oninput="calculateTotals()" style="display:none; width:105px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
+        <input type="text" id="invoiceColumnNameInput" placeholder="اسم عمود فاتورة الشراء" style="display:none; width:170px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
 
         <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:none;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
-        <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📊 حفظ بالأكسيل</button>
+        <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
+        <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">💾 حفظ على الموقع</button>
     </div>
 
     <div id="loginModalOverlay">
@@ -551,6 +565,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             </div>
         </div>
     </div>
+
+    <div id="bkToast"></div>
 
     <script>
         let globalExcelData = [];
@@ -620,6 +636,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 
                 document.getElementById('loadExcelBtn').style.display = 'flex';
                 document.getElementById('saveExcelBtn').style.display = 'flex';
+                document.getElementById('saveSiteBtn').style.display = 'flex';
+                document.getElementById('invoiceColumnNameInput').style.display = 'block';
                 document.getElementById('PrntBtn').style.display = 'flex';
 
                 calculateTotals();
@@ -631,6 +649,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         function cancelLogin() {
             document.getElementById('priceTypeCheckbox').checked = false;
             document.getElementById('extraDiscountInput').style.display = 'none';
+            document.getElementById('invoiceColumnNameInput').style.display = 'none';
             document.getElementById('loginModalOverlay').style.display = 'none';
         }
 
@@ -1085,10 +1104,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
         function printInvoice() { window.print(); }
 
-        async function addNewPurchaseInvoiceColumn() {
+        async function buildInvoiceWorkbook() {
             if (!originalExcelData) {
-                alert("يرجى تحميل ملف Excel أولاً!");
-                return;
+                return { ok: false, message: "يرجى تحميل ملف Excel أولاً!" };
             }
 
             try {
@@ -1101,8 +1119,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 let sheetFile = zip.file(sheetPath);
 
                 if (!sheetFile) {
-                    alert('⚠️ لم يتم العثور على ورقة Excel الأساسية، لذلك لم يتم حفظ الملف.');
-                    return;
+                    return { ok: false, message: '⚠️ لم يتم العثور على ورقة Excel الأساسية، لذلك لم يتم حفظ الملف.' };
                 }
 
                 let sheetXml = await sheetFile.async('string');
@@ -1128,15 +1145,13 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 }
 
                 if (!tableFile) {
-                    alert('⚠️ لم يتم العثور على تعريف الجدول "الجدول1" داخل ملف Excel، لذلك لم يتم حفظ الملف.');
-                    return;
+                    return { ok: false, message: '⚠️ لم يتم العثور على تعريف الجدول "الجدول1" داخل ملف Excel، لذلك لم يتم حفظ الملف.' };
                 }
 
                 let tableXml = await tableFile.async('string');
                 let tableRefMatch = tableXml.match(/<table\b[^>]*\bref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/i);
                 if (!tableRefMatch) {
-                    alert('⚠️ تعريف الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.');
-                    return;
+                    return { ok: false, message: '⚠️ تعريف الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.' };
                 }
 
                 let startColLetters = tableRefMatch[1].toUpperCase();
@@ -1166,8 +1181,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 let endCol = excelColumnNumber(endColLetters);
 
                 if (!startCol || !startRow || !endCol || !endRow || endCol < startCol || endRow < startRow) {
-                    alert('⚠️ تعريف الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.');
-                    return;
+                    return { ok: false, message: '⚠️ تعريف الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.' };
                 }
 
                 let expectedHeaderRow = startRow;
@@ -1186,8 +1200,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 }
 
                 if (tableColumnNames.length === 0) {
-                    alert('⚠️ تعريف رؤوس الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.');
-                    return;
+                    return { ok: false, message: '⚠️ تعريف رؤوس الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.' };
                 }
 
                 let maxNum = 0;
@@ -1199,7 +1212,19 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     }
                 });
 
-                let newColumnName = `فاتورة شراء - ${maxNum + 1}`;
+                let requestedColumnName = String((document.getElementById('invoiceColumnNameInput') || {}).value || '').trim().replace(/\s+/g, ' ');
+                let newColumnName;
+                if (requestedColumnName) {
+                    let alreadyExists = tableColumnNames.some(function (name) {
+                        return String(name || '').trim() === requestedColumnName;
+                    });
+                    if (alreadyExists) {
+                        return { ok: false, message: `⚠️ فيه عمود اسمه "${requestedColumnName}" موجود بالفعل في الملف، فمفيش أي حاجة هتتحفظ ومفيش أي بيانات هتتغير. غيّر الاسم وجرّب تاني.` };
+                    }
+                    newColumnName = requestedColumnName;
+                } else {
+                    newColumnName = `فاتورة شراء - ${maxNum + 1}`;
+                }
                 let newCol = endCol + 1;
                 let newColLetters = excelColumnLetters(newCol);
 
@@ -1249,8 +1274,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 let headerRowRegex = new RegExp(`<row\\b[^>]*\\br="${expectedHeaderRow}"[^>]*>[\\s\\S]*?<\\/row>`, 'i');
                 let headerRowMatch = updatedSheetXml.match(headerRowRegex);
                 if (!headerRowMatch) {
-                    alert('⚠️ لم يتم العثور على صف رؤوس الجدول، لذلك لم يتم حفظ الملف.');
-                    return;
+                    return { ok: false, message: '⚠️ لم يتم العثور على صف رؤوس الجدول، لذلك لم يتم حفظ الملف.' };
                 }
 
                 let headerRowXml = headerRowMatch[0];
@@ -1259,8 +1283,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 let newHeaderCell = buildInlineStringCell(`${newColLetters}${expectedHeaderRow}`, headerStyle, newColumnName);
 
                 if (getCellXml(headerRowXml, `${newColLetters}${expectedHeaderRow}`)) {
-                    alert('⚠️ يوجد بالفعل عمود في مكان العمود الجديد، لذلك لم يتم حفظ الملف حتى لا يتم استبدال بيانات موجودة.');
-                    return;
+                    return { ok: false, message: '⚠️ يوجد بالفعل عمود في مكان العمود الجديد، لذلك لم يتم حفظ الملف حتى لا يتم استبدال بيانات موجودة.' };
                 }
 
                 headerRowXml = headerRowXml.replace('</row>', newHeaderCell + '</row>');
@@ -1293,7 +1316,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                             let sourceTotalCell = getCellXml(totalsRowXml, `${endColLetters}${totalsRowNumber}`);
                             let totalStyle = getCellStyle(sourceTotalCell);
                             
+                            let extraDiscountPct = parsePrice(document.getElementById('extraDiscountInput').value);
+                            let extraDiscountText = String(Number(extraDiscountPct.toFixed(4)));
                             let totalFormula = `SUMPRODUCT(الجدول1[${newColumnName}],الجدول1[سعر الشراء])`;
+                            if (extraDiscountPct > 0) {
+                                totalFormula = totalFormula + '-(' + totalFormula + '*' + extraDiscountText + '%)';
+                            }
                             let currentStockFormula = `SUM(الجدول1[@[فاتورة شراء 1]:[${newColumnName}]])`;
                             let newTotalCell = buildFormulaCell(`${newColLetters}${totalsRowNumber}`, totalStyle, totalFormula);
                             totalsRowXml = totalsRowXml.replace('</row>', newTotalCell + '</row>');
@@ -1320,8 +1348,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
                 let countMatch = updatedTableXml.match(/(<tableColumns\b[^>]*\bcount=")([0-9]+)("[^>]*>)/i);
                 if (!countMatch) {
-                    alert('⚠️ تعريف أعمدة الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.');
-                    return;
+                    return { ok: false, message: '⚠️ تعريف أعمدة الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.' };
                 }
 
                 let currentColumnCount = parseInt(countMatch[2], 10);
@@ -1352,21 +1379,119 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     compression: 'STORE'
                 });
 
-                let downloadUrl = URL.createObjectURL(outputBuffer);
-                let link = document.createElement('a');
-                link.href = downloadUrl;
-                link.download = excelFileName;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+                let buffer = new Uint8Array(await outputBuffer.arrayBuffer());
 
-                originalExcelData = new Uint8Array(await outputBuffer.arrayBuffer());
-
-                alert(`تم إضافة العمود "${newColumnName}" بنجاح، وتم نقل كميات الأصناف المختارة إلى صفوفها الصحيحة مع الحفاظ على تعريف الجدول والتنسيق والمعادلات الموجودة.`);
+                return { ok: true, blob: outputBuffer, buffer: buffer, columnName: newColumnName };
             } catch (error) {
                 console.error('خطأ حفظ Excel:', error);
-                alert("⚠️ حدث خطأ أثناء حفظ ملف Excel، لذلك لم يتم حفظ الملف.");
+                return { ok: false, message: "⚠️ حدث خطأ أثناء تجهيز ملف Excel، لذلك لم يتم حفظ الملف." };
+            }
+        }
+
+        async function addNewPurchaseInvoiceColumn() {
+            let built = await buildInvoiceWorkbook();
+            if (!built.ok) { alert(built.message); return; }
+
+            let downloadUrl = URL.createObjectURL(built.blob);
+            let link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = excelFileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+            originalExcelData = built.buffer;
+
+            alert(`تم إضافة العمود "${built.columnName}" بنجاح، وتم نقل كميات الأصناف المختارة إلى صفوفها الصحيحة مع الحفاظ على تعريف الجدول والتنسيق والمعادلات الموجودة.`);
+        }
+
+        /* ===== الحفظ على الموقع — نفس مفتاح الحفظ بتاع صفحة العروض ===== */
+        var GH_OWNER = 'mktbmix';
+        var GH_REPO = 'mktbtmix';
+        var GH_BRANCH = 'main';
+        var GH_XLSX_PATH = 'BookClac.xlsx';
+
+        function ghToken() {
+            try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; }
+        }
+        function setGhToken(t) {
+            try { if (t) localStorage.setItem('offersGhToken', t); else localStorage.removeItem('offersGhToken'); } catch (e) {}
+        }
+        function b64bytes(bytes) {
+            var bin = '';
+            for (var i = 0; i < bytes.length; i += 0x8000) {
+                bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            }
+            return btoa(bin);
+        }
+        function bkToast(text, cls, ms) {
+            var t = document.getElementById('bkToast');
+            if (!t) return;
+            t.textContent = text;
+            t.className = cls + ' on';
+            if (ms) setTimeout(function () { t.className = cls; }, ms);
+        }
+
+        async function saveInvoiceToSite() {
+            if (!originalExcelData) { alert("يرجى تحميل ملف Excel أولاً!"); return; }
+
+            var token = ghToken();
+            if (!token) {
+                token = (prompt('الصق مفتاح الحفظ (مرة واحدة بس على الجهاز ده):') || '').trim();
+                if (!token) { bkToast('مش هيتحفظ على الموقع: مفيش مفتاح حفظ', 'warn', 9000); return; }
+                setGhToken(token);
+            }
+
+            var btn = document.getElementById('saveSiteBtn');
+            var oldLabel = btn ? btn.textContent : '';
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ…'; }
+            bkToast('جارٍ الحفظ على الموقع…', 'saving', 0);
+
+            try {
+                var built = await buildInvoiceWorkbook();
+                if (!built.ok) { bkToast(built.message, 'warn', 14000); return; }
+
+                var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_XLSX_PATH;
+                var headers = {
+                    'Authorization': 'Bearer ' + token,
+                    'Accept': 'application/vnd.github+json',
+                    'Content-Type': 'application/json'
+                };
+
+                var metaResp = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
+                if (metaResp.status === 401 || metaResp.status === 403) throw new Error('auth');
+                if (!metaResp.ok) throw new Error('read ' + metaResp.status);
+                var meta = await metaResp.json();
+
+                var body = {
+                    message: 'صفحة الكتب: عمود ' + built.columnName + ' بكميات فاتورة الشراء',
+                    content: b64bytes(built.buffer),
+                    branch: GH_BRANCH
+                };
+                if (meta && meta.sha) body.sha = meta.sha;
+
+                var putResp = await fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
+                if (putResp.status === 401 || putResp.status === 403) throw new Error('auth');
+                if (putResp.status === 409) throw new Error('الملف اتغيّر من مكان تاني، جرّب تحفظ تاني');
+                if (!putResp.ok) {
+                    var errText = await putResp.text();
+                    throw new Error('write ' + putResp.status + ' ' + errText.slice(0, 120));
+                }
+
+                originalExcelData = built.buffer;
+                var nameInput = document.getElementById('invoiceColumnNameInput');
+                if (nameInput) nameInput.value = '';
+                bkToast('اتحدّث على الموقع ✅ — عمود ' + built.columnName + ' اتحفظ في ملف الأكسيل', 'ok', 12000);
+            } catch (err) {
+                if (err && err.message === 'auth') {
+                    setGhToken('');
+                    bkToast('مفتاح الحفظ مش مقبول أو مش مسموح له يكتب في ملف الأكسيل. اتمسح، هيتحط من جديد لما تحفظ.', 'warn', 15000);
+                } else {
+                    bkToast('فشل الحفظ: ' + (err && err.message ? err.message : 'مشكلة في الاتصال'), 'warn', 15000);
+                }
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
             }
         }
 
