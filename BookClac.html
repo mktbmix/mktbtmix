@@ -3049,7 +3049,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         function bkAutoSaveAfterAdd() {
             if (typeof ghToken !== 'function') return;
             if (!ghToken()) {
-                bkToast('الصنف اتضاف في الكروت. الحفظ على الموقع محتاج مفتاح الحفظ على الجهاز — بيتحفظ مع أول «حفظ على الموقع».', 'warn', 16000);
+                bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «💾 حفظ على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
                 return;
             }
             bkToast('بيتحفظ على الموقع…', 'saving', 0);
