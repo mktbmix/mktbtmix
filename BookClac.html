@@ -2251,6 +2251,9 @@ mktbPaintBadge();
     return out;
   }
   function lookup(t, fn) { var vs = variants(t), i, r; for (i = 0; i < vs.length; i++) { r = fn(vs[i]); if (r) return r; } return null; }
+  /* كلمات الصف/السنة بتتفهم من resolveGrade، ومش بتفلتر لوحدها */
+  var CTX_WORDS = ['سنه', 'سن', 'صف', 'دراسي', 'دراسيه'];
+  function isCtxWord(t) { return lookup(t, function (v) { return CTX_WORDS.indexOf(v) !== -1; }) === true; }
   function isFiller(t) { return lookup(t, function (v) { return FILLERS.indexOf(v) !== -1; }) === true; }
   function isGeneric(t) { return lookup(t, function (v) { return GENERIC.indexOf(v) !== -1; }) === true; }
 
@@ -2308,7 +2311,7 @@ mktbPaintBadge();
    ['عربي', ['عربي', 'عربى', 'عربيه', 'arabic']],
    ['رياضه', ['رياضه', 'رياضيات', 'رياضة', 'ماث', 'math', 'maths', 'حساب', 'حسابي']],
    ['علوم', ['علوم', 'ساينس', 'science']],
-   ['دراسات', ['دراسات', 'سوشيال', 'اجتماعيات', 'social']],
+   ['دراسات', ['دراسات', 'سوشيال', 'اجتماعيات', 'social', 'مواد', 'المواد']],
    ['دين', ['دين', 'تربيه دينيه', 'religion']],
    ['بلس', ['بلس', 'plus']],
    ['ستيب اهيد', ['ستيب اهيد', 'ستيب أهيد', 'استب هيد', 'استبهد', 'استب', 'ستيب', 'ستب', 'step ahead', 'stepahead', 'step', 'ahead']]].forEach(function (g) {
@@ -2532,6 +2535,8 @@ mktbPaintBadge();
          .replace(/لغه\s+(عربيه|عربي|عربى)/g, 'عربي')
          .replace(/دراسات\s+اجتماعيه/g, 'دراسات')
          .replace(/تربيه\s+دينيه/g, 'دين');
+    /* «مواد سنة …» = العام الدراسي مش مادة دراسات */
+    q = q.replace(/(^|\s)(?:مواد|المواد)(?=\s+(?:ال)?سنه(?:\s|$))/g, '$1');
     var gd = resolveGrade(q);
     q = gd.rest;
     GRADEMAP.forEach(function (g) { q = q.replace(g[0], g[1]); });
@@ -2542,6 +2547,7 @@ mktbPaintBadge();
     toks.forEach(function (t) {
       if (isFiller(t)) return;
       if (isGeneric(t)) return;
+      if (isCtxWord(t)) return;
       if (t.length < 2 && !/^[0-9]$/.test(t)) return;
       if (words.indexOf(t) === -1) words.push(t);
     });
