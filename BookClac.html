@@ -1647,7 +1647,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             if (!mainName) return;
             var mainRef = "'" + mainName.replace(/'/g, "''") + "'";
 
-            var sheetPath = 'xl/worksheets/sheet2.xml';
+            var usedSheets = (rels.match(/worksheets\/sheet(\d+)\.xml/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+            var freeIdx = Math.max.apply(null, usedSheets.concat([1])) + 1;
+            var sheetPath = 'xl/worksheets/sheet' + freeIdx + '.xml';
             var tablePath = 'xl/tables/table2.xml';
             var existing = wb.match(new RegExp('<sheet\\b[^>]*name="' + BK_SUMMARY_SHEET + '"[^>]*/>'));
             if (existing) {
