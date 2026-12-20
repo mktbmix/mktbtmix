@@ -1526,12 +1526,36 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             rows += '<row r="' + (t + 4) + '">' + str('A' + (t + 4), 'الرصيد السابق') + numc('F' + (t + 4), 0) + '</row>';
             rows += '<row r="' + (t + 5) + '">' + str('A' + (t + 5), 'المدفوع') + numc('F' + (t + 5), Number(o.paid) || 0) + '</row>';
             rows += '<row r="' + (t + 6) + '">' + str('A' + (t + 6), 'الرصيد') + fml('F' + (t + 6), 'F' + (t + 4) + '+F' + (t + 2) + '-F' + (t + 5)) + '</row>';
+            rows += '<row r="' + (t + 7) + '">' + str('A' + (t + 7), 'المطبوع على الفاتورة') + numc('F' + (t + 7), 0) + '</row>';
+            rows += '<row r="' + (t + 8) + '">' + str('A' + (t + 8), 'الفرق عن المطبوع') + fml('F' + (t + 8), 'F' + t + '-F' + (t + 7)) + '</row>';
+
+            /* جدول أصناف معرّف باسم التاب */
+            var tblName = ('_' + name).replace(/[\s\-]+/g, '_').replace(/[^\u0621-\u064Aa-zA-Z0-9_]/g, '');
+            if (!tblName || tblName === '_') tblName = '_invoice';
+            var tblIds = [];
+            zip.forEach(function (pp) {
+                if (/^xl\/tables\/table\d+\.xml$/i.test(pp)) tblIds.push(parseInt(pp.replace(/\D/g, ''), 10));
+            });
+            var tblId = Math.max.apply(null, tblIds.concat([1])) + 1;
+            var tblPath = 'xl/tables/table' + tblId + '.xml';
+            var tblXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="' + tblId + '" name="' + bkXmlEsc(tblName) + '" displayName="' + bkXmlEsc(tblName) + '" ref="A7:G' + lastItemRow + '" headerRowCount="1" totalsRowShown="0">'
+                + '<autoFilter ref="A7:G' + lastItemRow + '"/><tableColumns count="7">'
+                + head.map(function (h, i) { return '<tableColumn id="' + (i + 1) + '" name="' + bkXmlEsc(h) + '"/>'; }).join('')
+                + '</tableColumns><tableStyleInfo name="TableStyleMedium4" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>';
+            zip.file(tblPath, tblXml);
+            zip.file('xl/worksheets/_rels/sheet' + idx + '.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table' + tblId + '.xml"/></Relationships>');
+            ct = await zip.file('[Content_Types].xml').async('string');
+            if (ct.indexOf('/' + tblPath) === -1) {
+                ct = ct.replace('</Types>', '<Override PartName="/' + tblPath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>');
+                zip.file('[Content_Types].xml', ct);
+            }
 
             var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-                + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
                 + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>'
                 + '<cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="34" customWidth="1"/><col min="4" max="7" width="12" customWidth="1"/></cols>'
-                + '<sheetData>' + rows + '</sheetData></worksheet>';
+                + '<sheetData>' + rows + '</sheetData><tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>';
             zip.file(sheetPath, sheetXml);
         }
 
