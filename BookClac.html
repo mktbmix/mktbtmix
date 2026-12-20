@@ -791,6 +791,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             let firstSheetName = workbookData.SheetNames[0];
             let worksheet = workbookData.Sheets[firstSheetName];
             globalExcelData = XLSX.utils.sheet_to_json(worksheet);
+            window.__bkRawRows = globalExcelData;
 
             excelJSWorkbook = new ExcelJS.Workbook();
             await excelJSWorkbook.xlsx.load(data);
@@ -858,6 +859,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 };
             });
             renderStore('grade');
+            try { await bkPrimePayBox(data); } catch (eP) { console.warn('prime', eP); }
         }
 
         /* إعادة رسم بالبحث الحالي لو فيه بحث شغّال — عشان اختيار صنف ما يرجّعش كل الكتب ويطيّر مكانه */
@@ -1459,6 +1461,43 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             } catch (e) { console.warn('totals read', e); }
             try { bkFillPayInvoices(); bkRenderBalance(); } catch (e2) {}
         }
+        /* تجهيز مربع «دفعة» والرصيد أول ما الصفحة تفتح — من الملف نفسه بدون أي حفظ */
+        async function bkPrimePayBox(data) {
+            try {
+                if (typeof JSZip !== 'undefined' && data) {
+                    var zip = await JSZip.loadAsync(data);
+                    await bkReadTotalsSheet(zip);   /* تاب الملخص لو موجود: مدفوعات + ملاحظات */
+                }
+            } catch (e) { console.warn('prime totals', e); }
+            try {
+                var rows = window.__bkRawRows || [];
+                var names = [];
+                var firstRow = rows[0] || {};
+                Object.keys(firstRow).forEach(function (k) {
+                    if (String(k).indexOf('فاتورة شراء') !== -1) names.push(k);
+                });
+                names.forEach(function (nm) {
+                    if (BK_INV_SUMMARY[nm]) { BK_INV_SUMMARY[nm].paid = Number(BK_PAYMENTS[nm]) || 0; return; }
+                    var total = 0;
+                    rows.forEach(function (r) {
+                        var q = Number(r[nm]) || 0;
+                        var pr = Number(r['سعر الشراء']) || 0;
+                        total += q * pr;
+                    });
+                    total = Math.round(total * 100) / 100;
+                    var disc = Math.round(total * 2) / 100;
+                    BK_INV_SUMMARY[nm] = {
+                        total: total,
+                        disc: disc,
+                        net: Math.round((total - disc) * 100) / 100,
+                        paid: Number(BK_PAYMENTS[nm]) || 0
+                    };
+                });
+                bkFillPayInvoices();
+                bkRenderBalance();
+            } catch (e2) { console.warn('prime paybox', e2); }
+        }
+
         async function bkEnsureSheet(zip, name, sheetPathHint) {
             var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return null;
             var wb = await wbFile.async('string');
