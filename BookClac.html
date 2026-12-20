@@ -158,6 +158,9 @@
         .qty-input{width:40px;text-align:center;border:1px solid #d1d5db;border-radius:6px;padding:3px;font-weight:bold;font-size:14px;outline:none;}
         
         .bottom-actions{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:30px;flex-wrap:wrap;}
+        .book-admin-gate{display:flex;justify-content:center;margin:10px auto 40px auto;opacity:.45;}
+        .book-admin-gate label{display:flex;align-items:center;gap:6px;cursor:pointer;background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:6px 10px;font-weight:bold;color:#333;}
+        .book-admin-gate input{width:16px;height:16px;cursor:pointer;}
         .btn-action{padding:10px 18px;border-radius:10px;font-weight:bold;font-size:15px;border:none;cursor:pointer;color:white;display:flex;align-items:center;gap:6px;box-shadow:0 2px 4px rgba(0,0,0,0.1);transition:0.2s;}
         .btn-print{background:#059669;}
         .btn-print:hover{background:#047857;}
@@ -501,9 +504,6 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             <option value="subject">نوع المادة</option>
         </select>
         
-        <label style="font-weight: bold; background: #fff; padding: 6px 10px; border-radius: 8px; border: 1px solid #d1d5db; display: flex; align-items: center; gap: 5px; cursor: pointer;">
-            <input type="checkbox" id="priceTypeCheckbox" onchange="handlePriceTypeChange(this)" style="width:16px;height:16px;"> شراء
-        </label>
         <input type="number" id="extraDiscountInput" min="0" step="0.01" value="2" placeholder="خصم إضافي %" oninput="calculateTotals()" style="display:none; width:105px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
         <input type="text" id="invoiceColumnNameInput" placeholder="اسم عمود فاتورة الشراء" style="display:none; width:170px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
 
@@ -514,7 +514,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
     <div id="loginModalOverlay">
         <div class="login-box">
-            <h3>تسجيل دخول قسم الشراء</h3>
+            <h3>تسجيل دخول</h3>
             <p style="font-size:13px; color:#6b7280;">يرجى إدخال اسم المستخدم وكلمة المرور</p>
             <input type="text" id="loginUsername" placeholder="اسم المستخدم">
             <input type="password" id="loginPassword" placeholder="كلمة المرور">
@@ -621,6 +621,15 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 return;
             }
             document.getElementById('extraDiscountInput').style.display = checkbox.checked ? 'block' : 'none';
+            if (!checkbox.checked) {
+                globalExcelData.forEach(item => {
+                    if (isItemLocked(item)) {
+                        item.selected = false;
+                        item.qty = 0;
+                    }
+                });
+            }
+            renderStore(bkMode || 'grade');
             calculateTotals();
         }
 
@@ -640,6 +649,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 document.getElementById('invoiceColumnNameInput').style.display = 'block';
                 document.getElementById('PrntBtn').style.display = 'flex';
 
+                renderStore(bkMode || 'grade');
                 calculateTotals();
             } else {
                 alert('اسم المستخدم أو كلمة المرور غير صحيحة!');
@@ -866,6 +876,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         // الصنف من غير سعر غلاف = لسه منزلش السوق: يظهر «قريبًا» وميتحددش وميتطلبش
         function isItemLocked(item) {
             if (!item) return true;
+            if (document.getElementById('priceTypeCheckbox').checked) return false;
             let rawBeforeStr = String(item.rawPriceBefore ?? '').trim();
             return !Number.isFinite(item.priceBefore) ||
                    rawBeforeStr === '0' || rawBeforeStr === '0.0' || rawBeforeStr === '0.00' ||
@@ -1613,6 +1624,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     
                     let statusBadgeHtml = '';
                     let isUnreleased = !Number.isFinite(item.priceBefore) || rawBeforeStr === '0' || rawBeforeStr === '0.0' || rawBeforeStr === '0.00' || rawBeforeStr === 'لسة منزلش' || rawBeforeStr === 'ما نزلش';
+                    let showSelectionControls = document.getElementById('priceTypeCheckbox').checked || !isUnreleased;
                     let isNoDiscount = item.priceBefore === item.priceAfter;
                     let isSoldOut = item.priceAfter === 0 || rawAfterStr === '0' || rawAfterStr === '0.0' || rawAfterStr === '0.00' || rawAfterStr === 'خلصان';
                     
@@ -1627,7 +1639,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     card.innerHTML = `
                         <div class="book-row-top">
                             <span class="book-title">${item.title}</span>
-                            ${isUnreleased ? `` : `<input type="checkbox" class="book-checkbox" ${item.selected ? 'checked' : ''} onchange="toggleSelect(${item.id}, this.checked)">`}
+                            ${showSelectionControls ? `<input type="checkbox" class="book-checkbox" ${item.selected ? 'checked' : ''} onchange="toggleSelect(${item.id}, this.checked)">` : ``}
                         </div>
                         ${statusBadgeHtml ? `<div style="margin-top:2px;">${statusBadgeHtml}</div>` : ''}
                         <div class="book-row-bottom">
@@ -1639,11 +1651,11 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                                       `<span class="old-price">${item.originalPrice}ج</span><span class="separator-symbol">|</span><span class="discount-price">${item.discountPrice}ج</span>`
                                 }
                             </div>
-                            ${isUnreleased ? `` : `<div class="qty-controls">
+                            ${showSelectionControls ? `<div class="qty-controls">
                                 <button type="button" class="qty-btn minus" onclick="updateQty(${item.id}, -1)">-</button>
                                 <input type="text" class="qty-input" value="${item.qty}" onchange="setQty(${item.id}, this.value)">
                                 <button type="button" class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
-                            </div>`}
+                            </div>` : ``}
                         </div>
                     `;
                     bodyDiv.appendChild(card);
@@ -2326,5 +2338,10 @@ mktbPaintBadge();
   }
 })();
 </script>
+<div class="book-admin-gate">
+    <label>
+        <input type="checkbox" id="priceTypeCheckbox" onchange="handlePriceTypeChange(this)" style="width:16px;height:16px;">
+    </label>
+</div>
 </body>
 </html>
