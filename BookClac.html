@@ -111,7 +111,9 @@
         .main-container{max-width:1400px;margin:0 auto;padding:0 20px;}
         .scroll-nav-container{display:flex;align-items:center;gap:10px;margin-bottom:15px;}
         
-        .sections-wrapper{display:flex;gap:15px;overflow-x:auto;padding-bottom:10px;scroll-behavior:smooth;flex:1;min-height:150px;align-items:flex-start;}        
+        .sections-wrapper{display:flex;gap:15px;overflow-x:auto;padding-bottom:10px;scroll-behavior:smooth;flex:1;min-height:150px;align-items:flex-start;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
+        /* السحب الأفقي بين الأعمدة: الجسم الداخلي للعمود يتحرك رأسي بس، فأي سحب أفقي يروح للحاوية */
+        .category-body{touch-action:pan-y;}        
         .sections-wrapper::-webkit-scrollbar{height:12px;}
         .sections-wrapper::-webkit-scrollbar-track{background:#e5e7eb;border-radius:6px;}
         .sections-wrapper::-webkit-scrollbar-thumb{background:#10b981;border-radius:6px;}
@@ -608,7 +610,6 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
     </div>
     <div id="addItemActions" class="bk-addacts" style="display:none;">
         <div class="bk-aacts">
-            <button type="button" class="bk-aok" onclick="bkAddItem()">➕ إضافة الصنف</button>
             <button type="button" class="bk-acancel" onclick="bkToggleAddItem(false)">إلغاء</button>
         </div>
     </div>
