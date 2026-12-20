@@ -160,6 +160,12 @@
         .purchase-price-box label{font-size:12px;font-weight:800;color:#047857;white-space:nowrap;}
         .purchase-price-input{width:82px;text-align:center;border:1px solid #d1d5db;border-radius:8px;padding:5px 6px;font-weight:bold;font-size:14px;outline:none;font-family:'Cairo',sans-serif;background:#fff;}
         .purchase-price-input:focus{border-color:#10b981;box-shadow:0 0 0 2px rgba(16,185,129,.15);}
+        .pp-calc{font-size:13px;color:#6b7280;margin-top:1px;line-height:1.35;}
+        .pp-calc:empty{display:none;}
+        .pp-calc .pp-old{text-decoration:line-through;color:#9ca3af;font-weight:600;}
+        .pp-calc .pp-sep{margin:0 4px;color:#9ca3af;font-weight:bold;}
+        .pp-calc .pp-new{color:#059669;font-weight:800;font-size:15px;}
+        .pp-calc .pp-warn{font-size:12px;font-weight:700;color:#b45309;}
         
         .bottom-actions{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:30px;flex-wrap:wrap;}
         .book-admin-gate{display:flex;justify-content:center;margin:10px auto 40px auto;opacity:.45;}
@@ -721,6 +727,15 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     priceAfterNum = priceBeforeNum * 0.85;
                 }
 
+                // الكارت عنده سعر غلاف بالفعل؟ (ولو لأ يبقى «قريبًا»)
+                let coverRawStr = String(rawBefore == null ? '' : rawBefore).trim();
+                let coverIsEmpty = !Number.isFinite(priceBeforeNum) || coverRawStr === '' ||
+                    coverRawStr === '0' || coverRawStr === '0.0' || coverRawStr === '0.00' ||
+                    coverRawStr === 'لسة منزلش' || coverRawStr === 'ما نزلش';
+                let purchasePriceNum = parseFloat(row['سعر الشراء']);
+                if (!isFinite(purchasePriceNum) || purchasePriceNum < 0) purchasePriceNum = 0;
+                let purchaseStartText = coverIsEmpty ? '' : formatPurchaseInput(purchasePriceNum);
+
                 return {
                     id: index,
                     originalGrade: gradeVal,
@@ -737,9 +752,11 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     discountPrice: isFinite(priceAfterNum) ? priceAfterNum : (parseFloat(rawBefore) || 0),
                     priceBefore: priceBeforeNum,
                     priceAfter: priceAfterNum,
-                    purchasePrice: parseFloat(row['سعر الشراء']) || 0,
+                    purchasePrice: purchasePriceNum,
                     publisherDiscount: (function () { let d = parseFloat(row['خصم الناشر']); return isFinite(d) ? d : null; })(),
-                    purchasePriceInput: '',
+                    isFoundation: String(row['الصف'] || '').trim() === 'كتب التأسيس',
+                    purchasePriceInput: purchaseStartText,
+                    purchasePriceStart: purchaseStartText,
                     currentStock: parseFloat(row['الرصيد الحالي']) || 0,
                     qty: 0,
                     selected: false
@@ -879,11 +896,66 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             return Number(val).toFixed(2);
         }
 
-        // سعر الشراء اللي بيتكتب في وضع الإدارة للكروت اللي لسه من غير سعر غلاف
+        // رقم من المربع: بيقبل الأرقام العربية والفواصل
+        function parsePurchaseNumber(val) {
+            let s = String(val == null ? '' : val).trim()
+                .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+                .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+                .replace(/,/g, '.');
+            let n = parseFloat(s);
+            return isFinite(n) ? n : NaN;
+        }
+
+        // قيمة المربع اللي بتتعرض (من غير كسور زيادة)
+        function formatPurchaseInput(n) {
+            let v = Number(n);
+            if (!isFinite(v) || v <= 0) return '';
+            return String(Math.round(v * 100) / 100);
+        }
+
+        function formatPriceShort(n) {
+            let v = Number(n);
+            if (!isFinite(v)) return '0';
+            return String(Math.round(v * 100) / 100);
+        }
+
+        // سعر الغلاف = سعر الشراء ÷ (1 − خصم الناشر/100) مقرّب
+        function computedCoverFromPurchase(item, purchase) {
+            let disc = item ? item.publisherDiscount : null;
+            if (disc === null || disc === undefined || !isFinite(disc) || disc <= 0 || disc >= 100) return null;
+            let cover = Math.round(purchase / (1 - disc / 100));
+            return (isFinite(cover) && cover > 0) ? cover : null;
+        }
+
+        // بعد الخصم: الغلاف ناقص 15% (وكتب التأسيس من غير خصم) — نفس قاعدة الصفحة
+        function afterDiscountForCover(item, cover) {
+            return (item && item.isFoundation) ? cover : Math.round(cover * 85) / 100;
+        }
+
+        // السطر الحسابي اللي تحت مربع سعر الشراء (وضع الإدارة بس)
+        function purchaseCalcInner(item) {
+            if (!item) return '';
+            let typed = String(item.purchasePriceInput == null ? '' : item.purchasePriceInput).trim();
+            if (!typed) return '';
+            let purchase = parsePurchaseNumber(typed);
+            if (!isFinite(purchase) || purchase <= 0) return '';
+            let disc = item.publisherDiscount;
+            if (disc === null || disc === undefined || !isFinite(disc) || disc <= 0 || disc >= 100) {
+                return '<span class="pp-warn">مفيش نسبة خصم للدار دي</span>';
+            }
+            let cover = computedCoverFromPurchase(item, purchase);
+            if (cover === null) return '';
+            let after = afterDiscountForCover(item, cover);
+            return '<span class="pp-old">' + cover + 'ج</span><span class="pp-sep">|</span><span class="pp-new">' + formatPriceShort(after) + 'ج</span>';
+        }
+
+        // سعر الشراء اللي بيتكتب في وضع الإدارة — بيحدّث سطر الحساب لحظيًا
         function setPurchasePrice(id, val) {
             let item = globalExcelData.find(i => i.id === id);
             if (!item) return;
             item.purchasePriceInput = String(val == null ? '' : val);
+            let line = document.getElementById('pc-' + id);
+            if (line) line.innerHTML = purchaseCalcInner(item);
         }
 
         // الصنف من غير سعر غلاف = لسه منزلش السوق: يظهر «قريبًا» وميتحددش وميتطلبش
@@ -1385,6 +1457,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
                 /* ===== سعر الغلاف من سعر الشراء ===== */
                 let coverUpdates = [];
+                let newCovers = 0;
+                let changedCovers = 0;
                 let skippedNoDiscount = [];
                 let invalidPrices = 0;
 
@@ -1395,17 +1469,19 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     let typed = String(coverItem.purchasePriceInput == null ? '' : coverItem.purchasePriceInput).trim();
                     if (!typed) continue;
 
-                    let purchase = parseFloat(String(typed)
-                        .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-                        .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
-                        .replace(/,/g, '.'));
+                    let purchase = parsePurchaseNumber(typed);
                     if (!isFinite(purchase) || purchase <= 0) { invalidPrices++; continue; }
 
-                    let existingCover = String(coverItem.rawPriceBefore ?? '').trim();
+                    let existingCover = String(coverItem.rawPriceBefore == null ? '' : coverItem.rawPriceBefore).trim();
                     let coverIsEmpty = !Number.isFinite(coverItem.priceBefore) || existingCover === '' ||
                         existingCover === '0' || existingCover === '0.0' || existingCover === '0.00' ||
                         existingCover === 'لسة منزلش' || existingCover === 'ما نزلش';
-                    if (!coverIsEmpty) continue;
+
+                    // الكارت اللي عنده سعر غلاف بالفعل: لو الرقم زي ما هو بالظبط، مفيش أي تغيير
+                    if (!coverIsEmpty) {
+                        let startNum = parsePurchaseNumber(coverItem.purchasePriceStart);
+                        if (isFinite(startNum) && Math.abs(startNum - purchase) < 0.005) continue;
+                    }
 
                     let pubDiscount = coverItem.publisherDiscount;
                     if (pubDiscount === null || !isFinite(pubDiscount) || pubDiscount <= 0 || pubDiscount >= 100) {
@@ -1416,6 +1492,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     let coverPrice = Math.round(purchase / (1 - pubDiscount / 100));
                     if (!isFinite(coverPrice) || coverPrice <= 0) { invalidPrices++; continue; }
 
+                    let oldCoverNum = parseFloat(existingCover);
+                    if (!coverIsEmpty && isFinite(oldCoverNum) && oldCoverNum === coverPrice) continue;
+
                     let coverRowRegex = new RegExp(`<row\\b[^>]*\\br="${rowNumber}"[^>]*>[\\s\\S]*?<\\/row>`, 'i');
                     let coverRowMatch = updatedSheetXml.match(coverRowRegex);
                     if (!coverRowMatch) continue;
@@ -1425,29 +1504,44 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     let newCCell = buildNumberCell('C' + rowNumber, getCellStyle(oldCCell), coverPrice);
                     coverRowXml = oldCCell ? coverRowXml.replace(oldCCell, newCCell) : coverRowXml.replace('</row>', newCCell + '</row>');
 
-                    let afterDiscountValue = null;
+                    // «بعد الخصم»: الغلاف ناقص 15% (وكتب التأسيس زي الغلاف) — نفس قاعدة الصفحة
+                    let afterDiscountValue = afterDiscountForCover(coverItem, coverPrice);
                     let oldDCell = getCellXmlExact(coverRowXml, 'D' + rowNumber);
-                    if (oldDCell && oldDCell.indexOf('<f>') !== -1) {
-                        let dFormula = (oldDCell.match(/<f>([\s\S]*?)<\/f>/) || [])[1] || '';
-                        afterDiscountValue = evalSimpleFormula(dFormula, 'C' + rowNumber, coverPrice);
-                        if (afterDiscountValue === null) afterDiscountValue = coverPrice - coverPrice * 0.15;
-                        coverRowXml = coverRowXml.replace(oldDCell, setCellCachedValue(oldDCell, afterDiscountValue));
+                    if (oldDCell) {
+                        if (oldDCell.indexOf('<f>') !== -1) {
+                            let dFormula = (oldDCell.match(/<f>([\s\S]*?)<\/f>/) || [])[1] || '';
+                            let evaluated = evalSimpleFormula(dFormula, 'C' + rowNumber, coverPrice);
+                            if (evaluated !== null) afterDiscountValue = evaluated;
+                            coverRowXml = coverRowXml.replace(oldDCell, setCellCachedValue(oldDCell, afterDiscountValue));
+                        } else {
+                            coverRowXml = coverRowXml.replace(oldDCell, buildNumberCell('D' + rowNumber, getCellStyle(oldDCell), afterDiscountValue));
+                        }
+                    } else {
+                        coverRowXml = coverRowXml.replace('</row>', buildNumberCell('D' + rowNumber, '', afterDiscountValue) + '</row>');
                     }
 
-                    let publisherPriceValue = null;
+                    // «سعر الشراء» = الغلاف ناقص نسبة الدار — معادلة لو موجودة، وإلا رقم
+                    let publisherPriceValue = coverPrice - coverPrice * pubDiscount / 100;
                     let oldICell = getCellXmlExact(coverRowXml, 'I' + rowNumber);
-                    if (oldICell && oldICell.indexOf('<f>') !== -1) {
-                        publisherPriceValue = coverPrice - coverPrice * pubDiscount / 100;
-                        coverRowXml = coverRowXml.replace(oldICell, setCellCachedValue(oldICell, publisherPriceValue));
+                    if (oldICell) {
+                        if (oldICell.indexOf('<f>') !== -1) {
+                            coverRowXml = coverRowXml.replace(oldICell, setCellCachedValue(oldICell, publisherPriceValue));
+                        } else {
+                            coverRowXml = coverRowXml.replace(oldICell, buildNumberCell('I' + rowNumber, getCellStyle(oldICell), publisherPriceValue));
+                        }
+                    } else {
+                        coverRowXml = coverRowXml.replace('</row>', buildNumberCell('I' + rowNumber, '', publisherPriceValue) + '</row>');
                     }
 
                     updatedSheetXml = updatedSheetXml.replace(coverRowMatch[0], coverRowXml);
+                    if (coverIsEmpty) { newCovers++; } else { changedCovers++; }
                     coverUpdates.push({
                         index: coverItem.id,
                         row: rowNumber,
                         cover: coverPrice,
                         afterDiscount: afterDiscountValue,
-                        publisherPrice: publisherPriceValue
+                        publisherPrice: publisherPriceValue,
+                        kind: coverIsEmpty ? 'new' : 'changed'
                     });
                 }
 
@@ -1505,7 +1599,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 return {
                     ok: true, blob: outputBuffer, buffer: buffer, columnName: newColumnName,
                     coverUpdates: coverUpdates, skippedNoDiscount: skippedNoDiscount,
-                    invalidPrices: invalidPrices, coverCount: coverUpdates.length
+                    invalidPrices: invalidPrices, coverCount: coverUpdates.length,
+                    newCovers: newCovers, changedCovers: changedCovers
                 };
             } catch (error) {
                 console.error('خطأ حفظ Excel:', error);
@@ -1515,6 +1610,11 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
         // بعد الحفظ: الكارت اللي بقى له سعر يفتح للعميل على طول من غير إعادة تحميل
         function applyCoverResults(built) {
+            // أي مربع اتكتب فيه رقم ومحدش كتبه في الملف، يرجع لقيمة الملف الحقيقية
+            globalExcelData.forEach(function (item) {
+                if (!item) return;
+                item.purchasePriceInput = item.purchasePriceStart == null ? '' : item.purchasePriceStart;
+            });
             (built.coverUpdates || []).forEach(function (u) {
                 let item = globalExcelData[u.index];
                 if (!item) return;
@@ -1528,14 +1628,22 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 if (u.publisherPrice !== null && u.publisherPrice !== undefined) {
                     item.purchasePrice = u.publisherPrice;
                 }
-                item.purchasePriceInput = '';
+                let newStartText = formatPurchaseInput(item.purchasePrice);
+                item.purchasePriceStart = newStartText;
+                item.purchasePriceInput = newStartText;
             });
         }
 
         function coverSummaryText(built) {
             let parts = [];
-            if (built.coverCount > 0) {
-                parts.push('سعر الغلاف اتحفظ لـ ' + built.coverCount + ' صنف والكروت دي بقت مفتوحة للعميل');
+            if (built.newCovers > 0) {
+                parts.push('سعر غلاف اتكتب جديد لـ ' + built.newCovers + ' صنف والكروت دي بقت مفتوحة للعميل');
+            }
+            if (built.changedCovers > 0) {
+                parts.push('سعر الغلاف اتغيّر لـ ' + built.changedCovers + ' صنف');
+            }
+            if (!built.newCovers && !built.changedCovers && !(built.skippedNoDiscount && built.skippedNoDiscount.length) && !built.invalidPrices) {
+                parts.push('مفيش أي سعر شراء اتغيّر، فمفيش سعر غلاف اتلمس');
             }
             if (built.skippedNoDiscount && built.skippedNoDiscount.length) {
                 let pubs = [];
@@ -1772,7 +1880,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     card.className = `book-card ${item.selected && !lockedCard ? 'selected-book' : ''}${lockedCard ? ' locked-book' : ''}`;
                     card.onclick = (e) => {
                         if (lockedCard) return;
-                        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('.qty-controls') || e.target.closest('.purchase-price-box')) return;
+                        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('.qty-controls') || e.target.closest('.purchase-price-box') || e.target.closest('.pp-calc')) return;
                         let chk = card.querySelector('.book-checkbox');
                         if (!chk) return;
                         chk.checked = !chk.checked;
@@ -1789,7 +1897,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     let isSoldOut = item.priceAfter === 0 || rawAfterStr === '0' || rawAfterStr === '0.0' || rawAfterStr === '0.00' || rawAfterStr === 'خلصان';
                     
                     let adminMode = document.getElementById('priceTypeCheckbox').checked;
-                    let showPurchaseInput = adminMode && isUnreleased;
+                    let showPurchaseInput = adminMode;
+                    let boxReplacesPrice = showPurchaseInput && isUnreleased;
 
                     if (isUnreleased) {
                         statusBadgeHtml = showPurchaseInput ? '' : `<span class="status-badge status-unreleased">⬅️ قريبًا</span>`;
@@ -1805,10 +1914,10 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                             ${showSelectionControls ? `<input type="checkbox" class="book-checkbox" ${item.selected ? 'checked' : ''} onchange="toggleSelect(${item.id}, this.checked)">` : ``}
                         </div>
                         ${statusBadgeHtml ? `<div style="margin-top:2px;">${statusBadgeHtml}</div>` : ''}
-                        ${showPurchaseInput ? `<div class="purchase-price-box"><label for="pp-${item.id}">سعر الشراء</label><input type="number" id="pp-${item.id}" class="purchase-price-input" min="0" step="0.01" inputmode="decimal" placeholder="" value="${escapeHtml(item.purchasePriceInput || '')}" oninput="setPurchasePrice(${item.id}, this.value)"></div>` : ''}
+                        ${showPurchaseInput ? `<div class="purchase-price-box"><label for="pp-${item.id}">سعر الشراء</label><input type="number" id="pp-${item.id}" class="purchase-price-input" min="0" step="0.01" inputmode="decimal" placeholder="" value="${escapeHtml(item.purchasePriceInput || '')}" oninput="setPurchasePrice(${item.id}, this.value)"></div><div class="pp-calc" id="pc-${item.id}">${purchaseCalcInner(item)}</div>` : ''}
                         <div class="book-row-bottom">
-                            <div class="book-price-info"${showPurchaseInput ? ' style="flex:1 1 auto;"' : ''}>
-                                ${showPurchaseInput ?
+                            <div class="book-price-info"${boxReplacesPrice ? ' style="flex:1 1 auto;"' : ''}>
+                                ${boxReplacesPrice ?
                                       '' :
                                   isUnreleased ?
                                       `<span class="coming-price">قريبًا</span>` : 
