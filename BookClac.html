@@ -683,7 +683,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
         window.addEventListener('DOMContentLoaded', async () => {
             try {
-                let response = await fetch('BookClac.xlsx');
+                let response = await fetch('BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' });
                 if (!response.ok) {
                     /* احتياطي: لو الملف الأساسي مش موجود باسمه، نجرب الاسم الاحتياطي */
                     response = await fetch('BookClac (5).xlsx');
