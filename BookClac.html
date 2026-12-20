@@ -1504,7 +1504,10 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             var items = o.items || [];
             var r = 3;
             items.forEach(function (it) {
-                rows += '<row r="' + r + '">' + str('A' + r, it.name || '') + numc('B' + r, it.price) + cols.map(function (c, i) { return numc(bkColLetter(i + 3) + r, 0); }).join('') + '</row>';
+                rows += '<row r="' + r + '">' + str('A' + r, it.name || '') + numc('B' + r, it.price) + cols.map(function (c, i) {
+                    var q = (it.qty && it.qty[c.col]) || 0;
+                    return numc(bkColLetter(i + 3) + r, q);
+                }).join('') + '</row>';
                 r++;
             });
             var lastItem = r - 1;
@@ -2366,10 +2369,26 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
                 /* تاب الإجماليات (مصفوفة) الأول، بعده الملخص، بعدهم تاب الفاتورة */
                 try {
+                    /* كميات كل صنف في كل عمود فاتورة — من صفوف الشيت الأساسي نفسه */
+                    var colQty = {};
+                    invoiceCols.forEach(function (icc) {
+                        var arr = [];
+                        for (var rr = dataRowStart; rr <= dataRowEnd; rr++) {
+                            var mm = updatedSheetXml.match(new RegExp('<c r="' + icc.col + rr + '"[^>]*>(?:<f>[\\s\\S]*?</f>)?<v>([^<]*)</v>'));
+                            var v = mm ? parseFloat(mm[1]) : 0;
+                            arr.push(isFinite(v) ? v : 0);
+                        }
+                        colQty[icc.col] = arr;
+                    });
                     var matrixItems = [];
-                    (globalExcelData || []).forEach(function (it) {
+                    (globalExcelData || []).forEach(function (it, idx) {
                         if (!it) return;
-                        matrixItems.push({ name: it.rawName || it.title || '', price: Number(it.purchasePrice) || 0 });
+                        if (bkIsNotGradeValue(it.grade2)) return;   /* صف الإجمالي مش صنف */
+                        var qm = {};
+                        invoiceCols.forEach(function (icc) {
+                            qm[icc.col] = (colQty[icc.col] && colQty[icc.col][idx]) || 0;
+                        });
+                        matrixItems.push({ name: it.rawName || it.title || '', price: Number(it.purchasePrice) || 0, qty: qm });
                     });
                     await bkApplyMatrixSheet(zip, { invoiceCols: invoiceCols, items: matrixItems });
                 } catch (eMx) { console.warn('matrix', eMx); }
