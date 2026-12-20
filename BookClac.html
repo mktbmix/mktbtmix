@@ -1667,7 +1667,28 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                         '<row r="' + discountRow + '">' + dcells + '</row>'
                     );
                 }
-                let lastSheetRow = discountRow;
+                /* ننضّف أي صفوف سايبة تحت صف الخصم (معادلات قديمة من غير بيانات) */
+                (function () {
+                    let re = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, mm, junk = [];
+                    while ((mm = re.exec(updatedSheetXml)) !== null) {
+                        let rn = parseInt(mm[1], 10);
+                        if (rn <= discountRow) continue;
+                        let body = mm[2] || '';
+                        let hasText = /t="(s|inlineStr|str)"/i.test(body);
+                        let cellCount = (body.match(/<c\b/g) || []).length;
+                        if (!hasText && cellCount <= 1) junk.push(rn);
+                    }
+                    junk.forEach(function (rn) {
+                        updatedSheetXml = updatedSheetXml.replace(new RegExp('<row\\b[^>]*\\br="' + rn + '"[^>]*>[\\s\\S]*?</row>', 'i'), '');
+                    });
+                })();
+
+                let maxRowNow = 0;
+                (function () {
+                    let re = /<row\b[^>]*\br="(\d+)"/g, mm;
+                    while ((mm = re.exec(updatedSheetXml)) !== null) { let rn = parseInt(mm[1], 10); if (rn > maxRowNow) maxRowNow = rn; }
+                })();
+                let lastSheetRow = Math.max(discountRow, maxRowNow);
                 let headerRowRegex = new RegExp(`<row\\b[^>]*\\br="${expectedHeaderRow}"[^>]*>[\\s\\S]*?<\\/row>`, 'i');
                 let headerRowMatch = updatedSheetXml.match(headerRowRegex);
                 if (!headerRowMatch) {
