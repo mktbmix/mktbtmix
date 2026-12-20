@@ -596,7 +596,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
     <div id="bkPendingNote" style="display:none; max-width:1400px; margin:0 auto 12px auto; padding:10px 14px; background:#fff7ed; border:2px solid #f59e0b; border-radius:10px; color:#92400e; font-size:13px; font-family:'Cairo',sans-serif;"></div>
     <div id="addItemRow" class="bk-addrow" style="display:none;">
-        <div class="bk-af"><span class="bk-al"><span>بيان الأصناف</span><i>B</i></span><input id="ai_raw" type="text" placeholder="اسم الصنف" autocomplete="off"></div>
+        <div class="bk-af"><span class="bk-al"><span>كود الصنف</span><i>كود</i></span><input id="ai_code" type="text" inputmode="numeric" placeholder="كود الفاتورة" autocomplete="off"></div>
+        <div class="bk-af"><span class="bk-al"><span>بيان الأصناف</span><i>C</i></span><input id="ai_raw" type="text" placeholder="اسم الصنف" autocomplete="off"></div>
         <div class="bk-af"><span class="bk-al"><span>سعر الغلاف</span><i>C</i></span><input id="ai_cover" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></div>
         <div class="bk-af"><span class="bk-al"><span>دار النشر</span><i>E</i></span><select id="ai_pub"></select></div>
         <div class="bk-af"><span class="bk-al"><span>المادة</span><i>F</i></span><input id="ai_subj" type="text" placeholder="علوم / عربي …" autocomplete="off"></div>
@@ -854,6 +855,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     priceBefore: priceBeforeNum,
                     priceAfter: priceAfterNum,
                     purchasePrice: purchasePriceNum,
+                    itemCode: String(row['كود الصنف'] == null ? '' : row['كود الصنف']).trim(),
                     publisherDiscount: (function () { let d = parseFloat(row['خصم الناشر']); return isFinite(d) ? d : null; })(),
                     isFoundation: String(row['الصف'] || '').trim() === 'كتب التأسيس',
                     purchasePriceInput: purchaseStartText,
@@ -2033,6 +2035,18 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     return { ok: false, message: '⚠️ تعريف رؤوس الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.' };
                 }
 
+                /* خريطة اسم العمود → حرفه: الصفحة تتعامل بالأسماء مش بالحروف الثابتة
+                   (لو الأعمدة اتزحزحت بإضافة «م» و«كود الصنف» مايحصلش كتابة في عمود غلط) */
+                let colOf = {};
+                tableColumnNames.forEach(function (nm, i) {
+                    let key = String(nm || '').trim();
+                    if (key && colOf[key] == null) colOf[key] = excelColumnLetters(startCol + i);
+                });
+                function bkCol(name, fallback) {
+                    let k = String(name || '').trim();
+                    return colOf[k] || fallback;
+                }
+
                 let maxNum = 0;
                 tableColumnNames.forEach(columnName => {
                     if (columnName.includes('فاتورة شراء')) {
@@ -2178,18 +2192,29 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                         let styleRow = existingRow || (insertAt - 1);  /* مصدر التنسيق */
                         let styleRowXml = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + styleRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
                         let stOf = function (col) { return getCellStyle(getCellXml(styleRowXml, col + styleRow)); };
-                        let cellsXml = buildInlineStringCell('A' + insertAt, stOf('A'), newIt.grade2 || '');
-                        cellsXml += buildInlineStringCell('B' + insertAt, stOf('B'), newIt.rawName || '');
-                        if (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) {
-                            cellsXml += buildNumberCell('C' + insertAt, stOf('C'), newIt.originalPrice);
+                        let cGrade2 = bkCol('الصف', 'A'), cName = bkCol('بيان الأصناف', 'B'), cCover = bkCol('سعر الغلاف', 'C');
+                        let cAfter = bkCol('بعد الخصم', 'D'), cPpub = bkCol('دار نشر', 'E'), cSubj = bkCol('مادة', 'F');
+                        let cGrade = bkCol('الصف الدراسي', 'G'), cDisc = bkCol('خصم الناشر', 'H'), cPur = bkCol('سعر الشراء', 'I');
+                        let cSerial = bkCol('م', ''), cCode = bkCol('كود الصنف', '');
+                        let cellsXml = '';
+                        if (cSerial) {
+                            cellsXml += buildNumberCell(cSerial + insertAt, stOf(cSerial), (endRow - dataRowStart));
                         }
-                        cellsXml += buildFormulaCell('D' + insertAt, stOf('D'), 'C' + insertAt + '-C' + insertAt + '*15/100');
-                        cellsXml += buildInlineStringCell('E' + insertAt, stOf('E'), newIt.publisher || '');
-                        cellsXml += buildInlineStringCell('F' + insertAt, stOf('F'), newIt.subject || '');
-                        cellsXml += buildInlineStringCell('G' + insertAt, stOf('G'), newIt.grade || '');
+                        if (cCode) {
+                            cellsXml += buildInlineStringCell(cCode + insertAt, stOf(cCode), String(newIt.itemCode == null ? '' : newIt.itemCode));
+                        }
+                        cellsXml += buildInlineStringCell(cGrade2 + insertAt, stOf(cGrade2), newIt.grade2 || '');
+                        cellsXml += buildInlineStringCell(cName + insertAt, stOf(cName), newIt.rawName || '');
+                        if (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) {
+                            cellsXml += buildNumberCell(cCover + insertAt, stOf(cCover), newIt.originalPrice);
+                        }
+                        cellsXml += buildFormulaCell(cAfter + insertAt, stOf(cAfter), cCover + insertAt + '-' + cCover + insertAt + '*15/100');
+                        cellsXml += buildInlineStringCell(cPpub + insertAt, stOf(cPpub), newIt.publisher || '');
+                        cellsXml += buildInlineStringCell(cSubj + insertAt, stOf(cSubj), newIt.subject || '');
+                        cellsXml += buildInlineStringCell(cGrade + insertAt, stOf(cGrade), newIt.grade || '');
                         if (newIt.publisherDiscount != null && isFinite(newIt.publisherDiscount)) {
-                            cellsXml += buildNumberCell('H' + insertAt, stOf('H'), newIt.publisherDiscount);
-                            cellsXml += buildFormulaCell('I' + insertAt, stOf('I'),
+                            cellsXml += buildNumberCell(cDisc + insertAt, stOf(cDisc), newIt.publisherDiscount);
+                            cellsXml += buildFormulaCell(cPur + insertAt, stOf(cPur),
                                 'الجدول1[[#This Row],[سعر الغلاف]]-الجدول1[[#This Row],[سعر الغلاف]]*الجدول1[[#This Row],[خصم الناشر]]%');
                         }
                         if (existingRow) {
@@ -2495,13 +2520,14 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     if (!coverRowMatch) continue;
                     let coverRowXml = coverRowMatch[0];
 
-                    let oldCCell = getCellXmlExact(coverRowXml, 'C' + rowNumber);
-                    let newCCell = buildNumberCell('C' + rowNumber, getCellStyle(oldCCell), finalCover);
+                    let cvCol = bkCol('سعر الغلاف', 'C'), afCol = bkCol('بعد الخصم', 'D'), puCol = bkCol('سعر الشراء', 'I');
+                    let oldCCell = getCellXmlExact(coverRowXml, cvCol + rowNumber);
+                    let newCCell = buildNumberCell(cvCol + rowNumber, getCellStyle(oldCCell), finalCover);
                     coverRowXml = oldCCell ? coverRowXml.replace(oldCCell, newCCell) : coverRowXml.replace('</row>', newCCell + '</row>');
 
                     // «بعد الخصم»: الغلاف ناقص 15% (وكتب التأسيس زي الغلاف) — نفس قاعدة الصفحة
                     let afterDiscountValue = afterDiscountForCover(coverItem, finalCover);
-                    let oldDCell = getCellXmlExact(coverRowXml, 'D' + rowNumber);
+                    let oldDCell = getCellXmlExact(coverRowXml, afCol + rowNumber);
                     if (oldDCell) {
                         if (oldDCell.indexOf('<f>') !== -1) {
                             let dFormula = (oldDCell.match(/<f>([\s\S]*?)<\/f>/) || [])[1] || '';
@@ -2509,7 +2535,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                             if (evaluated !== null) afterDiscountValue = evaluated;
                             coverRowXml = coverRowXml.replace(oldDCell, setCellCachedValue(oldDCell, afterDiscountValue));
                         } else {
-                            coverRowXml = coverRowXml.replace(oldDCell, buildNumberCell('D' + rowNumber, getCellStyle(oldDCell), afterDiscountValue));
+                            coverRowXml = coverRowXml.replace(oldDCell, buildNumberCell(afCol + rowNumber, getCellStyle(oldDCell), afterDiscountValue));
                         }
                     } else {
                         coverRowXml = coverRowXml.replace('</row>', buildNumberCell('D' + rowNumber, '', afterDiscountValue) + '</row>');
@@ -2517,15 +2543,15 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
                     // «سعر الشراء» = الغلاف ناقص نسبة الدار — معادلة لو موجودة، وإلا رقم
                     if (finalPurchase !== null && isFinite(finalPurchase)) {
-                        let oldICell = getCellXmlExact(coverRowXml, 'I' + rowNumber);
+                        let oldICell = getCellXmlExact(coverRowXml, puCol + rowNumber);
                         if (oldICell) {
                             if (oldICell.indexOf('<f>') !== -1) {
                                 coverRowXml = coverRowXml.replace(oldICell, setCellCachedValue(oldICell, finalPurchase));
                             } else {
-                                coverRowXml = coverRowXml.replace(oldICell, buildNumberCell('I' + rowNumber, getCellStyle(oldICell), finalPurchase));
+                                coverRowXml = coverRowXml.replace(oldICell, buildNumberCell(puCol + rowNumber, getCellStyle(oldICell), finalPurchase));
                             }
                         } else {
-                            coverRowXml = coverRowXml.replace('</row>', buildNumberCell('I' + rowNumber, '', finalPurchase) + '</row>');
+                            coverRowXml = coverRowXml.replace('</row>', buildNumberCell(puCol + rowNumber, '', finalPurchase) + '</row>');
                         }
                     }
 
@@ -3126,7 +3152,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         }
 
         function bkClearAddItemFields() {
-            ['ai_raw', 'ai_cover', 'ai_subj', 'ai_pubdisc', 'ai_purchase'].forEach(function (id) {
+            ['ai_code', 'ai_raw', 'ai_cover', 'ai_subj', 'ai_pubdisc', 'ai_purchase'].forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.value = '';
             });
@@ -3236,6 +3262,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         }
 
         function bkAddItem() {
+            var itemCode = String((document.getElementById('ai_code') || {}).value || '').trim();
             var raw = String((document.getElementById('ai_raw') || {}).value || '').trim().replace(/\s+/g, ' ');
             var pub = String((document.getElementById('ai_pub') || {}).value || '').trim();
             var subj = String((document.getElementById('ai_subj') || {}).value || '').trim().replace(/\s+/g, ' ');
@@ -3273,6 +3300,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 title: (pub + ' ' + subj + ' ' + g1).trim(),
                 rawName: raw || ('(' + subj + ')'),
                 keywords: 'كتاب,كتب,مذكرة,ملخص,مراجعة',
+                itemCode: itemCode,
                 rawPriceBefore: hasCover ? String(coverNum) : '',
                 rawPriceAfter: hasCover ? String(after) : '',
                 originalPrice: hasCover ? coverNum : 0,
