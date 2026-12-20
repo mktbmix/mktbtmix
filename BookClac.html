@@ -1709,6 +1709,21 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 let totalsRowXmlNow = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + endRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
                 let labelStyle = getCellStyle(getCellXml(totalsRowXmlNow, 'A' + endRow));
                 let sumStyle = getCellStyle(getCellXml(totalsRowXmlNow, 'J' + endRow));
+                /* صف الإجمالي = الإجمالي قبل الخصم لكل أعمدة الفواتير */
+                (function () {
+                    let totalsRe = new RegExp('<row\\b[^>]*\\br="' + endRow + '"[^>]*>[\\s\\S]*?</row>', 'i');
+                    let mm = updatedSheetXml.match(totalsRe);
+                    if (!mm) return;
+                    let rowXml = mm[0];
+                    invoiceCols.forEach(function (icc) {
+                        let cell = getCellXml(rowXml, icc.col + endRow);
+                        if (!cell) return;
+                        rowXml = setCellInRowXml(rowXml, icc.col + endRow,
+                            buildFormulaCell(icc.col + endRow, getCellStyle(cell), 'SUMPRODUCT(الجدول1[' + icc.name + '],الجدول1[سعر الشراء])'));
+                    });
+                    updatedSheetXml = updatedSheetXml.replace(mm[0], rowXml);
+                })();
+
                 let dcells = buildInlineStringCell('A' + discountRow, labelStyle, 'خصم ' + pctText + '%');
                 invoiceCols.forEach(function (icc) {
                     dcells += buildFormulaCell(icc.col + discountRow, sumStyle,
@@ -1821,12 +1836,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                             let sourceTotalCell = getCellXml(totalsRowXml, `${endColLetters}${totalsRowNumber}`);
                             let totalStyle = getCellStyle(sourceTotalCell);
                             
-                            let extraDiscountPct = parsePrice(document.getElementById('extraDiscountInput').value);
-                            let extraDiscountText = String(Number(extraDiscountPct.toFixed(4)));
+                            /* الإجمالي قبل الخصم — الخصم بقى في صف لوحده تحته والصافي تحته */
                             let totalFormula = `SUMPRODUCT(الجدول1[${newColumnName}],الجدول1[سعر الشراء])`;
-                            if (extraDiscountPct > 0) {
-                                totalFormula = totalFormula + '-(' + totalFormula + '*' + extraDiscountText + '%)';
-                            }
                             let currentStockFormula = `SUM(الجدول1[@[${firstInvoiceColName}]:[${newColumnName}]])`;
                             let newTotalCell = buildFormulaCell(`${newColLetters}${totalsRowNumber}`, totalStyle, totalFormula);
                             totalsRowXml = totalsRowXml.replace('</row>', newTotalCell + '</row>');
