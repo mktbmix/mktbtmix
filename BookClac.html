@@ -2255,7 +2255,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                             /* الإجمالي قبل الخصم — الخصم بقى في صف لوحده تحته والصافي تحته */
                             let totalFormula = `SUMPRODUCT(الجدول1[${newColumnName}],الجدول1[سعر الشراء])`;
                             let currentStockFormula = `SUM(الجدول1[@[${firstInvoiceColName}]:[${newColumnName}]])`;
-                            let newTotalCell = buildFormulaCell(`${newColLetters}${totalsRowNumber}`, totalStyle, totalFormula);
+                            let __sumV = (window.__bkNewSums && window.__bkNewSums.total) || 0;
+                            let newTotalCell = buildFormulaCellV(`${newColLetters}${totalsRowNumber}`, totalStyle, totalFormula, __sumV);
                             totalsRowXml = totalsRowXml.replace('</row>', newTotalCell + '</row>');
                             updatedSheetXml = updatedSheetXml.replace(totalsRowMatch[0], totalsRowXml);
                         }
