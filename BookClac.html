@@ -1690,6 +1690,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             var totVals = bkSheetCachedValues(mainXml, o.totalsRow, cols.map(function (c) { return c.col; }));
             var discVals = bkSheetCachedValues(mainXml, o.discountRow, cols.map(function (c) { return c.col; }));
             var netVals = bkSheetCachedValues(mainXml, o.netRow, cols.map(function (c) { return c.col; }));
+            var gTot = 0, gDisc = 0, gNet = 0, gPaid = 0, gRest = 0;
             cols.forEach(function (ic, idx) {
                 var r = idx + 2;
                 var paid = Number(BK_PAYMENTS[ic.name]) || 0;
@@ -1701,6 +1702,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 }
                 var net = netVals[ic.col] || (tot - disc);
                 var rest = Math.max(0, net - paid);
+                gTot += tot; gDisc += disc; gNet += net; gPaid += paid; gRest += rest;
                 BK_INV_SUMMARY[ic.name] = { total: tot, disc: disc, net: net, paid: paid };
                 var cells = '<c r="A' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(ic.name) + '</t></is></c>';
                 cells += '<c r="B' + r + '" t="inlineStr"><is><t></t></is></c>';
@@ -1716,8 +1718,10 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             var last = cols.length + 1;
             var gt = last + 2;
             var gCells = '<c r="A' + gt + '" t="inlineStr"><is><t>الإجمالي العام</t></is></c>';
+            var gVals = { C: gTot, D: gDisc, E: gNet, F: gPaid, G: gRest };
             ['C', 'D', 'E', 'F', 'G'].forEach(function (col) {
-                gCells += '<c r="' + col + gt + '"><f>SUM(' + col + '2:' + col + last + ')</f><v>0</v></c>';
+                var gv = Math.round((gVals[col] || 0) * 100) / 100;
+                gCells += '<c r="' + col + gt + '"><f>SUM(' + col + '2:' + col + last + ')</f><v>' + gv + '</v></c>';
             });
 
             var sheet2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
