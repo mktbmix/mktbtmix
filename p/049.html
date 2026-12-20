@@ -150,5 +150,28 @@ h1{font-size:22px;}
   },true);
 })();
 </script>
+<!--basketplus-start-->
+<style id="basketplus-css">
+.orderrow{display:flex;gap:8px;align-items:stretch;flex-wrap:nowrap;margin:0 0 8px;}
+.orderrow .order{flex:1 1 auto;margin:0;min-width:0;}
+.orderrow .addbasket{flex:0 0 auto;width:56px;min-width:56px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;font-size:0;}
+.orderrow .addbasket svg{width:21px;height:21px;}
+</style>
+<script id="basketplus-js">
+(function(){
+  function mount(){
+    var a=document.querySelector('a.order'), b=document.getElementById('addBtn');
+    if(!a||!b||a.parentNode!==b.parentNode)return;
+    if(a.parentNode.classList.contains('orderrow'))return;
+    var row=document.createElement('div');
+    row.className='orderrow';
+    a.parentNode.insertBefore(row,a);
+    row.appendChild(a); row.appendChild(b);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
+  else mount();
+})();
+</script>
+<!--basketplus-end-->
 </body>
 </html>
