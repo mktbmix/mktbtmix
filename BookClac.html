@@ -442,6 +442,28 @@ body.bkembed2 #bkrail .thumb::after{content:"";position:absolute;left:50%;top:50
 body.bkembed2 .category-column{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden;}
 body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}
 </style>
+
+<style id="bkstickcss">
+/* ===== تثبيت خانة البحث وعنوان العمود وانت بتنزل (الصفحة الكاملة بس، مش وضع embed) ===== */
+@media screen {
+  body:not(.bkembed2) #bkfStandalone{
+    position:sticky;
+    top:var(--bk-stick-top,0px);
+    z-index:940;
+    background:#dde3eb;
+    margin:0 auto;
+    padding:6px 20px 3px;
+  }
+  body:not(.bkembed2) .category-header{position:relative;z-index:4;}
+}
+@media screen and (max-width:640px){
+  body:not(.bkembed2) #bkfStandalone{padding:4px 8px 2px;}
+  body:not(.bkembed2) #bkfStandalone .row{padding:3px 6px 3px 10px;}
+  body:not(.bkembed2) #bkfStandalone input{font-size:14px;padding:5px 0;}
+  body:not(.bkembed2) #bkfStandalone .mic{width:36px;height:36px;}
+  body:not(.bkembed2) #bkfStandalone .cnt{font-size:11px;padding:3px 4px 0;line-height:1.25;}
+}
+</style>
 </head>
 <body>
 <div id="topHeader" class="top-header">
@@ -2718,7 +2740,8 @@ mktbPaintBadge();
     bar.innerHTML = '<div class="row"><input id="bkStandQ" name="bk-search-q" type="search" value="" placeholder="ابحث…" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="search" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="ابحث في الكتب">' +
       '<button type="button" class="mic" id="bkStandMic" aria-label="دوّر بالصوت"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button></div>' +
       '<div class="cnt" id="bkStandCnt"></div>';
-    var host = document.querySelector('.sub-bar') || document.querySelector('.main-container');
+    /* خانة البحث بقت تحت الهيدر الأخضر على طول (فوق شريط الدليفرى) */
+    var host = document.getElementById('topHeader') || document.querySelector('.sub-bar') || document.querySelector('.main-container');
     if (!host) return;
     host.parentNode.insertBefore(bar, host.nextSibling);
     var inp = document.getElementById('bkStandQ');
@@ -2776,6 +2799,92 @@ mktbPaintBadge();
         <input type="checkbox" id="priceTypeCheckbox" onchange="handlePriceTypeChange(this)" style="width:16px;height:16px;">
     </label>
 </div>
+
+<script id="bkstickjs">
+/* ===== تثبيت خانة البحث وعنوان العمود وقت النزول (وضع الصفحة الكاملة فقط) ===== */
+(function () {
+  if (location.search.indexOf('embed=2') !== -1) return;
+  var root = document.documentElement;
+  var bar = null, raf = 0, items = [];
+
+  function headerOffset() {
+    var h = document.getElementById('topHeader');
+    if (!h) return 0;
+    if (document.body.classList.contains('vertical-header-mode')) return 0;
+    var pos = getComputedStyle(h).position;
+    if (pos !== 'sticky' && pos !== 'fixed') return 0;
+    var r = h.getBoundingClientRect();
+    return r.bottom > 0 ? Math.min(Math.round(r.bottom), window.innerHeight) : 0;
+  }
+
+  function collect() {
+    items = [];
+    var cols = document.querySelectorAll('.category-column');
+    for (var i = 0; i < cols.length; i++) {
+      var hd = cols[i].querySelector('.category-header');
+      var bd = cols[i].querySelector('.category-body');
+      if (hd && bd) items.push({ col: cols[i], head: hd, body: bd, on: false });
+    }
+  }
+
+  function unpin(it) {
+    if (!it.on) return;
+    it.head.style.transform = '';
+    it.body.style.transform = '';
+    it.body.style.height = '';
+    it.body.style.maxHeight = '';
+    it.on = false;
+  }
+
+  function apply() {
+    raf = 0;
+    var top = headerOffset();
+    root.style.setProperty('--bk-stick-top', top + 'px');
+    if (!bar || !bar.isConnected) bar = document.getElementById('bkfStandalone');
+    if (!bar) return;
+    var barH = bar.offsetHeight || 0;
+    var limit = top + barH + 4;            /* الحد اللي عنوان العمود بيتثبت عنده */
+    var vh = window.innerHeight;
+    for (var i = items.length - 1; i >= 0; i--) {
+      var it = items[i];
+      if (!it.col.isConnected) { items.splice(i, 1); continue; }
+      var r = it.col.getBoundingClientRect();
+      var hh = it.head.offsetHeight || 0;
+      var d = limit - r.top;
+      if (d > 1 && r.bottom > limit + 24 && hh > 0) {
+        var maxD = Math.max(0, r.height - hh);
+        if (d > maxD) d = maxD;
+        var bodyH = Math.max(140, vh - limit - hh);
+        it.head.style.transform = 'translateY(' + Math.round(d) + 'px)';
+        it.body.style.transform = 'translateY(' + Math.round(d) + 'px)';
+        it.body.style.height = bodyH + 'px';
+        it.body.style.maxHeight = bodyH + 'px';
+        it.on = true;
+      } else {
+        unpin(it);
+      }
+    }
+  }
+
+  function queue() { if (!raf) raf = requestAnimationFrame(apply); }
+
+  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('resize', queue);
+  window.addEventListener('orientationchange', queue);
+  document.addEventListener('scroll', queue, true);
+
+  setInterval(function () {
+    var n = document.querySelectorAll('.category-column').length;
+    if (n !== items.length) collect();
+    queue();
+  }, 600);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { collect(); queue(); });
+  } else { collect(); queue(); }
+})();
+</script>
 </body>
 </html>
+
 
