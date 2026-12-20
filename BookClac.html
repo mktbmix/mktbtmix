@@ -775,7 +775,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             renderStore('grade');
         }
 
-        function changeClassification(val) { renderStore(val); }
+        function changeClassification(val) {
+            bkMode = val;
+            /* لو فيه بحث شغّال: البحث يعيد الرسم بالتصنيف الجديد بدل ما يرجّع كل الكتب */
+            if (typeof window.__bkSearchRefresh === 'function' && window.__bkSearchRefresh()) return;
+            renderStore(val);
+        }
 
         function toggleDeliveryInputs() {
             let chk = document.getElementById('deliveryCheckbox').checked;
@@ -2541,6 +2546,14 @@ mktbPaintBadge();
     return total;
   }
 
+  /* التصنيف المختار في الكومبوبوكس هو المصدر — البحث ما يغيّرهوش */
+  function currentClassMode() {
+    var sel = document.getElementById('comboBox_1');
+    var m = sel ? String(sel.value || '') : '';
+    if (m !== 'grade' && m !== 'publisher' && m !== 'subject') m = MODE || 'grade';
+    return m;
+  }
+
   function applyFilter() {
     if (typeof globalExcelData === 'undefined' || !globalExcelData || !globalExcelData.length) return;
     if (!ALL) ALL = globalExcelData.slice();
@@ -2589,12 +2602,22 @@ mktbPaintBadge();
       try { bkLogZero(Q); } catch (e) {}
     }
     globalExcelData = f;
+    MODE = currentClassMode();   /* البحث يحتفظ بالتصنيف المختار (دار النشر / نوع المادة / الصف) */
     try { renderStore(MODE); } finally { globalExcelData = ALL; }
+    if (!f.length) {
+      var emptyWrap = document.getElementById('sectionsWrapper');
+      if (emptyWrap) {
+        emptyWrap.innerHTML = '<div style="width:100%;text-align:center;font-weight:700;color:#047857;font-size:17px;padding:26px 12px;">مفيش نتايج للبحث ده — جرّب كلمة تانية أو امسح البحث.</div>';
+      }
+    }
     if (SORTF === 'asc') sortColumns();
     var c = document.getElementById('bkfCount');
     if (c) c.textContent = (pl.meaningful || PMAX !== 'all') ? ('ظهر ' + f.length + ' صنف') : '';
     push();
   }
+
+  /* البحث شغّال؟ أعِد الفلترة بالتصنيف الجديد */
+  window.__bkSearchRefresh = function () { if (!Q) return false; applyFilter(); return true; };
 
   function cardPriceDom(c){
     var el = c.querySelector('.discount-price') || c.querySelector('.old-price');
@@ -2682,7 +2705,7 @@ mktbPaintBadge();
       push();
     }
     if(d.bkSend){ try{ sendLibraryWhatsApp(); }catch(err){} }
-    if(d.mode){ MODE=d.mode; try{ changeClassification(d.mode); }catch(err){} applyFilter(); }
+    if(d.mode){ MODE=d.mode; var msel=document.getElementById('comboBox_1'); if(msel && msel.value!==d.mode) msel.value=d.mode; try{ changeClassification(d.mode); }catch(err){} if(!Q) applyFilter(); }
     if(typeof d.bkAdmin==='boolean'){ ZLOG_OFF = d.bkAdmin; }
     if(typeof d.bkQuery==='string'){ Q=d.bkQuery; applyFilter(); }
     if(d.bkPrice){ PMAX=d.bkPrice; applyFilter(); }
@@ -2755,3 +2778,4 @@ mktbPaintBadge();
 </div>
 </body>
 </html>
+
