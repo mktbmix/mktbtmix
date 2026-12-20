@@ -584,6 +584,13 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
         <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">💾 حفظ على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
+        <span id="bkPayBox" style="display:none; align-items:center; gap:6px;">
+            <span style="font-weight:800; font-size:12px; color:#047857;">💳 دفعة:</span>
+            <input id="bkPayAmount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="المبلغ" style="width:92px; padding:6px 8px; border:1.5px solid #16a34a; border-radius:8px; font-weight:800; text-align:center;">
+            <select id="bkPayInvoice" style="padding:6px 8px; border:1.5px solid #16a34a; border-radius:8px; font-weight:800; max-width:150px;"></select>
+            <button type="button" class="btn-action" style="background:#0f766e;" onclick="bkRecordPayment()">سجّل الدفعة</button>
+            <span style="font-weight:800; font-size:12px; color:#475569;">الرصيد الحالي: <b id="bkBalanceVal" style="color:#b91c1c;">—</b></span>
+        </span>
     </div>
 
     <div id="addItemRow" class="bk-addrow" style="display:none;">
@@ -738,6 +745,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 document.getElementById('invoiceColumnNameInput').style.display = 'block';
                 document.getElementById('PrntBtn').style.display = 'flex';
                 document.getElementById('addItemBtn').style.display = 'flex';
+                (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='inline-flex';})();
 
                 renderStore(bkMode || 'grade');
                 calculateTotals();
@@ -750,6 +758,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             document.getElementById('priceTypeCheckbox').checked = false;
             bkToggleAddItem(false);
             document.getElementById('addItemBtn').style.display = 'none';
+            (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='none';})();
             document.getElementById('extraDiscountInput').style.display = 'none';
             document.getElementById('invoiceColumnNameInput').style.display = 'none';
             document.getElementById('loginModalOverlay').style.display = 'none';
@@ -1401,6 +1410,166 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 return '<row' + newAttrs + '>' + newBody + '</row>';
             });
         }
+        /* ===== تاب «الإجماليات»: صف لكل عمود فاتورة شراء + المدفوع والمتبقي ===== */
+        var BK_PAYMENTS = {};      /* اسم عمود الفاتورة → المبلغ المدفوع */
+        var BK_INV_SUMMARY = {};   /* اسم العمود → { total, disc, net, paid } */
+        var BK_TOTALS_SHEET = 'الإجماليات';
+
+        function bkXmlEsc(t) {
+            return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function bkColLetter(n) {
+            var out = '';
+            while (n > 0) { var r = (n - 1) % 26; out = String.fromCharCode(65 + r) + out; n = Math.floor((n - 1) / 26); }
+            return out;
+        }
+        async function bkReadTotalsSheet(zip) {
+            BK_PAYMENTS = {}; BK_INV_SUMMARY = {};
+            try {
+                var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return;
+                var wb = await wbFile.async('string');
+                var tag = (wb.match(new RegExp('<sheet\\b[^>]*name="' + BK_TOTALS_SHEET + '"[^>]*/>')) || [])[0];
+                if (!tag) return;
+                var rid = (tag.match(/r:id="([^"]+)"/) || [])[1];
+                var rels = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+                var rel = rels.match(new RegExp('<Relationship\\b[^>]*Id="' + rid + '"[^>]*/>'));
+                if (!rel) return;
+                var target = (rel[0].match(/Target="([^"]+)"/) || [])[1] || '';
+                var path = target.indexOf('/') === 0 ? target.slice(1) : 'xl/' + target.replace(/^\.\//, '');
+                var f = zip.file(path); if (!f) return;
+                var xml = await f.async('string');
+                var rows = xml.match(/<row\b[^>]*r="(\d+)"[^>]*>[\s\S]*?<\/row>/g) || [];
+                rows.forEach(function (r) {
+                    var rn = parseInt((r.match(/r="(\d+)"/) || [])[1], 10);
+                    if (!rn || rn === 1) return;
+                    var name = ((r.match(/<c r="A\d+"[^>]*><is><t[^>]*>([\s\S]*?)<\/t><\/is>/) || [])[1] || '').trim();
+                    if (!name || name === 'الإجمالي العام') return;
+                    var num = function (col) {
+                        var mm = r.match(new RegExp('<c r="' + col + rn + '"[^>]*>(?:<f>[\\s\\S]*?<\\/f>)?<v>([^<]*)<\\/v>'));
+                        var v = mm ? parseFloat(mm[1]) : NaN;
+                        return isFinite(v) ? v : 0;
+                    };
+                    BK_INV_SUMMARY[name] = { total: num('C'), disc: num('D'), net: num('E'), paid: num('F') };
+                    BK_PAYMENTS[name] = num('F');
+                });
+            } catch (e) { console.warn('totals read', e); }
+            try { bkFillPayInvoices(); bkRenderBalance(); } catch (e2) {}
+        }
+        async function bkApplyTotalsSheet(zip, o) {
+            var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return;
+            var wb = await wbFile.async('string');
+            var ctFile = zip.file('[Content_Types].xml'); if (!ctFile) return;
+            var ct = await ctFile.async('string');
+            var relsPath = 'xl/_rels/workbook.xml.rels';
+            var rels = await zip.file(relsPath).async('string');
+
+            var mainName = '';
+            (wb.match(/<sheet\b[^>]*name="([^"]+)"[^>]*\/>/g) || []).forEach(function (t) {
+                var nm = (t.match(/name="([^"]+)"/) || [])[1];
+                if (nm && nm !== BK_TOTALS_SHEET && !mainName) mainName = nm;
+            });
+            if (!mainName) return;
+            var mainRef = "'" + mainName.replace(/'/g, "''") + "'";
+
+            var sheetPath = 'xl/worksheets/sheet2.xml';
+            var tablePath = 'xl/tables/table2.xml';
+            var existing = wb.match(new RegExp('<sheet\\b[^>]*name="' + BK_TOTALS_SHEET + '"[^>]*/>'));
+            if (existing) {
+                var rid0 = (existing[0].match(/r:id="([^"]+)"/) || [])[1];
+                var rel0 = rels.match(new RegExp('<Relationship\\b[^>]*Id="' + rid0 + '"[^>]*/>'));
+                var t0 = rel0 ? (rel0[0].match(/Target="([^"]+)"/) || [])[1] || '' : '';
+                if (t0) sheetPath = t0.indexOf('/') === 0 ? t0.slice(1) : 'xl/' + t0.replace(/^\.\//, '');
+            } else {
+                var ids = (rels.match(/Id="rId(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+                var newRid = 'rId' + (Math.max.apply(null, ids.concat([0])) + 1);
+                var sheetIds = (wb.match(/sheetId="(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+                var newSheetId = Math.max.apply(null, sheetIds.concat([0])) + 1;
+                rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + sheetPath.replace(/^xl\//, '') + '"/></Relationships>');
+                wb = wb.replace('</sheets>', '<sheet name="' + BK_TOTALS_SHEET + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
+                ct = ct.replace('</Types>', '<Override PartName="/' + sheetPath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/' + tablePath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>');
+                zip.file('xl/worksheets/_rels/sheet2.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table2.xml"/></Relationships>');
+                zip.file(relsPath, rels);
+                zip.file('xl/workbook.xml', wb);
+                zip.file('[Content_Types].xml', ct);
+            }
+
+            var header = ['اسم الفاتورة', 'الدار', 'الإجمالي', 'خصم 2%', 'الصافي', 'المدفوع', 'المتبقي'];
+            var rowsXml = '<row r="1">' + header.map(function (h, i) {
+                return '<c r="' + bkColLetter(i + 1) + '1" t="inlineStr"><is><t>' + bkXmlEsc(h) + '</t></is></c>';
+            }).join('') + '</row>';
+
+            var cols = o.invoiceCols || [];
+            cols.forEach(function (ic, idx) {
+                var r = idx + 2;
+                var paid = Number(BK_PAYMENTS[ic.name]) || 0;
+                var cells = '<c r="A' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(ic.name) + '</t></is></c>';
+                cells += '<c r="B' + r + '" t="inlineStr"><is><t></t></is></c>';
+                cells += '<c r="C' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.totalsRow) + '</f><v>0</v></c>';
+                cells += '<c r="D' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.discountRow) + '</f><v>0</v></c>';
+                cells += '<c r="E' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.netRow) + '</f><v>0</v></c>';
+                cells += '<c r="F' + r + '"><v>' + paid + '</v></c>';
+                cells += '<c r="G' + r + '"><f>MAX(0,E' + r + '-F' + r + ')</f><v>0</v></c>';
+                rowsXml += '<row r="' + r + '">' + cells + '</row>';
+            });
+
+            var last = cols.length + 1;
+            var gt = last + 2;
+            var gCells = '<c r="A' + gt + '" t="inlineStr"><is><t>الإجمالي العام</t></is></c>';
+            ['C', 'D', 'E', 'F', 'G'].forEach(function (col) {
+                gCells += '<c r="' + col + gt + '"><f>SUM(' + col + '2:' + col + last + ')</f><v>0</v></c>';
+            });
+
+            var sheet2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>'
+                + '<cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="7" width="14" customWidth="1"/></cols>'
+                + '<sheetData>' + rowsXml + '<row r="' + gt + '">' + gCells + '</row></sheetData>'
+                + '<tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>';
+
+            var tcols = header.map(function (h, i) { return '<tableColumn id="' + (i + 1) + '" name="' + bkXmlEsc(h) + '"/>'; }).join('');
+            var table2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="2" name="' + BK_TOTALS_SHEET + '" displayName="' + BK_TOTALS_SHEET + '" ref="A1:G' + last + '" headerRowCount="1" totalsRowShown="0">'
+                + '<autoFilter ref="A1:G' + last + '"/><tableColumns count="7">' + tcols + '</tableColumns>'
+                + '<tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>';
+
+            zip.file(sheetPath, sheet2);
+            zip.file(tablePath, table2);
+        }
+        function bkRenderBalance() {
+            var el = document.getElementById('bkBalanceVal');
+            if (!el) return;
+            var total = 0;
+            Object.keys(BK_INV_SUMMARY).forEach(function (k) {
+                var it = BK_INV_SUMMARY[k];
+                total += Math.max(0, (Number(it.net) || 0) - (Number(it.paid) || 0));
+            });
+            el.textContent = total ? (total.toLocaleString('en-US') + ' ج') : '0 ج';
+        }
+        function bkFillPayInvoices() {
+            var sel = document.getElementById('bkPayInvoice');
+            if (!sel) return;
+            var cur = sel.value;
+            sel.innerHTML = '<option value="">اختار الفاتورة…</option>';
+            Object.keys(BK_INV_SUMMARY).forEach(function (k) {
+                var o = document.createElement('option');
+                o.value = k; o.textContent = k;
+                sel.appendChild(o);
+            });
+            if (cur) sel.value = cur;
+        }
+        function bkRecordPayment() {
+            var amt = parseFloat(String((document.getElementById('bkPayAmount') || {}).value || '').replace(/[^0-9.]/g, ''));
+            var inv = String((document.getElementById('bkPayInvoice') || {}).value || '');
+            if (!isFinite(amt) || amt <= 0) { bkToast('اكتب مبلغ الدفعة الأول', 'warn', 9000); return; }
+            if (!inv) { bkToast('اختار الفاتورة اللي الدفعة عليها', 'warn', 9000); return; }
+            BK_PAYMENTS[inv] = (Number(BK_PAYMENTS[inv]) || 0) + amt;
+            if (BK_INV_SUMMARY[inv]) BK_INV_SUMMARY[inv].paid = BK_PAYMENTS[inv];
+            var amtEl = document.getElementById('bkPayAmount'); if (amtEl) amtEl.value = '';
+            bkRenderBalance();
+            bkToast('اتسجلت دفعة ' + amt + ' ج على ' + inv, 'ok', 9000);
+            bkAutoSaveAfterAdd();
+        }
+
         async function buildInvoiceWorkbook() {
             if (!originalExcelData) {
                 return { ok: false, message: "يرجى تحميل ملف Excel أولاً!" };
@@ -2006,6 +2175,15 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
                 zip.file(sheetPath, updatedSheetXml);
                 zip.file(tablePath, updatedTableXml);
+
+                /* تاب الإجماليات: نقرا المدفوعات من الملف الأول وبعدين نكتب الصفوف */
+                await bkReadTotalsSheet(zip);
+                await bkApplyTotalsSheet(zip, {
+                    invoiceCols: invoiceCols,
+                    totalsRow: endRow,
+                    discountRow: discountRow,
+                    netRow: netRow
+                });
 
                 let outputBuffer = await zip.generateAsync({
                     type: 'blob',
