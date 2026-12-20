@@ -1460,7 +1460,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 };
 
                 var metaResp = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
-                if (metaResp.status === 401 || metaResp.status === 403) throw new Error('auth');
+                if (metaResp.status === 401) throw new Error('auth');
+                if (metaResp.status === 403) throw new Error('forbidden');
                 if (!metaResp.ok) throw new Error('read ' + metaResp.status);
                 var meta = await metaResp.json();
 
@@ -1472,7 +1473,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 if (meta && meta.sha) body.sha = meta.sha;
 
                 var putResp = await fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
-                if (putResp.status === 401 || putResp.status === 403) throw new Error('auth');
+                if (putResp.status === 401) throw new Error('auth');
+                if (putResp.status === 403) throw new Error('forbidden');
                 if (putResp.status === 409) throw new Error('الملف اتغيّر من مكان تاني، جرّب تحفظ تاني');
                 if (!putResp.ok) {
                     var errText = await putResp.text();
@@ -1486,7 +1488,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             } catch (err) {
                 if (err && err.message === 'auth') {
                     setGhToken('');
-                    bkToast('مفتاح الحفظ مش مقبول أو مش مسموح له يكتب في ملف الأكسيل. اتمسح، هيتحط من جديد لما تحفظ.', 'warn', 15000);
+                    bkToast('مفتاح الحفظ مش مقبول. اتمسح، هيتحط من جديد لما تحفظ.', 'warn', 15000);
+                } else if (err && err.message === 'forbidden') {
+                    bkToast('مفتاح الحفظ شغال بس مش مسموح له يكتب في ملف BookClac.xlsx. المفتاح زي ما هو — محتاج توسّع صلاحيته للملف ده من جيت هب.', 'warn', 18000);
                 } else {
                     bkToast('فشل الحفظ: ' + (err && err.message ? err.message : 'مشكلة في الاتصال'), 'warn', 15000);
                 }
