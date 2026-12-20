@@ -1695,7 +1695,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 var paid = Number(BK_PAYMENTS[ic.name]) || 0;
                 var pctS = Number(o.discountPct); if (!isFinite(pctS) || pctS <= 0) pctS = 2;
                 var tot = totVals[ic.col] || 0, disc = discVals[ic.col] || 0;
-                if (o.colSums && o.colSums[ic.col] != null) {
+                if (o.colSums && o.colSums[ic.col] != null && Number(o.colSums[ic.col]) > tot) {
                     tot = Number(o.colSums[ic.col]) || 0;
                     disc = Math.round(tot * pctS) / 100;
                 }
@@ -2212,6 +2212,28 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                         updatedSheetXml = updatedSheetXml.replace(rowMatch[0], rowXml);
                     }
                 }
+
+                /* بعد كتابة الكميات: نخزّن القيمة الحقيقية مع معادلة الإجمالي/الخصم/الصافي للعمود الجديد */
+                (function () {
+                    let sumNew = 0;
+                    for (let i = 0; i < values.length; i++) {
+                        let itx = globalExcelData[i];
+                        sumNew += (Number(values[i]) || 0) * (itx ? (Number(itx.purchasePrice) || 0) : 0);
+                    }
+                    sumNew = Math.round(sumNew * 100) / 100;
+                    let discNew = Math.round(sumNew * pctVal) / 100;
+                    let netNew = Math.round((sumNew - discNew) * 100) / 100;
+                    window.__bkNewSums = { col: newColLetters, total: sumNew, disc: discNew, net: netNew };
+                    function putVal(xml, ref, v) {
+                        let re = new RegExp('<c r="' + ref + '"[^>]*>(?:<f>[\\s\\S]*?</f>)?<v>[^<]*</v>');
+                        let m = xml.match(re);
+                        if (!m) return xml;
+                        return xml.replace(m[0], m[0].replace(/<v>[^<]*<\/v>/, '<v>' + v + '</v>'));
+                    }
+                    updatedSheetXml = putVal(updatedSheetXml, newColLetters + endRow, sumNew);
+                    updatedSheetXml = putVal(updatedSheetXml, newColLetters + discountRow, discNew);
+                    updatedSheetXml = putVal(updatedSheetXml, newColLetters + netRow, netNew);
+                })();
 
                 /* أول عمود فاتورة شراء موجود في الملف (اسمه الفعلي مش مفترض) — بيستخدم في معادلة الرصيد */
                 let firstInvoiceColName = '';
