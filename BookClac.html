@@ -1414,6 +1414,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         var BK_PAYMENTS = {};      /* اسم عمود الفاتورة → المبلغ المدفوع */
         var BK_INV_SUMMARY = {};   /* اسم العمود → { total, disc, net, paid } */
         var BK_TOTALS_SHEET = 'الإجماليات';
+        var BK_NOTES = {};         /* اسم عمود الفاتورة → ملاحظات الفاتورة */
 
         function bkXmlEsc(t) {
             return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1451,6 +1452,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     };
                     BK_INV_SUMMARY[name] = { total: num('C'), disc: num('D'), net: num('E'), paid: num('F') };
                     BK_PAYMENTS[name] = num('F');
+                    var noteTxt = ((r.match(/<c r="H\d+"[^>]*><is><t[^>]*>([\s\S]*?)<\/t><\/is>/) || [])[1] || '').trim();
+                    if (noteTxt) BK_NOTES[name] = noteTxt;
                 });
             } catch (e) { console.warn('totals read', e); }
             try { bkFillPayInvoices(); bkRenderBalance(); } catch (e2) {}
@@ -1580,7 +1583,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 zip.file('[Content_Types].xml', ct);
             }
 
-            var header = ['اسم الفاتورة', 'الدار', 'الإجمالي', 'خصم 2%', 'الصافي', 'المدفوع', 'المتبقي'];
+            var header = ['اسم الفاتورة', 'الدار', 'الإجمالي', 'خصم 2%', 'الصافي', 'المدفوع', 'المتبقي', 'ملاحظات'];
             var rowsXml = '<row r="1">' + header.map(function (h, i) {
                 return '<c r="' + bkColLetter(i + 1) + '1" t="inlineStr"><is><t>' + bkXmlEsc(h) + '</t></is></c>';
             }).join('') + '</row>';
@@ -1604,6 +1607,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 cells += '<c r="E' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.netRow) + '</f><v>' + net + '</v></c>';
                 cells += '<c r="F' + r + '"><v>' + paid + '</v></c>';
                 cells += '<c r="G' + r + '"><f>MAX(0,E' + r + '-F' + r + ')</f><v>' + rest + '</v></c>';
+                cells += '<c r="H' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(BK_NOTES[ic.name] || '') + '</t></is></c>';
                 rowsXml += '<row r="' + r + '">' + cells + '</row>';
             });
 
@@ -1617,14 +1621,14 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             var sheet2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
                 + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>'
-                + '<cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="7" width="14" customWidth="1"/></cols>'
+                + '<cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="7" width="14" customWidth="1"/><col min="8" max="8" width="34" customWidth="1"/></cols>'
                 + '<sheetData>' + rowsXml + '<row r="' + gt + '">' + gCells + '</row></sheetData>'
                 + '<tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>';
 
             var tcols = header.map(function (h, i) { return '<tableColumn id="' + (i + 1) + '" name="' + bkXmlEsc(h) + '"/>'; }).join('');
             var table2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="2" name="' + BK_TOTALS_SHEET + '" displayName="' + BK_TOTALS_SHEET + '" ref="A1:G' + last + '" headerRowCount="1" totalsRowShown="0">'
-                + '<autoFilter ref="A1:G' + last + '"/><tableColumns count="7">' + tcols + '</tableColumns>'
+                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="2" name="' + BK_TOTALS_SHEET + '" displayName="' + BK_TOTALS_SHEET + '" ref="A1:H' + last + '" headerRowCount="1" totalsRowShown="0">'
+                + '<autoFilter ref="A1:H' + last + '"/><tableColumns count="8">' + tcols + '</tableColumns>'
                 + '<tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>';
 
             zip.file(sheetPath, sheet2);
