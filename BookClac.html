@@ -474,6 +474,11 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 .book-price-info .cover-edit{text-decoration:line-through;text-decoration-color:#9ca3af;}
 .book-price-info .cover-inline-input{text-decoration:line-through !important;text-decoration-thickness:1.5px;text-decoration-color:#9ca3af;}
 </style>
+<style id="bksimcss">
+/* تنبيه صنف مشابه: الكارت بيفضل ينوّر كام ثانية */
+@keyframes bkSimPulse{0%,100%{box-shadow:0 0 0 3px #f59e0b;}50%{box-shadow:0 0 0 8px rgba(245,158,11,.45);}}
+.book-card.bk-similar-flash{border-color:#f59e0b !important;animation:bkSimPulse 1s ease-in-out 4;}
+</style>
 <style id="bkadditemcss">
 /* ===== إضافة صنف جديد من شريط الإدارة (أدمن فقط) ===== */
 .bk-addrow{max-width:1400px;margin:0 auto 14px auto;padding:8px 20px 4px;display:flex;gap:8px;overflow-x:auto;font-family:'Cairo',sans-serif;}
@@ -2170,6 +2175,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
         /* ===== إضافة صنف جديد من شريط الإدارة (أدمن فقط) ===== */
         var BK_NEW_ITEMS = [];   /* أصناف اتضافت من الفورم ولسه ما اتكتبتش في الأكسيل */
+        var BK_KG_GRADES = ['كيجي ون 1', 'كيجي تو 2'];   /* صفوف الكيجي: بتظهر أول القايمة قبل الصف الأول الابتدائي */
 
         /* مفتاح الصنف: الاسم + الصف + الصف الدراسي — عشان الصنف ما يتكررش لا في الكروت ولا في الأكسيل */
         function bkItemNameForKey(it) {
@@ -2195,6 +2201,67 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 }
             }
             return null;
+        }
+        /* ===== تأمين: صنف مشابه بالكلمة (مش بالجملة) ===== */
+        var bkSimilarConfirm = { key: '', at: 0 };
+        var BK_NAME_STOP = { 'من': 1, 'في': 1, 'على': 1, 'الى': 1, 'الي': 1, 'او': 1, 'و': 1, 'مع': 1, 'the': 1, 'of': 1 };
+        function bkNameWords(t) {
+            var out = [];
+            bkNorm(t).replace(/[^0-9a-z\u0621-\u064a ]/g, ' ').split(/\s+/).forEach(function (w) {
+                w = String(w || '').replace(/^ال/, '');
+                if (!w || w.length < 2 || BK_NAME_STOP[w]) return;
+                if (out.indexOf(w) === -1) out.push(w);
+            });
+            return out;
+        }
+        function bkNameSimilarity(aWords, bWords) {
+            if (!aWords.length || !bWords.length) return 0;
+            var shared = 0;
+            aWords.forEach(function (w) { if (bWords.indexOf(w) !== -1) shared++; });
+            if (shared < 2) return 0;
+            var small = Math.min(aWords.length, bWords.length);
+            var ratio = shared / small;
+            /* كل كلمات الاسم الأقصر موجودة في الأطول = تشابه قوي */
+            if (ratio >= 1) return 1;
+            return ratio >= 0.75 ? ratio : 0;
+        }
+        function bkFindSimilarItem(item) {
+            if (!item) return null;
+            var myWords = bkNameWords(bkItemNameForKey(item));
+            if (myWords.length < 2) return null;
+            var g2k = bkNorm(item.grade2), gk = bkNorm(item.grade);
+            var pool = (BK_NEW_ITEMS || []).slice();
+            (typeof globalExcelData !== 'undefined' && globalExcelData ? globalExcelData : []).forEach(function (it) {
+                if (it && pool.indexOf(it) === -1) pool.push(it);
+            });
+            var best = null, bestScore = 0;
+            pool.forEach(function (it) {
+                if (!it || it === item) return;
+                if (bkNorm(it.grade2) !== g2k || bkNorm(it.grade) !== gk) return;   /* نفس الصف الدراسي */
+                var sc = bkNameSimilarity(myWords, bkNameWords(bkItemNameForKey(it)));
+                if (sc > bestScore) { bestScore = sc; best = it; }
+            });
+            return best;
+        }
+        function bkHighlightItem(it) {
+            if (!it) return false;
+            var card = null;
+            var cv = document.getElementById('cv-' + it.id);
+            if (cv && cv.closest) card = cv.closest('.book-card');
+            if (!card) {
+                var want = bkNorm(it.title || '');
+                if (want) {
+                    var cards = [].slice.call(document.querySelectorAll('.book-card'));
+                    for (var i = 0; i < cards.length; i++) {
+                        if (bkNorm(cards[i].textContent).indexOf(want) !== -1) { card = cards[i]; break; }
+                    }
+                }
+            }
+            if (!card) return false;
+            try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
+            card.classList.add('bk-similar-flash');
+            setTimeout(function () { card.classList.remove('bk-similar-flash'); }, 6000);
+            return true;
         }
         function bkClearAddItemFields() {
             ['ai_raw', 'ai_cover', 'ai_subj', 'ai_pubdisc'].forEach(function (id) {
@@ -2226,8 +2293,13 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             }
             var data = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
             var g2 = [], pub = [], g1 = [];
-            data.forEach(function (it) { if (!it) return; g2.push(it.grade2); pub.push(it.publisher); g1.push(it.grade); });
-            fill(document.getElementById('ai_grade2'), g2);
+            data.forEach(function (it) {
+                if (!it) return;
+                var gg = String(it.grade2 == null ? '' : it.grade2).trim();
+                if (gg && !/اجمال|إجمال/.test(gg)) g2.push(it.grade2);   /* صف الإجمالي مش صف دراسي */
+                pub.push(it.publisher); g1.push(it.grade);
+            });
+            fill(document.getElementById('ai_grade2'), BK_KG_GRADES.concat(g2));
             fill(document.getElementById('ai_pub'), pub);
             fill(document.getElementById('ai_grade'), g1);
         }
@@ -2332,6 +2404,18 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 bkToast('الصنف «' + sameItem.title + '» موجود بالفعل في الأكسيل — مفيش كارت جديد اتضاف', 'warn', 14000);
                 return;
             }
+
+            /* تأمين: لو فيه صنف قريب في نفس الصف الدراسي ننبّه الأول ونتجه ليه */
+            var similarItem = bkFindSimilarItem(item);
+            var myKey = bkItemKey(item);
+            var confirmed = (bkSimilarConfirm.key === myKey) && ((Date.now() - bkSimilarConfirm.at) < 20000);
+            if (similarItem && !confirmed) {
+                bkSimilarConfirm = { key: myKey, at: Date.now() };
+                bkHighlightItem(similarItem);
+                bkToast('فيه صنف قريب: «' + similarItem.title + '» — بص عليه. لو ده صنف مختلف فعلاً، اضغط «إضافة الصنف» تاني خلال 20 ثانية وهيتضاف.', 'warn', 20000);
+                return;
+            }
+            bkSimilarConfirm = { key: '', at: 0 };
 
             BK_NEW_ITEMS.push(item);
             if (typeof window.__bkAddToStore === 'function') window.__bkAddToStore(item);
