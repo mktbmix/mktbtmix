@@ -1497,6 +1497,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             function str(ref, val) { return '<c r="' + ref + '" t="inlineStr"><is><t>' + bkXmlEsc(val) + '</t></is></c>'; }
             function numc(ref, val) { return '<c r="' + ref + '"><v>' + (Number(val) || 0) + '</v></c>'; }
             function fml(ref, f) { return '<c r="' + ref + '"><f>' + bkXmlEsc(f) + '</f><v>0</v></c>'; }
+            function fmlv(ref, f, v) { var n = Number(v); if (!isFinite(n)) n = 0; return '<c r="' + ref + '"><f>' + bkXmlEsc(f) + '</f><v>' + n + '</v></c>'; }
             var rows = '';
             var head = '<row r="1">' + str('A1', 'اسم الصنف') + str('B1', 'السعر') + cols.map(function (c, i) { return str(bkColLetter(i + 3) + '1', '_' + c.name); }).join('') + '</row>';
             rows += head;
@@ -1512,9 +1513,14 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             });
             var lastItem = r - 1;
             var tot = r + 1;
+            var pctM = Number(o.discountPct); if (!isFinite(pctM) || pctM <= 0) pctM = 2;
             rows += '<row r="' + tot + '">' + str('A' + tot, 'إجمالي الفاتورة') + cols.map(function (c, i) {
                 var L = bkColLetter(i + 3);
-                return fml(L + tot, 'SUMPRODUCT(' + L + '3:' + L + lastItem + ',$B$3:$B$' + lastItem + ')*(1-2%)-' + L + '2');
+                var base = 0;
+                items.forEach(function (it) { base += ((it.qty && it.qty[c.col]) || 0) * (Number(it.price) || 0); });
+                var paid = Number(BK_PAYMENTS[c.name]) || 0;
+                var netv = Math.round((base * (1 - pctM / 100) - paid) * 100) / 100;
+                return fmlv(L + tot, 'SUMPRODUCT(' + L + '3:' + L + lastItem + ',$B$3:$B$' + lastItem + ')*(1-' + pctM + '%)-' + L + '2', netv);
             }).join('') + '</row>';
             var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -1687,7 +1693,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             cols.forEach(function (ic, idx) {
                 var r = idx + 2;
                 var paid = Number(BK_PAYMENTS[ic.name]) || 0;
+                var pctS = Number(o.discountPct); if (!isFinite(pctS) || pctS <= 0) pctS = 2;
                 var tot = totVals[ic.col] || 0, disc = discVals[ic.col] || 0;
+                if (o.colSums && o.colSums[ic.col] != null) {
+                    tot = Number(o.colSums[ic.col]) || 0;
+                    disc = Math.round(tot * pctS) / 100;
+                }
                 var net = netVals[ic.col] || (tot - disc);
                 var rest = Math.max(0, net - paid);
                 BK_INV_SUMMARY[ic.name] = { total: tot, disc: disc, net: net, paid: paid };
@@ -2413,7 +2424,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                         });
                         matrixItems.push({ name: it.rawName || it.title || '', price: Number(it.purchasePrice) || 0, qty: qm });
                     });
-                    await bkApplyMatrixSheet(zip, { invoiceCols: invoiceCols, items: matrixItems });
+                    await bkApplyMatrixSheet(zip, { invoiceCols: invoiceCols, items: matrixItems, discountPct: pctVal });
                 } catch (eMx) { console.warn('matrix', eMx); }
 
                 /* تاب الملخص: نقرا المدفوعات من الملف أول مرة بس، بعدها الذاكرة هي الأصل */
@@ -2423,7 +2434,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     totalsRow: endRow,
                     discountRow: discountRow,
                     netRow: netRow,
-                    mainSheetXml: updatedSheetXml
+                    mainSheetXml: updatedSheetXml,
+                    colSums: colSums,
+                    discountPct: pctVal
                 });
 
                 /* تاب لكل فاتورة شراء جديدة: أصناف الفاتورة بكمياتها وأسعارها */
