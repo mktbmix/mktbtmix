@@ -474,6 +474,20 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 .book-price-info .cover-edit{text-decoration:line-through;text-decoration-color:#9ca3af;}
 .book-price-info .cover-inline-input{text-decoration:line-through !important;text-decoration-thickness:1.5px;text-decoration-color:#9ca3af;}
 </style>
+<style id="bkadditemcss">
+/* ===== إضافة صنف جديد من شريط الإدارة (أدمن فقط) ===== */
+.bk-addrow{max-width:1400px;margin:0 auto 14px auto;padding:8px 20px 4px;display:flex;gap:8px;overflow-x:auto;font-family:'Cairo',sans-serif;}
+.bk-af{flex:0 0 auto;background:#fff;border:1.5px solid #d1d5db;border-radius:10px;padding:4px 8px;min-width:118px;}
+.bk-af .bk-al{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;font-weight:800;color:#6b7280;line-height:1.6;}
+.bk-af .bk-al i{font-style:normal;color:#9ca3af;font-weight:700;}
+.bk-af input,.bk-af select{border:0;outline:0;background:transparent;font-family:'Cairo',sans-serif;font-weight:800;font-size:13px;text-align:center;width:100%;padding:3px 0;color:#111827;}
+.bk-af.calc{background:#f3f4f6;border-color:#e5e7eb;}
+.bk-af.calc input{color:#9ca3af;}
+.bk-aacts{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;gap:5px;}
+.bk-aok{background:#16a34a;color:#fff;border:0;border-radius:10px;padding:7px 12px;font-weight:800;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;}
+.bk-acancel{background:#e5e7eb;color:#374151;border:0;border-radius:10px;padding:5px 10px;font-weight:800;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;}
+@media(max-width:640px){.bk-addrow{padding:6px 8px 2px;}.bk-af{min-width:104px;}}
+</style>
 </head>
 <body>
 <div id="topHeader" class="top-header">
@@ -557,7 +571,23 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
         <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:none;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
-        <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">💾 حفظ على الموقع</button>
+        <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
+    </div>
+
+    <div id="addItemRow" class="bk-addrow" style="display:none;">
+        <div class="bk-af"><span class="bk-al"><span>الصف</span><i>A</i></span><select id="ai_grade2"></select></div>
+        <div class="bk-af"><span class="bk-al"><span>بيان الأصناف</span><i>B</i></span><input id="ai_raw" type="text" placeholder="اسم الصنف" autocomplete="off"></div>
+        <div class="bk-af"><span class="bk-al"><span>سعر الغلاف</span><i>C</i></span><input id="ai_cover" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></div>
+        <div class="bk-af"><span class="bk-al"><span>دار النشر</span><i>E</i></span><select id="ai_pub"></select></div>
+        <div class="bk-af"><span class="bk-al"><span>المادة</span><i>F</i></span><input id="ai_subj" type="text" placeholder="علوم / عربي …" autocomplete="off"></div>
+        <div class="bk-af"><span class="bk-al"><span>الصف الدراسي</span><i>G</i></span><select id="ai_grade"></select></div>
+        <div class="bk-af"><span class="bk-al"><span>خصم الناشر %</span><i>H</i></span><input id="ai_pubdisc" type="number" step="0.01" min="0" max="100" inputmode="decimal" placeholder="18"></div>
+        <div class="bk-af calc"><span class="bk-al"><span>بعد الخصم</span><i>D</i></span><input id="ai_after" type="text" readonly tabindex="-1"></div>
+        <div class="bk-af calc"><span class="bk-al"><span>سعر الشراء</span><i>I</i></span><input id="ai_purchase" type="text" readonly tabindex="-1"></div>
+        <div class="bk-aacts">
+            <button type="button" class="bk-aok" onclick="bkAddItem()">➕ إضافة الصنف</button>
+            <button type="button" class="bk-acancel" onclick="bkToggleAddItem(false)">إلغاء</button>
+        </div>
     </div>
 
     <div id="loginModalOverlay">
@@ -696,6 +726,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 document.getElementById('saveSiteBtn').style.display = 'flex';
                 document.getElementById('invoiceColumnNameInput').style.display = 'block';
                 document.getElementById('PrntBtn').style.display = 'flex';
+                document.getElementById('addItemBtn').style.display = 'flex';
 
                 renderStore(bkMode || 'grade');
                 calculateTotals();
@@ -706,6 +737,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
         function cancelLogin() {
             document.getElementById('priceTypeCheckbox').checked = false;
+            bkToggleAddItem(false);
+            document.getElementById('addItemBtn').style.display = 'none';
             document.getElementById('extraDiscountInput').style.display = 'none';
             document.getElementById('invoiceColumnNameInput').style.display = 'none';
             document.getElementById('loginModalOverlay').style.display = 'none';
@@ -1331,6 +1364,32 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
         function printInvoice() { window.print(); }
 
+        /* تحريك صفوف الشيت لتحت (مع ترقيم الخانات والمعادلات اللي فيها أرقام صفوف) */
+        function bkShiftSheetRows(xml, from, delta) {
+            return xml.replace(/<row\b([^>]*?)(\/>|>([\s\S]*?)<\/row>)/g, function (all, attrs, tail, body) {
+                var m = attrs.match(/\br="(\d+)"/);
+                if (!m) return all;
+                var r = parseInt(m[1], 10);
+                if (r < from) return all;
+                var nr = r + delta;
+                var newAttrs = attrs.replace(/\br="\d+"/, 'r="' + nr + '"');
+                if (!body) return '<row' + newAttrs + '/>';
+                var newBody = body.replace(/<c\b([^>]*?)(\/>|>)/g, function (a2, at2) {
+                    var mm = at2.match(/\br="([A-Z]+)(\d+)"/);
+                    if (!mm) return a2;
+                    var rr = parseInt(mm[2], 10);
+                    if (rr < from) return a2;
+                    return a2.replace(/\br="[A-Z]+\d+"/, 'r="' + mm[1] + (rr + delta) + '"');
+                });
+                newBody = newBody.replace(/<f\b([^>]*)>([\s\S]*?)<\/f>/g, function (a3, at3, fbody) {
+                    return '<f' + at3 + '>' + fbody.replace(/\b([A-Z]{1,2})(\d{1,4})\b/g, function (tok, col, row) {
+                        var rr = parseInt(row, 10);
+                        return rr >= from ? col + (rr + delta) : tok;
+                    }) + '</f>';
+                });
+                return '<row' + newAttrs + '>' + newBody + '</row>';
+            });
+        }
         async function buildInvoiceWorkbook() {
             if (!originalExcelData) {
                 return { ok: false, message: "يرجى تحميل ملف Excel أولاً!" };
@@ -1527,6 +1586,87 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 }
 
                 let updatedSheetXml = sheetXml;
+                /* ===== إدراج الأصناف الجديدة اللي اتضافت من فورم «صنف جديد» ===== */
+                if (BK_NEW_ITEMS.length) {
+                    for (let ni = 0; ni < BK_NEW_ITEMS.length; ni++) {
+                        let newIt = BK_NEW_ITEMS[ni];
+                        let insertAt = endRow;                 /* صف الإجمالي ينزل لتحت */
+                        let styleRow = insertAt - 1;           /* آخر صف بيانات = مصدر التنسيق */
+                        let styleRowXml = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + styleRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
+                        let stOf = function (col) { return getCellStyle(getCellXml(styleRowXml, col + styleRow)); };
+                        let cellsXml = buildInlineStringCell('A' + insertAt, stOf('A'), newIt.grade2 || '');
+                        cellsXml += buildInlineStringCell('B' + insertAt, stOf('B'), newIt.rawName || '');
+                        if (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) {
+                            cellsXml += buildNumberCell('C' + insertAt, stOf('C'), newIt.originalPrice);
+                        }
+                        cellsXml += buildFormulaCell('D' + insertAt, stOf('D'), 'C' + insertAt + '-C' + insertAt + '*15/100');
+                        cellsXml += buildInlineStringCell('E' + insertAt, stOf('E'), newIt.publisher || '');
+                        cellsXml += buildInlineStringCell('F' + insertAt, stOf('F'), newIt.subject || '');
+                        cellsXml += buildInlineStringCell('G' + insertAt, stOf('G'), newIt.grade || '');
+                        if (newIt.publisherDiscount != null && isFinite(newIt.publisherDiscount)) {
+                            cellsXml += buildNumberCell('H' + insertAt, stOf('H'), newIt.publisherDiscount);
+                            cellsXml += buildFormulaCell('I' + insertAt, stOf('I'),
+                                'الجدول1[[#This Row],[سعر الغلاف]]-الجدول1[[#This Row],[سعر الغلاف]]*الجدول1[[#This Row],[خصم الناشر]]%');
+                        }
+                        updatedSheetXml = bkShiftSheetRows(updatedSheetXml, insertAt, 1);
+                        let prevRowRe = new RegExp('<row\\b[^>]*\\br="' + (insertAt - 1) + '"[^>]*>[\\s\\S]*?</row>', 'i');
+                        let prevMatch = updatedSheetXml.match(prevRowRe);
+                        if (!prevMatch) return { ok: false, message: '⚠️ مش لاقي مكان الصف الجديد في الملف.' };
+                        updatedSheetXml = updatedSheetXml.replace(prevMatch[0], prevMatch[0] + '<row r="' + insertAt + '">' + cellsXml + '</row>');
+                        endRow += 1;
+                        dataRowEnd += 1;
+                        values.push(Number(newIt.qty) > 0 ? Number(newIt.qty) : 0);
+                    }
+                }
+
+                /* ===== صف خصم النسبة تحت صف الإجمالي — خانة لكل فاتورة شراء ===== */
+                let pctVal = parsePrice((document.getElementById('extraDiscountInput') || {}).value);
+                if (!isFinite(pctVal) || pctVal < 0) pctVal = 0;
+                let pctText = String(Number(pctVal.toFixed(4)));
+                let invoiceCols = [];
+                for (let ic = 0; ic < tableColumnNames.length; ic++) {
+                    let nm = String(tableColumnNames[ic]);
+                    if (nm.indexOf('فاتورة شراء') !== -1) invoiceCols.push({ name: nm, col: excelColumnLetters(startCol + ic) });
+                }
+                invoiceCols.push({ name: newColumnName, col: newColLetters });
+
+                /* لو فيه صف خصم موجود تحت الإجمالي نكتبه مكانه، وإلا نضيف واحد جديد */
+                let discountRow = 0;
+                (function () {
+                    let re = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, mm;
+                    while ((mm = re.exec(updatedSheetXml)) !== null) {
+                        let rn = parseInt(mm[1], 10);
+                        if (rn <= endRow) continue;
+                        let aCell = getCellXml(mm[2], 'A' + rn);
+                        let aTxt = (aCell.match(/<is><t[^>]*>([\s\S]*?)<\/t><\/is>/i) || [])[1] || '';
+                        if (aTxt.indexOf('خصم') === 0) { discountRow = rn; break; }
+                    }
+                })();
+                let discountIsNew = !discountRow;
+                if (discountIsNew) discountRow = endRow + 1;
+
+                let totalsRowXmlNow = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + endRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
+                let labelStyle = getCellStyle(getCellXml(totalsRowXmlNow, 'A' + endRow));
+                let sumStyle = getCellStyle(getCellXml(totalsRowXmlNow, 'J' + endRow));
+                let dcells = buildInlineStringCell('A' + discountRow, labelStyle, 'خصم ' + pctText + '%');
+                invoiceCols.forEach(function (icc) {
+                    dcells += buildFormulaCell(icc.col + discountRow, sumStyle,
+                        'SUMPRODUCT(الجدول1[' + icc.name + '],الجدول1[سعر الشراء])*' + pctText + '%');
+                });
+
+                if (discountIsNew) {
+                    updatedSheetXml = bkShiftSheetRows(updatedSheetXml, discountRow, 1);
+                    let totalsMatchNow = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + endRow + '"[^>]*>[\\s\\S]*?</row>', 'i'));
+                    if (totalsMatchNow) {
+                        updatedSheetXml = updatedSheetXml.replace(totalsMatchNow[0], totalsMatchNow[0] + '<row r="' + discountRow + '">' + dcells + '</row>');
+                    }
+                } else {
+                    updatedSheetXml = updatedSheetXml.replace(
+                        new RegExp('<row\\b[^>]*\\br="' + discountRow + '"[^>]*>[\\s\\S]*?</row>', 'i'),
+                        '<row r="' + discountRow + '">' + dcells + '</row>'
+                    );
+                }
+                let lastSheetRow = discountRow;
                 let headerRowRegex = new RegExp(`<row\\b[^>]*\\br="${expectedHeaderRow}"[^>]*>[\\s\\S]*?<\\/row>`, 'i');
                 let headerRowMatch = updatedSheetXml.match(headerRowRegex);
                 if (!headerRowMatch) {
@@ -1713,7 +1853,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 updatedSheetXml = updatedSheetXml.replace(/spans="\d+:\d+"/g, `spans="${startCol}:${newCol}"`);
                 updatedSheetXml = updatedSheetXml.replace(
                     /(<dimension\b[^>]*\bref=")[^"]+("[^>]*\/>)/i,
-                    `$1${startColLetters}${startRow}:${newColLetters}${endRow}$2`
+                    `$1${startColLetters}${startRow}:${newColLetters}${lastSheetRow}$2`
                 );
 
                 let updatedTableXml = tableXml;
@@ -1847,6 +1987,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
 
             originalExcelData = built.buffer;
+            BK_NEW_ITEMS = [];
             applyCoverResults(built);
             renderStore(bkMode || 'grade');
             calculateTotals();
@@ -1933,6 +2074,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 }
 
                 originalExcelData = built.buffer;
+                BK_NEW_ITEMS = [];
                 applyCoverResults(built);
                 renderStore(bkMode || 'grade');
                 calculateTotals();
@@ -1952,6 +2094,128 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
             }
+        }
+
+        /* ===== إضافة صنف جديد من شريط الإدارة (أدمن فقط) ===== */
+        var BK_NEW_ITEMS = [];   /* أصناف اتضافت من الفورم ولسه ما اتكتبتش في الأكسيل */
+
+        function bkFillAddItemSelects() {
+            function fill(sel, values) {
+                if (!sel) return;
+                var cur = sel.value, seen = {};
+                sel.innerHTML = '<option value="">اختار…</option>';
+                values.forEach(function (v) {
+                    v = String(v == null ? '' : v).trim();
+                    if (!v || seen[v]) return;
+                    seen[v] = 1;
+                    var o = document.createElement('option');
+                    o.value = v; o.textContent = v;
+                    sel.appendChild(o);
+                });
+                if (cur) sel.value = cur;
+            }
+            var data = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
+            var g2 = [], pub = [], g1 = [];
+            data.forEach(function (it) { if (!it) return; g2.push(it.grade2); pub.push(it.publisher); g1.push(it.grade); });
+            fill(document.getElementById('ai_grade2'), g2);
+            fill(document.getElementById('ai_pub'), pub);
+            fill(document.getElementById('ai_grade'), g1);
+        }
+
+        function bkAddPreview() {
+            var cover = parsePurchaseNumber((document.getElementById('ai_cover') || {}).value);
+            var pct = parsePurchaseNumber((document.getElementById('ai_pubdisc') || {}).value);
+            var a = document.getElementById('ai_after'), p = document.getElementById('ai_purchase');
+            var hasCover = isFinite(cover) && cover > 0;
+            if (a) a.value = hasCover ? String(Math.round(cover * 85) / 100) : '';
+            if (p) p.value = (hasCover && isFinite(pct)) ? String(Math.round((cover - cover * pct / 100) * 100) / 100) : '';
+        }
+
+        function bkToggleAddItem(force) {
+            var row = document.getElementById('addItemRow');
+            var btn = document.getElementById('addItemBtn');
+            if (!row) return;
+            var show = (typeof force === 'boolean') ? force : (row.style.display === 'none');
+            row.style.display = show ? 'flex' : 'none';
+            if (btn) btn.textContent = show ? '➕ إضافة الصنف' : '➕ صنف جديد';
+            if (show) {
+                bkFillAddItemSelects();
+                if (!row.dataset.wired) {
+                    row.dataset.wired = '1';
+                    ['ai_cover', 'ai_pubdisc'].forEach(function (id) {
+                        var el = document.getElementById(id);
+                        if (el) el.addEventListener('input', bkAddPreview);
+                    });
+                }
+                bkAddPreview();
+            }
+        }
+
+        function bkAddItemBtnClick() {
+            var row = document.getElementById('addItemRow');
+            if (row && row.style.display !== 'none') { bkAddItem(); return; }
+            bkToggleAddItem(true);
+        }
+
+        function bkAddItem() {
+            var g2 = String((document.getElementById('ai_grade2') || {}).value || '').trim();
+            var raw = String((document.getElementById('ai_raw') || {}).value || '').trim().replace(/\s+/g, ' ');
+            var pub = String((document.getElementById('ai_pub') || {}).value || '').trim();
+            var subj = String((document.getElementById('ai_subj') || {}).value || '').trim().replace(/\s+/g, ' ');
+            var g1 = String((document.getElementById('ai_grade') || {}).value || '').trim();
+            var coverNum = parsePurchaseNumber((document.getElementById('ai_cover') || {}).value);
+            var pct = parsePurchaseNumber((document.getElementById('ai_pubdisc') || {}).value);
+
+            if (!g2 || !pub || !subj || !g1) {
+                bkToast('لازم تختار «الصف» و«دار النشر» وتكتب «المادة» و«الصف الدراسي»', 'warn', 10000);
+                return;
+            }
+            var hasCover = isFinite(coverNum) && coverNum > 0;
+            var hasPct = isFinite(pct) && pct >= 0 && pct <= 100;
+            var after = hasCover ? (Math.round(coverNum * 85) / 100) : NaN;
+            var purchase = (hasCover && hasPct) ? (Math.round((coverNum - coverNum * pct / 100) * 100) / 100) : NaN;
+
+            var maxId = 0;
+            (globalExcelData || []).forEach(function (it) { if (it && it.id > maxId) maxId = it.id; });
+            BK_NEW_ITEMS.forEach(function (it) { if (it && it.id > maxId) maxId = it.id; });
+
+            var item = {
+                id: maxId + 1,
+                originalGrade: g1, grade: g1, grade2: g2,
+                publisher: pub, subject: subj,
+                title: (pub + ' ' + subj + ' ' + g1).trim(),
+                rawName: raw || ('(' + subj + ')'),
+                keywords: 'كتاب,كتب,مذكرة,ملخص,مراجعة',
+                rawPriceBefore: hasCover ? String(coverNum) : '',
+                rawPriceAfter: hasCover ? String(after) : '',
+                originalPrice: hasCover ? coverNum : 0,
+                discountPrice: hasCover ? after : 0,
+                priceBefore: hasCover ? coverNum : NaN,
+                priceAfter: hasCover ? after : NaN,
+                purchasePrice: isFinite(purchase) ? purchase : 0,
+                publisherDiscount: hasPct ? pct : null,
+                purchasePriceInput: isFinite(purchase) ? formatPurchaseInput(purchase) : '',
+                coverPriceInput: hasCover ? formatPriceShort(coverNum) : '',
+                purchasePriceStart: isFinite(purchase) ? formatPurchaseInput(purchase) : '',
+                coverPriceStart: hasCover ? formatPriceShort(coverNum) : '',
+                lastPriceEdit: 'none',
+                currentStock: 0,
+                qty: 0, selected: false,
+                isFoundation: String(g1).trim() === 'كتب التأسيس',
+                _newItem: true
+            };
+            BK_NEW_ITEMS.push(item);
+            if (typeof window.__bkAddToStore === 'function') window.__bkAddToStore(item);
+
+            bkToggleAddItem(false);
+            ['ai_raw', 'ai_cover', 'ai_subj', 'ai_pubdisc'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            var a2 = document.getElementById('ai_after'), p2 = document.getElementById('ai_purchase');
+            if (a2) a2.value = '';
+            if (p2) p2.value = '';
+            bkToast('اتضاف الصنف: ' + item.title + ' — بيتكتب في الأكسيل مع أول «حفظ على الموقع» أو «تنزيل الملف كامل»', 'ok', 14000);
         }
 
         function sendLibraryWhatsApp() {
@@ -2668,6 +2932,19 @@ mktbPaintBadge();
     if (c) c.textContent = (pl.meaningful || PMAX !== 'all') ? ('ظهر ' + f.length + ' صنف') : '';
     push();
   }
+
+  /* صنف جديد من فورم الأدمن: يتضاف للقايمة الكاملة واللي على الشاشة */
+  window.__bkAddToStore = function (item) {
+    if (!item) return;
+    if (!ALL) ALL = (globalExcelData || []).slice();
+    if (ALL.indexOf(item) === -1) ALL.push(item);
+    globalExcelData = ALL.slice();   /* القايمة الكاملة بترتيب الشيت + الصنف الجديد */
+    Q = '';
+    var qi = document.getElementById('bkStandQ'); if (qi) qi.value = '';
+    var cc = document.getElementById('bkStandCnt'); if (cc) cc.textContent = '';
+    renderStore(currentClassMode());
+    if (typeof calculateTotals === 'function') calculateTotals();
+  };
 
   /* البحث شغّال؟ أعِد الفلترة بالتصنيف الجديد */
   window.__bkSearchRefresh = function () { if (!Q) return false; applyFilter(); return true; };
