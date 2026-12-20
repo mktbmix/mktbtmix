@@ -454,6 +454,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
     margin:0 auto;
     padding:6px 20px 3px;
   }
+  body:not(.bkembed2) .sections-wrapper{align-items:stretch;}
+  body:not(.bkembed2) .category-column{height:var(--bk-cols-h,600px);max-height:var(--bk-cols-h,600px);}
+  body:not(.bkembed2) .category-body{max-height:none;flex:1 1 auto;min-height:0;overflow-y:auto;}
   body:not(.bkembed2) .category-header{position:relative;z-index:4;}
 }
 @media screen and (max-width:640px){
@@ -2596,7 +2599,7 @@ mktbPaintBadge();
       var best = null, bestN = -1;
       pl.words.forEach(function (w) {
         var n = 0; ALL.forEach(function (it) { if (wordHit(hay(it), w)) n++; });
-        if (n > bestN || (n === bestN && best && w.length > best.length)) { bestN = n; best = w; }
+        if (n > bestN || (n === bestN && best && (w.length > best.length || (w.length === best.length && w < best)))) { bestN = n; best = w; }
       });
       if (best && bestN > 0) {
         var pl2 = plan(Q); pl2.words = [best];
@@ -2805,7 +2808,7 @@ mktbPaintBadge();
 (function () {
   if (location.search.indexOf('embed=2') !== -1) return;
   var root = document.documentElement;
-  var bar = null, raf = 0, items = [];
+  var bar = null, raf = 0, items = [], lastColsH = -1;
 
   function headerOffset() {
     var h = document.getElementById('topHeader');
@@ -2830,9 +2833,7 @@ mktbPaintBadge();
   function unpin(it) {
     if (!it.on) return;
     it.head.style.transform = '';
-    it.body.style.transform = '';
-    it.body.style.height = '';
-    it.body.style.maxHeight = '';
+    it.body.style.paddingTop = '';
     it.on = false;
   }
 
@@ -2842,23 +2843,22 @@ mktbPaintBadge();
     root.style.setProperty('--bk-stick-top', top + 'px');
     if (!bar || !bar.isConnected) bar = document.getElementById('bkfStandalone');
     if (!bar) return;
-    var barH = bar.offsetHeight || 0;
-    var limit = top + barH + 4;            /* الحد اللي عنوان العمود بيتثبت عنده */
-    var vh = window.innerHeight;
+    var limit = top + (bar.offsetHeight || 0) + 4;          /* الحد اللي عنوان العمود بيتثبت عنده */
+    var colsH = Math.max(240, window.innerHeight - limit - 2); /* ارتفاع العمود = باقي الشاشة، ثابت مهما نزلت */
+    if (colsH !== lastColsH) { lastColsH = colsH; root.style.setProperty('--bk-cols-h', colsH + 'px'); }
     for (var i = items.length - 1; i >= 0; i--) {
       var it = items[i];
       if (!it.col.isConnected) { items.splice(i, 1); continue; }
       var r = it.col.getBoundingClientRect();
       var hh = it.head.offsetHeight || 0;
       var d = limit - r.top;
-      if (d > 1 && r.bottom > limit + 24 && hh > 0) {
-        var maxD = Math.max(0, r.height - hh);
+      var maxD = Math.max(0, r.height - hh - 40);
+      if (d > 1 && hh > 0 && r.bottom > limit + 40) {
         if (d > maxD) d = maxD;
-        var bodyH = Math.max(140, vh - limit - hh);
-        it.head.style.transform = 'translateY(' + Math.round(d) + 'px)';
-        it.body.style.transform = 'translateY(' + Math.round(d) + 'px)';
-        it.body.style.height = bodyH + 'px';
-        it.body.style.maxHeight = bodyH + 'px';
+        d = Math.round(d);
+        it.head.style.transform = 'translateY(' + d + 'px)';
+        /* الحشو بيعوّض المسافة اللي العنوان اتزحلقها، فالكروت ما تستخبىش تحته */
+        it.body.style.paddingTop = (12 + d) + 'px';
         it.on = true;
       } else {
         unpin(it);
@@ -2874,8 +2874,7 @@ mktbPaintBadge();
   document.addEventListener('scroll', queue, true);
 
   setInterval(function () {
-    var n = document.querySelectorAll('.category-column').length;
-    if (n !== items.length) collect();
+    if (document.querySelectorAll('.category-column').length !== items.length) collect();
     queue();
   }, 600);
 
