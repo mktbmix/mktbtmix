@@ -586,7 +586,6 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
     </div>
 
     <div id="addItemRow" class="bk-addrow" style="display:none;">
-        <div class="bk-af calc"><span class="bk-al"><span>الصف</span><i>A</i></span><input id="ai_grade2" type="text" readonly tabindex="-1" placeholder="بيتحدد من الصف الدراسي"></div>
         <div class="bk-af"><span class="bk-al"><span>بيان الأصناف</span><i>B</i></span><input id="ai_raw" type="text" placeholder="اسم الصنف" autocomplete="off"></div>
         <div class="bk-af"><span class="bk-al"><span>سعر الغلاف</span><i>C</i></span><input id="ai_cover" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></div>
         <div class="bk-af"><span class="bk-al"><span>دار النشر</span><i>E</i></span><select id="ai_pub"></select></div>
@@ -2184,32 +2183,47 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         var BK_KG_GRADES = ['كيجي ون 1', 'كيجي تو 2'];   /* صفوف الكيجي: بتظهر أول القايمة قبل الصف الأول الابتدائي */
         var BK_KG_CODES = ['كج1', 'كج2'];   /* أكواد الصف الدراسي للكيجي: أول قايمة «الصف الدراسي» */
 
-        /* خريطة «الصف الدراسي» (كود) → «الصف» (الاسم الكامل) — تختار الكود مرة واحدة والاسم يتملى لوحده */
+        /* خريطة «الصف الدراسي» (كود G) → «الصف» (الاسم الكامل A) — مأخوذة من الملف نفسه:
+           لكل كود بنشوف الأسماء اللي ظهرت معاه في عمود A وبناخد الأكتر تكرارًا */
         function bkGradeNameMap() {
-            var map = {};
+            var counts = {};
             var data = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
             data.forEach(function (it) {
                 if (!it) return;
                 var code = String(it.grade == null ? '' : it.grade).trim();
                 var name = String(it.grade2 == null ? '' : it.grade2).trim();
-                if (!code || !name || /اجمال|إجمال/.test(name)) return;
+                if (!code || !name) return;
+                if (/اجمال|إجمال/.test(name) || /اجمال|إجمال/.test(code)) return;   /* صف الإجمالي */
                 var k = bkNorm(code);
-                if (!map[k]) map[k] = { name: name, n: 1 };
-                else { map[k].n++; if (name.length > map[k].name.length) map[k].name = name; }
+                if (!counts[k]) counts[k] = { best: name, bestN: 0, seen: {} };
+                var nm = counts[k].seen[name] || 0;
+                counts[k].seen[name] = nm + 1;
+                if (nm + 1 > counts[k].bestN) { counts[k].bestN = nm + 1; counts[k].best = name; }
             });
-            map[bkNorm('كج1')] = { name: 'كيجي ون 1', n: 999 };
-            map[bkNorm('كج2')] = { name: 'كيجي تو 2', n: 999 };
+            var map = {};
+            Object.keys(counts).forEach(function (k) { map[k] = counts[k].best; });
+            map[bkNorm('كج1')] = 'كيجي ون 1';
+            map[bkNorm('كج2')] = 'كيجي تو 2';
             return map;
         }
-        function bkSyncGradeName() {
-            var codeEl = document.getElementById('ai_grade');
-            var nameEl = document.getElementById('ai_grade2');
-            if (!codeEl || !nameEl) return;
-            var code = String(codeEl.value || '').trim();
-            if (!code) { nameEl.value = ''; return; }
+        var BK_ORD = { '1': 'الأول', '2': 'الثاني', '3': 'الثالث', '4': 'الرابع', '5': 'الخامس', '6': 'السادس', '7': 'السابع', '8': 'الثامن', '9': 'التاسع' };
+        function bkGradeNameFor(code) {
+            code = String(code == null ? '' : code).trim();
+            if (!code) return '';
             var hit = bkGradeNameMap()[bkNorm(code)];
-            nameEl.value = hit ? hit.name : code;
+            if (hit) return hit;
+            /* كود جديد مش في الملف: نشتق الاسم بنفس نمط الملف */
+            var m = code.match(/^ب\s*([0-9]+)$/);
+            if (m && BK_ORD[m[1]]) return '🎒 الصف ' + BK_ORD[m[1]] + ' الابتدائي';
+            m = code.match(/^ع\s*([0-9]+)$/);
+            if (m && BK_ORD[m[1]]) return '🎒 الصف ' + BK_ORD[m[1]] + ' الإعدادي';
+            m = code.match(/^كج\s*([0-9]+)$/);
+            if (m) return 'كيجي ' + (m[1] === '1' ? 'ون' : m[1] === '2' ? 'تو' : m[1]) + ' ' + m[1];
+            m = code.match(/^عام\s*([0-9]+)/);
+            if (m && BK_ORD[m[1]]) return '🎓 الثانوية العامة (' + BK_ORD[m[1]] + ')';
+            return code;
         }
+        function bkSyncGradeName() { /* اتشالت خانة A من الصف — القيمة بتتحسب وقت الإضافة */ }
 
         /* مفتاح الصنف: الاسم + الصف + الصف الدراسي — عشان الصنف ما يتكررش لا في الكروت ولا في الأكسيل */
         function bkItemNameForKey(it) {
@@ -2356,15 +2370,13 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             if (btn) btn.textContent = show ? '➕ إضافة الصنف' : '➕ صنف جديد';
             if (show) {
                 bkFillAddItemSelects();
-                bkSyncGradeName();
                 if (!row.dataset.wired) {
                     row.dataset.wired = '1';
                     ['ai_cover', 'ai_pubdisc'].forEach(function (id) {
                         var el = document.getElementById(id);
                         if (el) el.addEventListener('input', bkAddPreview);
                     });
-                    var gSel = document.getElementById('ai_grade');
-                    if (gSel) gSel.addEventListener('change', bkSyncGradeName);
+
                 }
                 bkAddPreview();
             }
@@ -2377,11 +2389,11 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         }
 
         function bkAddItem() {
-            var g2 = String((document.getElementById('ai_grade2') || {}).value || '').trim();
             var raw = String((document.getElementById('ai_raw') || {}).value || '').trim().replace(/\s+/g, ' ');
             var pub = String((document.getElementById('ai_pub') || {}).value || '').trim();
             var subj = String((document.getElementById('ai_subj') || {}).value || '').trim().replace(/\s+/g, ' ');
             var g1 = String((document.getElementById('ai_grade') || {}).value || '').trim();
+            var g2 = bkGradeNameFor(g1);   /* «الصف» A بيتحسب أوتوماتيك من «الصف الدراسي» G */
             var coverNum = parsePurchaseNumber((document.getElementById('ai_cover') || {}).value);
             var pct = parsePurchaseNumber((document.getElementById('ai_pubdisc') || {}).value);
 
