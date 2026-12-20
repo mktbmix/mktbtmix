@@ -2824,7 +2824,8 @@ mktbPaintBadge();
 (function () {
   if (location.search.indexOf('embed=2') !== -1) return;
   var root = document.documentElement;
-  var bar = null, raf = 0, items = [], lastColsH = -1, lastPad = 12;
+  var bar = null, raf = 0, items = [], lastColsH = -1;
+  var prevByIndex = {};   /* آخر حشو وأعلى جسم لكل عمود — عشان الكروت ما تنطّش لما العمود يترسم من جديد */
 
   function headerOffset() {
     var h = document.getElementById('topHeader');
@@ -2846,26 +2847,17 @@ mktbPaintBadge();
     }
   }
 
-  function unpin(it) {
-    if (!it.on) { return; }
-    it.head.style.transform = '';
-    it.body.style.paddingTop = '';
-    it.on = false;
-    it.pad = 12;
-    lastPad = 12;
-  }
-
   function apply() {
     raf = 0;
     var top = headerOffset();
     root.style.setProperty('--bk-stick-top', top + 'px');
     if (!bar || !bar.isConnected) bar = document.getElementById('bkfStandalone');
     if (!bar) return;
-    var limit = top + (bar.offsetHeight || 0) + 4;          /* الحد اللي عنوان العمود بيتثبت عنده */
-    var colsH = Math.max(240, window.innerHeight - limit - 2); /* ارتفاع العمود = باقي الشاشة، ثابت مهما نزلت */
+    var limit = top + (bar.offsetHeight || 0) + 4;            /* الحد اللي عنوان العمود بيتثبت عنده */
+    var colsH = Math.max(240, window.innerHeight - limit - 2); /* ارتفاع العمود = باقي الشاشة */
     if (colsH !== lastColsH) { lastColsH = colsH; root.style.setProperty('--bk-cols-h', colsH + 'px'); }
-    /* الأعمدة بتترسم من جديد بعد كل بحث، فلو العدد اتغير نلمّهم من الأول */
     if (document.querySelectorAll('.category-column').length !== items.length) collect();
+
     for (var i = items.length - 1; i >= 0; i--) {
       var it = items[i];
       if (!it.col.isConnected) { items.splice(i, 1); continue; }
@@ -2875,26 +2867,29 @@ mktbPaintBadge();
       var natTop = it.head.getBoundingClientRect().top - cur;   /* مكان العنوان الطبيعي (من غير التزحيق) */
       var d = limit - natTop;
       var maxD = Math.max(0, r.height - hh - 40);
-      if (d > 1 && hh > 0 && r.bottom > limit + 40) {
+      var pinned = (d > 1 && hh > 0 && r.bottom > limit + 40);
+      if (pinned) {
         if (d > maxD) d = maxD;
         d = Math.round(d);
-        var newPad = 12 + d;
-        var fresh = (it.pad === undefined);          /* عمود اترسم من جديد بعد اختيار صنف أو بحث */
-        var prevPad = fresh ? lastPad : it.pad;
-        var prevScroll = it.body.scrollTop;
+      }
+      var newPad = pinned ? (12 + d) : 12;
+      var bodyTop = Math.round(it.body.getBoundingClientRect().top);
+      var pv = prevByIndex[i];
+      var delta = pv ? ((newPad - pv.pad) + (bodyTop - pv.top)) : 0;
+
+      if (pinned) {
         it.head.style.transform = 'translateY(' + d + 'px)';
         /* الحشو بيعوّض المسافة اللي العنوان اتزحلقها، فالكروت ما تستخبىش تحته */
         it.body.style.paddingTop = newPad + 'px';
-        /* العمود الجديد بيرجع scrollTop بتاعه، فلازم نعوّض فرق الحشو عشان الكارت المختار يفضل في مكانه */
-        if (fresh && newPad !== prevPad) {
-          it.body.scrollTop = prevScroll + (newPad - prevPad);
-        }
-        it.pad = newPad;
-        lastPad = newPad;
         it.on = true;
-      } else {
-        unpin(it);
+      } else if (it.on) {
+        it.head.style.transform = '';
+        it.body.style.paddingTop = '';
+        it.on = false;
       }
+      /* لو الحشو اتغيّر والجسم ما اتحركش (عمود اترسم من جديد) نرجّع سكرول الكروت مكانه */
+      if (Math.abs(delta) >= 2) it.body.scrollTop = it.body.scrollTop + delta;
+      prevByIndex[i] = { pad: newPad, top: bodyTop };
     }
   }
 
