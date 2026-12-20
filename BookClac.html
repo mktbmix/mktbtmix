@@ -1690,8 +1690,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 }
                 invoiceCols.push({ name: newColumnName, col: newColLetters });
 
-                /* لو فيه صف خصم موجود تحت الإجمالي نكتبه مكانه، وإلا نضيف واحد جديد */
-                let discountRow = 0;
+                /* ===== تحت صف الإجمالي: صف «خصم N%» وصف «الصافي» ===== */
+                let existingDiscountRow = 0, existingNetRow = 0;
                 (function () {
                     let re = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, mm;
                     while ((mm = re.exec(updatedSheetXml)) !== null) {
@@ -1699,11 +1699,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                         if (rn <= endRow) continue;
                         let aCell = getCellXml(mm[2], 'A' + rn);
                         let aTxt = (aCell.match(/<is><t[^>]*>([\s\S]*?)<\/t><\/is>/i) || [])[1] || '';
-                        if (aTxt.indexOf('خصم') === 0) { discountRow = rn; break; }
+                        if (!existingDiscountRow && aTxt.indexOf('خصم') === 0) { existingDiscountRow = rn; continue; }
+                        if (!existingNetRow && aTxt.indexOf('الصافي') === 0) { existingNetRow = rn; continue; }
                     }
                 })();
-                let discountIsNew = !discountRow;
-                if (discountIsNew) discountRow = endRow + 1;
+                let discountRow = existingDiscountRow || (endRow + 1);
+                let discountIsNew = !existingDiscountRow;
 
                 let totalsRowXmlNow = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + endRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
                 let labelStyle = getCellStyle(getCellXml(totalsRowXmlNow, 'A' + endRow));
@@ -1726,16 +1727,36 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                         '<row r="' + discountRow + '">' + dcells + '</row>'
                     );
                 }
-                /* ننضّف أي صفوف سايبة تحت صف الخصم (معادلات قديمة من غير بيانات) */
+
+                /* صف «الصافي» = الإجمالي − الخصم */
+                let netRow = existingNetRow ? (existingNetRow + (discountIsNew ? 1 : 0)) : (discountRow + 1);
+                let netIsNew = !existingNetRow;
+                let netCells = buildInlineStringCell('A' + netRow, labelStyle, 'الصافي');
+                invoiceCols.forEach(function (icc) {
+                    netCells += buildFormulaCell(icc.col + netRow, sumStyle, icc.col + endRow + '-' + icc.col + discountRow);
+                });
+                if (netIsNew) {
+                    updatedSheetXml = bkShiftSheetRows(updatedSheetXml, netRow, 1);
+                    let discMatchNow = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + discountRow + '"[^>]*>[\\s\\S]*?</row>', 'i'));
+                    if (discMatchNow) {
+                        updatedSheetXml = updatedSheetXml.replace(discMatchNow[0], discMatchNow[0] + '<row r="' + netRow + '">' + netCells + '</row>');
+                    }
+                } else {
+                    updatedSheetXml = updatedSheetXml.replace(
+                        new RegExp('<row\\b[^>]*\\br="' + netRow + '"[^>]*>[\\s\\S]*?</row>', 'i'),
+                        '<row r="' + netRow + '">' + netCells + '</row>'
+                    );
+                }
+
+                /* ننضّف أي صفوف سايبة تحت صف الصافي (معادلات قديمة من غير بيانات) */
                 (function () {
                     let re = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, mm, junk = [];
                     while ((mm = re.exec(updatedSheetXml)) !== null) {
                         let rn = parseInt(mm[1], 10);
-                        if (rn <= discountRow) continue;
+                        if (rn <= netRow) continue;
                         let body = mm[2] || '';
                         let hasText = /t="(s|inlineStr|str)"/i.test(body);
                         if (!hasText) junk.push(rn);   /* صف من غير أي نص = صف سايب مش بيانات */
-
                     }
                     junk.forEach(function (rn) {
                         updatedSheetXml = updatedSheetXml.replace(new RegExp('<row\\b[^>]*\\br="' + rn + '"[^>]*>[\\s\\S]*?</row>', 'i'), '');
@@ -2107,11 +2128,16 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             if (ms) setTimeout(function () { t.className = cls; }, ms);
         }
 
-        async function saveInvoiceToSite() {
-            if (!originalExcelData) { alert("يرجى تحميل ملف Excel أولاً!"); return; }
+        async function saveInvoiceToSite(auto) {
+            if (!originalExcelData) {
+                if (auto) { bkToast('الصنف في الكروت، بس مفيش ملف أكسيل محمّل عشان يتحفظ على الموقع', 'warn', 12000); return; }
+                alert("يرجى تحميل ملف Excel أولاً!");
+                return;
+            }
 
             var token = ghToken();
             if (!token) {
+                if (auto) { bkToast('الصنف اتضاف في الكروت. الحفظ على الموقع محتاج مفتاح الحفظ على الجهاز — بيتحفظ مع أول «حفظ على الموقع».', 'warn', 16000); return; }
                 token = (prompt('الصق مفتاح الحفظ (مرة واحدة بس على الجهاز ده):') || '').trim();
                 if (!token) { bkToast('مش هيتحفظ على الموقع: مفيش مفتاح حفظ', 'warn', 9000); return; }
                 setGhToken(token);
@@ -2307,9 +2333,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     var cr = card.getBoundingClientRect();
                     var delta = (cr.left + cr.width / 2) - (er.left + er.width / 2);
                     if (Math.abs(delta) > 4) {
+                        var prevSB = el.style.scrollBehavior;
+                        el.style.scrollBehavior = 'auto';   /* عشان القفزة تبقى فورية مش smooth */
                         var before = bkCenterDist(el, card);
                         el.scrollLeft += delta;
                         if (bkCenterDist(el, card) > before) el.scrollLeft -= 2 * delta;   /* RTL معكوس */
+                        el.style.scrollBehavior = prevSB;
                     }
                 }
                 el = el.parentElement;
@@ -2346,6 +2375,17 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             setTimeout(function () { card.classList.remove('bk-similar-flash'); }, 8000);
             return true;
         }
+        function bkAutoSaveAfterAdd() {
+            if (typeof ghToken !== 'function') return;
+            if (!ghToken()) {
+                bkToast('الصنف اتضاف في الكروت. الحفظ على الموقع محتاج مفتاح الحفظ على الجهاز — بيتحفظ مع أول «حفظ على الموقع».', 'warn', 16000);
+                return;
+            }
+            bkToast('بيتحفظ على الموقع…', 'saving', 0);
+            setTimeout(function () {
+                try { saveInvoiceToSite(true); } catch (e) {}
+            }, 300);
+        }
         function bkClearAddItemFields() {
             ['ai_raw', 'ai_cover', 'ai_subj', 'ai_pubdisc'].forEach(function (id) {
                 var el = document.getElementById(id);
@@ -2380,7 +2420,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 if (!it) return;
                 var gg = String(it.grade2 == null ? '' : it.grade2).trim();
                 if (gg && !/اجمال|إجمال/.test(gg)) g2.push(it.grade2);   /* صف الإجمالي مش صف دراسي */
-                pub.push(it.publisher); g1.push(it.grade);
+                pub.push(it.publisher);
+                var gc = String(it.grade == null ? '' : it.grade).trim();
+                if (gc && !/اجمال|إجمال/.test(gc)) g1.push(gc);
             });
             /* خانة «الصف» A بقت بتتحدد من «الصف الدراسي» G — مش قائمة مستقلة */
             fill(document.getElementById('ai_pub'), pub);
@@ -2509,7 +2551,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
             bkToggleAddItem(false);
             bkClearAddItemFields();
-            bkToast('اتضاف الصنف: ' + item.title + ' — بيتكتب في الأكسيل مع أول «حفظ على الموقع» أو «تنزيل الملف كامل»', 'ok', 14000);
+            bkToast('اتضاف الصنف: ' + item.title, 'ok', 8000);
+            bkAutoSaveAfterAdd();
         }
 
         function sendLibraryWhatsApp() {
