@@ -1535,6 +1535,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     for (let di = 0; di < dataCount; di++) {
                         let it = globalExcelData[di];
                         if (!it || it._newItem) continue;
+                        if (/اجمال|إجمال/.test(String(it.grade2 == null ? '' : it.grade2))) continue;   /* صف الإجمالي مش صنف */
                         let k = (typeof bkItemKey === 'function') ? bkItemKey(it) : '';
                         if (k && !sheetKeyRow[k]) sheetKeyRow[k] = dataRowStart + di;
                     }
@@ -3150,7 +3151,14 @@ mktbPaintBadge();
         if (ALL[bkDi] && ALL[bkDi] !== item && bkItemKey(ALL[bkDi]) === bkDk) { bkDup = ALL[bkDi]; break; }
       }
     }
-    if (!bkDup && ALL.indexOf(item) === -1) ALL.push(item);   /* مفيش كارت مكرر لنفس الصنف */
+    if (!bkDup && ALL.indexOf(item) === -1) {
+      /* الصنف الجديد يتزق قبل صف الإجمالي عشان ترتيب القايمة يطابق ترتيب صفوف الشيت */
+      var totIdx = -1;
+      for (var ti = ALL.length - 1; ti >= 0; ti--) {
+        if (ALL[ti] && /اجمال|إجمال/.test(String(ALL[ti].grade2 == null ? '' : ALL[ti].grade2))) { totIdx = ti; break; }
+      }
+      if (totIdx === -1) ALL.push(item); else ALL.splice(totIdx, 0, item);
+    }
     globalExcelData = ALL.slice();   /* القايمة الكاملة بترتيب الشيت + الصنف الجديد */
     Q = '';
     var qi = document.getElementById('bkStandQ'); if (qi) qi.value = '';
