@@ -1556,6 +1556,13 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     }
                 }
 
+                /* أول عمود فاتورة شراء موجود في الملف (اسمه الفعلي مش مفترض) — بيستخدم في معادلة الرصيد */
+                let firstInvoiceColName = '';
+                for (let ci = 0; ci < tableColumnNames.length; ci++) {
+                    if (String(tableColumnNames[ci]).indexOf('فاتورة شراء') !== -1) { firstInvoiceColName = tableColumnNames[ci]; break; }
+                }
+                if (!firstInvoiceColName) firstInvoiceColName = newColumnName;
+
                 if (totalsRowCount > 0) {
                     let totalsRowNumber = endRow;
                     let totalsRowRegex = new RegExp(`<row\\b[^>]*\\br="${totalsRowNumber}"[^>]*>[\\s\\S]*?<\\/row>`, 'i');
@@ -1572,7 +1579,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                             if (extraDiscountPct > 0) {
                                 totalFormula = totalFormula + '-(' + totalFormula + '*' + extraDiscountText + '%)';
                             }
-                            let currentStockFormula = `SUM(الجدول1[@[فاتورة شراء 1]:[${newColumnName}]])`;
+                            let currentStockFormula = `SUM(الجدول1[@[${firstInvoiceColName}]:[${newColumnName}]])`;
                             let newTotalCell = buildFormulaCell(`${newColLetters}${totalsRowNumber}`, totalStyle, totalFormula);
                             totalsRowXml = totalsRowXml.replace('</row>', newTotalCell + '</row>');
                             updatedSheetXml = updatedSheetXml.replace(totalsRowMatch[0], totalsRowXml);
@@ -1838,6 +1845,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             renderStore(bkMode || 'grade');
             calculateTotals();
 
+            let nameInputEl = document.getElementById('invoiceColumnNameInput');
+            if (nameInputEl) nameInputEl.value = '';
             let coverMsg = coverSummaryText(built);
             alert(`تم إضافة العمود "${built.columnName}" بنجاح، وتم نقل كميات الأصناف المختارة إلى صفوفها الصحيحة مع الحفاظ على تعريف الجدول والتنسيق والمعادلات الموجودة.` + (coverMsg ? `\n\n${coverMsg}.` : ''));
         }
