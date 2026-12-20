@@ -1413,7 +1413,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         /* ===== تاب «الإجماليات»: صف لكل عمود فاتورة شراء + المدفوع والمتبقي ===== */
         var BK_PAYMENTS = {};      /* اسم عمود الفاتورة → المبلغ المدفوع */
         var BK_INV_SUMMARY = {};   /* اسم العمود → { total, disc, net, paid } */
-        var BK_TOTALS_SHEET = 'الإجماليات';
+        var BK_SUMMARY_SHEET = 'ملخص الفواتير';   /* جدول الملخص (صف لكل فاتورة) */
+        var BK_TOTALS_SHEET = 'الإجماليات';        /* مصفوفة الأصناف × الفواتير (للطباعة) */
         var BK_NOTES = {};         /* اسم عمود الفاتورة → ملاحظات الفاتورة */
 
         function bkXmlEsc(t) {
@@ -1429,7 +1430,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             try {
                 var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return;
                 var wb = await wbFile.async('string');
-                var tag = (wb.match(new RegExp('<sheet\\b[^>]*name="' + BK_TOTALS_SHEET + '"[^>]*/>')) || [])[0];
+                var tag = (wb.match(new RegExp('<sheet\\b[^>]*name="' + BK_SUMMARY_SHEET + '"[^>]*/>')) || [])[0];
                 if (!tag) return;
                 var rid = (tag.match(/r:id="([^"]+)"/) || [])[1];
                 var rels = await zip.file('xl/_rels/workbook.xml.rels').async('string');
@@ -1457,6 +1458,67 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 });
             } catch (e) { console.warn('totals read', e); }
             try { bkFillPayInvoices(); bkRenderBalance(); } catch (e2) {}
+        }
+        async function bkEnsureSheet(zip, name, sheetPathHint) {
+            var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return null;
+            var wb = await wbFile.async('string');
+            var relsPath = 'xl/_rels/workbook.xml.rels';
+            var rels = await zip.file(relsPath).async('string');
+            var tag = (wb.match(new RegExp('<sheet\\b[^>]*name="' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*/>')) || [])[0];
+            if (tag) {
+                var rid = (tag.match(/r:id="([^"]+)"/) || [])[1];
+                var rel = rels.match(new RegExp('<Relationship\\b[^>]*Id="' + rid + '"[^>]*/>'));
+                var t0 = rel ? (rel[0].match(/Target="([^"]+)"/) || [])[1] || '' : '';
+                var p0 = t0 ? (t0.indexOf('/') === 0 ? t0.slice(1) : 'xl/' + t0.replace(/^\.\//, '')) : (sheetPathHint || 'xl/worksheets/sheet2.xml');
+                return { path: p0, wb: wb, rels: rels };
+            }
+            var ctFile = zip.file('[Content_Types].xml'); if (!ctFile) return null;
+            var ct = await ctFile.async('string');
+            var used = (rels.match(/worksheets\/sheet(\d+)\.xml/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+            var idx = Math.max.apply(null, used.concat([1])) + 1;
+            var path = 'xl/worksheets/sheet' + idx + '.xml';
+            var ids = (rels.match(/Id="rId(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+            var newRid = 'rId' + (Math.max.apply(null, ids.concat([0])) + 1);
+            var sheetIds = (wb.match(/sheetId="(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+            var newSheetId = Math.max.apply(null, sheetIds.concat([0])) + 1;
+            rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + path.replace(/^xl\//, '') + '"/></Relationships>');
+            wb = wb.replace('</sheets>', '<sheet name="' + bkXmlEsc(name) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
+            ct = ct.replace('</Types>', '<Override PartName="/' + path + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+            zip.file(relsPath, rels);
+            zip.file('xl/workbook.xml', wb);
+            zip.file('[Content_Types].xml', ct);
+            return { path: path, wb: wb, rels: rels };
+        }
+        /* تاب الإجماليات: مصفوفة أصناف × فواتير زي برومبت الفواتير */
+        async function bkApplyMatrixSheet(zip, o) {
+            var got = await bkEnsureSheet(zip, BK_TOTALS_SHEET);
+            if (!got) return;
+            var cols = o.invoiceCols || [];
+            function str(ref, val) { return '<c r="' + ref + '" t="inlineStr"><is><t>' + bkXmlEsc(val) + '</t></is></c>'; }
+            function numc(ref, val) { return '<c r="' + ref + '"><v>' + (Number(val) || 0) + '</v></c>'; }
+            function fml(ref, f) { return '<c r="' + ref + '"><f>' + bkXmlEsc(f) + '</f><v>0</v></c>'; }
+            var rows = '';
+            var head = '<row r="1">' + str('A1', 'اسم الصنف') + str('B1', 'السعر') + cols.map(function (c, i) { return str(bkColLetter(i + 3) + '1', '_' + c.name); }).join('') + '</row>';
+            rows += head;
+            rows += '<row r="2">' + str('A2', 'المدفوع') + numc('B2', -1) + cols.map(function (c, i) { return numc(bkColLetter(i + 3) + '2', Number(BK_PAYMENTS[c.name]) || 0); }).join('') + '</row>';
+            var items = o.items || [];
+            var r = 3;
+            items.forEach(function (it) {
+                rows += '<row r="' + r + '">' + str('A' + r, it.name || '') + numc('B' + r, it.price) + cols.map(function (c, i) { return numc(bkColLetter(i + 3) + r, 0); }).join('') + '</row>';
+                r++;
+            });
+            var lastItem = r - 1;
+            var tot = r + 1;
+            rows += '<row r="' + tot + '">' + str('A' + tot, 'إجمالي الفاتورة') + cols.map(function (c, i) {
+                var L = bkColLetter(i + 3);
+                return fml(L + tot, 'SUMPRODUCT(' + L + '3:' + L + lastItem + ',$B$3:$B$' + lastItem + ')*(1-2%)-' + L + '2');
+            }).join('') + '</row>';
+            var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>'
+                + '<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="11" customWidth="1"/><col min="3" max="40" width="14" customWidth="1"/></cols>'
+                + '<sheetData>' + rows + '</sheetData></worksheet>';
+            zip.file(got.path, sheetXml);
         }
         /* ===== تاب لكل فاتورة شراء جديدة (شكل الفاتورة) ===== */
         function bkSafeSheetName(n) {
@@ -1587,7 +1649,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 
             var sheetPath = 'xl/worksheets/sheet2.xml';
             var tablePath = 'xl/tables/table2.xml';
-            var existing = wb.match(new RegExp('<sheet\\b[^>]*name="' + BK_TOTALS_SHEET + '"[^>]*/>'));
+            var existing = wb.match(new RegExp('<sheet\\b[^>]*name="' + BK_SUMMARY_SHEET + '"[^>]*/>'));
             if (existing) {
                 var rid0 = (existing[0].match(/r:id="([^"]+)"/) || [])[1];
                 var rel0 = rels.match(new RegExp('<Relationship\\b[^>]*Id="' + rid0 + '"[^>]*/>'));
@@ -2300,7 +2362,17 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 zip.file(sheetPath, updatedSheetXml);
                 zip.file(tablePath, updatedTableXml);
 
-                /* تاب الإجماليات: نقرا المدفوعات من الملف أول مرة بس، بعدها الذاكرة هي الأصل */
+                /* تاب الإجماليات (مصفوفة) الأول، بعده الملخص، بعدهم تاب الفاتورة */
+                try {
+                    var matrixItems = [];
+                    (globalExcelData || []).forEach(function (it) {
+                        if (!it) return;
+                        matrixItems.push({ name: it.rawName || it.title || '', price: Number(it.purchasePrice) || 0 });
+                    });
+                    await bkApplyMatrixSheet(zip, { invoiceCols: invoiceCols, items: matrixItems });
+                } catch (eMx) { console.warn('matrix', eMx); }
+
+                /* تاب الملخص: نقرا المدفوعات من الملف أول مرة بس، بعدها الذاكرة هي الأصل */
                 if (!Object.keys(BK_PAYMENTS).length) await bkReadTotalsSheet(zip);
                 await bkApplyTotalsSheet(zip, {
                     invoiceCols: invoiceCols,
