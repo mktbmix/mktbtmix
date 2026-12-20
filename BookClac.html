@@ -458,13 +458,15 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
   body:not(.bkembed2) .category-column{height:var(--bk-cols-h,600px);max-height:var(--bk-cols-h,600px);}
   body:not(.bkembed2) .category-body{max-height:none;flex:1 1 auto;min-height:0;overflow-y:auto;}
   body:not(.bkembed2) .category-header{position:relative;z-index:4;}
+  /* سطر «ظهر N صنف» يبقى بارتفاع ثابت عشان الشريط ما يتنطّش وانت بتكتب */
+  body:not(.bkembed2) #bkfStandalone .cnt{min-height:17px;}
 }
 @media screen and (max-width:640px){
   body:not(.bkembed2) #bkfStandalone{padding:4px 8px 2px;}
   body:not(.bkembed2) #bkfStandalone .row{padding:3px 6px 3px 10px;}
   body:not(.bkembed2) #bkfStandalone input{font-size:14px;padding:5px 0;}
   body:not(.bkembed2) #bkfStandalone .mic{width:36px;height:36px;}
-  body:not(.bkembed2) #bkfStandalone .cnt{font-size:11px;padding:3px 4px 0;line-height:1.25;}
+  body:not(.bkembed2) #bkfStandalone .cnt{font-size:11px;padding:3px 4px 0;line-height:1.25;min-height:14px;}
 }
 </style>
 <style id="bkcovercss">
