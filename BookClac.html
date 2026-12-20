@@ -603,7 +603,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         <div class="bk-af"><span class="bk-al"><span>الصف الدراسي</span><i>G</i></span><select id="ai_grade"></select></div>
         <div class="bk-af"><span class="bk-al"><span>خصم الناشر %</span><i>H</i></span><input id="ai_pubdisc" type="number" step="0.01" min="0" max="100" inputmode="decimal" placeholder="18"></div>
         <div class="bk-af calc"><span class="bk-al"><span>بعد الخصم</span><i>D</i></span><input id="ai_after" type="text" readonly tabindex="-1"></div>
-        <div class="bk-af calc"><span class="bk-al"><span>سعر الشراء</span><i>I</i></span><input id="ai_purchase" type="text" readonly tabindex="-1"></div>
+        <div class="bk-af"><span class="bk-al"><span>سعر الشراء</span><i>I</i></span><input id="ai_purchase" type="text" inputmode="decimal" placeholder="اكتب سعر الشراء" autocomplete="off"></div>
     </div>
     <div id="addItemActions" class="bk-addacts" style="display:none;">
         <div class="bk-aacts">
@@ -3126,7 +3126,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
         }
 
         function bkClearAddItemFields() {
-            ['ai_raw', 'ai_cover', 'ai_subj', 'ai_pubdisc'].forEach(function (id) {
+            ['ai_raw', 'ai_cover', 'ai_subj', 'ai_pubdisc', 'ai_purchase'].forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.value = '';
             });
@@ -3177,6 +3177,23 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             if (p) p.value = (hasCover && isFinite(pct)) ? String(Math.round((cover - cover * pct / 100) * 100) / 100) : '';
         }
 
+        /* الكتابة في «سعر الشراء» بتحسب «سعر الغلاف» = الشراء ÷ (1 − نسبة الدار) */
+        function bkAddPreviewFromPurchase() {
+            var pEl = document.getElementById('ai_purchase');
+            var cEl = document.getElementById('ai_cover');
+            var aEl = document.getElementById('ai_after');
+            var dEl = document.getElementById('ai_pubdisc');
+            if (!pEl || !cEl) return;
+            var purchase = parsePurchaseNumber(pEl.value);
+            var pct = parsePurchaseNumber(dEl ? dEl.value : '');
+            if (!isFinite(purchase) || purchase <= 0) return;
+            if (!isFinite(pct) || pct < 0 || pct >= 100) { if (aEl) aEl.value = ''; return; }
+            var cover = Math.round(purchase / (1 - pct / 100));
+            if (!isFinite(cover) || cover <= 0) return;
+            cEl.value = String(cover);
+            if (aEl) aEl.value = String(Math.round(cover * 85) / 100);
+        }
+
         function bkToggleAddItem(force) {
             var row = document.getElementById('addItemRow');
             var btn = document.getElementById('addItemBtn');
@@ -3194,6 +3211,9 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                         var el = document.getElementById(id);
                         if (el) el.addEventListener('input', bkAddPreview);
                     });
+                    /* سعر الشراء: لو كتب فيه، الغلاف يتحسب (والعكس شغال من فوق) */
+                    var purEl = document.getElementById('ai_purchase');
+                    if (purEl) purEl.addEventListener('input', bkAddPreviewFromPurchase);
                     /* اختيار الدار: نسبة الخصم تتملى لوحدها من جدول الدار */
                     var pubSel = document.getElementById('ai_pub');
                     if (pubSel) pubSel.addEventListener('change', function () {
@@ -3228,10 +3248,19 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                 bkToast('لازم تختار «الصف» و«دار النشر» وتكتب «المادة» و«الصف الدراسي»', 'warn', 10000);
                 return;
             }
+            var purchaseTyped = parsePurchaseNumber((document.getElementById('ai_purchase') || {}).value);
             var hasCover = isFinite(coverNum) && coverNum > 0;
             var hasPct = isFinite(pct) && pct >= 0 && pct <= 100;
             var after = hasCover ? (Math.round(coverNum * 85) / 100) : NaN;
-            var purchase = (hasCover && hasPct) ? (Math.round((coverNum - coverNum * pct / 100) * 100) / 100) : NaN;
+            /* لو كتب سعر الشراء بنفسه: هو الأساس والغلاف يتأكد إنه متطابق */
+            if (isFinite(purchaseTyped) && purchaseTyped > 0 && hasPct && pct > 0 && pct < 100) {
+                coverNum = Math.round(purchaseTyped / (1 - pct / 100));
+                hasCover = coverNum > 0;
+                after = Math.round(coverNum * 85) / 100;
+            }
+            var purchase = (isFinite(purchaseTyped) && purchaseTyped > 0)
+                ? purchaseTyped
+                : ((hasCover && hasPct) ? (Math.round((coverNum - coverNum * pct / 100) * 100) / 100) : NaN);
 
             var maxId = 0;
             (globalExcelData || []).forEach(function (it) { if (it && it.id > maxId) maxId = it.id; });
