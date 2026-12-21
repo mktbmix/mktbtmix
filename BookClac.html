@@ -12,7 +12,7 @@
         *{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif;}
         body{background-color:#dde3eb;color:#333;direction:rtl;padding-bottom:50px;}
         
-        .top-header{background-color:#16a34a;color:white;padding:8px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 5px rgba(0,0,0,0.1);position:sticky;top:0;z-index:1000;flex-wrap:wrap;gap:10px;transition:all 0.3s ease;}
+        .top-header{background-color:#16a34a;color:white;padding:8px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 5px rgba(0,0,0,0.1);position:relative;top:auto;z-index:1000;flex-wrap:wrap;gap:10px;transition:all 0.3s ease;}
         .top-header.unsticky{position:relative !important;}
         
         /* نمط الهيدر الرأسي على اليسار */
@@ -454,16 +454,16 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 /* ===== تثبيت خانة البحث وعنوان العمود وانت بتنزل (الصفحة الكاملة بس، مش وضع embed) ===== */
 @media screen {
   body:not(.bkembed2) #bkfStandalone{
-    position:sticky;
-    top:var(--bk-stick-top,0px);
-    z-index:940;
+    position:static;
+    top:auto;
+    z-index:auto;
     background:#dde3eb;
     margin:0 auto;
     padding:6px 20px 3px;
   }
-  body:not(.bkembed2) .sections-wrapper{align-items:stretch;}
-  body:not(.bkembed2) .category-column{height:var(--bk-cols-h,600px);max-height:var(--bk-cols-h,600px);}
-  body:not(.bkembed2) .category-body{max-height:none;flex:1 1 auto;min-height:0;overflow-y:auto;}
+  body:not(.bkembed2) .sections-wrapper{align-items:flex-start;overflow-y:visible;}
+  body:not(.bkembed2) .category-column{height:auto;max-height:none;}
+  body:not(.bkembed2) .category-body{max-height:none;flex:0 0 auto;min-height:0;overflow-y:visible;}
   body:not(.bkembed2) .category-header{position:relative;z-index:4;}
   /* سطر «ظهر N صنف» يبقى بارتفاع ثابت عشان الشريط ما يتنطّش وانت بتكتب */
   body:not(.bkembed2) #bkfStandalone .cnt{height:19px;line-height:19px;padding:4px 4px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
@@ -627,7 +627,6 @@ body .category-body{touch-action:auto !important;}
 /* في وضع تعديل الصنف: الهيدر وشريط البحث ميثبتوش، والنموذج لوحة كاملة بسكرول داخلي */
 body.bk-editing #topHeader{position:relative !important;}
 body.bk-editing #bkfStandalone{position:static !important;}
-body.bk-editing{overflow:hidden !important;}
 body.bk-editing #editItemRow{
   position:fixed !important; top:0 !important; right:0 !important; left:auto !important;
   width:100vw !important; max-width:100vw !important;
@@ -4909,7 +4908,7 @@ mktbPaintBadge();
 <script id="bkstickjs">
 /* ===== تثبيت خانة البحث وعنوان العمود وقت النزول (وضع الصفحة الكاملة فقط) ===== */
 (function () {
-  if (location.search.indexOf('embed=2') !== -1) return;
+  return; /* التثبيت ملغي بقرار المستخدم — مفيش أي شريط مثبت في الصفحة */
   var root = document.documentElement;
   var bar = null, raf = 0, items = [], lastColsH = -1;
   var prevByIndex = {};   /* آخر حشو وأعلى جسم لكل عمود — عشان الكروت ما تنطّش لما العمود يترسم من جديد */
