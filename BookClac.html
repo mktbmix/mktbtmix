@@ -809,7 +809,9 @@ body .category-body{touch-action:auto !important;}
             let firstSheetName = workbookData.SheetNames[0];
             let worksheet = workbookData.Sheets[firstSheetName];
             globalExcelData = XLSX.utils.sheet_to_json(worksheet);
-            window.__bkRawRows = globalExcelData;
+            window.__bkRawRows = globalExcelData.slice(0);   /* كل الصفوف زي ما هي */
+            /* صفوف الحساب اللي تحت الجدول (الإجمالي/خصم 2%/الصافي/المدفوع/المتبقي/المطبوع/الفرق) مش أصناف */
+            globalExcelData = globalExcelData.filter(bkIsRealItemRow);
 
             excelJSWorkbook = new ExcelJS.Workbook();
             await excelJSWorkbook.xlsx.load(data);
@@ -3030,9 +3032,31 @@ function bkHBarBind() {
         /* خريطة «الصف الدراسي» (كود G) → «الصف» (الاسم الكامل A) — مأخوذة من الملف نفسه:
            لكل كود بنشوف الأسماء اللي ظهرت معاه في عمود A وبناخد الأكتر تكرارًا */
         /* «الإجمالي» بس هي اللي مش صف دراسي — أي قيمة تانية (مدفوعات، صافي، خصم…) بتفضل زي ما هي */
+        /* أسماء صفوف الحساب اللي تحت الجدول — مش صفوف دراسية ولا أصناف */
+        function bkIsSummaryLabel(v) {
+            var t = String(v == null ? '' : v).trim();
+            if (!t) return false;
+            if (/اجمال|إجمال/.test(t)) return true;
+            if (/^خصم/.test(t)) return true;                                  /* خصم 2% / خصم النسبة */
+            if (/^(الصافي|صافي|الصافى)/.test(t)) return true;
+            if (/^(المدفوع|مدفوع|المتبقي|متبقي|الباقي|باقي)/.test(t)) return true;
+            if (/^(المطبوع|مطبوع|الفرق|فرق)/.test(t)) return true;
+            if (/^(الرصيد|رصيد|ملاحظات|دفعة|الدفعة|النسبة)/.test(t)) return true;
+            return false;
+        }
+        function bkIsRealItemRow(row) {
+            if (!row) return false;
+            var grade = String(row['الصف'] == null ? '' : row['الصف']).trim();
+            var code = String(row['كود الصنف'] == null ? '' : row['كود الصنف']).trim();
+            var name = String(row['بيان الأصناف'] || row['اسم الكتاب'] || '').trim();
+            if (bkIsSummaryLabel(grade) || bkIsSummaryLabel(code)) return false;
+            if (!name && !code && !grade) return false;
+            return true;
+        }
         function bkIsNotGradeValue(v) {
             var t = String(v == null ? '' : v).trim();
             if (!t) return true;
+            if (bkIsSummaryLabel(t)) return true;
             return /اجمال|إجمال/.test(t);
         }
         function bkGradeNameMap() {
