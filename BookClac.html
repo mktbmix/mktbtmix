@@ -4642,6 +4642,12 @@ mktbPaintBadge();
     return r;
   }
 
+  /* «كج» = «كيجي» = «كي جي»: كلهم شكل واحد */
+  function bkCanonKg(x) {
+    return String(x == null ? '' : x)
+      .replace(/كيجى|كيجي|كيه جى|كى جى|كيه جي|كى جي/g, 'كج')
+      .replace(/(^|\s)kg(?=\s|$)/g, '$1كج');
+  }
   /* «ع1» = «1ع» و«ب2» = «2ب»: كل شكل بيتضاف للاسم عشان أي كتابة تلاقي التانية */
   function bkDigitLetterSwap(s) {
     var toks = String(s == null ? '' : s).split(' ');
@@ -4658,11 +4664,11 @@ mktbPaintBadge();
     return out.join(' ');
   }
   function hay(it) {
-    return bkDigitLetterSwap(norm([it.title, it.rawName, it.subject, it.publisher, it.grade2, it.grade, it.keywords || ''].join(' ')));
+    return bkDigitLetterSwap(bkCanonKg(norm([it.title, it.rawName, it.subject, it.publisher, it.grade2, it.grade, it.keywords || ''].join(' '))));
   }
   /* للمطابقة الصوتية: من غير اسم الصف (كلمة زي «الابتدائي» بتلخبط الكلمات القصيرة) */
   function hayNoGrade(it) {
-    return bkDigitLetterSwap(norm([it.title, it.rawName, it.subject, it.publisher, it.keywords || ''].join(' ')));
+    return bkDigitLetterSwap(bkCanonKg(norm([it.title, it.rawName, it.subject, it.publisher, it.keywords || ''].join(' '))));
   }
 
   /* كلام مصري للصفوف: «سنة أولى» = الصف الأول ... */
@@ -4931,12 +4937,21 @@ mktbPaintBadge();
       if (isGeneric(t)) return;
       if (isCtxWord(t)) return;
       if (t.length < 2 && !/^[0-9]$/.test(t)) return;
+      t = bkCanonKg(t);
       if (words.indexOf(t) === -1) words.push(t);
     });
     var hasPrice = price.min != null || price.max != null;
     return { words: words, price: price, hasPrice: hasPrice, active: norm(raw) !== '',
              gradeLabel: gd.label, gradeStage: gd.stageOnly,
              meaningful: !!(words.length || hasPrice || price.sort || gd.label || gd.stageOnly) };
+  }
+
+  /* المقارنة من غير مسافات: «كج 1» = «كج1» و«1 كج» = «1كج» */
+  function bkCompactHit(h, pl) {
+    var qc = bkCanonKg(pl.words.join('')).replace(/\s+/g, '');
+    if (!qc || qc.length < 2) return false;
+    var hc = String(h || '').replace(/\s+/g, '');
+    return hc.indexOf(qc) !== -1;
   }
 
   function pass(it, pl) {
@@ -4955,7 +4970,8 @@ mktbPaintBadge();
     if (pl.words.length) {
       var hng = pl.fuzzy ? hayNoGrade(it) : null;
       var all = pl.words.every(function (w) { return wordHit(h, w, pl.fuzzy, hng, it.publisher || ''); });
-      if (!all) return false;
+      /* مفيش مطابقة بالكلمات؟ جرّب من غير مسافات (كج 1 = كج1 = 1كج) */
+      if (!all && !bkCompactHit(h, pl)) return false;
     }
     return true;
   }
