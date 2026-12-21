@@ -212,6 +212,20 @@
         #bkToast.saving{ background:#b45309; }
         #bkToast.ok{ background:#065f46; }
         #bkToast.warn{ background:#b91c1c; }
+        .bk-confirm-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:100000;padding:16px;direction:rtl;}
+        .bk-confirm-box{background:#fff;border-radius:16px;padding:18px 16px 14px;max-width:420px;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.28);font-family:'Cairo',sans-serif;}
+        .bk-confirm-title{font-weight:900;font-size:16.5px;color:#0f172a;margin-bottom:8px;text-align:center;}
+        .bk-confirm-text{font-size:13.5px;line-height:1.9;color:#334155;margin-bottom:14px;text-align:right;white-space:pre-line;}
+        .bk-confirm-actions{display:flex;gap:10px;}
+        .bk-confirm-ok,.bk-confirm-cancel{min-height:48px;border-radius:12px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:900;cursor:pointer;border:0;}
+        .bk-confirm-cancel{flex:1.2 1 0;background:#e2e8f0;color:#0f172a;}
+        .bk-confirm-ok{flex:1 1 0;background:#0891b2;color:#fff;}
+        .bk-confirm-ok.bk-danger{background:#dc2626;}
+        @media (max-width:480px){
+          .bk-confirm-box{padding:16px 14px 12px;border-radius:14px;}
+          .bk-confirm-text{font-size:13px;}
+          .bk-confirm-ok,.bk-confirm-cancel{min-height:50px;font-size:15px;}
+        }
         
         @keyframes pulse-zoom {
             0% { transform: scale(1); }
@@ -3355,6 +3369,41 @@ function bkHBarBind() {
             if (!putResp.ok) throw new Error('write ' + putResp.status);
             return { ok: true };
         }
+        function bkConfirm(opts) {
+            return new Promise(function (resolve) {
+                var ov = document.getElementById('bkConfirmOverlay');
+                if (!ov) {
+                    ov = document.createElement('div');
+                    ov.id = 'bkConfirmOverlay';
+                    ov.className = 'bk-confirm-overlay';
+                    ov.innerHTML = '<div class="bk-confirm-box" role="dialog" aria-modal="true">'
+                        + '<div class="bk-confirm-title"></div>'
+                        + '<div class="bk-confirm-text"></div>'
+                        + '<div class="bk-confirm-actions">'
+                        + '<button type="button" class="bk-confirm-cancel">إلغاء</button>'
+                        + '<button type="button" class="bk-confirm-ok"></button>'
+                        + '</div></div>';
+                    document.body.appendChild(ov);
+                }
+                var okBtn = ov.querySelector('.bk-confirm-ok');
+                var cancelBtn = ov.querySelector('.bk-confirm-cancel');
+                ov.querySelector('.bk-confirm-title').textContent = opts.title || 'تأكيد';
+                ov.querySelector('.bk-confirm-text').textContent = opts.text || '';
+                okBtn.textContent = opts.okLabel || 'تأكيد';
+                okBtn.className = 'bk-confirm-ok' + (opts.danger ? ' bk-danger' : '');
+                ov.style.display = 'flex';
+                function done(v) {
+                    ov.style.display = 'none';
+                    okBtn.onclick = null;
+                    cancelBtn.onclick = null;
+                    ov.onclick = null;
+                    resolve(v);
+                }
+                okBtn.onclick = function (e) { e.preventDefault(); e.stopPropagation(); done(true); };
+                cancelBtn.onclick = function (e) { e.preventDefault(); e.stopPropagation(); done(false); };
+                ov.onclick = function (e) { if (e.target === ov) done(false); };
+            });
+        }
         async function bkToggleHidden(id, ev) {
             if (ev) { ev.preventDefault(); ev.stopPropagation(); }
             var it = null;
@@ -3362,6 +3411,15 @@ function bkHBarBind() {
             if (!it) return;
             var key = bkHiddenKey(it);
             var willHide = !it.hidden;
+            var nm0 = it.rawName || it.title || '';
+            if (willHide) {
+                var okHide = await bkConfirm({
+                    title: 'تأكيد الإخفاء',
+                    text: 'هتخفي الصنف «' + nm0 + '» عن العملاء. تقدر ترجّعه في أي وقت. متأكد؟',
+                    okLabel: 'إخفاء'
+                });
+                if (!okHide) return;
+            }
             if (willHide) BK_HIDDEN[key] = true; else delete BK_HIDDEN[key];
             it.hidden = willHide;
             renderStore(bkMode || 'grade');
@@ -3380,16 +3438,17 @@ function bkHBarBind() {
                 bkToast('اتغيّر على الشاشة بس — فشل الحفظ على الموقع: ' + (e && e.message ? e.message : ''), 'warn', 0);
             }
         }
-        function bkDeleteItem(id, ev) {
+        async function bkDeleteItem(id, ev) {
             if (ev) { ev.preventDefault(); ev.stopPropagation(); }
             var it = null;
             (globalExcelData || []).forEach(function (x) { if (x && x.id === id) it = x; });
             if (!it) return;
+            if (it._pending) { bkToast('الصنف ده لسه على الجهاز — امسحه بزر × الأحمر', 'warn', 9000); return; }
             var nm = it.rawName || it.title || '';
             var msg = 'هتحذف الصنف «' + nm + '» نهائيًا من ملف الأكسيل على الموقع (الصف كله).\n\n'
-                + 'الحذف مش بيرجع تاني. لو مش متأكد إنك عايز تشيله من الأكسيل خالص، استخدم «إخفاء» بدل الحذف — الصنف يختفي من الصفحة ويفضل صفه في الأكسيل زي ما هو.\n\n'
-                + 'متأكد إنك عايز تحذفه نهائي؟';
-            if (!confirm(msg)) return;
+                + 'الحذف مش بيرجع تاني. لو مش متأكد إنك عايز تشيله من الأكسيل خالص، استخدم «إخفاء» بدل الحذف — الصنف يختفي من الصفحة ويفضل صفه في الأكسيل زي ما هو.';
+            var okDel = await bkConfirm({ title: 'تأكيد الحذف النهائي', text: msg, okLabel: 'حذف نهائي', danger: true });
+            if (!okDel) return;
             it._deleted = true;
             var key = bkHiddenKey(it);
             if (BK_HIDDEN[key]) delete BK_HIDDEN[key];
