@@ -839,13 +839,17 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             calculateTotals();
         }
 
-        function submitLogin() {
+        async function submitLogin() {
             let user = document.getElementById('loginUsername').value.trim();
             let pass = document.getElementById('loginPassword').value.trim();
 
-            var bkU = (window.__bkAdminUser || 'admin');
-            var bkP = (window.__bkAdminPass || 'admin');
-            if (user === bkU && pass === bkP) {
+            var bkCfg = window.__bkAdminCfg || null;
+            if (!bkCfg) {
+                alert('الإعدادات لسه ماوصلتش — استنى لحظة أو اعمل تحديث للصفحة.');
+                return;
+            }
+            var bkOk = (user === String(bkCfg.username || '')) && (await bkVerifyAdminPass(pass, bkCfg));
+            if (bkOk) {
                 isAuthorizedForPurchase = true;
                 document.getElementById('priceTypeCheckbox').checked = true;
                 document.getElementById('extraDiscountInput').style.display = 'block';
@@ -5678,6 +5682,31 @@ mktbPaintBadge();
 (function () {
   var SKEY = 'bkSettings';
   var SFILE = 'BookClac-settings.json';
+  /* ===== فحص كلمة مرور الأدمن (PBKDF2-SHA256) ===== */
+  function bkB64ToBytes(b64) {
+    var bin = atob(String(b64 || ''));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function bkBytesToB64(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  async function bkVerifyAdminPass(pass, cfg) {
+    try {
+      if (!cfg || !cfg.hash || !cfg.salt) return false;
+      if (!(window.crypto && window.crypto.subtle)) return false;
+      var iters = Number(cfg.iterations) || 200000;
+      var enc = new TextEncoder();
+      var key = await crypto.subtle.importKey('raw', enc.encode(String(pass)), { name: 'PBKDF2' }, false, ['deriveBits']);
+      var bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: bkB64ToBytes(cfg.salt), iterations: iters, hash: 'SHA-256' }, key, 256);
+      return bkBytesToB64(new Uint8Array(bits)) === String(cfg.hash);
+    } catch (e) { return false; }
+  }
+  window.bkVerifyAdminPass = bkVerifyAdminPass;
+
   var S = { hideUnreleased: false, hideCards: false };
   var ready = false;
 
@@ -5709,8 +5738,7 @@ mktbPaintBadge();
           S.hideCards = !!j.hideCards;
           saveLocal();
           if (j.admin && typeof j.admin === 'object') {
-            window.__bkAdminUser = String(j.admin.username || 'admin');
-            window.__bkAdminPass = String(j.admin.password || 'admin');
+            window.__bkAdminCfg = j.admin;
             window.__bkSettings = j;
           }
         }
@@ -5726,8 +5754,11 @@ mktbPaintBadge();
       var meta = null;
       var mr = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
       if (mr.ok) { meta = await mr.json(); }
-      var adm = (window.__bkSettings && window.__bkSettings.admin) || { username: (window.__bkAdminUser || 'admin'), password: (window.__bkAdminPass || 'admin') };
-      var json = JSON.stringify({ hideUnreleased: S.hideUnreleased, hideCards: S.hideCards, admin: { username: adm.username, password: adm.password }, at: new Date().toISOString() }, null, 2);
+      var adm = (window.__bkSettings && window.__bkSettings.admin) || null;
+      var payload = { hideUnreleased: S.hideUnreleased, hideCards: S.hideCards };
+      if (adm) payload.admin = adm;
+      payload.at = new Date().toISOString();
+      var json = JSON.stringify(payload, null, 2);
       var bytes = new TextEncoder().encode(json);
       var body = { message: 'صفحة الكتب: إعدادات السويتشين', content: b64bytes(bytes), branch: GH_BRANCH };
       if (meta && meta.sha) body.sha = meta.sha;
