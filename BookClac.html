@@ -636,9 +636,10 @@ body.bk-editing #editItemRow{
   overflow-y:auto !important; -webkit-overflow-scrolling:touch;
   box-sizing:border-box;
 }
-body.bk-editing #editItemRow .bk-af{flex:1 1 44%;min-width:0;background:#fff;}
+body.bk-editing #editItemRow .bk-af{flex:1 1 44% !important;min-width:0 !important;max-width:100% !important;background:#fff;box-sizing:border-box;}
 body.bk-editing #editItemRow #ei_info,
-body.bk-editing #editItemRow #ei_warn{flex:1 1 100%;max-width:none;}
+body.bk-editing #editItemRow #ei_warn{flex:1 1 100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box;}
+body.bk-editing #editItemRow .bk-af input{width:100% !important;min-width:0 !important;box-sizing:border-box;}
 body.bk-editing #editItemActions{
   position:fixed !important; left:0; right:0; bottom:0; z-index:99999 !important;
   display:flex !important; justify-content:center; gap:10px;
