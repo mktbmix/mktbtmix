@@ -12,7 +12,7 @@
         *{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif;}
         body{background-color:#dde3eb;color:#333;direction:rtl;padding-bottom:50px;}
         
-        .top-header{background-color:#16a34a;color:white;padding:8px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 5px rgba(0,0,0,0.1);position:relative;top:auto;z-index:1000;flex-wrap:wrap;gap:10px;transition:all 0.3s ease;}
+        .top-header{background-color:#16a34a;color:white;padding:8px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 5px rgba(0,0,0,0.1);position:sticky;top:0;z-index:1000;flex-wrap:wrap;gap:10px;transition:all 0.3s ease;}
         .top-header.unsticky{position:relative !important;}
         
         /* نمط الهيدر الرأسي على اليسار */
@@ -454,8 +454,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 /* ===== تثبيت خانة البحث وعنوان العمود وانت بتنزل (الصفحة الكاملة بس، مش وضع embed) ===== */
 @media screen {
   body:not(.bkembed2) #bkfStandalone{
-    /* شريط البحث مش بيتثبت: التثبيت لشريط الفاتورة بس، وشريط الواتس بيتحرك مع الصفحة */
-    position:static;
+    position:sticky;
+    top:var(--bk-stick-top,0px);
     z-index:940;
     background:#dde3eb;
     margin:0 auto;
