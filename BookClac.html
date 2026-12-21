@@ -4011,9 +4011,15 @@ function bkHBarBind() {
                 groups[key].push(item);
             });
 
-            let gradeOrder = ["كي جي", "كي جي ون 1", "كي جي تو 2", "🎒 الصف الأول الابتدائي", "🎒 الصف الثاني الابتدائي", "🎒 الصف الثالث الابتدائي", "🎒 الصف الرابع الابتدائي", "🎒 الصف الخامس الابتدائي", "🎒 الصف السادس الابتدائي", "🎒 الصف الأول الإعدادي", "🎒 الصف الثاني الإعدادي", "🎒 الصف الثالث الإعدادي", "🎓 الثانوية العامة (أولى ثانوي)", "🎓 الثانوية العامة (تانية ثانوي)", "🎓 الثانوية العامة (تالتة ثانوي)"];
+            let gradeOrder = ["كي جي", "كي جي ون 1", "كي جي تو 2", "🎒 الصف الأول الابتدائي", "🎒 الصف الثاني الابتدائي", "🎒 الصف الثالث الابتدائي", "🎒 الصف الرابع الابتدائي", "🎒 الصف الخامس الابتدائي", "🎒 الصف السادس الابتدائي", "🎒 الصف الأول الإعدادي", "🎒 الصف الثاني الإعدادي", "🎒 الصف الثالث الإعدادي", "🎓 الثانوية العامة (أولى ثانوي)", "🎓 الثانوية العامة (تانية ثانوي)", "🎓 الثانوية العامة (تالتة ثانوي)", "كتب التأسيس", "مراجعات"];
             let publisherOrder = ["سلاح", "اضواء", "امتحان", "معاصر", "بت", "ستب", "اوكسفورد", "برافو", "تأسيس سليم", "توب", "ذا بيست ستارت", "دار الرحمة", "زج", "سندباد", "شون", "فرانكو", "قناة السويس", "قران كريم", "كيان", "مراجعات", "معلم القراءة", "مندليف", "ميرسي"];                
             
+            /* «مراجعات»: عمود دايماً موجود في وضع الأدمن حتى لو لسه فاضي، وللعميل أول ما ينزل فيه صنف */
+            try {
+                var adminOn = !!(document.getElementById('priceTypeCheckbox') || {}).checked;
+                if (adminOn && mode !== 'publisher' && mode !== 'subject' && !groups['مراجعات']) groups['مراجعات'] = [];
+            } catch (eMG) {}
+
             let sortedGroupNames = Object.keys(groups).sort((a, b) => {
                 let orderList = mode === 'publisher' ? publisherOrder : gradeOrder;
                 let indexA = orderList.indexOf(a);
@@ -4038,6 +4044,13 @@ function bkHBarBind() {
                 bodyDiv.className = 'category-body';
 
                 bkSortBooks(groups[groupName]);
+
+                if (!groups[groupName].length) {
+                    var emptyNote = document.createElement('div');
+                    emptyNote.style.cssText = 'padding:14px 10px;font-family:Cairo,sans-serif;font-size:12.5px;font-weight:800;color:#64748b;text-align:center;line-height:1.7;';
+                    emptyNote.textContent = 'قريبًا — لسه مفيش مراجعات هنا';
+                    bodyDiv.appendChild(emptyNote);
+                }
 
                 groups[groupName].forEach(item => {
                     let card = document.createElement('div');
