@@ -1,0 +1,10 @@
+{
+  "hideUnreleased": false,
+  "hideCards": false,
+  "admin": {
+    "username": "admin",
+    "password": "admin"
+  },
+  "note": "settings for BookClac page - switches + admin login",
+  "updatedAt": "2026-12-22T00:35:00+02:00"
+}
