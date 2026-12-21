@@ -1925,6 +1925,105 @@ function bkHBarBind() {
             });
             return out;
         }
+        /* ===== تاب «الحسابات»: صف لكل بند (إجمالي/خصم/صافي/مدفوعات) وعمود لكل فاتورة ===== */
+        async function bkWriteAccountsSheet(zip, o) {
+            var ACCT = 'الحسابات';
+            var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return null;
+            var wb = await wbFile.async('string');
+            var relsPath = 'xl/_rels/workbook.xml.rels';
+            var relsFile = zip.file(relsPath); if (!relsFile) return null;
+            var rels = await relsFile.async('string');
+            var ctFile = zip.file('[Content_Types].xml'); if (!ctFile) return null;
+            var ct = await ctFile.async('string');
+
+            var existing = wb.match(new RegExp('<sheet\\b[^>]*name="' + ACCT + '"[^>]*/>'));
+            var sheetPath = '';
+            if (existing) {
+                var rid = (existing[0].match(/r:id="([^"]+)"/) || [])[1];
+                var rel = rels.match(new RegExp('<Relationship\\b[^>]*Id="' + rid + '"[^>]*/>'));
+                var t = rel ? (rel[0].match(/Target="([^"]+)"/) || [])[1] || '' : '';
+                if (t) sheetPath = t.indexOf('/') === 0 ? t.slice(1) : 'xl/' + t.replace(/^\.\//, '');
+            }
+            if (!sheetPath) {
+                var used = (rels.match(/worksheets\/sheet(\d+)\.xml/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+                var idx = Math.max.apply(null, used.concat([1])) + 1;
+                sheetPath = 'xl/worksheets/sheet' + idx + '.xml';
+                var ids = (rels.match(/Id="rId(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+                var newRid = 'rId' + (Math.max.apply(null, ids.concat([0])) + 1);
+                var sids = (wb.match(/sheetId="(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+                var newSid = Math.max.apply(null, sids.concat([0])) + 1;
+                rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + sheetPath.replace(/^xl\//, '') + '"/></Relationships>');
+                wb = wb.replace('</sheets>', '<sheet name="' + ACCT + '" sheetId="' + newSid + '" r:id="' + newRid + '"/></sheets>');
+                ct = ct.replace('</Types>', '<Override PartName="/' + sheetPath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+                zip.file(relsPath, rels);
+                zip.file('xl/workbook.xml', wb);
+                zip.file('[Content_Types].xml', ct);
+            }
+
+            var pct = Number(o.pctVal); if (!isFinite(pct) || pct < 0) pct = 0;
+            var head = '<row r="1"><c r="A1" t="inlineStr"><is><t>البند</t></is></c>';
+            o.invoiceCols.forEach(function (icc, i) {
+                head += '<c r="' + bkColLetter(i + 2) + '1" t="inlineStr"><is><t>' + bkXmlEsc(icc.name) + '</t></is></c>';
+            });
+            head += '</row>';
+
+            function rowFor(label, r, formulaFor, valueFor) {
+                var x = '<row r="' + r + '"><c r="A' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(label) + '</t></is></c>';
+                o.invoiceCols.forEach(function (icc, i) {
+                    var col = bkColLetter(i + 2);
+                    var f = formulaFor ? formulaFor(icc, col, r) : null;
+                    var v = valueFor(icc);
+                    x += f
+                        ? '<c r="' + col + r + '"><f>' + bkXmlEsc(f) + '</f><v>' + v + '</v></c>'
+                        : '<c r="' + col + r + '"><v>' + v + '</v></c>';
+                });
+                return x + '</row>';
+            }
+            function baseOf(icc) { return Math.round((Number(o.colSums[icc.col]) || 0) * 100) / 100; }
+            function discOf(icc) { return Math.round((Number(o.colSums[icc.col]) || 0) * pct) / 100; }
+            function netOf(icc) { return Math.round((baseOf(icc) - discOf(icc)) * 100) / 100; }
+
+            var rowsXml = head;
+            rowsXml += rowFor('الإجمالي', 2,
+                function (icc) { return 'SUMPRODUCT(الجدول1[' + icc.name + '],الجدول1[سعر الشراء])'; },
+                function (icc) { return baseOf(icc); });
+            rowsXml += rowFor('خصم ' + pct + '%', 3,
+                function (icc, col, r) { return col + '2*' + pct + '%'; },
+                function (icc) { return discOf(icc); });
+            rowsXml += rowFor('الصافي', 4,
+                function (icc, col, r) { return col + '2-' + col + '3'; },
+                function (icc) { return netOf(icc); });
+            rowsXml += rowFor('مدفوعات', 5, null,
+                function (icc) { return Math.round((Number(BK_PAYMENTS[icc.name]) || 0) * 100) / 100; });
+
+            var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>'
+                + '<sheetData>' + rowsXml + '</sheetData></worksheet>';
+            zip.file(sheetPath, sheetXml);
+            return { name: ACCT, path: sheetPath };
+        }
+
+        /* يشيل صفوف الحساب من «الورقة1» ويسيبها أصناف بس، ويصلّح مراجع الجدول */
+        function bkStripSummaryRows(sheetXml, tableXml, o) {
+            var drop = [];
+            var re = /<row\b[^>]*\br="(\d+)"[^>]*>/g, mm;
+            while ((mm = re.exec(sheetXml)) !== null) {
+                var rn = parseInt(mm[1], 10);
+                if (rn >= o.endRow) drop.push(rn);
+            }
+            drop.forEach(function (rn) {
+                sheetXml = sheetXml.replace(new RegExp('<row\\b[^>]*\\br="' + rn + '"[^>]*>[\\s\\S]*?</row>', 'i'), '');
+            });
+            var lastRow = o.endRow - 1;
+            if (lastRow < o.startRow + 1) lastRow = o.startRow + 1;
+            tableXml = tableXml.replace(/(<table\b[^>]*\bref=")[^"]+("[^>]*>)/i, '$1' + o.startColLetters + o.startRow + ':' + o.newColLetters + lastRow + '$2');
+            tableXml = tableXml.replace(/\s+totalsRowCount="\d+"/i, '');
+            tableXml = tableXml.replace(/(<autoFilter\b[^>]*\bref=")[^"]+("[^>]*\/>)/i, '$1' + o.startColLetters + o.startRow + ':' + o.newColLetters + lastRow + '$2');
+            sheetXml = sheetXml.replace(/(<dimension\b[^>]*\bref=")[^"]+("[^>]*\/>)/i, '$1' + o.startColLetters + o.startRow + ':' + o.newColLetters + lastRow + '$2');
+            return { sheetXml: sheetXml, tableXml: tableXml, lastRow: lastRow };
+        }
+
         async function bkApplyTotalsSheet(zip, o) {
             var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return;
             var wb = await wbFile.async('string');
@@ -1973,9 +2072,9 @@ function bkHBarBind() {
 
             var cols = o.invoiceCols || [];
             var mainXml = o.mainSheetXml || '';
-            var totVals = bkSheetCachedValues(mainXml, o.totalsRow, cols.map(function (c) { return c.col; }));
-            var discVals = bkSheetCachedValues(mainXml, o.discountRow, cols.map(function (c) { return c.col; }));
-            var netVals = bkSheetCachedValues(mainXml, o.netRow, cols.map(function (c) { return c.col; }));
+            var totVals = (o.vals && o.vals.tot) || bkSheetCachedValues(mainXml, o.totalsRow, cols.map(function (c) { return c.col; }));
+            var discVals = (o.vals && o.vals.disc) || bkSheetCachedValues(mainXml, o.discountRow, cols.map(function (c) { return c.col; }));
+            var netVals = (o.vals && o.vals.net) || bkSheetCachedValues(mainXml, o.netRow, cols.map(function (c) { return c.col; }));
             var gTot = 0, gDisc = 0, gNet = 0, gPaid = 0, gRest = 0;
             cols.forEach(function (ic, idx) {
                 var r = idx + 2;
@@ -1992,9 +2091,15 @@ function bkHBarBind() {
                 BK_INV_SUMMARY[ic.name] = { total: tot, disc: disc, net: net, paid: paid };
                 var cells = '<c r="A' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(ic.name) + '</t></is></c>';
                 cells += '<c r="B' + r + '" t="inlineStr"><is><t></t></is></c>';
-                cells += '<c r="C' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.totalsRow) + '</f><v>' + tot + '</v></c>';
-                cells += '<c r="D' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.discountRow) + '</f><v>' + disc + '</v></c>';
-                cells += '<c r="E' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.netRow) + '</f><v>' + net + '</v></c>';
+                if (o.vals) {
+                    cells += '<c r="C' + r + '"><v>' + tot + '</v></c>';
+                    cells += '<c r="D' + r + '"><v>' + disc + '</v></c>';
+                    cells += '<c r="E' + r + '"><v>' + net + '</v></c>';
+                } else {
+                    cells += '<c r="C' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.totalsRow) + '</f><v>' + tot + '</v></c>';
+                    cells += '<c r="D' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.discountRow) + '</f><v>' + disc + '</v></c>';
+                    cells += '<c r="E' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.netRow) + '</f><v>' + net + '</v></c>';
+                }
                 cells += '<c r="F' + r + '"><v>' + paid + '</v></c>';
                 cells += '<c r="G' + r + '"><f>MAX(0,E' + r + '-F' + r + ')</f><v>' + rest + '</v></c>';
                 cells += '<c r="H' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(BK_NOTES[ic.name] || '') + '</t></is></c>';
@@ -2788,6 +2893,19 @@ function bkHBarBind() {
 
                 updatedTableXml = updatedTableXml.replace('</tableColumns>', newTableColumn + '</tableColumns>');
 
+                /* ===== صفوف الحساب تروح تاب «الحسابات» و«الورقة1» تفضل أصناف بس ===== */
+                let acctSheetName = '';
+                try {
+                    let acctRes = await bkWriteAccountsSheet(zip, { invoiceCols: invoiceCols, colSums: colSums, pctVal: pctVal });
+                    if (acctRes) acctSheetName = acctRes.name;
+                    let stripped = bkStripSummaryRows(updatedSheetXml, updatedTableXml, {
+                        endRow: endRow, startRow: startRow, startColLetters: startColLetters, newColLetters: newColLetters
+                    });
+                    updatedSheetXml = stripped.sheetXml;
+                    updatedTableXml = stripped.tableXml;
+                    lastSheetRow = stripped.lastRow;
+                } catch (eAcct) { console.warn('accounts sheet', eAcct); }
+
                 zip.file(sheetPath, updatedSheetXml);
                 zip.file(tablePath, updatedTableXml);
 
@@ -2826,7 +2944,18 @@ function bkHBarBind() {
                     netRow: netRow,
                     mainSheetXml: updatedSheetXml,
                     colSums: colSums,
-                    discountPct: pctVal
+                    discountPct: pctVal,
+                    vals: (function () {
+                        var v = { tot: {}, disc: {}, net: {} };
+                        invoiceCols.forEach(function (icc) {
+                            var b = Number(colSums[icc.col]) || 0;
+                            var d = Math.round(b * pctVal) / 100;
+                            v.tot[icc.col] = Math.round(b * 100) / 100;
+                            v.disc[icc.col] = d;
+                            v.net[icc.col] = Math.round((b - d) * 100) / 100;
+                        });
+                        return v;
+                    })()
                 });
 
                 /* تاب لكل فاتورة شراء جديدة: أصناف الفاتورة بكمياتها وأسعارها */
