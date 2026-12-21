@@ -843,7 +843,9 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             let user = document.getElementById('loginUsername').value.trim();
             let pass = document.getElementById('loginPassword').value.trim();
 
-            if (user === 'admin' && pass === 'admin') {
+            var bkU = (window.__bkAdminUser || 'admin');
+            var bkP = (window.__bkAdminPass || 'admin');
+            if (user === bkU && pass === bkP) {
                 isAuthorizedForPurchase = true;
                 document.getElementById('priceTypeCheckbox').checked = true;
                 document.getElementById('extraDiscountInput').style.display = 'block';
@@ -5702,7 +5704,16 @@ mktbPaintBadge();
       var r = await fetch(SFILE + '?t=' + Date.now(), { cache: 'no-store' });
       if (r.ok) {
         var j = await r.json();
-        if (j && typeof j === 'object') { S.hideUnreleased = !!j.hideUnreleased; S.hideCards = !!j.hideCards; saveLocal(); }
+        if (j && typeof j === 'object') {
+          S.hideUnreleased = !!j.hideUnreleased;
+          S.hideCards = !!j.hideCards;
+          saveLocal();
+          if (j.admin && typeof j.admin === 'object') {
+            window.__bkAdminUser = String(j.admin.username || 'admin');
+            window.__bkAdminPass = String(j.admin.password || 'admin');
+            window.__bkSettings = j;
+          }
+        }
       }
     } catch (e) {}
   }
@@ -5715,7 +5726,8 @@ mktbPaintBadge();
       var meta = null;
       var mr = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
       if (mr.ok) { meta = await mr.json(); }
-      var json = JSON.stringify({ hideUnreleased: S.hideUnreleased, hideCards: S.hideCards, at: new Date().toISOString() }, null, 2);
+      var adm = (window.__bkSettings && window.__bkSettings.admin) || { username: (window.__bkAdminUser || 'admin'), password: (window.__bkAdminPass || 'admin') };
+      var json = JSON.stringify({ hideUnreleased: S.hideUnreleased, hideCards: S.hideCards, admin: { username: adm.username, password: adm.password }, at: new Date().toISOString() }, null, 2);
       var bytes = new TextEncoder().encode(json);
       var body = { message: 'صفحة الكتب: إعدادات السويتشين', content: b64bytes(bytes), branch: GH_BRANCH };
       if (meta && meta.sha) body.sha = meta.sha;
