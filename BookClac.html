@@ -541,7 +541,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 .sections-wrapper{touch-action:pan-y;}
 body .category-body{touch-action:auto !important;}
 </style>
-<style id="bkcellokcss">@media (max-width:520px){#bkInvBody .bk-cellok{width:42px!important;height:42px!important;font-size:17px!important;border-radius:10px!important;}}</style>
+<style id="bkcellokcss">@media (max-width:520px){#bkInvBody .bk-cellok{width:42px!important;height:42px!important;font-size:17px!important;border-radius:10px!important;}#bkSwitchBar .bkseg button{padding:9px 18px!important;font-size:13.5px!important;}}</style>
 </head>
 <body>
 <div id="topHeader" class="top-header">
@@ -5790,10 +5790,10 @@ mktbPaintBadge();
       '<button type="button" data-val="1" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">إخفاء كامل</button>' +
       '<button type="button" data-val="0" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">باهت زي دلوقتي</button>' +
       '</span></span>' +
-      '<span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#334155;">قسم الكتب والكروت:' +
+      '<span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#334155;">العرض:' +
       '<span class="bkseg" data-key="hideCards" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:999px;overflow:hidden;">' +
-      '<button type="button" data-val="1" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">إخفاء القسم</button>' +
-      '<button type="button" data-val="0" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">إظهار</button>' +
+      '<button type="button" data-val="1" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">فاتورة</button>' +
+      '<button type="button" data-val="0" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">كروت</button>' +
       '</span></span>';
     host.parentNode.insertBefore(bar, host);
     bar.addEventListener('click', function (ev) {
@@ -5819,7 +5819,7 @@ mktbPaintBadge();
       var key = seg.getAttribute('data-key');
       seg.querySelectorAll('button').forEach(function (b) {
         var on = (b.getAttribute('data-val') === '1') === !!S[key];
-        b.style.background = on ? (key === 'hideCards' && S[key] ? '#dc2626' : '#16a34a') : '#f8fafc';
+        b.style.background = on ? (key === 'hideUnreleased' && S[key] ? '#dc2626' : '#16a34a') : '#f8fafc';
         b.style.color = on ? '#fff' : '#64748b';
       });
     });
