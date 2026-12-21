@@ -1784,33 +1784,39 @@ function bkHBarBind() {
             function fml(ref, f) { return '<c r="' + ref + '"><f>' + bkXmlEsc(f) + '</f><v>0</v></c>'; }
             function fmlv(ref, f, v) { var n = Number(v); if (!isFinite(n)) n = 0; return '<c r="' + ref + '"><f>' + bkXmlEsc(f) + '</f><v>' + n + '</v></c>'; }
             var rows = '';
-            var head = '<row r="1">' + str('A1', 'اسم الصنف') + str('B1', 'السعر') + cols.map(function (c, i) { return str(bkColLetter(i + 3) + '1', '_' + c.name); }).join('') + '</row>';
+            /* مفتاح الربط = كود الصنف، ولو الكود فاضي نرجع للاسم */
+            function itemKey(it) {
+                var code = String(it && it.code != null ? it.code : '').trim();
+                if (code) return code;
+                return String((it && it.name) || '').trim();
+            }
+            var head = '<row r="1">' + str('A1', 'كود الصنف') + str('B1', 'اسم الصنف') + str('C1', 'السعر') + cols.map(function (c, i) { return str(bkColLetter(i + 4) + '1', '_' + c.name); }).join('') + '</row>';
             rows += head;
-            rows += '<row r="2">' + str('A2', 'المدفوع') + numc('B2', -1) + cols.map(function (c, i) { return numc(bkColLetter(i + 3) + '2', Number(BK_PAYMENTS[c.name]) || 0); }).join('') + '</row>';
+            rows += '<row r="2">' + str('A2', '') + str('B2', 'المدفوع') + numc('C2', -1) + cols.map(function (c, i) { return numc(bkColLetter(i + 4) + '2', Number(BK_PAYMENTS[c.name]) || 0); }).join('') + '</row>';
             var items = o.items || [];
             var r = 3;
             items.forEach(function (it) {
-                rows += '<row r="' + r + '">' + str('A' + r, it.name || '') + numc('B' + r, it.price) + cols.map(function (c, i) {
+                rows += '<row r="' + r + '">' + str('A' + r, itemKey(it)) + str('B' + r, it.name || '') + numc('C' + r, it.price) + cols.map(function (c, i) {
                     var q = (it.qty && it.qty[c.col]) || 0;
-                    return numc(bkColLetter(i + 3) + r, q);
+                    return numc(bkColLetter(i + 4) + r, q);
                 }).join('') + '</row>';
                 r++;
             });
             var lastItem = r - 1;
             var tot = r + 1;
             var pctM = Number(o.discountPct); if (!isFinite(pctM) || pctM <= 0) pctM = 2;
-            rows += '<row r="' + tot + '">' + str('A' + tot, 'إجمالي الفاتورة') + cols.map(function (c, i) {
-                var L = bkColLetter(i + 3);
+            rows += '<row r="' + tot + '">' + str('A' + tot, '') + str('B' + tot, 'إجمالي الفاتورة') + cols.map(function (c, i) {
+                var L = bkColLetter(i + 4);
                 var base = 0;
                 items.forEach(function (it) { base += ((it.qty && it.qty[c.col]) || 0) * (Number(it.price) || 0); });
                 var paid = Number(BK_PAYMENTS[c.name]) || 0;
                 var netv = Math.round((base * (1 - pctM / 100) - paid) * 100) / 100;
-                return fmlv(L + tot, 'SUMPRODUCT(' + L + '3:' + L + lastItem + ',$B$3:$B$' + lastItem + ')*(1-' + pctM + '%)-' + L + '2', netv);
+                return fmlv(L + tot, 'SUMPRODUCT(' + L + '3:' + L + lastItem + ',$C$3:$C$' + lastItem + ')*(1-' + pctM + '%)-' + L + '2', netv);
             }).join('') + '</row>';
             var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
                 + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>'
-                + '<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="11" customWidth="1"/><col min="3" max="40" width="14" customWidth="1"/></cols>'
+                + '<cols><col min="1" max="1" width="12" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="11" customWidth="1"/><col min="4" max="40" width="14" customWidth="1"/></cols>'
                 + '<sheetData>' + rows + '</sheetData></worksheet>';
             zip.file(got.path, sheetXml);
         }
@@ -2930,7 +2936,7 @@ function bkHBarBind() {
                         invoiceCols.forEach(function (icc) {
                             qm[icc.col] = (colQty[icc.col] && colQty[icc.col][idx]) || 0;
                         });
-                        matrixItems.push({ name: it.rawName || it.title || '', price: Number(it.purchasePrice) || 0, qty: qm });
+                        matrixItems.push({ name: it.rawName || it.title || '', code: String(it.itemCode == null ? '' : it.itemCode).trim(), price: Number(it.purchasePrice) || 0, qty: qm });
                     });
                     await bkApplyMatrixSheet(zip, { invoiceCols: invoiceCols, items: matrixItems, discountPct: pctVal });
                 } catch (eMx) { console.warn('matrix', eMx); }
