@@ -111,9 +111,9 @@
         .main-container{max-width:1400px;margin:0 auto;padding:0 20px;}
         .scroll-nav-container{display:flex;align-items:center;gap:10px;margin-bottom:15px;}
         
-        .sections-wrapper{display:flex;gap:15px;overflow-x:auto;padding-bottom:10px;scroll-behavior:smooth;flex:1;min-height:150px;align-items:flex-start;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
+        .sections-wrapper{display:flex;gap:15px;overflow-x:auto;padding-bottom:10px;scroll-behavior:auto;scroll-snap-type:x proximity;flex:1;min-height:150px;align-items:flex-start;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
         /* السحب الأفقي بين الأعمدة: الجسم الداخلي للعمود يتحرك رأسي بس، فأي سحب أفقي يروح للحاوية */
-        .category-body{touch-action:pan-y;}        
+        .category-body{touch-action:auto;}        
         .sections-wrapper::-webkit-scrollbar{height:12px;}
         .sections-wrapper::-webkit-scrollbar-track{background:#e5e7eb;border-radius:6px;}
         .sections-wrapper::-webkit-scrollbar-thumb{background:#10b981;border-radius:6px;}
@@ -447,7 +447,7 @@ body.bkembed2 #bkfStandalone{display:none !important;}
 body.bkembed2 #bkrail .thumb::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:4px;height:22px;border-radius:999px;background:rgba(255,255,255,.55);}
 body.bkembed2 .category-column{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden;}
-body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}
+body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:auto;}
 </style>
 
 <style id="bkstickcss">
@@ -501,6 +501,19 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 .bk-acancel{background:#e5e7eb;color:#374151;border:0;border-radius:10px;padding:5px 10px;font-weight:800;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;}
 @media(max-width:640px){.bk-addrow{padding:6px 8px 2px;}.bk-af{min-width:104px;}.bk-addacts{padding:0 8px;}}
         .bk-addacts{max-width:1400px;margin:0 auto 12px auto;padding:0 20px;display:flex;justify-content:center;}
+</style>
+<style id="bkswipecss">
+/* ===== السحب الأفقي بين الأعمدة + شريط سكرول وأزرار نقل عمود ===== */
+.sections-wrapper{scroll-snap-type:x proximity;scroll-behavior:auto;}
+.category-column{scroll-snap-align:start;contain:layout paint;}
+body .category-body{touch-action:auto !important;}
+.bk-hbar-wrap{display:flex;align-items:center;gap:8px;max-width:1400px;margin:0 auto 10px auto;padding:0 20px;}
+.bk-hbtn{flex:0 0 auto;width:40px;height:34px;border-radius:10px;border:1.5px solid #16a34a;background:#fff;color:#166534;font-size:20px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:0;font-family:Cairo,sans-serif;}
+.bk-hbtn:active{background:#16a34a;color:#fff;}
+.bk-hbar{flex:1 1 auto;height:16px;border-radius:999px;background:#e5e7eb;border:1px solid #cbd5e1;position:relative;overflow:hidden;touch-action:none;cursor:pointer;}
+.bk-hthumb{position:absolute;top:1px;bottom:1px;left:0;width:44px;border-radius:999px;background:linear-gradient(180deg,#34d399,#059669);box-shadow:0 1px 3px rgba(0,0,0,.25);}
+body.bkembed2 .bk-hbar-wrap{padding:0 4px;margin-bottom:4px;}
+@media(max-width:640px){.bk-hbar-wrap{padding:0 8px;gap:6px;margin-bottom:6px;}.bk-hbar{height:18px;}.bk-hbtn{width:42px;height:36px;font-size:22px;}}
 </style>
 </head>
 <body>
@@ -565,6 +578,11 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
                     انتظر جارى تحميل الاصناف...
                 </div>
             </div>
+        </div>
+        <div class="bk-hbar-wrap" id="bkHBarWrap">
+            <button type="button" class="bk-hbtn" onclick="scrollColumns('left')" aria-label="الأعمدة اللي بعدها">&#8249;</button>
+            <div class="bk-hbar" id="bkHBar"><div class="bk-hthumb" id="bkHThumb"></div></div>
+            <button type="button" class="bk-hbtn" onclick="scrollColumns('right')" aria-label="الأعمدة اللي قبلها">&#8250;</button>
         </div>
     </div>
 
@@ -935,14 +953,131 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             calculateTotals();
         }
 
+/* ===== سحب أفقي بين الأعمدة: نقل عمود عمود + شريط سكرول ===== */
+function bkColsList() {
+  var w = document.getElementById('sectionsWrapper');
+  if (!w) return [];
+  return [].slice.call(w.querySelectorAll('.category-column'));
+}
+function bkRTL(el) {
+  try { return getComputedStyle(el).direction === 'rtl'; } catch (e) { return true; }
+}
+/* العمود اللي واقف على حرف البداية دلوقتي */
+function bkCurrentColIndex() {
+  var w = document.getElementById('sectionsWrapper');
+  var cols = bkColsList();
+  if (!w || !cols.length) return -1;
+  var wr = w.getBoundingClientRect();
+  var rtl = bkRTL(w);
+  var edgeX = rtl ? (wr.right - 6) : (wr.left + 6);
+  var idx = 0, bd = 1e9;
+  for (var i = 0; i < cols.length; i++) {
+    var r = cols[i].getBoundingClientRect();
+    var d = (r.left <= edgeX && r.right >= edgeX) ? 0 : Math.min(Math.abs(r.left - edgeX), Math.abs(r.right - edgeX));
+    if (d < bd) { bd = d; idx = i; }
+  }
+  return idx;
+}
+/* ينقل عمود واحد لقدام (+1) أو لورا (-1) — قفزة مباشرة سريعة */
+function bkHStep(step) {
+  var w = document.getElementById('sectionsWrapper');
+  var cols = bkColsList();
+  if (!w || !cols.length) return;
+  var cur = bkCurrentColIndex();
+  if (cur < 0) cur = 0;
+  var target = cur + step;
+  if (target < 0) target = 0;
+  if (target > cols.length - 1) target = cols.length - 1;
+  if (target === cur) return;
+  var wr = w.getBoundingClientRect();
+  var r = cols[target].getBoundingClientRect();
+  var rtl = bkRTL(w);
+  var delta = rtl ? (r.right - wr.right) : (r.left - wr.left);
+  try { w.scrollBy({ left: delta, behavior: 'auto' }); }
+  catch (e) { w.scrollLeft = w.scrollLeft + delta; }
+  bkHBarSync();
+}
+/* شريط السكرول الأفقي اللي تحت الأعمدة */
+function bkHBarSync() {
+  var w = document.getElementById('sectionsWrapper');
+  var bar = document.getElementById('bkHBar');
+  var t = document.getElementById('bkHThumb');
+  if (!w || !bar || !t) return;
+  var max = w.scrollWidth - w.clientWidth;
+  if (max <= 2) { bar.style.visibility = 'hidden'; return; }
+  bar.style.visibility = 'visible';
+  var barW = bar.clientWidth;
+  if (!barW) return;
+  var thumbW = Math.max(40, Math.round(barW * w.clientWidth / w.scrollWidth));
+  if (thumbW > barW - 2) thumbW = barW - 2;
+  t.style.width = thumbW + 'px';
+  var prog = Math.min(1, Math.abs(w.scrollLeft) / max);
+  var rtl = bkRTL(w);
+  var pos = (rtl ? (1 - prog) : prog) * (barW - thumbW - 2);
+  t.style.left = (pos + 1) + 'px';
+}
+function bkHBarBind() {
+  var w = document.getElementById('sectionsWrapper');
+  var bar = document.getElementById('bkHBar');
+  var t = document.getElementById('bkHThumb');
+  if (!w || !bar || !t || bar.dataset.bound === '1') return;
+  bar.dataset.bound = '1';
+  var drag = false, startX = 0, startLeft = 0;
+  function maxScroll() { return Math.max(1, w.scrollWidth - w.clientWidth); }
+  function apply(left) {
+    var barW = bar.clientWidth, thumbW = t.offsetWidth || 40;
+    var span = Math.max(1, barW - thumbW - 2);
+    var prog = Math.min(1, Math.max(0, (left - 1) / span));
+    var rtl = bkRTL(w);
+    var p = rtl ? (1 - prog) : prog;
+    w.scrollLeft = -p * maxScroll();
+    bkHBarSync();
+  }
+  bar.addEventListener('pointerdown', function (e) {
+    var r = t.getBoundingClientRect();
+    var onThumb = (e.clientX >= r.left - 2 && e.clientX <= r.right + 2);
+    drag = true;
+    try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+    w.style.scrollSnapType = 'none';
+    if (onThumb) {
+      startX = e.clientX;
+      startLeft = parseFloat(t.style.left) || 0;
+    } else {
+      var barRect = bar.getBoundingClientRect();
+      var thumbW = t.offsetWidth || 40;
+      apply(e.clientX - barRect.left - thumbW / 2);
+      startX = e.clientX;
+      startLeft = parseFloat(t.style.left) || 0;
+    }
+    e.preventDefault();
+  }, { passive: false });
+  bar.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    apply(startLeft + (e.clientX - startX));
+    e.preventDefault();
+  }, { passive: false });
+  function endDrag() {
+    if (!drag) return;
+    drag = false;
+    w.style.scrollSnapType = '';
+    bkHBarSync();
+  }
+  bar.addEventListener('pointerup', endDrag);
+  bar.addEventListener('pointercancel', endDrag);
+  bar.addEventListener('pointerleave', function () { if (drag) endDrag(); });
+  w.addEventListener('scroll', bkHBarSync, { passive: true });
+  window.addEventListener('resize', bkHBarSync);
+  bkHBarSync();
+  setTimeout(bkHBarSync, 400);
+  setTimeout(bkHBarSync, 1500);
+}
+
         function scrollColumns(direction) {
+            /* 'left' = العمود اللي بعده (شمال في RTL)، 'right' = اللي قبله */
+            if (typeof bkHStep === 'function') { bkHStep(direction === 'right' ? -1 : 1); return; }
             let wrapper = document.getElementById('sectionsWrapper');
-            let scrollAmount = 280;
-            if (direction === 'right') {
-                wrapper.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-            } else {
-                wrapper.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
-            }
+            if (!wrapper) return;
+            wrapper.scrollBy({ left: (direction === 'right' ? 280 : -280), behavior: 'auto' });
         }
 
         function syncScroll(source) {
@@ -3545,8 +3680,10 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
             });
 
             updateTopScrollbarWidth();
+            if (typeof bkHBarSync === 'function') { bkHBarBind(); bkHBarSync(); }
             calculateTotals();
         }
+        try { bkHBarBind(); } catch (e) {}
     </script>
 <style>
 .pnav{position:fixed;top:14px;right:14px;display:flex;gap:8px;z-index:99998;direction:rtl;}
