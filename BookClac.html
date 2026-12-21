@@ -1834,9 +1834,9 @@ function bkHBarBind() {
             }
             var head = '<row r="1">' + str('A1', 'كود الصنف') + str('B1', 'اسم الصنف') + str('C1', 'السعر') + cols.map(function (c, i) { return str(bkColLetter(i + 4) + '1', '_' + c.name); }).join('') + '</row>';
             rows += head;
-            rows += '<row r="2">' + str('A2', '') + str('B2', 'المدفوع') + numc('C2', -1) + cols.map(function (c, i) { return numc(bkColLetter(i + 4) + '2', Number(BK_PAYMENTS[c.name]) || 0); }).join('') + '</row>';
+            /* مفيش صف «المدفوع» هنا: المدفوع بيتسجل في «الحسابات» و«ملخص الفواتير» بس */
             var items = o.items || [];
-            var r = 3;
+            var r = 2;
             items.forEach(function (it) {
                 rows += '<row r="' + r + '">' + str('A' + r, itemKey(it)) + str('B' + r, it.name || '') + numc('C' + r, it.price) + cols.map(function (c, i) {
                     var q = (it.qty && it.qty[c.col]) || 0;
@@ -1851,15 +1851,14 @@ function bkHBarBind() {
                 var L = bkColLetter(i + 4);
                 var base = 0;
                 items.forEach(function (it) { base += ((it.qty && it.qty[c.col]) || 0) * (Number(it.price) || 0); });
-                var paid = Number(BK_PAYMENTS[c.name]) || 0;
-                var netv = Math.round((base * (1 - pctM / 100) - paid) * 100) / 100;
+                var netv = Math.round((base * (1 - pctM / 100)) * 100) / 100;
                 var fz = (o.totalRefs && o.totalRefs[c.name]) || null;
                 if (fz && fz.ref) {
                     /* الإجمالي من تاب الفاتورة نفسه — سعر الشراء الحالي مش بيدخل في فواتير قديمة */
-                    var fzv = (fz.value != null) ? (Math.round(((Number(fz.value) || 0) * (1 - pctM / 100) - paid) * 100) / 100) : netv;
-                    return fmlv(L + tot, '(' + fz.ref + ')*(1-' + pctM + '%)-' + L + '2', fzv);
+                    var fzv = (fz.value != null) ? (Math.round((Number(fz.value) || 0) * 100) / 100) : netv;
+                    return fmlv(L + tot, fz.ref, fzv);
                 }
-                return fmlv(L + tot, 'SUMPRODUCT(' + L + '3:' + L + lastItem + ',$C$3:$C$' + lastItem + ')*(1-' + pctM + '%)-' + L + '2', netv);
+                return fmlv(L + tot, 'SUMPRODUCT(' + L + '2:' + L + lastItem + ',$C$2:$C$' + lastItem + ')', netv);
             }).join('') + '</row>';
             var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
