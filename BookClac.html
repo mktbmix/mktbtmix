@@ -454,8 +454,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 /* ===== تثبيت خانة البحث وعنوان العمود وانت بتنزل (الصفحة الكاملة بس، مش وضع embed) ===== */
 @media screen {
   body:not(.bkembed2) #bkfStandalone{
-    position:sticky;
-    top:var(--bk-stick-top,0px);
+    /* شريط البحث مش بيتثبت: التثبيت لشريط الفاتورة بس، وشريط الواتس بيتحرك مع الصفحة */
+    position:static;
     z-index:940;
     background:#dde3eb;
     margin:0 auto;
