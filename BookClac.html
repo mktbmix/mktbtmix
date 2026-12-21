@@ -5038,6 +5038,152 @@ mktbPaintBadge();
     return true;
   }
 
+  /* ===== سلسلة الكيبورد: العدد والأسهم وCtrl ===== */
+  function bkCardById(id) {
+    return document.querySelector('#sectionsWrapper .book-card[data-item-id="' + id + '"]');
+  }
+  function bkFocusQty(id, selectAll) {
+    var card = bkCardById(id);
+    if (!card) return false;
+    var cards = bkCards();
+    for (var i = 0; i < cards.length; i++) cards[i].classList.remove('bk-hi');
+    card.classList.add('bk-hi');
+    BK_HI = cards.indexOf(card);
+    var q = card.querySelector('.qty-input');
+    if (!q) { try { card.scrollIntoView({ block: 'nearest' }); } catch (e) {} return false; }
+    try {
+      q.focus();
+      if (selectAll !== false && q.select) q.select();
+    } catch (e) {}
+    try { bkScrollToCard(card); } catch (e2) {}
+    return true;
+  }
+  function bkCurrentCard() {
+    var ae = document.activeElement;
+    if (ae && ae.closest) {
+      var c0 = ae.closest('.book-card');
+      if (c0) return c0;
+    }
+    var cards = bkCards();
+    for (var i = 0; i < cards.length; i++) { if (cards[i].classList.contains('bk-hi')) return cards[i]; }
+    return null;
+  }
+  function bkCommitQtyInput() {
+    var ae = document.activeElement;
+    if (!ae || !ae.classList || !ae.classList.contains('qty-input')) return null;
+    var card = ae.closest('.book-card');
+    if (!card) return null;
+    var id = Number(card.dataset.itemId);
+    setQty(id, ae.value);
+    return id;
+  }
+  function bkMoveDir(dir) {
+    var committed = bkCommitQtyInput();
+    var cur = committed ? bkCardById(committed) : bkCurrentCard();
+    if (!cur) return false;
+    var cr = cur.getBoundingClientRect();
+    var cy = cr.top + cr.height / 2;
+    var i, cards;
+    if (dir === 'up' || dir === 'down') {
+      var col = cur.closest('.category-body');
+      if (!col) return false;
+      cards = [].slice.call(col.querySelectorAll('.book-card'));
+      i = cards.indexOf(cur);
+      var j = dir === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= cards.length) return false;
+      bkFocusQty(Number(cards[j].dataset.itemId));
+      return true;
+    }
+    cards = bkCards();
+    var best = null, bestScore = 1e9;
+    for (i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      if (c === cur) continue;
+      var r = c.getBoundingClientRect();
+      var d = dir === 'left' ? (cr.left - r.right) : (r.left - cr.right);
+      if (d < -4) continue;                       /* مش في الاتجاه ده */
+      var dy = Math.abs((r.top + r.height / 2) - cy);
+      var score = d + dy * 1.6;
+      if (score < bestScore) { bestScore = score; best = c; }
+    }
+    if (!best) return false;
+    bkFocusQty(Number(best.dataset.itemId));
+    return true;
+  }
+  function bkGoSearch() {
+    var inp = document.getElementById('bkStandQ');
+    if (!inp) return;
+    inp.value = '';
+    inp.dataset.touched = '1';
+    Q = '';
+    BK_HI = -1;
+    try { applyFilter(); } catch (e) {}
+    try { inp.focus(); } catch (e2) {}
+    var c = document.getElementById('bkStandCnt');
+    if (c) c.textContent = '';
+  }
+  function bkStartMic() {
+    var m = document.getElementById('bkStandMic');
+    if (m) { try { m.click(); return; } catch (e) {} }
+    var inp = document.getElementById('bkStandQ');
+    if (inp) { try { inp.focus(); } catch (e2) {} }
+  }
+  /* الكيبورد: Ctrl لوحده = البحث، Ctrl+Shift = المايك، والأسهم بتتنقل بين المنتجات */
+  var bkCtrlTap = false, bkShiftTap = false;
+  function bkIsTypingField(el) {
+    if (!el) return false;
+    var t = String(el.tagName || '').toUpperCase();
+    if (t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT') return false;
+    if (el.id === 'bkStandQ') return false;         /* خانة البحث ليها معاملتها */
+    if (el.classList && el.classList.contains('qty-input')) return false;  /* عدد المنتج */
+    return true;
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Control') { if (!ev.repeat) { bkCtrlTap = true; bkShiftTap = false; } return; }
+    if (ev.key === 'Shift') { if (ev.ctrlKey && bkCtrlTap) bkShiftTap = true; return; }
+    bkCtrlTap = false; bkShiftTap = false;
+    var ae = document.activeElement;
+    var inQty = !!(ae && ae.classList && ae.classList.contains('qty-input'));
+    if (inQty) {
+      var card = ae.closest('.book-card');
+      var id = card ? Number(card.dataset.itemId) : null;
+      var v = parseInt(String(ae.value).replace(/[^0-9]/g, ''), 10);
+      if (!isFinite(v)) v = 0;
+      if (ev.key === '+' || ev.key === '=') {
+        ev.preventDefault();
+        ae.value = v + 1;
+        if (id != null) { setQty(id, ae.value); setTimeout(function () { bkFocusQty(id, false); }, 0); }
+        return;
+      }
+      if (ev.key === '-' || ev.key === '_') {
+        ev.preventDefault();
+        ae.value = Math.max(0, v - 1);
+        if (id != null) { setQty(id, ae.value); setTimeout(function () { bkFocusQty(id, false); }, 0); }
+        return;
+      }
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        if (id != null) { setQty(id, ae.value); setTimeout(function () { bkFocusQty(id, false); }, 0); }
+        return;
+      }
+    }
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown' || ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      if (ae && ae.id === 'bkStandQ') return;      /* داخل البحث: الأسهم للتنوير */
+      if (bkIsTypingField(ae)) return;
+      if (!document.querySelector('#sectionsWrapper .book-card')) return;
+      var dir = ev.key === 'ArrowUp' ? 'up' : ev.key === 'ArrowDown' ? 'down' : ev.key === 'ArrowLeft' ? 'left' : 'right';
+      ev.preventDefault();
+      bkMoveDir(dir);
+    }
+  }, true);
+  document.addEventListener('keyup', function (ev) {
+    if (ev.key === 'Control') {
+      var tap = bkCtrlTap, sh = bkShiftTap;
+      bkCtrlTap = false; bkShiftTap = false;
+      if (tap) { if (sh) bkStartMic(); else bkGoSearch(); }
+    }
+  }, true);
+
   function applyFilter() {
     if (typeof globalExcelData === 'undefined' || !globalExcelData || !globalExcelData.length) return;
     if (!ALL) ALL = globalExcelData.slice();
@@ -5262,8 +5408,11 @@ mktbPaintBadge();
         ev.preventDefault();
         if (!cards.length) return;
         if (BK_HI < 0) bkSetHi(0);
+        var picked = cards[BK_HI];
+        var pickedId = picked ? Number(picked.dataset.itemId) : null;
         bkHiSelect();
-        try { inp.focus(); } catch (e) {}
+        if (pickedId != null) { setTimeout(function () { bkFocusQty(pickedId, true); }, 0); }
+        else { try { inp.focus(); } catch (e) {} }
         return;
       }
       if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
