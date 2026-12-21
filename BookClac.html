@@ -1691,6 +1691,12 @@ function bkHBarBind() {
                     }
                     out[nm] = Math.round(sum * 100) / 100;
                 });
+                /* لو فيه تاب فاتورة، إجماليه المثبّت هو الأصل مش سعر الشراء الحالي */
+                for (var i2 = 0; i2 < names.length; i2++) {
+                    if (String(names[i2]).indexOf('فاتورة شراء') === -1) continue;
+                    var fz2 = await bkInvoiceTotalRef(zip, names[i2]);
+                    if (fz2 && fz2.value != null) out[names[i2]] = Math.round(fz2.value * 100) / 100;
+                }
             } catch (e) { console.warn('sums', e); }
             return out;
         }
@@ -1811,6 +1817,12 @@ function bkHBarBind() {
                 items.forEach(function (it) { base += ((it.qty && it.qty[c.col]) || 0) * (Number(it.price) || 0); });
                 var paid = Number(BK_PAYMENTS[c.name]) || 0;
                 var netv = Math.round((base * (1 - pctM / 100) - paid) * 100) / 100;
+                var fz = (o.totalRefs && o.totalRefs[c.name]) || null;
+                if (fz && fz.ref) {
+                    /* الإجمالي من تاب الفاتورة نفسه — سعر الشراء الحالي مش بيدخل في فواتير قديمة */
+                    var fzv = (fz.value != null) ? (Math.round(((Number(fz.value) || 0) * (1 - pctM / 100) - paid) * 100) / 100) : netv;
+                    return fmlv(L + tot, '(' + fz.ref + ')*(1-' + pctM + '%)-' + L + '2', fzv);
+                }
                 return fmlv(L + tot, 'SUMPRODUCT(' + L + '3:' + L + lastItem + ',$C$3:$C$' + lastItem + ')*(1-' + pctM + '%)-' + L + '2', netv);
             }).join('') + '</row>';
             var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -1869,7 +1881,7 @@ function bkHBarBind() {
             items.forEach(function (it, i) {
                 rows += '<row r="' + r + '">'
                     + numc('A' + r, i + 1)
-                    + str('B' + r, '')
+                    + str('B' + r, it.code || '')
                     + str('C' + r, it.name || '')
                     + numc('D' + r, it.qty)
                     + numc('E' + r, it.price)
@@ -1919,6 +1931,7 @@ function bkHBarBind() {
                 + '<cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="34" customWidth="1"/><col min="4" max="7" width="12" customWidth="1"/></cols>'
                 + '<sheetData>' + rows + '</sheetData><tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>';
             zip.file(sheetPath, sheetXml);
+            return { name: name, totalRef: "'" + String(name).replace(/'/g, "''") + "'!F" + t };
         }
 
         function bkSheetCachedValues(sheetXml, rowNum, cols) {
@@ -1929,6 +1942,51 @@ function bkHBarBind() {
                 var v = m ? parseFloat(m[1]) : NaN;
                 out[c] = isFinite(v) ? v : 0;
             });
+            return out;
+        }
+        /* ===== سعر كل فاتورة مثبّت جوه تاب الفاتورة نفسها (مش سعر الشراء الحالي) ===== */
+        async function bkSheetPathByName(zip, name) {
+            try {
+                var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return '';
+                var wb = await wbFile.async('string');
+                var esc = String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                var tag = (wb.match(new RegExp('<sheet\\b[^>]*name="' + esc + '"[^>]*/>')) || [])[0];
+                if (!tag) return '';
+                var rid = (tag.match(/r:id="([^"]+)"/) || [])[1];
+                var rels = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+                var rel = rels.match(new RegExp('<Relationship\\b[^>]*Id="' + rid + '"[^>]*/>'));
+                if (!rel) return '';
+                var target = (rel[0].match(/Target="([^"]+)"/) || [])[1] || '';
+                return target.indexOf('/') === 0 ? target.slice(1) : 'xl/' + target.replace(/^\.\//, '');
+            } catch (e) { return ''; }
+        }
+        async function bkInvoiceTotalRef(zip, name) {
+            try {
+                var path = await bkSheetPathByName(zip, name);
+                if (!path || !zip.file(path)) return null;
+                var xml = await zip.file(path).async('string');
+                /* صف إجمالي الفاتورة: «إجمالي الفاتورة» في تابات الصفحة، أو «الإجمالي» في التابات القديمة */
+                var row = '';
+                var reLab = /<c r="[A-Z]+(\d+)"[^>]*><is><t[^>]*>\s*(?:إجمالي الفاتورة|الإجمالي)\s*<\/t>/g, m;
+                while ((m = reLab.exec(xml)) !== null) {
+                    var rn = parseInt(m[1], 10);
+                    if (!row || rn > parseInt(row, 10)) row = m[1];
+                }
+                if (!row) return null;
+                var fm = xml.match(new RegExp('<c r="F' + row + '"[^>]*>(?:<f>[\\s\\S]*?<\\/f>)?<v>([^<]*)<\\/v>'));
+                var val = fm ? parseFloat(fm[1]) : NaN;
+                return { ref: "'" + String(name).replace(/'/g, "''") + "'!F" + row, value: isFinite(val) ? val : null };
+            } catch (e) { return null; }
+        }
+        async function bkAllInvoiceTotalRefs(zip) {
+            var out = {};
+            try {
+                var names = await bkInvoiceNamesFromFile(zip);
+                for (var i = 0; i < names.length; i++) {
+                    var t = await bkInvoiceTotalRef(zip, names[i]);
+                    if (t) out[names[i]] = t;
+                }
+            } catch (e) { console.warn('refs', e); }
             return out;
         }
         /* ===== تاب «الحسابات»: صف لكل بند (إجمالي/خصم/صافي/مدفوعات) وعمود لكل فاتورة ===== */
@@ -1985,13 +2043,14 @@ function bkHBarBind() {
                 });
                 return x + '</row>';
             }
-            function baseOf(icc) { return Math.round((Number(o.colSums[icc.col]) || 0) * 100) / 100; }
+            function frozenOf(icc) { var f = (o.totalRefs && o.totalRefs[icc.name]) || null; return (f && f.value != null) ? (Math.round((Number(f.value) || 0) * 100) / 100) : null; }
+            function baseOf(icc) { var fz = frozenOf(icc); if (fz != null) return fz; return Math.round((Number(o.colSums[icc.col]) || 0) * 100) / 100; }
             function discOf(icc) { return Math.round((Number(o.colSums[icc.col]) || 0) * pct) / 100; }
             function netOf(icc) { return Math.round((baseOf(icc) - discOf(icc)) * 100) / 100; }
 
             var rowsXml = head;
             rowsXml += rowFor('الإجمالي', 2,
-                function (icc) { return 'SUMPRODUCT(الجدول1[' + icc.name + '],الجدول1[سعر الشراء])'; },
+                function (icc) { var f = (o.totalRefs && o.totalRefs[icc.name]) || null; return (f && f.ref) ? f.ref : ('SUMPRODUCT(الجدول1[' + icc.name + '],الجدول1[سعر الشراء])'); },
                 function (icc) { return baseOf(icc); });
             rowsXml += rowFor('خصم ' + pct + '%', 3,
                 function (icc, col, r) { return col + '2*' + pct + '%'; },
@@ -2091,13 +2150,23 @@ function bkHBarBind() {
                     tot = Number(o.colSums[ic.col]) || 0;
                     disc = Math.round(tot * pctS) / 100;
                 }
+                var fzRow = (o.totalRefs && o.totalRefs[ic.name]) || null;
+                if (fzRow && fzRow.value != null) {
+                    tot = Math.round((Number(fzRow.value) || 0) * 100) / 100;
+                    disc = Math.round(tot * pctS) / 100;
+                }
                 var net = netVals[ic.col] || (tot - disc);
                 var rest = Math.max(0, net - paid);
                 gTot += tot; gDisc += disc; gNet += net; gPaid += paid; gRest += rest;
                 BK_INV_SUMMARY[ic.name] = { total: tot, disc: disc, net: net, paid: paid };
                 var cells = '<c r="A' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(ic.name) + '</t></is></c>';
                 cells += '<c r="B' + r + '" t="inlineStr"><is><t></t></is></c>';
-                if (o.vals) {
+                if (fzRow && fzRow.ref) {
+                    /* مرجع حقيقي على إجمالي تاب الفاتورة — سعر مثبّت */
+                    cells += '<c r="C' + r + '"><f>' + bkXmlEsc(fzRow.ref) + '</f><v>' + tot + '</v></c>';
+                    cells += '<c r="D' + r + '"><f>' + bkXmlEsc('C' + r + '*' + pctS + '%') + '</f><v>' + disc + '</v></c>';
+                    cells += '<c r="E' + r + '"><f>' + bkXmlEsc('C' + r + '-D' + r) + '</f><v>' + net + '</v></c>';
+                } else if (o.vals) {
                     cells += '<c r="C' + r + '"><v>' + tot + '</v></c>';
                     cells += '<c r="D' + r + '"><v>' + disc + '</v></c>';
                     cells += '<c r="E' + r + '"><v>' + net + '</v></c>';
@@ -2899,10 +2968,38 @@ function bkHBarBind() {
 
                 updatedTableXml = updatedTableXml.replace('</tableColumns>', newTableColumn + '</tableColumns>');
 
+                /* ===== تاب الفاتورة الأول: كل سعر وكمية يتثبّتوا جوه الفاتورة نفسها ===== */
+                var invTotalRefs = {};
+                try { invTotalRefs = await bkAllInvoiceTotalRefs(zip); } catch (eRefs) { console.warn('refs', eRefs); }
+                try {
+                    var invItems = [];
+                    (globalExcelData || []).forEach(function (it) {
+                        if (!it) return;
+                        var q = Number(it.qty) || 0;
+                        if (q <= 0) return;
+                        invItems.push({
+                            name: it.rawName || it.title || '',
+                            code: String(it.itemCode == null ? '' : it.itemCode).trim(),
+                            qty: q,
+                            price: Number(it.purchasePrice) || 0
+                        });
+                    });
+                    var invRes = await bkApplyInvoiceSheet(zip, {
+                        name: newColumnName,
+                        items: invItems,
+                        paid: Number(BK_PAYMENTS[newColumnName]) || 0
+                    });
+                    if (invRes && invRes.totalRef) {
+                        var invTotal = 0;
+                        invItems.forEach(function (x) { invTotal += (Number(x.qty) || 0) * (Number(x.price) || 0); });
+                        invTotalRefs[newColumnName] = { ref: invRes.totalRef, value: Math.round(invTotal * 100) / 100 };
+                    }
+                } catch (eInv) { console.warn('invoice sheet', eInv); }
+
                 /* ===== صفوف الحساب تروح تاب «الحسابات» و«الورقة1» تفضل أصناف بس ===== */
                 let acctSheetName = '';
                 try {
-                    let acctRes = await bkWriteAccountsSheet(zip, { invoiceCols: invoiceCols, colSums: colSums, pctVal: pctVal });
+                    let acctRes = await bkWriteAccountsSheet(zip, { invoiceCols: invoiceCols, colSums: colSums, pctVal: pctVal, totalRefs: invTotalRefs });
                     if (acctRes) acctSheetName = acctRes.name;
                     let stripped = bkStripSummaryRows(updatedSheetXml, updatedTableXml, {
                         endRow: endRow, startRow: startRow, startColLetters: startColLetters, newColLetters: newColLetters
@@ -2938,13 +3035,14 @@ function bkHBarBind() {
                         });
                         matrixItems.push({ name: it.rawName || it.title || '', code: String(it.itemCode == null ? '' : it.itemCode).trim(), price: Number(it.purchasePrice) || 0, qty: qm });
                     });
-                    await bkApplyMatrixSheet(zip, { invoiceCols: invoiceCols, items: matrixItems, discountPct: pctVal });
+                    await bkApplyMatrixSheet(zip, { invoiceCols: invoiceCols, items: matrixItems, discountPct: pctVal, totalRefs: invTotalRefs });
                 } catch (eMx) { console.warn('matrix', eMx); }
 
                 /* تاب الملخص: نقرا المدفوعات من الملف أول مرة بس، بعدها الذاكرة هي الأصل */
                 if (!Object.keys(BK_PAYMENTS).length) await bkReadTotalsSheet(zip);
                 await bkApplyTotalsSheet(zip, {
                     invoiceCols: invoiceCols,
+                    totalRefs: invTotalRefs,
                     totalsRow: endRow,
                     discountRow: discountRow,
                     netRow: netRow,
@@ -2964,21 +3062,6 @@ function bkHBarBind() {
                     })()
                 });
 
-                /* تاب لكل فاتورة شراء جديدة: أصناف الفاتورة بكمياتها وأسعارها */
-                try {
-                    var invItems = [];
-                    (globalExcelData || []).forEach(function (it) {
-                        if (!it) return;
-                        var q = Number(it.qty) || 0;
-                        if (q <= 0) return;
-                        invItems.push({ name: it.rawName || it.title || '', qty: q, price: Number(it.purchasePrice) || 0 });
-                    });
-                    await bkApplyInvoiceSheet(zip, {
-                        name: newColumnName,
-                        items: invItems,
-                        paid: Number(BK_PAYMENTS[newColumnName]) || 0
-                    });
-                } catch (eInv) { console.warn('invoice sheet', eInv); }
 
                 let outputBuffer = await zip.generateAsync({
                     type: 'blob',
