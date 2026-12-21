@@ -140,6 +140,7 @@
         .bk-adm-btn:active{transform:scale(.97);}
         .bk-adm-btn.bk-adm-del{border-color:#dc2626;background:#fef2f2;color:#b91c1c;}
         .bk-hidden-tag{font-family:'Cairo',sans-serif;font-size:11px;font-weight:900;color:#7c3aed;background:#f5f3ff;border:1.5px solid #a78bfa;border-radius:999px;padding:2px 7px;}
+        .status-badge.status-hidden{background:#f5f3ff;color:#6d28d9;border:1.5px solid #a78bfa;}
         .book-card.selected-book {
             background: #c9f5d5;
             border: 2px solid #10b981;
@@ -4230,7 +4231,6 @@ function bkHBarBind() {
             let bkAdminNow = !!(document.getElementById('priceTypeCheckbox') || {}).checked;
             globalExcelData.forEach(item => {
                 if (!item || item._deleted) return;
-                if (item.hidden && !bkAdminNow) return;
                 let key = mode === 'publisher' ? item.publisher : (mode === 'subject' ? item.subject : bkGradeColumnName(item.grade2));
                 if (!groups[key]) groups[key] = [];
                 groups[key].push(item);
@@ -4296,7 +4296,7 @@ function bkHBarBind() {
                     
                     let statusBadgeHtml = '';
                     let isUnreleased = !Number.isFinite(item.priceBefore) || rawBeforeStr === '0' || rawBeforeStr === '0.0' || rawBeforeStr === '0.00' || rawBeforeStr === 'لسة منزلش' || rawBeforeStr === 'ما نزلش';
-                    let showSelectionControls = document.getElementById('priceTypeCheckbox').checked || !isUnreleased;
+                    let showSelectionControls = document.getElementById('priceTypeCheckbox').checked || (!isUnreleased && !item.hidden);
                     let isNoDiscount = item.priceBefore === item.priceAfter;
                     let isSoldOut = item.priceAfter === 0 || rawAfterStr === '0' || rawAfterStr === '0.0' || rawAfterStr === '0.00' || rawAfterStr === 'خلصان';
                     
@@ -4321,6 +4321,9 @@ function bkHBarBind() {
                         statusBadgeHtml = `<span class="status-badge status-nodiscount">⬅️ بدون خصم</span>`;
                     } else if (isSoldOut) {
                         statusBadgeHtml = `<span class="status-badge status-soldout">⬅️ خلصان</span>`;
+                    }
+                    if (item.hidden) {
+                        statusBadgeHtml = `<span class="status-badge status-hidden">🙈 مخفي — مش متاح للطلب</span>`;
                     }
                     
                     card.innerHTML = `
