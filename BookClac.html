@@ -4512,13 +4512,14 @@ mktbPaintBadge();
     if (!w || w.dataset.bkdrag === '1') return;
     w.dataset.bkdrag = '1';
     var startX = 0, startY = 0, startSL = 0, axis = null, active = false, moved = false;
-    var lastX = 0, lastT = 0, vel = 0, raf = null, rtl = true, suppress = false, suppressTimer = null;
+    var lastX = 0, lastT = 0, vel = 0, raf = null, rtl = true, suppress = false, suppressTimer = null, bounds = null;
 
     function maxScroll() { return Math.max(1, w.scrollWidth - w.clientWidth); }
     function clampSL(v) {
-      var m = maxScroll();
-      if (rtl) { if (v > 0) return 0; if (v < -m) return -m; return v; }
-      if (v < 0) return 0; if (v > m) return m; return v;
+      if (!bounds) { var m = maxScroll(); bounds = { min: rtl ? -m : 0, max: rtl ? 0 : m }; }
+      if (v < bounds.min) return bounds.min;
+      if (v > bounds.max) return bounds.max;
+      return v;
     }
     function stopInertia() { if (raf) { cancelAnimationFrame(raf); raf = null; } }
     function armSuppress() {
@@ -4528,21 +4529,29 @@ mktbPaintBadge();
     }
     function inertia() {
       stopInertia();
-      var dir = rtl ? 1 : -1;
       function step() {
         vel *= 0.94;
         if (Math.abs(vel) < 0.03) { raf = null; return; }
         var before = w.scrollLeft;
-        w.scrollLeft = clampSL(before + dir * vel * 16);
+        w.scrollLeft = clampSL(before + vel * 16);
         if (w.scrollLeft === before) { raf = null; vel = 0; return; }
         raf = requestAnimationFrame(step);
       }
       raf = requestAnimationFrame(step);
     }
 
+    function probeBounds() {
+      var cur = w.scrollLeft;
+      w.scrollLeft = 1e6; var a = w.scrollLeft;
+      w.scrollLeft = -1e6; var b = w.scrollLeft;
+      w.scrollLeft = cur;
+      return { min: Math.min(a, b), max: Math.max(a, b) };
+    }
     function begin(x, y) {
       stopInertia();
-      startX = x; startY = y; startSL = w.scrollLeft;
+      startX = x; startY = y;
+      bounds = probeBounds();
+      startSL = w.scrollLeft;
       axis = null; active = true; moved = false;
       lastX = x; lastT = Date.now(); vel = 0;
       rtl = bkRTL(w);
@@ -4560,7 +4569,8 @@ mktbPaintBadge();
       moved = true;
       var now = Date.now(), dt = now - lastT;
       if (dt > 0) { vel = (x - lastX) / dt; lastX = x; lastT = now; }
-      w.scrollLeft = clampSL(rtl ? (startSL + dx) : (startSL - dx));
+      /* المحتوى يتبع الإصبع: حركة الإصبع لشمال = المحتوى لشمال (في RTL و LTR بنفس الصيغة) */
+      w.scrollLeft = clampSL(startSL - dx);
       return true;
     }
     function finish() {
