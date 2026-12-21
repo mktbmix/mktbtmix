@@ -6030,24 +6030,57 @@ mktbPaintBadge();
     list.forEach(function (it, i) {
       var tr = document.createElement('tr');
       tr.setAttribute('data-id', String(it.id));
+      var coverVal = fmt(it.priceBefore);
+      var sugg = '';
+      if (!coverVal) {
+        var dsc = Number(it.publisherDiscount), pb = Number(it.purchasePrice);
+        if (isFinite(dsc) && dsc > 0 && dsc < 100 && isFinite(pb) && pb > 0) sugg = (pb / (1 - dsc / 100)).toFixed(2);
+      }
+      var okBtn = '<button type="button" class="bk-cellok" data-f="';
+      var okStyle = 'width:32px;height:32px;border-radius:8px;border:1.5px solid #16a34a;background:#ecfdf5;color:#047857;font-weight:900;font-size:15px;cursor:pointer;flex:0 0 auto;padding:0;line-height:1;';
+      var cellWrap = 'display:inline-flex;align-items:center;gap:5px;';
+      var inpStyle = 'border:1px solid #d1d5db;border-radius:6px;padding:5px 6px;font-family:inherit;font-weight:800;text-align:center;font-size:12.5px;';
       tr.innerHTML =
         '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:12.5px;">' + (i + 1) + '</td>' +
         '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-weight:800;font-size:12.5px;">' + (it.title || it.rawName || '') + '</td>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;"><input data-f="qty" value="' + (Number(it.qty) || 0) + '" style="width:58px;border:1px solid #d1d5db;border-radius:6px;padding:3px 6px;font-family:inherit;font-weight:800;text-align:center;font-size:12.5px;"></td>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;"><input data-f="cover" value="' + fmt(it.priceBefore) + '" style="width:92px;border:1px solid #d1d5db;border-radius:6px;padding:3px 6px;font-family:inherit;font-weight:800;text-align:center;font-size:12.5px;color:#dc2626;"></td>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;"><input data-f="pub" value="' + fmt(it.purchasePrice) + '" style="width:92px;border:1px solid #d1d5db;border-radius:6px;padding:3px 6px;font-family:inherit;font-weight:800;text-align:center;font-size:12.5px;color:#dc2626;"></td>';
+        '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;"><span style="' + cellWrap + '"><input data-f="qty" value="' + (Number(it.qty) || 0) + '" style="width:52px;' + inpStyle + '">' + okBtn + 'qty" style="' + okStyle + '">✓</button></span></td>' +
+        '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;"><span style="' + cellWrap + '"><input data-f="cover" value="' + coverVal + '"' + (sugg ? ' placeholder="' + sugg + '" data-sugg="' + sugg + '" title="اقتراح محسوب: سعر الناشر ÷ (1 − نسبة الخصم)"' : '') + ' style="width:78px;' + inpStyle + (sugg ? 'color:#94a3b8;font-style:italic;' : 'color:#dc2626;') + '">' + okBtn + 'cover" style="' + okStyle + '">✓</button></span></td>' +
+        '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;"><span style="' + cellWrap + '"><input data-f="pub" value="' + fmt(it.purchasePrice) + '" style="width:78px;' + inpStyle + 'color:#dc2626;">' + okBtn + 'pub" style="' + okStyle + '">✓</button></span></td>';
       body.appendChild(tr);
+      function cellValue(inp) {
+        var v = inp.value;
+        if (!String(v).trim() && inp.getAttribute('data-sugg')) v = inp.getAttribute('data-sugg');
+        return v;
+      }
       [].slice.call(tr.querySelectorAll('input')).forEach(function (inp) {
         inp.addEventListener('input', function () { inp.style.background = '#fffbeb'; inp.style.borderColor = '#f59e0b'; });
         inp.addEventListener('keydown', function (ev) {
           if (ev.key !== 'Enter') return;
           ev.preventDefault();
-          commitCell(it, inp.getAttribute('data-f'), inp.value, inp);
+          commitCell(it, inp.getAttribute('data-f'), cellValue(inp), inp);
+        });
+        /* على الموبايل: الخروج من الخانة بيثبّت الرقم على الشاشة (باهت = لسه مش في الأكسيل) */
+        inp.addEventListener('blur', function () {
+          var v = String(inp.value).trim() ? inp.value : (inp.getAttribute('data-sugg') || '');
+          if (!String(v).trim()) return;
+          if (!String(inp.value).trim()) inp.value = v;
+          applyCellValue(it, inp.getAttribute('data-f'), v);
+          inp.style.background = '#fffbeb';
+          inp.style.borderColor = '#f59e0b';
+        });
+      });
+      [].slice.call(tr.querySelectorAll('.bk-cellok')).forEach(function (btn) {
+        btn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          var f = btn.getAttribute('data-f');
+          var inp = tr.querySelector('input[data-f="' + f + '"]');
+          if (!inp) return;
+          commitCell(it, f, cellValue(inp), inp);
         });
       });
     });
   }
-  function commitCell(it, field, val, inp) {
+  function applyCellValue(it, field, val) {
     var v = Number(String(val).replace(/[^0-9.]/g, ''));
     if (!isFinite(v)) v = 0;
     if (field === 'qty') { it.qty = Math.max(0, Math.round(v)); it.selected = it.qty > 0; }
@@ -6058,8 +6091,12 @@ mktbPaintBadge();
     if (field === 'pub') {
       it.purchasePrice = v; it.purchasePriceInput = String(v); it.purchasePriceStart = String(v); it.lastPriceEdit = 'purchase';
     }
-    inp.style.background = '#ecfdf5'; inp.style.borderColor = '#16a34a';
     try { if (typeof calculateTotals === 'function') calculateTotals(); } catch (e) {}
+    return v;
+  }
+  function commitCell(it, field, val, inp) {
+    var v = applyCellValue(it, field, val);
+    inp.style.background = '#ecfdf5'; inp.style.borderColor = '#16a34a';
     if (field === 'qty') {
       renderTable();
       var fresh = document.querySelector('#bkInvBody tr[data-id="' + it.id + '"] input[data-f="qty"]');
