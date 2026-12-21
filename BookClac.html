@@ -2486,6 +2486,43 @@ function bkHBarBind() {
                     );
                 }
 
+                /* صف «مدفوعات»: زي الخصم والصافي — سعره 1 والكمية في عمود الفاتورة = المبلغ،
+                   وبره الجدول عشان ما يتجمعش في الإجمالي ولا يدخل في خصم 2% */
+                let cPurCol = bkCol('سعر الشراء', 'I');
+                let stPur = getCellStyle(getCellXml(totalsRowXmlNow, cPurCol + endRow));
+                let existingPayRow = 0, payLabelCol = discountLabelCol;
+                (function () {
+                    let re = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, mm;
+                    while ((mm = re.exec(updatedSheetXml)) !== null) {
+                        let rn = parseInt(mm[1], 10);
+                        if (rn <= netRow) continue;
+                        ['A', 'B', 'C'].forEach(function (col) {
+                            let c = getCellXml(mm[2], col + rn);
+                            let v = (c.match(/<is><t[^>]*>([\s\S]*?)<\/t><\/is>/i) || [])[1] || '';
+                            if (!existingPayRow && /^مدفوع/.test(String(v).trim())) { existingPayRow = rn; payLabelCol = col; }
+                        });
+                    }
+                })();
+                let payRow = existingPayRow || (netRow + 1);
+                let payCells = buildInlineStringCell(payLabelCol + payRow, labelStyle, 'مدفوعات');
+                payCells += buildNumberCell(cPurCol + payRow, stPur, 1);
+                invoiceCols.forEach(function (icc) {
+                    let paidVal = Number(BK_PAYMENTS[icc.name]) || 0;
+                    payCells += buildNumberCell(icc.col + payRow, sumStyle, Math.round(paidVal * 100) / 100);
+                });
+                if (!existingPayRow) {
+                    updatedSheetXml = bkShiftSheetRows(updatedSheetXml, payRow, 1);
+                    let netMatchNow = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + netRow + '"[^>]*>[\\s\\S]*?</row>', 'i'));
+                    if (netMatchNow) {
+                        updatedSheetXml = updatedSheetXml.replace(netMatchNow[0], netMatchNow[0] + '<row r="' + payRow + '">' + payCells + '</row>');
+                    }
+                } else {
+                    updatedSheetXml = updatedSheetXml.replace(
+                        new RegExp('<row\\b[^>]*\\br="' + payRow + '"[^>]*>[\\s\\S]*?</row>', 'i'),
+                        '<row r="' + payRow + '">' + payCells + '</row>'
+                    );
+                }
+
                 /* ننضّف أي صفوف سايبة تحت صف الصافي (معادلات قديمة من غير بيانات) */
                 (function () {
                     let re = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, mm, junk = [];
@@ -3055,6 +3092,7 @@ function bkHBarBind() {
             if (/^(المدفوع|مدفوع|المتبقي|متبقي|الباقي|باقي)/.test(t)) return true;
             if (/^(المطبوع|مطبوع|الفرق|فرق)/.test(t)) return true;
             if (/^(الرصيد|رصيد|ملاحظات|دفعة|الدفعة|النسبة)/.test(t)) return true;
+            if (/^مدفوع/.test(t)) return true;                                 /* صف المدفوعات */
             return false;
         }
         function bkIsRealItemRow(row) {
