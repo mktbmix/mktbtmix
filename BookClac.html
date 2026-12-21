@@ -541,6 +541,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 .sections-wrapper{touch-action:pan-y;}
 body .category-body{touch-action:auto !important;}
 </style>
+<style id="bkcellokcss">@media (max-width:520px){#bkInvBody .bk-cellok{width:42px!important;height:42px!important;font-size:17px!important;border-radius:10px!important;}}</style>
 </head>
 <body>
 <div id="topHeader" class="top-header">
@@ -6025,7 +6026,7 @@ mktbPaintBadge();
     syncAllItems();
     var list = invoiceItems();
     var cnt = document.getElementById('bkInvCount');
-    if (cnt) cnt.textContent = list.length ? (list.length + ' صنف — التعديل بالكتابة جوه الخانة وEnter يحفظ') : 'مفيش أصناف في الفاتورة — اختار صنف من الكومبو أو ابحث فوق واضغط Enter';
+    if (cnt) cnt.textContent = list.length ? (list.length + ' صنف — اكتب في الخانة وبعدها ✓ أو Enter يحفظ') : 'مفيش أصناف في الفاتورة — اختار صنف من الكومبو أو ابحث فوق واضغط Enter';
     body.innerHTML = '';
     list.forEach(function (it, i) {
       var tr = document.createElement('tr');
@@ -6037,7 +6038,7 @@ mktbPaintBadge();
         if (isFinite(dsc) && dsc > 0 && dsc < 100 && isFinite(pb) && pb > 0) sugg = (pb / (1 - dsc / 100)).toFixed(2);
       }
       var okBtn = '<button type="button" class="bk-cellok" data-f="';
-      var okStyle = 'width:32px;height:32px;border-radius:8px;border:1.5px solid #16a34a;background:#ecfdf5;color:#047857;font-weight:900;font-size:15px;cursor:pointer;flex:0 0 auto;padding:0;line-height:1;';
+      var okStyle = 'width:36px;height:36px;border-radius:8px;border:1.5px solid #16a34a;background:#ecfdf5;color:#047857;font-weight:900;font-size:15px;cursor:pointer;flex:0 0 auto;padding:0;line-height:1;';
       var cellWrap = 'display:inline-flex;align-items:center;gap:5px;';
       var inpStyle = 'border:1px solid #d1d5db;border-radius:6px;padding:5px 6px;font-family:inherit;font-weight:800;text-align:center;font-size:12.5px;';
       tr.innerHTML =
@@ -6061,12 +6062,14 @@ mktbPaintBadge();
         });
         /* على الموبايل: الخروج من الخانة بيثبّت الرقم على الشاشة (باهت = لسه مش في الأكسيل) */
         inp.addEventListener('blur', function () {
+          var f = inp.getAttribute('data-f');
           var v = String(inp.value).trim() ? inp.value : (inp.getAttribute('data-sugg') || '');
           if (!String(v).trim()) return;
-          if (!String(inp.value).trim()) inp.value = v;
-          applyCellValue(it, inp.getAttribute('data-f'), v);
-          inp.style.background = '#fffbeb';
-          inp.style.borderColor = '#f59e0b';
+          var num = Number(String(v).replace(/[^0-9.]/g, ''));
+          if (!isFinite(num)) return;
+          var prev = f === 'qty' ? Number(it.qty || 0) : (f === 'cover' ? Number(it.priceBefore || 0) : Number(it.purchasePrice || 0));
+          if (num === prev && String(inp.value).trim()) { inp.style.background = ''; inp.style.borderColor = ''; return; }
+          commitCell(it, f, v, inp);
         });
       });
       [].slice.call(tr.querySelectorAll('.bk-cellok')).forEach(function (btn) {
@@ -6075,7 +6078,16 @@ mktbPaintBadge();
           var f = btn.getAttribute('data-f');
           var inp = tr.querySelector('input[data-f="' + f + '"]');
           if (!inp) return;
-          commitCell(it, f, cellValue(inp), inp);
+          var val = cellValue(inp);
+          var num = Number(String(val).replace(/[^0-9.]/g, ''));
+          var prev = f === 'qty' ? Number(it.qty || 0) : (f === 'cover' ? Number(it.priceBefore || 0) : Number(it.purchasePrice || 0));
+          if (isFinite(num) && num === prev && String(inp.value).trim()) {
+            /* الخروج من الخانة كان حفظه خلاص — مفيش داعي لحفظ تاني */
+            inp.style.background = '#ecfdf5'; inp.style.borderColor = '#16a34a';
+            inp.style.color = '#111827'; inp.style.fontStyle = 'normal';
+            return;
+          }
+          commitCell(it, f, val, inp);
         });
       });
     });
@@ -6096,6 +6108,11 @@ mktbPaintBadge();
   }
   function commitCell(it, field, val, inp) {
     var v = applyCellValue(it, field, val);
+    if (inp) {
+      inp.value = field === 'qty' ? String(v) : v.toFixed(2);
+      inp.style.color = '#111827';
+      inp.style.fontStyle = 'normal';
+    }
     inp.style.background = '#ecfdf5'; inp.style.borderColor = '#16a34a';
     if (field === 'qty') {
       renderTable();
