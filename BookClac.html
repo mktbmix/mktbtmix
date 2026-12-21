@@ -2460,6 +2460,28 @@ function bkHBarBind() {
                 let newCol = endCol + 1;
                 let newColLetters = excelColumnLetters(newCol);
 
+                /* ===== حذف الأصناف اللي الأدمن أكّد حذفها (الصف كله من الشيت) ===== */
+                (function () {
+                    let delRows = [];
+                    let dataCount = dataRowEnd - dataRowStart + 1;
+                    for (let di = 0; di < dataCount; di++) {
+                        let it = globalExcelData[di];
+                        if (it && it._deleted) delRows.push(dataRowStart + di);
+                    }
+                    if (!delRows.length) return;
+                    delRows.sort(function (a, b) { return b - a; });
+                    for (let dr = 0; dr < delRows.length; dr++) {
+                        let rn = delRows[dr];
+                        let rowRe = new RegExp('<row\\b[^>]*\\br="' + rn + '"[^>]*>[\\s\\S]*?<\\/row>', 'i');
+                        if (!rowRe.test(sheetXml)) continue;
+                        sheetXml = sheetXml.replace(rowRe, '');
+                        sheetXml = bkShiftSheetRows(sheetXml, rn + 1, -1);
+                        endRow -= 1;
+                        dataRowEnd -= 1;
+                    }
+                    globalExcelData = globalExcelData.filter(function (x) { return !(x && x._deleted); });
+                    BK_NEW_ITEMS = BK_NEW_ITEMS.filter(function (x) { return !(x && x._deleted); });
+                })();
                 let values = [];
                 for (let rowNumber = dataRowStart; rowNumber <= dataRowEnd; rowNumber++) {
                     let itemIndex = rowNumber - dataRowStart;
@@ -2570,28 +2592,6 @@ function bkHBarBind() {
                 }
 
                 let updatedSheetXml = sheetXml;
-                /* ===== حذف الأصناف اللي الأدمن أكّد حذفها (الصف كله من الشيت) ===== */
-                (function () {
-                    let delRows = [];
-                    let dataCount = dataRowEnd - dataRowStart + 1;
-                    for (let di = 0; di < dataCount; di++) {
-                        let it = globalExcelData[di];
-                        if (it && it._deleted) delRows.push(dataRowStart + di);
-                    }
-                    if (!delRows.length) return;
-                    delRows.sort(function (a, b) { return b - a; });
-                    for (let dr = 0; dr < delRows.length; dr++) {
-                        let rn = delRows[dr];
-                        let rowRe = new RegExp('<row\\b[^>]*\\br="' + rn + '"[^>]*>[\\s\\S]*?<\\/row>', 'i');
-                        if (!rowRe.test(updatedSheetXml)) continue;
-                        updatedSheetXml = updatedSheetXml.replace(rowRe, '');
-                        updatedSheetXml = bkShiftSheetRows(updatedSheetXml, rn + 1, -1);
-                        endRow -= 1;
-                        dataRowEnd -= 1;
-                    }
-                    globalExcelData = globalExcelData.filter(function (x) { return !(x && x._deleted); });
-                    BK_NEW_ITEMS = BK_NEW_ITEMS.filter(function (x) { return !(x && x._deleted); });
-                })();
                 /* ===== إدراج الأصناف الجديدة اللي اتضافت من فورم «صنف جديد» ===== */
                 if (BK_NEW_ITEMS.length) {
                     for (let ni = 0; ni < BK_NEW_ITEMS.length; ni++) {
