@@ -134,6 +134,12 @@
         .category-body{padding:12px;display:flex;flex-direction:column;gap:10px;max-height:600px;overflow-y:auto;}
         
         .book-card{background:#f8fcf7;border:2px solid #c5b8c3;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:all 0.25s ease;cursor:pointer;}
+        .book-card.bk-hidden-card{opacity:.75;border-style:dashed;border-color:#a78bfa !important;background:#faf5ff;}
+        .bk-card-admin{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px;}
+        .bk-adm-btn{font-family:'Cairo',sans-serif;font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:8px;border:1.5px solid #0891b2;background:#ecfeff;color:#0e7490;cursor:pointer;line-height:1.2;}
+        .bk-adm-btn:active{transform:scale(.97);}
+        .bk-adm-btn.bk-adm-del{border-color:#dc2626;background:#fef2f2;color:#b91c1c;}
+        .bk-hidden-tag{font-family:'Cairo',sans-serif;font-size:11px;font-weight:900;color:#7c3aed;background:#f5f3ff;border:1.5px solid #a78bfa;border-radius:999px;padding:2px 7px;}
         .book-card.selected-book {
             background: #c9f5d5;
             border: 2px solid #10b981;
@@ -758,7 +764,8 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 }
                 if (!response.ok) throw new Error("File not found");
                 let data = await response.arrayBuffer();
-                parseExcelData(data);
+                await parseExcelData(data);
+                try { await bkLoadHidden(); renderStore(bkMode || 'grade'); calculateTotals(); } catch (eH) { console.warn('hidden', eH); }
             } catch (e) {
                 console.log("لم يتم العثور على ملف BookClac.xlsx افتراضياً، يرجى تحميله يدوياً.");
                 document.getElementById('sectionsWrapper').innerHTML = `
@@ -2562,6 +2569,28 @@ function bkHBarBind() {
                 }
 
                 let updatedSheetXml = sheetXml;
+                /* ===== حذف الأصناف اللي الأدمن أكّد حذفها (الصف كله من الشيت) ===== */
+                (function () {
+                    let delRows = [];
+                    let dataCount = dataRowEnd - dataRowStart + 1;
+                    for (let di = 0; di < dataCount; di++) {
+                        let it = globalExcelData[di];
+                        if (it && it._deleted) delRows.push(dataRowStart + di);
+                    }
+                    if (!delRows.length) return;
+                    delRows.sort(function (a, b) { return b - a; });
+                    for (let dr = 0; dr < delRows.length; dr++) {
+                        let rn = delRows[dr];
+                        let rowRe = new RegExp('<row\\b[^>]*\\br="' + rn + '"[^>]*>[\\s\\S]*?<\\/row>', 'i');
+                        if (!rowRe.test(updatedSheetXml)) continue;
+                        updatedSheetXml = updatedSheetXml.replace(rowRe, '');
+                        updatedSheetXml = bkShiftSheetRows(updatedSheetXml, rn + 1, -1);
+                        endRow -= 1;
+                        dataRowEnd -= 1;
+                    }
+                    globalExcelData = globalExcelData.filter(function (x) { return !(x && x._deleted); });
+                    BK_NEW_ITEMS = BK_NEW_ITEMS.filter(function (x) { return !(x && x._deleted); });
+                })();
                 /* ===== إدراج الأصناف الجديدة اللي اتضافت من فورم «صنف جديد» ===== */
                 if (BK_NEW_ITEMS.length) {
                     for (let ni = 0; ni < BK_NEW_ITEMS.length; ni++) {
@@ -3266,6 +3295,104 @@ function bkHBarBind() {
         var GH_REPO = 'mktbtmix';
         var GH_BRANCH = 'main';
         var GH_XLSX_PATH = 'BookClac.xlsx';
+
+        /* ===== أصناف مخفية للعميل (ملف على الموقع زي قايمة العروض) ===== */
+        var BK_HIDDEN_PATH = 'BookClac-hidden.json';
+        var BK_HIDDEN = {};          /* مفتاح الصنف → true */
+        function bkHiddenKey(it) {
+            if (!it) return '';
+            var c = String(it.itemCode == null ? '' : it.itemCode).trim();
+            return c ? ('code:' + c) : ('key:' + (typeof bkItemKey === 'function' ? bkItemKey(it) : ''));
+        }
+        function bkHiddenKeys() {
+            return Object.keys(BK_HIDDEN).filter(function (k) { return BK_HIDDEN[k]; }).sort();
+        }
+        async function bkLoadHidden() {
+            try {
+                var r = await fetch(BK_HIDDEN_PATH + '?t=' + Date.now(), { cache: 'no-store' });
+                if (r.ok) {
+                    var j = await r.json();
+                    var arr = Array.isArray(j) ? j : (j && Array.isArray(j.hidden) ? j.hidden : []);
+                    BK_HIDDEN = {};
+                    arr.forEach(function (k) { BK_HIDDEN[String(k)] = true; });
+                }
+            } catch (e) { console.warn('hidden list', e); }
+            bkApplyHiddenFlags();
+        }
+        function bkApplyHiddenFlags() {
+            (globalExcelData || []).forEach(function (it) {
+                if (!it) return;
+                it.hidden = !!BK_HIDDEN[bkHiddenKey(it)];
+            });
+        }
+        async function bkSaveHiddenFile(keys) {
+            var token = ghToken();
+            if (!token) return { ok: false, message: 'مفيش مفتاح حفظ على الجهاز ده' };
+            var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + BK_HIDDEN_PATH;
+            var headers = {
+                'Authorization': 'Bearer ' + token,
+                'Accept': 'application/vnd.github+json',
+                'Content-Type': 'application/json'
+            };
+            var text = JSON.stringify({ updated: new Date().toISOString(), hidden: keys }, null, 2) + '\n';
+            var bytes = new TextEncoder().encode(text);
+            var sha = null;
+            var metaResp = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
+            if (metaResp.ok) {
+                try { var meta = await metaResp.json(); sha = (meta && meta.sha) ? meta.sha : null; } catch (eM) {}
+            } else if (metaResp.status !== 404) {
+                throw new Error('read ' + metaResp.status);
+            }
+            var body = { message: 'صفحة الكتب: قايمة الأصناف المخفية', content: b64bytes(bytes), branch: GH_BRANCH };
+            if (sha) body.sha = sha;
+            var putResp = await fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
+            if (putResp.status === 401) throw new Error('مفتاح الحفظ مش مقبول');
+            if (!putResp.ok) throw new Error('write ' + putResp.status);
+            return { ok: true };
+        }
+        async function bkToggleHidden(id, ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            var it = null;
+            (globalExcelData || []).forEach(function (x) { if (x && x.id === id) it = x; });
+            if (!it) return;
+            var key = bkHiddenKey(it);
+            var willHide = !it.hidden;
+            if (willHide) BK_HIDDEN[key] = true; else delete BK_HIDDEN[key];
+            it.hidden = willHide;
+            renderStore(bkMode || 'grade');
+            calculateTotals();
+            var nm = it.rawName || it.title || '';
+            try {
+                var res = await bkSaveHiddenFile(bkHiddenKeys());
+                if (res && res.ok) {
+                    bkToast(willHide
+                        ? 'اتخفي «' + nm + '» من الصفحة للعميل — صفه في الأكسيل زي ما هو'
+                        : 'بقى «' + nm + '» ظاهر للعميل تاني', 'ok', 9000);
+                } else {
+                    bkToast('اتغيّر على الشاشة بس — ' + ((res && res.message) || 'مش اتحفظ على الموقع'), 'warn', 0);
+                }
+            } catch (e) {
+                bkToast('اتغيّر على الشاشة بس — فشل الحفظ على الموقع: ' + (e && e.message ? e.message : ''), 'warn', 0);
+            }
+        }
+        function bkDeleteItem(id, ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            var it = null;
+            (globalExcelData || []).forEach(function (x) { if (x && x.id === id) it = x; });
+            if (!it) return;
+            var nm = it.rawName || it.title || '';
+            var msg = 'هتحذف الصنف «' + nm + '» نهائيًا من ملف الأكسيل على الموقع (الصف كله).\n\n'
+                + 'الحذف مش بيرجع تاني. لو مش متأكد إنك عايز تشيله من الأكسيل خالص، استخدم «إخفاء» بدل الحذف — الصنف يختفي من الصفحة ويفضل صفه في الأكسيل زي ما هو.\n\n'
+                + 'متأكد إنك عايز تحذفه نهائي؟';
+            if (!confirm(msg)) return;
+            it._deleted = true;
+            var key = bkHiddenKey(it);
+            if (BK_HIDDEN[key]) delete BK_HIDDEN[key];
+            renderStore(bkMode || 'grade');
+            calculateTotals();
+            bkToast('الصنف اتشال من الشاشة — بيتحفظ على الموقع…', 'saving', 0);
+            try { saveInvoiceToSite(true); } catch (e) { bkToast('مش اتحفظ: ' + (e && e.message ? e.message : ''), 'warn', 0); }
+        }
 
         function ghToken() {
             try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; }
@@ -4100,7 +4227,10 @@ function bkHBarBind() {
             wrapper.innerHTML = '';
             let groups = {};
             
+            let bkAdminNow = !!(document.getElementById('priceTypeCheckbox') || {}).checked;
             globalExcelData.forEach(item => {
+                if (!item || item._deleted) return;
+                if (item.hidden && !bkAdminNow) return;
                 let key = mode === 'publisher' ? item.publisher : (mode === 'subject' ? item.subject : bkGradeColumnName(item.grade2));
                 if (!groups[key]) groups[key] = [];
                 groups[key].push(item);
@@ -4150,11 +4280,11 @@ function bkHBarBind() {
                 groups[groupName].forEach(item => {
                     let card = document.createElement('div');
                     let lockedCard = isItemLocked(item);
-                    card.className = `book-card ${item.selected && !lockedCard ? 'selected-book' : ''}${lockedCard ? ' locked-book' : ''}`;
+                    card.className = `book-card ${item.selected && !lockedCard ? 'selected-book' : ''}${lockedCard ? ' locked-book' : ''}${item.hidden ? ' bk-hidden-card' : ''}`;
                     card.dataset.itemId = String(item.id);
                     card.onclick = (e) => {
                         if (lockedCard) return;
-                        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('.qty-controls') || e.target.closest('.purchase-price-box') || e.target.closest('.pp-calc') || e.target.closest('.cover-edit')) return;
+                        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('.qty-controls') || e.target.closest('.purchase-price-box') || e.target.closest('.pp-calc') || e.target.closest('.cover-edit') || e.target.closest('.bk-card-admin')) return;
                         let chk = card.querySelector('.book-checkbox');
                         if (!chk) return;
                         chk.checked = !chk.checked;
@@ -4217,6 +4347,11 @@ function bkHBarBind() {
                                 <button type="button" class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
                             </div>` : ``}
                         </div>
+                        ${adminMode ? `<div class="bk-card-admin">
+                            ${item.hidden ? `<span class="bk-hidden-tag">🙈 مخفي للعميل</span>` : ``}
+                            <button type="button" class="bk-adm-btn" onclick="bkToggleHidden(${item.id}, event)">${item.hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>
+                            <button type="button" class="bk-adm-btn bk-adm-del" onclick="bkDeleteItem(${item.id}, event)">🗑️ حذف</button>
+                        </div>` : ``}
                     `;
                     if (item._pending) {
                         card.classList.add('bk-pending-card');
