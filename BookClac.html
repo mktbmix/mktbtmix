@@ -626,7 +626,7 @@ body .category-body{touch-action:auto !important;}
         <span id="bkPayBox" style="display:none; align-items:center; gap:6px;">
             <span style="font-weight:800; font-size:12px; color:#047857;">💳 دفعة:</span>
             <input id="bkPayAmount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="المبلغ" style="width:92px; padding:6px 8px; border:1.5px solid #16a34a; border-radius:8px; font-weight:800; text-align:center;">
-            <select id="bkPayInvoice" style="padding:6px 8px; border:1.5px solid #16a34a; border-radius:8px; font-weight:800; max-width:150px;"></select>
+            <select id="bkPayInvoice" onchange="bkPayInvoiceChanged()" style="padding:6px 8px; border:1.5px solid #16a34a; border-radius:8px; font-weight:800; max-width:150px;"></select>
             <button type="button" class="btn-action" style="background:#0f766e;" onclick="bkRecordPayment()">سجّل الدفعة</button>
             <span style="font-weight:800; font-size:12px; color:#475569;">الرصيد الحالي: <b id="bkBalanceVal" style="color:#b91c1c;">—</b></span>
         </span>
@@ -2304,15 +2304,31 @@ function bkHBarBind() {
             zip.file(tablePath, table2);
             try { bkFillPayInvoices(); bkRenderBalance(); } catch (e) {}
         }
+        var bkPayUserPicked = false;   /* المستخدم غيّر الفاتورة بنفسه: منرجّعهاش للأحدث */
+        function bkInvoiceNumber(name) {
+            var m = String(name == null ? '' : name).match(/(\d+)\s*$/);
+            return m ? parseInt(m[1], 10) : -1;
+        }
+        function bkNewestInvoiceName(keys) {
+            var best = '', bestN = -2;
+            (keys || []).forEach(function (k) {
+                var n = bkInvoiceNumber(k);
+                if (n > bestN) { bestN = n; best = k; }
+            });
+            return best;
+        }
+        function bkPayInvoiceChanged() {
+            bkPayUserPicked = true;
+            bkRenderBalance();
+        }
         function bkRenderBalance() {
             var el = document.getElementById('bkBalanceVal');
             if (!el) return;
-            var total = 0;
-            Object.keys(BK_INV_SUMMARY).forEach(function (k) {
-                var it = BK_INV_SUMMARY[k];
-                total += Math.max(0, (Number(it.net) || 0) - (Number(it.paid) || 0));
-            });
-            el.textContent = total ? (total.toLocaleString('en-US') + ' ج') : '0 ج';
+            var sel = document.getElementById('bkPayInvoice');
+            var key = sel ? String(sel.value || '') : '';
+            var it = key ? BK_INV_SUMMARY[key] : null;
+            var bal = it ? Math.max(0, (Number(it.net) || 0) - (Number(it.paid) || 0)) : 0;
+            el.textContent = bal ? (bal.toLocaleString('en-US') + ' ج') : '0 ج';
         }
         function bkFillPayInvoices() {
             var sel = document.getElementById('bkPayInvoice');
@@ -2326,8 +2342,16 @@ function bkHBarBind() {
                 o.textContent = k + (k === BK_CUR_INV ? ' (الحالية)' : '');
                 sel.appendChild(o);
             });
-            if (cur && keys.indexOf(cur) !== -1) sel.value = cur;
-            else if (BK_CUR_INV && keys.indexOf(BK_CUR_INV) !== -1) sel.value = BK_CUR_INV;
+            if (!keys.length) return;
+            if (bkPayUserPicked && cur && keys.indexOf(cur) !== -1) {
+                sel.value = cur;            /* اختيار المستخدم يفضل زي ما هو */
+            } else {
+                var newest = bkNewestInvoiceName(keys);   /* أحدث فاتورة شراء - N */
+                if (newest) sel.value = newest;
+                else if (cur && keys.indexOf(cur) !== -1) sel.value = cur;
+                else if (BK_CUR_INV && keys.indexOf(BK_CUR_INV) !== -1) sel.value = BK_CUR_INV;
+            }
+            bkRenderBalance();
         }
         function bkRecordPayment() {
             var amt = parseFloat(String((document.getElementById('bkPayAmount') || {}).value || '').replace(/[^0-9.]/g, ''));
