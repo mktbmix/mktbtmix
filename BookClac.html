@@ -5839,11 +5839,18 @@ mktbPaintBadge();
     var scrollArea = document.querySelector('.scroll-nav-container');
     if (scrollArea) scrollArea.style.display = S.hideCards ? 'none' : '';
     if (S.hideCards) {
-      buildPanel();
-      /* الجدول فيه أسعار الشراء — للأدمن بس. العميل يشوف القسم مخفي بس. */
-      if (panelEl) panelEl.style.display = adminOn() ? '' : 'none';
-      if (adminOn()) renderTable();
-    } else if (panelEl) panelEl.style.display = 'none';
+      if (adminOn()) {
+        buildPanel();
+        if (panelEl) panelEl.style.display = '';
+        renderTable();
+      } else if (panelEl) {
+        /* العميل: مفيش أي حاجة بتترسم مكان القسم المخفي — لا كومبو ولا جدول */
+        try { panelEl.remove(); } catch (ePR) {}
+        panelEl = null;
+      }
+    } else if (panelEl) {
+      panelEl.style.display = 'none';
+    }
   }
 
   /* ---------- اللوحة البديلة ---------- */
@@ -6153,6 +6160,15 @@ mktbPaintBadge();
     }
     var chk = document.getElementById('priceTypeCheckbox');
     if (chk) chk.addEventListener('change', function () { setTimeout(function () { paintBar(); applySwitches(); }, 60); });
+    var _cl = window.cancelLogin;
+    if (typeof _cl === 'function' && !window.__bkCancelWrapped) {
+      window.__bkCancelWrapped = true;
+      window.cancelLogin = function () {
+        var r = _cl.apply(this, arguments);
+        setTimeout(function () { paintBar(); applySwitches(); }, 80);
+        return r;
+      };
+    }
     loadRemote().then(function () { paintBar(); applySwitches(); ready = true; });
     setTimeout(function () { paintBar(); applySwitches(); }, 1200);
   }
