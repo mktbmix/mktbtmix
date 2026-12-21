@@ -623,6 +623,10 @@ body .category-body{touch-action:auto !important;}
         </div>
     </div>
 
+    <style>
+.book-card.bk-editing{outline:3px solid #0891b2 !important;outline-offset:1px;box-shadow:0 0 0 4px rgba(8,145,178,.22) !important;position:relative;}
+.book-card.bk-editing::after{content:'✏️ بتعدّل الصنف ده';position:absolute;top:-1px;inset-inline-start:6px;background:#0891b2;color:#fff;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:0 0 8px 8px;font-family:'Cairo',sans-serif;z-index:3;}
+</style>
     <div id="editItemRow" class="bk-addrow" style="display:none;">
         <div class="bk-af" style="min-width:230px;background:#ecfeff;border-color:#0891b2;"><span class="bk-al"><span>بتعدّل</span><i>آخر صنف اتحدد</i></span><input id="ei_info" type="text" readonly tabindex="-1" style="border:0;background:transparent;font-weight:800;width:100%;"></div>
         <div class="bk-af" id="ei_warn" style="display:none;min-width:280px;max-width:340px;background:#fef2f2;border-color:#dc2626;color:#991b1b;font-size:12px;font-weight:700;align-items:center;line-height:1.5;"></div>
@@ -3778,6 +3782,14 @@ function bkHBarBind() {
                     warn.textContent = hasMov ? 'عليه كمية في فاتورة شراء مسجلة، فالكود ما بيتغيّرش (عشان ما يكسرش ربط الفواتير). الاسم والسعر مسموحين.' : '';
                 }
             }
+            try {
+                var allCards = document.querySelectorAll('.book-card.bk-editing');
+                for (var ci = 0; ci < allCards.length; ci++) allCards[ci].classList.remove('bk-editing');
+                if (show) {
+                    var target = document.querySelector('.book-card[data-item-id="' + window.__bkEditId + '"]');
+                    if (target) target.classList.add('bk-editing');
+                }
+            } catch (eMark) {}
             row.style.display = show ? 'flex' : 'none';
             if (acts) acts.style.display = show ? 'flex' : 'none';
             if (btn) btn.textContent = show ? '✏️ حفظ التعديل' : '✏️ تعديل صنف';
@@ -4031,6 +4043,7 @@ function bkHBarBind() {
                     let card = document.createElement('div');
                     let lockedCard = isItemLocked(item);
                     card.className = `book-card ${item.selected && !lockedCard ? 'selected-book' : ''}${lockedCard ? ' locked-book' : ''}`;
+                    card.dataset.itemId = String(item.id);
                     card.onclick = (e) => {
                         if (lockedCard) return;
                         if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('.qty-controls') || e.target.closest('.purchase-price-box') || e.target.closest('.pp-calc') || e.target.closest('.cover-edit')) return;
