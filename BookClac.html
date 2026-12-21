@@ -5056,12 +5056,16 @@ mktbPaintBadge();
     function move(x, y, ev) {
       if (!active) return false;
       var dx = x - startX, dy = y - startY;
+      var adx = Math.abs(dx), ady = Math.abs(dy);
       if (axis === null) {
-        if (Math.abs(dx) > 7 && Math.abs(dx) >= Math.abs(dy)) { axis = 'x'; }
-        else if (Math.abs(dy) > 7) { axis = 'y'; active = false; return false; }
+        /* الرأسي (أو أي حركة مش أفقية واضحة) يعدّي للصفحة عادي — الأفقي الواضح بس هو اللي بنمسكه */
+        if (ady > 8 && ady >= adx) { axis = 'y'; active = false; return false; }
+        if (adx > 14 && adx > ady * 2) { axis = 'x'; }
         else { return false; }
       }
       if (axis !== 'x') return false;
+      /* لو الإصبع رجع لحركة رأسية وسط السحب الأفقي، نسيب الصفحة تتحرك */
+      if (ady > 14 && ady >= adx) { axis = 'y'; active = false; return false; }
       if (ev && ev.cancelable) ev.preventDefault();
       moved = true;
       var now = Date.now(), dt = now - lastT;
