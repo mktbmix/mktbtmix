@@ -5795,8 +5795,12 @@ mktbPaintBadge();
     /* ٢: إخفاء قسم الكروت وإظهار البديل */
     var scrollArea = document.querySelector('.scroll-nav-container');
     if (scrollArea) scrollArea.style.display = S.hideCards ? 'none' : '';
-    if (S.hideCards) { buildPanel(); if (panelEl) panelEl.style.display = ''; renderTable(); }
-    else if (panelEl) panelEl.style.display = 'none';
+    if (S.hideCards) {
+      buildPanel();
+      /* الجدول فيه أسعار الشراء — للأدمن بس. العميل يشوف القسم مخفي بس. */
+      if (panelEl) panelEl.style.display = adminOn() ? '' : 'none';
+      if (adminOn()) renderTable();
+    } else if (panelEl) panelEl.style.display = 'none';
   }
 
   /* ---------- اللوحة البديلة ---------- */
