@@ -135,6 +135,10 @@
         
         .book-card{background:#f8fcf7;border:2px solid #c5b8c3;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:all 0.25s ease;cursor:pointer;}
         .book-card.bk-hidden-card{opacity:.75;border-style:dashed;border-color:#a78bfa !important;background:#faf5ff;}
+        .book-card.bk-pending-card{border-style:dashed !important;border-width:2.5px !important;border-color:#f59e0b !important;background:#fffbeb;}
+        .bk-code-tag{font-family:'Cairo',sans-serif;font-size:11px;font-weight:900;color:#0e7490;background:#ecfeff;border:1.5px solid #67e8f9;border-radius:999px;padding:2px 7px;}
+        .bk-code-tag.bk-no-code{color:#b45309;background:#fffbeb;border-color:#fcd34d;}
+        .bk-pending-tag{font-family:'Cairo',sans-serif;font-size:11px;font-weight:900;color:#b45309;background:#fff7ed;border:1.5px solid #f59e0b;border-radius:999px;padding:2px 7px;}
         .bk-card-admin{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px;}
         .bk-adm-btn{font-family:'Cairo',sans-serif;font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:8px;border:1.5px solid #0891b2;background:#ecfeff;color:#0e7490;cursor:pointer;line-height:1.2;}
         .bk-adm-btn:active{transform:scale(.97);}
@@ -201,7 +205,7 @@
           z-index:9500; box-shadow:0 8px 24px rgba(0,0,0,.3);
           transition:transform .3s ease; pointer-events:none;
         }
-        #bkToast.on{ transform:translate(-50%,0); }
+        #bkToast.on{ transform:translate(-50%,0); pointer-events:auto; }
         @media (max-width:640px){
           #bkToast{ width:100vw; font-size:13px; line-height:1.55; padding:10px 12px; border-radius:0 0 12px 12px; }
         }
@@ -3409,10 +3413,14 @@ function bkHBarBind() {
             return btoa(bin);
         }
         var bkToastTimer = null;
+        var bkToastDismissed = '';
+        try { bkToastDismissed = sessionStorage.getItem('bkToastDismissed') || ''; } catch (eTD) {}
         function bkToast(text, cls, ms) {
             var t = document.getElementById('bkToast');
             if (!t) return;
             if (bkToastTimer) { clearTimeout(bkToastTimer); bkToastTimer = null; }
+            /* تنبيه ثابت اتقفل قبل كده بنفس النص: مايظهرش تاني لحد ما النص يتغيّر */
+            if (!ms && bkToastDismissed && String(text) === bkToastDismissed) { t.className = cls; t.innerHTML = ''; return; }
             t.innerHTML = '';
             var span = document.createElement('span');
             span.textContent = text;
@@ -3425,7 +3433,13 @@ function bkHBarBind() {
                 x.textContent = '✕';
                 x.setAttribute('aria-label', 'إغلاق');
                 x.style.cssText = 'margin-inline-start:10px;background:#fff;color:#b91c1c;border:1.5px solid #b91c1c;border-radius:50%;width:26px;height:26px;font-weight:900;cursor:pointer;vertical-align:middle;';
-                x.onclick = function () { t.className = cls; };
+                x.onclick = function (ev) {
+                    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+                    bkToastDismissed = String(text);
+                    try { sessionStorage.setItem('bkToastDismissed', bkToastDismissed); } catch (eTD2) {}
+                    t.className = cls;
+                    t.innerHTML = '';
+                };
                 t.appendChild(x);
             }
             t.className = cls + ' on';
@@ -4351,9 +4365,10 @@ function bkHBarBind() {
                             </div>` : ``}
                         </div>
                         ${adminMode ? `<div class="bk-card-admin">
+                            <span class="bk-code-tag${item.itemCode ? '' : ' bk-no-code'}">${item.itemCode ? ('كود ' + escapeHtml(String(item.itemCode))) : 'بدون كود'}</span>
                             ${item.hidden ? `<span class="bk-hidden-tag">🙈 مخفي للعميل</span>` : ``}
-                            <button type="button" class="bk-adm-btn" onclick="bkToggleHidden(${item.id}, event)">${item.hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>
-                            <button type="button" class="bk-adm-btn bk-adm-del" onclick="bkDeleteItem(${item.id}, event)">🗑️ حذف</button>
+                            ${item._pending ? `<span class="bk-pending-tag">لسه مش على الموقع</span>` : `<button type="button" class="bk-adm-btn" onclick="bkToggleHidden(${item.id}, event)">${item.hidden ? '👁️ إظهار' : '🙈 إخفاء'}</button>
+                            <button type="button" class="bk-adm-btn bk-adm-del" onclick="bkDeleteItem(${item.id}, event)">🗑️ حذف</button>`}
                         </div>` : ``}
                     `;
                     if (item._pending) {
