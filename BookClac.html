@@ -516,6 +516,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 @keyframes bkSimPulse{0%,100%{box-shadow:0 0 0 3px #dc2626;}50%{box-shadow:0 0 0 9px rgba(220,38,38,.35);}}
 .book-card.bk-similar-flash{border-color:#dc2626 !important;border-width:3px !important;animation:bkSimPulse 1s ease-in-out 5;}
 .bk-sim-note{margin:0 0 6px;background:#fef2f2;color:#b91c1c;border:1.5px solid #fca5a5;border-radius:8px;padding:5px 8px;font-size:12px;font-weight:800;line-height:1.5;text-align:center;}
+/* تنوير نتيجة البحث اللي عليها الدور (تنقّل بالكيبورد) */
+.book-card.bk-hi{border-color:#16a34a !important;border-width:3px !important;box-shadow:0 0 0 4px rgba(22,163,74,.35) !important;}
 </style>
 <style id="bkadditemcss">
 /* ===== إضافة صنف جديد من شريط الإدارة (أدمن فقط) ===== */
@@ -4640,12 +4642,27 @@ mktbPaintBadge();
     return r;
   }
 
+  /* «ع1» = «1ع» و«ب2» = «2ب»: كل شكل بيتضاف للاسم عشان أي كتابة تلاقي التانية */
+  function bkDigitLetterSwap(s) {
+    var toks = String(s == null ? '' : s).split(' ');
+    var out = [];
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      if (!t) continue;
+      out.push(t);
+      var m1 = /^([\u0621-\u064Aa-z]+)([0-9]+)$/.exec(t);
+      var m2 = /^([0-9]+)([\u0621-\u064Aa-z]+)$/.exec(t);
+      if (m1) out.push(m1[2] + m1[1]);
+      else if (m2) out.push(m2[2] + m2[1]);
+    }
+    return out.join(' ');
+  }
   function hay(it) {
-    return norm([it.title, it.rawName, it.subject, it.publisher, it.grade2, it.grade, it.keywords || ''].join(' '));
+    return bkDigitLetterSwap(norm([it.title, it.rawName, it.subject, it.publisher, it.grade2, it.grade, it.keywords || ''].join(' ')));
   }
   /* للمطابقة الصوتية: من غير اسم الصف (كلمة زي «الابتدائي» بتلخبط الكلمات القصيرة) */
   function hayNoGrade(it) {
-    return norm([it.title, it.rawName, it.subject, it.publisher, it.keywords || ''].join(' '));
+    return bkDigitLetterSwap(norm([it.title, it.rawName, it.subject, it.publisher, it.keywords || ''].join(' ')));
   }
 
   /* كلام مصري للصفوف: «سنة أولى» = الصف الأول ... */
@@ -4972,6 +4989,33 @@ mktbPaintBadge();
     return m;
   }
 
+  /* ===== تنقّل بالكيبورد في نتايج البحث ===== */
+  var BK_HI = -1;
+  function bkCards() { return [].slice.call(document.querySelectorAll('#sectionsWrapper .book-card')); }
+  function bkSetHi(idx, scroll) {
+    var cards = bkCards(), i;
+    for (i = 0; i < cards.length; i++) cards[i].classList.remove('bk-hi');
+    if (!cards.length || idx < 0) { BK_HI = -1; return; }
+    if (idx >= cards.length) idx = 0;
+    BK_HI = idx;
+    var c = cards[idx];
+    c.classList.add('bk-hi');
+    if (scroll !== false) {
+      try { bkScrollToCard(c); } catch (e) { try { c.scrollIntoView({ block: 'nearest' }); } catch (e2) {} }
+    }
+  }
+  function bkHiSelect() {
+    var cards = bkCards();
+    if (BK_HI < 0 || !cards.length) return false;
+    var c = cards[BK_HI];
+    var cb = c.querySelector('.book-checkbox');
+    if (cb && cb.checked) return true;
+    var id = Number(c.dataset.itemId);
+    if (cb) cb.checked = true;
+    try { toggleSelect(id, true); } catch (e) { try { c.click(); } catch (e2) {} }
+    return true;
+  }
+
   function applyFilter() {
     if (typeof globalExcelData === 'undefined' || !globalExcelData || !globalExcelData.length) return;
     if (!ALL) ALL = globalExcelData.slice();
@@ -5032,6 +5076,7 @@ mktbPaintBadge();
     var c = document.getElementById('bkfCount');
     if (c) c.textContent = (pl.meaningful || PMAX !== 'all') ? ('ظهر ' + f.length + ' صنف') : '';
     push();
+    try { if (Q && f.length) { if (BK_HI < 0) bkSetHi(0); else bkSetHi(BK_HI, false); } else { bkSetHi(-1); } } catch (eHI) {}
   }
 
   /* صنف جديد من فورم الأدمن: يتضاف للقايمة الكاملة واللي على الشاشة */
@@ -5183,9 +5228,28 @@ mktbPaintBadge();
     [0, 300, 800, 1500, 2500].forEach(function (t) { setTimeout(clearIfUntouched, t); });
     inp.addEventListener('input', function () {
       Q = this.value;
+      BK_HI = -1;
       applyFilter();
       var c = document.getElementById('bkStandCnt');
       if (c) c.textContent = this.value.trim() ? ('ظهر ' + (document.querySelectorAll('.book-card').length) + ' صنف') : '';
+    });
+    /* Enter يعلّم النتيجة المنوّرة، والأسهم تنقل التنوير بين النتايج */
+    inp.addEventListener('keydown', function (ev) {
+      var cards = bkCards();
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        if (!cards.length) return;
+        if (BK_HI < 0) bkSetHi(0);
+        bkHiSelect();
+        try { inp.focus(); } catch (e) {}
+        return;
+      }
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        if (!cards.length) return;
+        ev.preventDefault();
+        var step = ev.key === 'ArrowLeft' ? 1 : -1;   /* RTL: الشمال = اللي بعده */
+        bkSetHi(BK_HI < 0 ? 0 : BK_HI + step);
+      }
     });
     var rec = null;
     document.getElementById('bkStandMic').addEventListener('click', function () {
