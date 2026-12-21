@@ -904,6 +904,13 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             window.__bkRawRows = globalExcelData.slice(0);   /* كل الصفوف زي ما هي */
             /* صفوف الحساب اللي تحت الجدول (الإجمالي/خصم 2%/الصافي/المدفوع/المتبقي/المطبوع/الفرق) مش أصناف */
             globalExcelData = globalExcelData.filter(bkIsRealItemRow);
+            /* صفوف الحساب («الإجمالي»/«الصافي»/…) مش أصناف — متطلعش كارت في أي وضع */
+            globalExcelData = globalExcelData.filter(function (it) {
+                if (!it) return false;
+                var nm = String(it.rawName || it.title || '').trim();
+                if (!nm) return true;
+                return !bkIsSummaryLabel(nm);
+            });
 
             excelJSWorkbook = new ExcelJS.Workbook();
             await excelJSWorkbook.xlsx.load(data);
@@ -1652,7 +1659,7 @@ function bkHBarBind() {
                 plainTextLines.push(`\n📍 العنوان: ${clientAddress || "لم يكتب"}\n📞 التليفون: ${cPhone || "لم يكتب"}`);
             }
 
-            const footerNotePlain = `\n\n📚 موقع خاص بمكتبة مكس 📚\nاطلب كتبك فى 3 خطوات:\n1- ادخل على الرابط. 2- اختار الكتب. 3- اضغط إرسال للواتس.\nhttps://hamdiheikal.github.io/mktbtmix/BookClac.html\n💻 الموقع برمجتى الشخصية | ⭐ أسهل لاختيار الكتب ومعرفة اللى لسة منزلش.\n🌹 مستنى تجربتكم وتشجيعكم. 🌹`;
+            const footerNotePlain = `\n\n📚 موقع خاص بمكتبة مكس 📚\nاطلب كتبك فى 3 خطوات:\n1- ادخل على الرابط. 2- اختار الكتب. 3- اضغط إرسال للواتس.\n💻 الموقع برمجتى الشخصية | ⭐ أسهل لاختيار الكتب ومعرفة اللى لسة منزلش.\n🌹 مستنى تجربتكم وتشجيعكم. 🌹`;
             plainTextLines.push(footerNotePlain);
 
             textarea.value = plainTextLines.join('\n');
@@ -4360,7 +4367,7 @@ function bkHBarBind() {
             });    
 
             sortedGroupNames.forEach(groupName => {
-                if (groupName.toLowerCase().includes('اجمالى') || groupName.toLowerCase().includes('إجمالي')) return;
+                if (bkIsSummaryLabel(groupName) || groupName.toLowerCase().includes('اجمالى') || groupName.toLowerCase().includes('إجمالي')) return;
 
                 let columnDiv = document.createElement('div');
                 columnDiv.className = 'category-column';
