@@ -5733,10 +5733,10 @@ mktbPaintBadge();
   function loadLocal() {
     try {
       var s = JSON.parse(localStorage.getItem(SKEY) || '{}');
-      if (s && typeof s === 'object') { S.hideUnreleased = !!s.hideUnreleased; S.hideCards = !!s.hideCards; }
+      if (s && typeof s === 'object') { S.hideUnreleased = !!s.hideUnreleased; }
     } catch (e) {}
   }
-  function saveLocal() { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} }
+  function saveLocal() { try { localStorage.setItem(SKEY, JSON.stringify({ hideUnreleased: S.hideUnreleased })); } catch (e) {} }
   async function loadRemote() {
     try {
       var r = await fetch(SFILE + '?t=' + Date.now(), { cache: 'no-store' });
@@ -5744,7 +5744,6 @@ mktbPaintBadge();
         var j = await r.json();
         if (j && typeof j === 'object') {
           S.hideUnreleased = !!j.hideUnreleased;
-          S.hideCards = !!j.hideCards;
           saveLocal();
           if (j.admin && typeof j.admin === 'object') {
             window.__bkAdminCfg = j.admin;
@@ -5764,7 +5763,7 @@ mktbPaintBadge();
       var mr = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
       if (mr.ok) { meta = await mr.json(); }
       var adm = (window.__bkSettings && window.__bkSettings.admin) || null;
-      var payload = { hideUnreleased: S.hideUnreleased, hideCards: S.hideCards };
+      var payload = { hideUnreleased: S.hideUnreleased };
       if (adm) payload.admin = adm;
       payload.at = new Date().toISOString();
       var json = JSON.stringify(payload, null, 2);
@@ -5803,9 +5802,11 @@ mktbPaintBadge();
       var seg = b.closest('.bkseg');
       var key = seg.getAttribute('data-key');
       S[key] = b.getAttribute('data-val') === '1';
-      saveLocal();
       paintBar();
       applySwitches();
+      /* إخفاء القسم: أوبشن محلي للأدمن — مش بيتحفظ في الإعدادات ولا على الجهاز */
+      if (key === 'hideCards') return;
+      saveLocal();
       saveRemote().then(function (ok) {
         if (!ok) toast('الاختيار اتغير على الجهاز ده، بس ماتحفظش على الموقع — مفتاح الحفظ مش متسجل.', 'warn', 12000);
       });
@@ -5827,6 +5828,9 @@ mktbPaintBadge();
   /* ---------- تطبيق السويتشين ---------- */
   function applySwitches() {
     syncAllItems();
+    /* «إخفاء القسم» أوبشن للأدمن بس: بيتقفل أول ما يخرج من وضع الأدمن ومش بيتحفظ في الإعدادات */
+    if (!adminOn()) S.hideCards = false;
+    var effHide = S.hideCards && adminOn();
     var bar = document.getElementById('bkSwitchBar');
     if (bar) bar.style.display = adminOn() ? 'flex' : 'none';
 
@@ -5848,13 +5852,13 @@ mktbPaintBadge();
     /* ٢: إخفاء قسم الكروت وإظهار البديل */
     ensureSearchBtn();
     var sb = document.getElementById('bkAddFromSearch');
-    if (sb) sb.style.display = (S.hideCards && adminOn()) ? '' : 'none';
+    if (sb) sb.style.display = effHide ? '' : 'none';
     var pb = document.getElementById('bkAddLineBtn');
-    if (pb) pb.style.display = (S.hideCards && adminOn()) ? '' : 'none';
+    if (pb) pb.style.display = effHide ? '' : 'none';
 
     var scrollArea = document.querySelector('.scroll-nav-container');
-    if (scrollArea) scrollArea.style.display = S.hideCards ? 'none' : '';
-    if (S.hideCards) {
+    if (scrollArea) scrollArea.style.display = effHide ? 'none' : '';
+    if (effHide) {
       if (adminOn()) {
         buildPanel();
         if (panelEl) panelEl.style.display = '';
