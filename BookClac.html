@@ -1659,7 +1659,8 @@ function bkHBarBind() {
                 plainTextLines.push(`\n📍 العنوان: ${clientAddress || "لم يكتب"}\n📞 التليفون: ${cPhone || "لم يكتب"}`);
             }
 
-            const footerNotePlain = `\n\n📚 موقع خاص بمكتبة مكس 📚\nاطلب كتبك فى 3 خطوات:\n1- ادخل على الرابط. 2- اختار الكتب. 3- اضغط إرسال للواتس.\n💻 الموقع برمجتى الشخصية | ⭐ أسهل لاختيار الكتب ومعرفة اللى لسة منزلش.\n🌹 مستنى تجربتكم وتشجيعكم. 🌹`;
+            const bookPageUrl = location.origin + location.pathname;
+            const footerNotePlain = `\n\n📚 موقع خاص بمكتبة مكس 📚\nاطلب كتبك فى 3 خطوات:\n1- ادخل على الرابط: ${bookPageUrl}\n2- اختار الكتب. 3- اضغط إرسال للواتس.\n💻 الموقع برمجتى الشخصية | ⭐ أسهل لاختيار الكتب ومعرفة اللى لسة منزلش.\n🌹 مستنى تجربتكم وتشجيعكم. 🌹`;
             plainTextLines.push(footerNotePlain);
 
             textarea.value = plainTextLines.join('\n');
