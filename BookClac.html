@@ -596,6 +596,7 @@ body .category-body{touch-action:auto !important;}
         <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">💾 حفظ على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
         <button id="editItemBtn" class="btn-action" style="background:#0891b2; display:none;" onclick="bkEditItemBtnClick()">✏️ تعديل صنف</button>
+        <button id="clearPendingBtn" class="btn-action" style="background:#b91c1c; display:none;" onclick="bkClearPendingBtnClick()">🗑️ مسح الأصناف المعلقة</button>
         <span id="bkPayBox" style="display:none; align-items:center; gap:6px;">
             <span style="font-weight:800; font-size:12px; color:#047857;">💳 دفعة:</span>
             <input id="bkPayAmount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="المبلغ" style="width:92px; padding:6px 8px; border:1.5px solid #16a34a; border-radius:8px; font-weight:800; text-align:center;">
@@ -818,6 +819,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 document.getElementById('PrntBtn').style.display = 'flex';
                 document.getElementById('addItemBtn').style.display = 'flex';
                 var eib = document.getElementById('editItemBtn'); if (eib) eib.style.display = 'flex';
+                try { bkSyncPendingBtn(); } catch (ePB) {}
                 (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='inline-flex';})();
 
                 renderStore(bkMode || 'grade');
@@ -3611,6 +3613,29 @@ function bkHBarBind() {
             try { localStorage.removeItem(BK_PENDING_KEY); } catch (e) {}
             bkRenderPendingNote();
         }
+        function bkSyncPendingBtn() {
+            var b = document.getElementById('clearPendingBtn');
+            if (!b) return;
+            var n = bkPendingList().length;
+            b.style.display = n ? 'flex' : 'none';
+            b.textContent = n ? ('🗑️ مسح الأصناف المعلقة (' + n + ')') : '🗑️ مسح الأصناف المعلقة';
+        }
+        function bkClearPendingBtnClick() {
+            var list = bkPendingList();
+            if (!list.length) { bkSyncPendingBtn(); return; }
+            var names = list.map(function (x) { return x.rawName || x.title || ''; }).filter(Boolean).slice(0, 5).join('، ');
+            var msg = 'هتمسح ' + list.length + ' صنف معلق من المتصفح (مش من ملف الأكسيل)';
+            if (names) msg += ':\n' + names;
+            msg += '\n\nمتأكد؟';
+            if (!confirm(msg)) return;
+            bkPendingClear();
+            try { globalExcelData = globalExcelData.filter(function (x) { return !x._pending; }); } catch (e1) {}
+            try { BK_NEW_ITEMS = BK_NEW_ITEMS.filter(function (x) { return !x._pending; }); } catch (e2) {}
+            try { if (typeof renderStore === 'function') renderStore(bkMode || 'grade'); } catch (e3) {}
+            try { calculateTotals(); } catch (e4) {}
+            bkSyncPendingBtn();
+            bkToast('اتمسح ' + list.length + ' صنف معلق', 'ok', 4000);
+        }
         function bkRenderPendingNote() {
             var box = document.getElementById('bkPendingNote');
             if (!box) return;
@@ -3624,6 +3649,7 @@ function bkHBarBind() {
                 + ' — دوس «💾 حفظ على الموقع» عشان يتسجلوا. الأصناف دي هتفضل ظاهرة بعد الريفريش لحد ما الحفظ ينجح.';
             box.appendChild(txt);
             box.style.display = 'block';
+            try { bkSyncPendingBtn(); } catch (eSB) {}
         }
         function bkPendingIntoData() {
             var list = bkPendingList();
