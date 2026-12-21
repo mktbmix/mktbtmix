@@ -4437,7 +4437,7 @@ function bkHBarBind() {
                         : '';
 
                     if (isUnreleased) {
-                        statusBadgeHtml = showPurchaseInput ? '' : `<span class="status-badge status-unreleased">⬅️ قريبًا</span>`;
+                        statusBadgeHtml = showPurchaseInput ? '' : `<span class="status-badge status-unreleased">⬅️ لسه ما نزلش</span>`;
                     } else if (isNoDiscount) {
                         statusBadgeHtml = `<span class="status-badge status-nodiscount">⬅️ بدون خصم</span>`;
                     } else if (isSoldOut) {
@@ -4459,7 +4459,7 @@ function bkHBarBind() {
                                 ${adminMode ?
                                       adminPriceRow :
                                   isUnreleased ?
-                                      `<span class="coming-price">قريبًا</span>` : 
+                                      `<span class="coming-price">—</span>` : 
                                   isSoldOut ? 
                                       `<span class="discount-price">${item.originalPrice}ج</span><span class="separator-symbol">|</span><span class="discount-price" style="color:#dc2626;">بالحجز</span>` :  
                                       `<span class="old-price">${item.originalPrice}ج</span><span class="separator-symbol">|</span><span class="discount-price">${item.discountPrice}ج</span>`
