@@ -464,7 +464,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
   body:not(.bkembed2) .sections-wrapper{align-items:flex-start;}
   body:not(.bkembed2) .category-column{height:auto;max-height:none;}
   body:not(.bkembed2) .category-body{max-height:none;flex:0 0 auto;min-height:0;overflow-y:visible;}
-  body:not(.bkembed2) .category-header{position:relative;z-index:4;}
+  body:not(.bkembed2) .category-header{position:relative;z-index:4;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
   /* سطر «ظهر N صنف» يبقى بارتفاع ثابت عشان الشريط ما يتنطّش وانت بتكتب */
   body:not(.bkembed2) #bkfStandalone .cnt{height:19px;line-height:19px;padding:4px 4px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
 }
@@ -4929,7 +4929,7 @@ mktbPaintBadge();
     for (var i = 0; i < cols.length; i++) {
       var hd = cols[i].querySelector('.category-header');
       var bd = cols[i].querySelector('.category-body');
-      if (hd && bd) items.push({ col: cols[i], head: hd, body: bd, on: false });
+      if (hd && bd) items.push({ col: cols[i], head: hd, body: bd, on: false, hh: 0, bt: 0, lastTf: '' });
     }
   }
 
@@ -4949,21 +4949,21 @@ mktbPaintBadge();
       var it = items[i];
       if (!it.col.isConnected) { items.splice(i, 1); continue; }
       var r = it.col.getBoundingClientRect();
-      var hh = it.head.offsetHeight || 0;
-      var cur = it.on ? (parseFloat(String(it.head.style.transform).replace(/[^0-9.\-]/g, '')) || 0) : 0;
-      var natTop = it.head.getBoundingClientRect().top - cur;
+      if (!it.hh) { it.hh = it.head.offsetHeight || 0; it.bt = parseFloat(getComputedStyle(it.col).borderTopWidth) || 0; }
+      /* مكان العنوان الطبيعي من موضع العمود نفسه — من غير قراءة rect العنوان كل فريم */
+      var natTop = r.top + it.bt;
       var d = limit - natTop;
-      var maxD = Math.max(0, r.height - hh - 40);
-      var pinned = (d > 1 && hh > 0 && r.bottom > limit + 40);
+      var maxD = Math.max(0, r.height - it.hh - 40);
+      var pinned = (d > 1 && it.hh > 0 && r.bottom > limit + 40);
       if (pinned) {
         if (d > maxD) d = maxD;
-        d = Math.round(d);
-      }
-      if (pinned) {
-        it.head.style.transform = 'translateY(' + d + 'px)';
+        /* مفيش تقريب — نفس البكسل الجزئي كل فريم، والحركة على الـ GPU */
+        var tf = 'translate3d(0,' + d + 'px,0)';
+        if (tf !== it.lastTf) { it.head.style.transform = tf; it.lastTf = tf; }
         it.on = true;
       } else if (it.on) {
         it.head.style.transform = '';
+        it.lastTf = '';
         it.on = false;
       }
       /* الحشو ثابت 12px — مفيش زيادة مع النزول، فطول الصفحة ما بيتغيّرش */
@@ -4974,7 +4974,7 @@ mktbPaintBadge();
   function queue() { if (!raf) raf = requestAnimationFrame(apply); }
 
   window.addEventListener('scroll', queue, { passive: true });
-  window.addEventListener('resize', queue);
+  window.addEventListener('resize', function(){ for (var i=0;i<items.length;i++) items[i].hh = 0; queue(); });
   window.addEventListener('orientationchange', queue);
   document.addEventListener('scroll', queue, true);
 
