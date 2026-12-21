@@ -111,7 +111,7 @@
         .main-container{max-width:1400px;margin:0 auto;padding:0 20px;}
         .scroll-nav-container{display:flex;align-items:center;gap:10px;margin-bottom:15px;}
         
-        .sections-wrapper{display:flex;gap:15px;overflow-x:auto;padding-bottom:10px;scroll-behavior:auto;scroll-snap-type:x proximity;flex:1;min-height:150px;align-items:flex-start;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
+        .sections-wrapper{display:flex;gap:15px;overflow-x:auto;padding-bottom:10px;scroll-behavior:auto;scroll-snap-type:none;flex:1;min-height:150px;align-items:flex-start;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
         /* السحب الأفقي بين الأعمدة: الجسم الداخلي للعمود يتحرك رأسي بس، فأي سحب أفقي يروح للحاوية */
         .category-body{touch-action:auto;}        
         .sections-wrapper::-webkit-scrollbar{height:12px;}
@@ -504,7 +504,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 </style>
 <style id="bkswipecss">
 /* ===== السحب الأفقي بين الأعمدة + شريط سكرول وأزرار نقل عمود ===== */
-.sections-wrapper{scroll-snap-type:x proximity;scroll-behavior:auto;}
+.sections-wrapper{scroll-snap-type:none;scroll-behavior:auto;}
 .category-column{scroll-snap-align:start;contain:layout paint;}
 body .category-body{touch-action:auto !important;}
 .bk-hbar-wrap{display:flex;align-items:center;gap:8px;max-width:1400px;margin:0 auto 10px auto;padding:4px 20px;position:sticky;bottom:6px;z-index:900;background:rgba(221,227,235,.95);border-radius:12px;box-shadow:0 2px 10px rgba(16,24,40,.14);}
@@ -4503,7 +4503,114 @@ mktbPaintBadge();
   } else { collect(); queue(); }
 })();
 </script>
+<script id="bkswipejs">
+/* ===== سحب أفقي بالإصبع على الأعمدة: تحكم كامل بالجافاسكريبت (بدون ما المتصفح يتصرف لوحده) ===== */
+(function () {
+  function init() {
+    var w = document.getElementById('sectionsWrapper');
+    if (!w || w.dataset.bkdrag === '1') return;
+    w.dataset.bkdrag = '1';
+    var startX = 0, startY = 0, startSL = 0, axis = null, active = false, moved = false;
+    var lastX = 0, lastT = 0, vel = 0, raf = null, rtl = true, suppress = false, suppressTimer = null;
+
+    function maxScroll() { return Math.max(1, w.scrollWidth - w.clientWidth); }
+    function clampSL(v) {
+      var m = maxScroll();
+      if (rtl) { if (v > 0) return 0; if (v < -m) return -m; return v; }
+      if (v < 0) return 0; if (v > m) return m; return v;
+    }
+    function stopInertia() { if (raf) { cancelAnimationFrame(raf); raf = null; } }
+    function armSuppress() {
+      suppress = true;
+      if (suppressTimer) clearTimeout(suppressTimer);
+      suppressTimer = setTimeout(function () { suppress = false; }, 400);
+    }
+    function inertia() {
+      stopInertia();
+      var dir = rtl ? 1 : -1;
+      function step() {
+        vel *= 0.94;
+        if (Math.abs(vel) < 0.03) { raf = null; return; }
+        var before = w.scrollLeft;
+        w.scrollLeft = clampSL(before + dir * vel * 16);
+        if (w.scrollLeft === before) { raf = null; vel = 0; return; }
+        raf = requestAnimationFrame(step);
+      }
+      raf = requestAnimationFrame(step);
+    }
+
+    function begin(x, y) {
+      stopInertia();
+      startX = x; startY = y; startSL = w.scrollLeft;
+      axis = null; active = true; moved = false;
+      lastX = x; lastT = Date.now(); vel = 0;
+      rtl = bkRTL(w);
+    }
+    function move(x, y, ev) {
+      if (!active) return false;
+      var dx = x - startX, dy = y - startY;
+      if (axis === null) {
+        if (Math.abs(dx) > 7 && Math.abs(dx) >= Math.abs(dy)) { axis = 'x'; }
+        else if (Math.abs(dy) > 7) { axis = 'y'; active = false; return false; }
+        else { return false; }
+      }
+      if (axis !== 'x') return false;
+      if (ev && ev.cancelable) ev.preventDefault();
+      moved = true;
+      var now = Date.now(), dt = now - lastT;
+      if (dt > 0) { vel = (x - lastX) / dt; lastX = x; lastT = now; }
+      w.scrollLeft = clampSL(rtl ? (startSL + dx) : (startSL - dx));
+      return true;
+    }
+    function finish() {
+      if (!active && !moved) { return; }
+      active = false;
+      if (axis === 'x' && moved) {
+        armSuppress();
+        if (Math.abs(vel) > 0.12) inertia();
+      }
+      axis = null;
+    }
+
+    /* لمس */
+    w.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) return;
+      begin(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    w.addEventListener('touchmove', function (e) {
+      if (e.touches.length !== 1) return;
+      move(e.touches[0].clientX, e.touches[0].clientY, e);
+    }, { passive: false });
+    w.addEventListener('touchend', finish, { passive: true });
+    w.addEventListener('touchcancel', finish, { passive: true });
+
+    /* ماوس (للتجربة على الكمبيوتر) */
+    w.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      begin(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!active) return;
+      if (move(e.clientX, e.clientY, e)) e.preventDefault();
+    });
+    window.addEventListener('mouseup', function () { finish(); });
+
+    /* ضغطة الكارت ما تتنفذش لو الإصبع اتحرك */
+    w.addEventListener('click', function (e) {
+      if (suppress) {
+        suppress = false;
+        if (suppressTimer) clearTimeout(suppressTimer);
+        e.preventDefault(); e.stopPropagation();
+      }
+    }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  window.addEventListener('load', init);
+})();
+</script>
 </body>
+
 </html>
 
 
