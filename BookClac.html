@@ -506,7 +506,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 /* ===== السحب الأفقي بين الأعمدة + شريط سكرول وأزرار نقل عمود ===== */
 .sections-wrapper{scroll-snap-type:none;scroll-behavior:auto;}
 .category-column{scroll-snap-align:start;contain:layout paint;}
-.sections-wrapper{touch-action:auto;}
+.sections-wrapper{touch-action:pan-y;}
 body .category-body{touch-action:auto !important;}
 </style>
 </head>
@@ -4992,9 +4992,6 @@ mktbPaintBadge();
 /* ===== سحب أفقي بالإصبع على الأعمدة: تحكم كامل بالجافاسكريبت (بدون ما المتصفح يتصرف لوحده) ===== */
 (function () {
   function init() {
-    /* السحب الأفقي بقى طبيعي من المتصفح (overflow-x:auto) — مفيش أي معالج بيمسك اللمس،
-       عشان السحب الرأسي يعدّي للصفحة في كل الحالات */
-    return;
     var w = document.getElementById('sectionsWrapper');
     if (!w || w.dataset.bkdrag === '1') return;
     w.dataset.bkdrag = '1';
