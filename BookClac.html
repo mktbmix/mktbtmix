@@ -4793,10 +4793,12 @@ mktbPaintBadge();
   function hasToken(h, v) {
     if (!v) return false;
     var toks = String(h).split(/[^\u0621-\u064A0-9a-z]+/);
+    var onlyNum = /^[0-9]+$/.test(v);   /* الرقم لوحده مايتطابقش بداية كلمة تانية */
     for (var i = 0; i < toks.length; i++) {
       var t = toks[i];
       if (!t) continue;
       if (t === v) return true;
+      if (onlyNum) continue;
       if (t.indexOf(v) === 0 && t.length <= v.length + 1) return true;
     }
     return false;
@@ -4913,7 +4915,7 @@ mktbPaintBadge();
   }
 
   function plan(raw) {
-    var q = norm(raw);
+    var q = bkCanonKg(norm(raw));
     /* «لغة إنجليزية» و«دراسات اجتماعية» … كلمة واحدة */
     q = q.replace(/(?:استب|ستيب|ستب)\s*(?:هيد|اهيد)/g, 'ستب')
          .replace(/step\s*ahead/g, 'ستب')
@@ -4950,8 +4952,12 @@ mktbPaintBadge();
   function bkCompactHit(h, pl) {
     var qc = bkCanonKg(pl.words.join('')).replace(/\s+/g, '');
     if (!qc || qc.length < 2) return false;
-    var hc = String(h || '').replace(/\s+/g, '');
-    return hc.indexOf(qc) !== -1;
+    var toks = String(h || '').split(' ');
+    for (var i = 0; i < toks.length; i++) {
+      if (toks[i] === qc) return true;
+      if (toks[i] && toks[i + 1] && (toks[i] + toks[i + 1]) === qc) return true;
+    }
+    return false;
   }
 
   function pass(it, pl) {
