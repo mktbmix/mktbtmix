@@ -625,11 +625,11 @@ body .category-body{touch-action:auto !important;}
 
     <div id="editItemRow" class="bk-addrow" style="display:none;">
         <div class="bk-af" style="min-width:230px;background:#ecfeff;border-color:#0891b2;"><span class="bk-al"><span>بتعدّل</span><i>آخر صنف اتحدد</i></span><input id="ei_info" type="text" readonly tabindex="-1" style="border:0;background:transparent;font-weight:800;width:100%;"></div>
+        <div class="bk-af" id="ei_warn" style="display:none;min-width:280px;max-width:340px;background:#fef2f2;border-color:#dc2626;color:#991b1b;font-size:12px;font-weight:700;align-items:center;line-height:1.5;"></div>
         <div class="bk-af"><span class="bk-al"><span>كود الصنف</span><i>A</i></span><input id="ei_code" type="text" inputmode="numeric" placeholder="كود الصنف" autocomplete="off"></div>
         <div class="bk-af"><span class="bk-al"><span>بيان الأصناف</span><i>C</i></span><input id="ei_raw" type="text" placeholder="اسم الصنف" autocomplete="off"></div>
-        <div class="bk-af"><span class="bk-al"><span>سعر الغلاف</span><i>D</i></span><input id="ei_cover" type="text" inputmode="decimal" placeholder="0" autocomplete="off"></div>
-        <div class="bk-af"><span class="bk-al"><span>سعر الشراء</span><i>J</i></span><input id="ei_purchase" type="text" inputmode="decimal" placeholder="0" autocomplete="off"></div>
-        <div class="bk-af" id="ei_warn" style="display:none;min-width:300px;background:#fef2f2;border-color:#dc2626;color:#991b1b;font-size:12px;font-weight:700;align-items:center;"></div>
+        <div class="bk-af"><span class="bk-al"><span>سعر الغلاف</span><i>D</i></span><input id="ei_cover" type="text" inputmode="decimal" placeholder="—" autocomplete="off"></div>
+        <div class="bk-af"><span class="bk-al"><span>سعر الشراء</span><i>J</i></span><input id="ei_purchase" type="text" inputmode="decimal" placeholder="—" autocomplete="off"></div>
     </div>
     <div id="editItemActions" class="bk-addacts" style="display:none;">
         <div class="bk-aacts">
@@ -3756,15 +3756,22 @@ function bkHBarBind() {
                 if (!it) { bkToast('اختار صنف الأول (دوس على الكارت) وبعدها اضغط «تعديل صنف»', 'warn', 9000); return; }
                 window.__bkEditId = it.id;
                 var hasMov = bkItemHasMovement(it);
-                document.getElementById('ei_code').value = String(it.itemCode == null ? '' : it.itemCode);
-                document.getElementById('ei_raw').value = String(it.rawName || '');
-                document.getElementById('ei_cover').value = String(it.coverPriceInput == null ? '' : it.coverPriceInput);
-                document.getElementById('ei_purchase').value = String(it.purchasePriceInput == null ? '' : it.purchasePriceInput);
+                var preCode = String(it.itemCode == null ? '' : it.itemCode);
+                var preRaw = String(it.rawName || '');
+                var preCover = String(it.coverPriceInput == null ? '' : it.coverPriceInput).trim();
+                if (!preCover && isFinite(it.originalPrice) && it.originalPrice > 0) preCover = formatPriceShort(it.originalPrice);
+                var prePurchase = String(it.purchasePriceInput == null ? '' : it.purchasePriceInput).trim();
+                if (!prePurchase && isFinite(it.purchasePrice) && it.purchasePrice > 0) prePurchase = formatPurchaseInput(it.purchasePrice);
+                document.getElementById('ei_code').value = preCode;
+                document.getElementById('ei_raw').value = preRaw;
+                document.getElementById('ei_cover').value = preCover;
+                document.getElementById('ei_purchase').value = prePurchase;
+                window.__bkEditOrig = { code: preCode, raw: preRaw, cover: preCover, purchase: prePurchase };
                 var codeEl = document.getElementById('ei_code');
                 codeEl.readOnly = !!hasMov;
                 codeEl.style.background = hasMov ? '#f1f5f9' : '';
                 var info = document.getElementById('ei_info');
-                if (info) info.value = (it.title || '') + ' — ' + (hasMov ? 'ليه حركة في فاتورة' : 'مفيش عليه حركة');
+                if (info) info.value = (it.rawName || it.title || '') + ' — ' + (hasMov ? 'ليه حركة في فاتورة' : 'مفيش عليه حركة');
                 var warn = document.getElementById('ei_warn');
                 if (warn) {
                     warn.style.display = hasMov ? 'flex' : 'none';
@@ -3792,8 +3799,13 @@ function bkHBarBind() {
             var changed = false;
             if (codeChanged) { it.itemCode = newCode; it._editedCode = true; changed = true; }
             if (newRaw && newRaw !== oldRaw) { it.rawName = newRaw; it.title = newRaw; it._editedName = true; changed = true; }
-            var hasCover = isFinite(coverNum) && coverNum > 0;
-            var hasPurch = isFinite(purchNum) && purchNum > 0;
+            var orig = window.__bkEditOrig || {};
+            var coverTyped = String((document.getElementById('ei_cover') || {}).value || '').trim();
+            var purchTyped = String((document.getElementById('ei_purchase') || {}).value || '').trim();
+            var coverDirty = coverTyped !== String(orig.cover == null ? '' : orig.cover);
+            var purchDirty = purchTyped !== String(orig.purchase == null ? '' : orig.purchase);
+            var hasCover = coverDirty && isFinite(coverNum) && coverNum > 0;
+            var hasPurch = purchDirty && isFinite(purchNum) && purchNum > 0;
             if (hasCover) { it.coverPriceInput = formatPriceShort(coverNum); it.lastPriceEdit = 'cover'; changed = true; }
             if (hasPurch) { it.purchasePriceInput = formatPurchaseInput(purchNum); if (!hasCover) it.lastPriceEdit = 'purchase'; changed = true; }
             bkToggleEditItem(false);
