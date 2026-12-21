@@ -5947,7 +5947,12 @@ mktbPaintBadge();
     }
     inp.style.background = '#ecfdf5'; inp.style.borderColor = '#16a34a';
     try { if (typeof calculateTotals === 'function') calculateTotals(); } catch (e) {}
-    if (field === 'qty') { renderTable(); return; }
+    if (field === 'qty') {
+      renderTable();
+      var fresh = document.querySelector('#bkInvBody tr[data-id="' + it.id + '"] input[data-f="qty"]');
+      saveCell(it, 'qty', v, fresh || inp);
+      return;
+    }
     saveCell(it, field, v, inp);
   }
 
