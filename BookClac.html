@@ -464,7 +464,7 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
   body:not(.bkembed2) .sections-wrapper{align-items:stretch;}
   body:not(.bkembed2) .category-column{height:auto;max-height:none;}
   body:not(.bkembed2) .category-body{max-height:none;flex:0 0 auto;min-height:0;overflow-y:visible;}
-  body:not(.bkembed2) .category-header{position:relative;z-index:4;}
+  body:not(.bkembed2) .category-header{position:sticky;top:calc(var(--bk-stick-top,0px) + var(--bk-bar-h,0px));z-index:4;}
   /* سطر «ظهر N صنف» يبقى بارتفاع ثابت عشان الشريط ما يتنطّش وانت بتكتب */
   body:not(.bkembed2) #bkfStandalone .cnt{height:19px;line-height:19px;padding:4px 4px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
 }
@@ -4939,43 +4939,19 @@ mktbPaintBadge();
     root.style.setProperty('--bk-stick-top', top + 'px');
     if (!bar || !bar.isConnected) bar = document.getElementById('bkfStandalone');
     if (!bar) return;
-    var limit = top + (bar.offsetHeight || 0) + 4;            /* الحد اللي عنوان العمود بيتثبت عنده */
-    var colsH = Math.max(240, window.innerHeight - limit - 2); /* ارتفاع العمود = باقي الشاشة */
+    /* عنوان العمود بقى sticky بالـ CSS — مفيش أي تزحيق ولا زيادة حشو، فطول الصفحة ما بيتغيّرش وانت بتنزل */
+    root.style.setProperty('--bk-bar-h', (bar.offsetHeight || 0) + 'px');
+    var limit = top + (bar.offsetHeight || 0) + 4;
+    var colsH = Math.max(240, window.innerHeight - limit - 2);
     if (colsH !== lastColsH) { lastColsH = colsH; root.style.setProperty('--bk-cols-h', colsH + 'px'); }
     if (document.querySelectorAll('.category-column').length !== items.length) collect();
 
     for (var i = items.length - 1; i >= 0; i--) {
       var it = items[i];
       if (!it.col.isConnected) { items.splice(i, 1); continue; }
-      var r = it.col.getBoundingClientRect();
-      var hh = it.head.offsetHeight || 0;
-      var cur = it.on ? (parseFloat(String(it.head.style.transform).replace(/[^0-9.\-]/g, '')) || 0) : 0;
-      var natTop = it.head.getBoundingClientRect().top - cur;   /* مكان العنوان الطبيعي (من غير التزحيق) */
-      var d = limit - natTop;
-      var maxD = Math.max(0, r.height - hh - 40);
-      var pinned = (d > 1 && hh > 0 && r.bottom > limit + 40);
-      if (pinned) {
-        if (d > maxD) d = maxD;
-        d = Math.round(d);
-      }
-      var newPad = pinned ? (12 + d) : 12;
-      var bodyTop = Math.round(it.body.getBoundingClientRect().top);
-      var pv = prevByIndex[i];
-      var delta = pv ? ((newPad - pv.pad) + (bodyTop - pv.top)) : 0;
-
-      if (pinned) {
-        it.head.style.transform = 'translateY(' + d + 'px)';
-        /* الحشو بيعوّض المسافة اللي العنوان اتزحلقها، فالكروت ما تستخبىش تحته */
-        it.body.style.paddingTop = newPad + 'px';
-        it.on = true;
-      } else if (it.on) {
-        it.head.style.transform = '';
-        it.body.style.paddingTop = '';
-        it.on = false;
-      }
-      /* لو الحشو اتغيّر والجسم ما اتحركش (عمود اترسم من جديد) نرجّع سكرول الكروت مكانه */
-      if (Math.abs(delta) >= 2) it.body.scrollTop = it.body.scrollTop + delta;
-      prevByIndex[i] = { pad: newPad, top: bodyTop };
+      if (it.head.style.transform) it.head.style.transform = '';
+      if (it.body.style.paddingTop && it.body.style.paddingTop !== '12px') it.body.style.paddingTop = '12px';
+      it.on = false;
     }
   }
 
