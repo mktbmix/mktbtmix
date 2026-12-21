@@ -4518,11 +4518,16 @@ mktbPaintBadge();
     }
     function inertia() {
       stopInertia();
-      function step() {
-        vel *= 0.94;
-        if (Math.abs(vel) < 0.03) { raf = null; return; }
+      var last = 0;
+      function step(ts) {
+        if (!last) last = ts;
+        var dt = Math.min(48, Math.max(1, ts - last));
+        last = ts;
+        vel *= Math.pow(0.9955, dt);
+        if (Math.abs(vel) < 0.02) { raf = null; return; }
         var before = w.scrollLeft;
-        w.scrollLeft = clampSL(before + vel * 16);
+        var next = clampSL(before - vel * dt);   /* نفس اتجاه الإصبع: scrollLeft = البداية - الحركة */
+        w.scrollLeft = next;
         if (w.scrollLeft === before) { raf = null; vel = 0; return; }
         raf = requestAnimationFrame(step);
       }
@@ -4557,13 +4562,19 @@ mktbPaintBadge();
       if (ev && ev.cancelable) ev.preventDefault();
       moved = true;
       var now = Date.now(), dt = now - lastT;
-      if (dt > 0) { vel = (x - lastX) / dt; lastX = x; lastT = now; }
+      if (dt > 0) {
+        vel = (x - lastX) / dt;
+        if (vel > 2.5) vel = 2.5;
+        if (vel < -2.5) vel = -2.5;
+        lastX = x; lastT = now;
+      }
       /* المحتوى يتبع الإصبع: حركة الإصبع لشمال = المحتوى لشمال (في RTL و LTR بنفس الصيغة) */
       w.scrollLeft = clampSL(startSL - dx);
       return true;
     }
     function finish() {
       if (!active && !moved) { return; }
+      if (Date.now() - lastT > 120) { vel = 0; }
       active = false;
       if (axis === 'x' && moved) {
         armSuppress();
