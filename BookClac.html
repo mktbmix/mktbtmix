@@ -659,6 +659,10 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
   #editItemRow #ei_warn{flex:1 1 100%;max-width:none;}
   #editItemRow #ei_info{flex:1 1 100%;}
 }
+.book-card.bk-pending-card{position:relative;border-color:#f59e0b !important;background:#fffbeb;}
+.bk-pending-badge{align-self:flex-start;background:#b45309;color:#fff;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;font-family:'Cairo',sans-serif;line-height:1.5;}
+.bk-pending-del{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-weight:900;font-size:15px;line-height:1;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center;padding:0;font-family:'Cairo',sans-serif;}
+.bk-pending-del:hover{background:#991b1b;}
 .book-card.bk-editing{outline:3px solid #0891b2 !important;outline-offset:1px;box-shadow:0 0 0 4px rgba(8,145,178,.22) !important;position:relative;}
 .book-card.bk-editing::after{content:'✏️ بتعدّل الصنف ده';position:absolute;top:-1px;inset-inline-start:6px;background:#0891b2;color:#fff;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:0 0 8px 8px;font-family:'Cairo',sans-serif;z-index:3;}
 </style>
@@ -3613,6 +3617,27 @@ function bkHBarBind() {
             try { localStorage.removeItem(BK_PENDING_KEY); } catch (e) {}
             bkRenderPendingNote();
         }
+        function bkDeletePendingItem(item) {
+            var list = bkPendingList();
+            var m = /^pend-(\d+)-(\d+)$/.exec(String(item && item.id != null ? item.id : ''));
+            var at = m ? Number(m[2]) : null;
+            var idx = -1, i;
+            if (at !== null) {
+                for (i = 0; i < list.length; i++) { if (Number(list[i].at) === at) { idx = i; break; } }
+            }
+            if (idx < 0) {
+                var key = String((item && (item.rawName || item.title)) || '');
+                for (i = 0; i < list.length; i++) { if (String(list[i].rawName || list[i].title || '') === key) { idx = i; break; } }
+            }
+            if (idx >= 0) list.splice(idx, 1);
+            bkPendingSave(list);
+            try { globalExcelData = globalExcelData.filter(function (x) { return String(x.id) !== String(item && item.id); }); } catch (e1) {}
+            try { BK_NEW_ITEMS = BK_NEW_ITEMS.filter(function (x) { return String(x.id) !== String(item && item.id); }); } catch (e2) {}
+            try { if (typeof renderStore === 'function') renderStore(bkMode || 'grade'); } catch (e3) {}
+            try { calculateTotals(); } catch (e4) {}
+            bkRenderPendingNote();
+            bkToast(idx >= 0 ? 'اتمسح الصنف المعلق من الجهاز' : 'الصنف مش موجود في قائمة المعلقات', 'ok', 3500);
+        }
         function bkSyncPendingBtn() {
             var b = document.getElementById('clearPendingBtn');
             if (!b) return;
@@ -4192,6 +4217,20 @@ function bkHBarBind() {
                             </div>` : ``}
                         </div>
                     `;
+                    if (item._pending) {
+                        card.classList.add('bk-pending-card');
+                        var pBadge = document.createElement('div');
+                        pBadge.className = 'bk-pending-badge';
+                        pBadge.textContent = 'على الجهاز فقط — مش على الموقع';
+                        card.insertBefore(pBadge, card.firstChild);
+                        var pDel = document.createElement('button');
+                        pDel.type = 'button';
+                        pDel.className = 'bk-pending-del';
+                        pDel.setAttribute('aria-label', 'امسح الصنف المعلق');
+                        pDel.textContent = '×';
+                        pDel.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); bkDeletePendingItem(item); };
+                        card.insertBefore(pDel, card.firstChild);
+                    }
                     bodyDiv.appendChild(card);
                 });
                 columnDiv.appendChild(bodyDiv);
