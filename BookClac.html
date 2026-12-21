@@ -624,6 +624,10 @@ body .category-body{touch-action:auto !important;}
     </div>
 
     <style>
+/* في وضع تعديل الصنف: الهيدر وشريط البحث ميثبتوش عشان النموذج كله يتوصل له بالسكرول */
+body.bk-editing #topHeader{position:relative !important;}
+body.bk-editing #bkfStandalone{position:static !important;}
+body.bk-editing #editItemRow{scroll-margin-top:8px;}
 @media(max-width:560px){
   #editItemRow{flex-wrap:wrap;overflow-x:visible;padding-bottom:8px;}
   #editItemRow .bk-af{flex:1 1 44%;min-width:0;}
@@ -3798,6 +3802,15 @@ function bkHBarBind() {
             row.style.display = show ? 'flex' : 'none';
             if (acts) acts.style.display = show ? 'flex' : 'none';
             if (btn) btn.textContent = show ? '✏️ حفظ التعديل' : '✏️ تعديل صنف';
+            try { document.body.classList.toggle('bk-editing', !!show); } catch (eCls) {}
+            if (show) {
+                setTimeout(function () {
+                    try {
+                        row.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                        window.scrollBy(0, -8);
+                    } catch (eSc) {}
+                }, 40);
+            }
         }
         function bkSaveItemEdit() {
             var it = (globalExcelData || []).filter(function (x) { return x && x.id === window.__bkEditId; })[0];
