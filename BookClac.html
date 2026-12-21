@@ -3665,7 +3665,7 @@ function bkHBarBind() {
             var box = document.getElementById('bkPendingNote');
             if (!box) return;
             var list = bkPendingList();
-            if (!list.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+            if (!list.length) { box.style.display = 'none'; box.innerHTML = ''; try { bkSyncPendingBtn(); } catch (eSB0) {} return; }
             var names = list.map(function (x) { return x.rawName || x.title || ''; }).filter(Boolean).slice(0, 6).join('، ');
             box.innerHTML = '';
             var txt = document.createElement('div');
