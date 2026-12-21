@@ -2336,14 +2336,17 @@ function bkHBarBind() {
                         if (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) {
                             cellsXml += buildNumberCell(cCover + insertAt, stOf(cCover), newIt.originalPrice);
                         }
-                        cellsXml += buildFormulaCell(cAfter + insertAt, stOf(cAfter), cCover + insertAt + '-' + cCover + insertAt + '*15/100');
+                        var coverVal = (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) ? Number(newIt.originalPrice) : 0;
+                        var afterVal = Math.round((coverVal - coverVal * 15 / 100) * 100) / 100;
+                        cellsXml += buildFormulaCellV(cAfter + insertAt, stOf(cAfter), cCover + insertAt + '-' + cCover + insertAt + '*15/100', afterVal);
                         cellsXml += buildInlineStringCell(cPpub + insertAt, stOf(cPpub), newIt.publisher || '');
                         cellsXml += buildInlineStringCell(cSubj + insertAt, stOf(cSubj), newIt.subject || '');
                         cellsXml += buildInlineStringCell(cGrade + insertAt, stOf(cGrade), newIt.grade || '');
                         if (newIt.publisherDiscount != null && isFinite(newIt.publisherDiscount)) {
                             cellsXml += buildNumberCell(cDisc + insertAt, stOf(cDisc), newIt.publisherDiscount);
-                            cellsXml += buildFormulaCell(cPur + insertAt, stOf(cPur),
-                                'الجدول1[[#This Row],[سعر الغلاف]]-الجدول1[[#This Row],[سعر الغلاف]]*الجدول1[[#This Row],[خصم الناشر]]%');
+                            var purVal = Math.round((coverVal - coverVal * Number(newIt.publisherDiscount) / 100) * 100) / 100;
+                            cellsXml += buildFormulaCellV(cPur + insertAt, stOf(cPur),
+                                'الجدول1[[#This Row],[سعر الغلاف]]-الجدول1[[#This Row],[سعر الغلاف]]*الجدول1[[#This Row],[خصم الناشر]]%', purVal);
                         }
                         if (existingRow) {
                             /* الصف موجود بالفعل في الأكسيل: نحدّث خاناته بدل ما نضيف صف مكرر */
@@ -2383,16 +2386,25 @@ function bkHBarBind() {
                 BK_CUR_INV = newColumnName;
 
                 /* ===== تحت صف الإجمالي: صف «خصم N%» وصف «الصافي» ===== */
-                let existingDiscountRow = 0, existingNetRow = 0;
+                let existingDiscountRow = 0, existingNetRow = 0, discountLabelCol = 'A', netLabelCol = 'A';
                 (function () {
                     let re = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, mm;
+                    let txtOf = function (rowXml, col, rn) {
+                        let c = getCellXml(rowXml, col + rn);
+                        let v = (c.match(/<is><t[^>]*>([\s\S]*?)<\/t><\/is>/i) || [])[1];
+                        if (v == null) { let vv = c.match(/<v>([\s\S]*?)<\/v>/i); v = vv ? vv[1] : ''; }
+                        return String(v || '').trim();
+                    };
                     while ((mm = re.exec(updatedSheetXml)) !== null) {
                         let rn = parseInt(mm[1], 10);
                         if (rn <= endRow) continue;
-                        let aCell = getCellXml(mm[2], 'A' + rn);
-                        let aTxt = (aCell.match(/<is><t[^>]*>([\s\S]*?)<\/t><\/is>/i) || [])[1] || '';
-                        if (!existingDiscountRow && aTxt.indexOf('خصم') === 0) { existingDiscountRow = rn; continue; }
-                        if (!existingNetRow && aTxt.indexOf('الصافي') === 0) { existingNetRow = rn; continue; }
+                        /* اسم الصف ممكن يكون في العمود A أو B أو C — ندوّر في التلاتة */
+                        ['A', 'B', 'C'].forEach(function (col) {
+                            let t = txtOf(mm[2], col, rn);
+                            if (!t) return;
+                            if (!existingDiscountRow && /^خصم/.test(t)) { existingDiscountRow = rn; discountLabelCol = col; }
+                            if (!existingNetRow && /^(الصافي|صافي)/.test(t)) { existingNetRow = rn; netLabelCol = col; }
+                        });
                     }
                 })();
                 let discountRow = existingDiscountRow || (endRow + 1);
@@ -2430,7 +2442,7 @@ function bkHBarBind() {
                     updatedSheetXml = updatedSheetXml.replace(mm[0], rowXml);
                 })();
 
-                let dcells = buildInlineStringCell('A' + discountRow, labelStyle, 'خصم ' + pctText + '%');
+                let dcells = buildInlineStringCell(discountLabelCol + discountRow, labelStyle, 'خصم ' + pctText + '%');
                 invoiceCols.forEach(function (icc) {
                     let base = colSums[icc.col] || 0;
                     dcells += buildFormulaCellV(icc.col + discountRow, sumStyle,
@@ -2454,7 +2466,7 @@ function bkHBarBind() {
                 /* صف «الصافي» = الإجمالي − الخصم */
                 let netRow = existingNetRow ? (existingNetRow + (discountIsNew ? 1 : 0)) : (discountRow + 1);
                 let netIsNew = !existingNetRow;
-                let netCells = buildInlineStringCell('A' + netRow, labelStyle, 'الصافي');
+                let netCells = buildInlineStringCell(netLabelCol + netRow, labelStyle, 'الصافي');
                 invoiceCols.forEach(function (icc) {
                     let base = colSums[icc.col] || 0;
                     let disc = Math.round(base * pctVal) / 100;
