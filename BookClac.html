@@ -2314,12 +2314,15 @@ function bkHBarBind() {
             return m ? parseInt(m[1], 10) : -1;
         }
         function bkNewestInvoiceName(keys) {
-            var best = '', bestN = -2;
+            /* أحدث فاتورة فيها صافي أكبر من صفر (آخر فاتورة فيها أرقام فعلًا)، ولو مفيش يبقى الأحدث */
+            var best = '', bestN = -2, bestData = '', bestDataN = -2;
             (keys || []).forEach(function (k) {
                 var n = bkInvoiceNumber(k);
                 if (n > bestN) { bestN = n; best = k; }
+                var net = Number((BK_INV_SUMMARY[k] || {}).net) || 0;
+                if (net > 0 && n > bestDataN) { bestDataN = n; bestData = k; }
             });
-            return best;
+            return bestData || best;
         }
         function bkPayInvoiceChanged() {
             bkPayUserPicked = true;
