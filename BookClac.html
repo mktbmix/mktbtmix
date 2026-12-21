@@ -595,6 +595,7 @@ body .category-body{touch-action:auto !important;}
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
         <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">💾 حفظ على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
+        <button id="editItemBtn" class="btn-action" style="background:#0891b2; display:none;" onclick="bkEditItemBtnClick()">✏️ تعديل صنف</button>
         <span id="bkPayBox" style="display:none; align-items:center; gap:6px;">
             <span style="font-weight:800; font-size:12px; color:#047857;">💳 دفعة:</span>
             <input id="bkPayAmount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="المبلغ" style="width:92px; padding:6px 8px; border:1.5px solid #16a34a; border-radius:8px; font-weight:800; text-align:center;">
@@ -619,6 +620,20 @@ body .category-body{touch-action:auto !important;}
     <div id="addItemActions" class="bk-addacts" style="display:none;">
         <div class="bk-aacts">
             <button type="button" class="bk-acancel" onclick="bkToggleAddItem(false)">إلغاء</button>
+        </div>
+    </div>
+
+    <div id="editItemRow" class="bk-addrow" style="display:none;">
+        <div class="bk-af" style="min-width:230px;background:#ecfeff;border-color:#0891b2;"><span class="bk-al"><span>بتعدّل</span><i>آخر صنف اتحدد</i></span><input id="ei_info" type="text" readonly tabindex="-1" style="border:0;background:transparent;font-weight:800;width:100%;"></div>
+        <div class="bk-af"><span class="bk-al"><span>كود الصنف</span><i>A</i></span><input id="ei_code" type="text" inputmode="numeric" placeholder="كود الصنف" autocomplete="off"></div>
+        <div class="bk-af"><span class="bk-al"><span>بيان الأصناف</span><i>C</i></span><input id="ei_raw" type="text" placeholder="اسم الصنف" autocomplete="off"></div>
+        <div class="bk-af"><span class="bk-al"><span>سعر الغلاف</span><i>D</i></span><input id="ei_cover" type="text" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+        <div class="bk-af"><span class="bk-al"><span>سعر الشراء</span><i>J</i></span><input id="ei_purchase" type="text" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+        <div class="bk-af" id="ei_warn" style="display:none;min-width:300px;background:#fef2f2;border-color:#dc2626;color:#991b1b;font-size:12px;font-weight:700;align-items:center;"></div>
+    </div>
+    <div id="editItemActions" class="bk-addacts" style="display:none;">
+        <div class="bk-aacts">
+            <button type="button" class="bk-acancel" onclick="bkToggleEditItem(false)">إلغاء</button>
         </div>
     </div>
 
@@ -763,6 +778,7 @@ body .category-body{touch-action:auto !important;}
                 document.getElementById('invoiceColumnNameInput').style.display = 'block';
                 document.getElementById('PrntBtn').style.display = 'flex';
                 document.getElementById('addItemBtn').style.display = 'flex';
+                var eib = document.getElementById('editItemBtn'); if (eib) eib.style.display = 'flex';
                 (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='inline-flex';})();
 
                 renderStore(bkMode || 'grade');
@@ -875,6 +891,16 @@ body .category-body{touch-action:auto !important;}
                     coverPriceStart: coverStartText,
                     lastPriceEdit: 'none',
                     currentStock: parseFloat(row['الرصيد الحالي']) || 0,
+                    /* كميات الصنف في كل فاتورة شراء مسجلة — بتستخدم في منع تغيير الكود اللي ليه حركة */
+                    invQty: (function () {
+                        var m = {};
+                        Object.keys(row).forEach(function (k) {
+                            if (String(k).indexOf('فاتورة شراء') !== 0) return;
+                            var v = parseFloat(row[k]);
+                            if (isFinite(v) && v) m[k] = v;
+                        });
+                        return m;
+                    })(),
                     qty: 0,
                     selected: false
                 };
@@ -2927,6 +2953,28 @@ function bkHBarBind() {
                     });
                 }
 
+                /* تعديلات الاسم والكود اللي جت من زر «تعديل صنف» */
+                for (let er = dataRowStart; er <= dataRowEnd; er++) {
+                    let eIt = globalExcelData[er - dataRowStart];
+                    if (!eIt || (!eIt._editedName && !eIt._editedCode)) continue;
+                    let eRowMatch = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + er + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'));
+                    if (!eRowMatch) continue;
+                    let eRowXml = eRowMatch[0];
+                    let codeCol = bkCol('كود الصنف', 'A'), nameCol = bkCol('بيان الأصناف', 'C');
+                    let pairs = [];
+                    if (eIt._editedCode) pairs.push([codeCol + er, String(eIt.itemCode == null ? '' : eIt.itemCode).trim()]);
+                    if (eIt._editedName) pairs.push([nameCol + er, String(eIt.rawName || '')]);
+                    pairs.forEach(function (pp) {
+                        let ref = pp[0], val = pp[1];
+                        let oldCell = getCellXmlExact(eRowXml, ref);
+                        let st = oldCell ? ((oldCell.match(/\ss="[^"]*"/) || [''])[0]) : '';
+                        let cell = '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t>' + escapeXml(val) + '</t></is></c>';
+                        eRowXml = oldCell ? eRowXml.replace(oldCell, cell) : eRowXml.replace('</row>', cell + '</row>');
+                    });
+                    updatedSheetXml = updatedSheetXml.replace(eRowMatch[0], eRowXml);
+                    eIt._editedName = false; eIt._editedCode = false;
+                }
+
                 updatedSheetXml = updatedSheetXml.replace(/spans="\d+:\d+"/g, `spans="${startCol}:${newCol}"`);
                 updatedSheetXml = updatedSheetXml.replace(
                     /(<dimension\b[^>]*\bref=")[^"]+("[^>]*\/>)/i,
@@ -3672,6 +3720,87 @@ function bkHBarBind() {
                 }
                 bkAddPreview();
             }
+        }
+
+        /* ===== تعديل صنف: بيشتغل على آخر صنف اتحدد ===== */
+        function bkItemHasMovement(it) {
+            if (!it) return false;
+            var m = it.invQty || {};
+            for (var k in m) { if (Number(m[k]) > 0) return true; }
+            return false;
+        }
+        function bkFindLastSelectedItem() {
+            var list = globalExcelData || [];
+            var id = (typeof lastModifiedItemId === 'number') ? lastModifiedItemId : null;
+            if (id != null) {
+                var hit = list.filter(function (x) { return x && x.id === id; })[0];
+                if (hit && hit.selected && !isItemLocked(hit)) return hit;
+            }
+            var last = null;
+            list.forEach(function (x) { if (x && x.selected && !isItemLocked(x)) last = x; });
+            return last;
+        }
+        function bkEditItemBtnClick() {
+            var row = document.getElementById('editItemRow');
+            if (row && row.style.display !== 'none') { bkSaveItemEdit(); return; }
+            bkToggleEditItem(true);
+        }
+        function bkToggleEditItem(force) {
+            var row = document.getElementById('editItemRow');
+            var acts = document.getElementById('editItemActions');
+            var btn = document.getElementById('editItemBtn');
+            if (!row) return;
+            var show = (typeof force === 'boolean') ? force : (row.style.display === 'none');
+            if (show) {
+                var it = bkFindLastSelectedItem();
+                if (!it) { bkToast('اختار صنف الأول (دوس على الكارت) وبعدها اضغط «تعديل صنف»', 'warn', 9000); return; }
+                window.__bkEditId = it.id;
+                var hasMov = bkItemHasMovement(it);
+                document.getElementById('ei_code').value = String(it.itemCode == null ? '' : it.itemCode);
+                document.getElementById('ei_raw').value = String(it.rawName || '');
+                document.getElementById('ei_cover').value = String(it.coverPriceInput == null ? '' : it.coverPriceInput);
+                document.getElementById('ei_purchase').value = String(it.purchasePriceInput == null ? '' : it.purchasePriceInput);
+                var codeEl = document.getElementById('ei_code');
+                codeEl.readOnly = !!hasMov;
+                codeEl.style.background = hasMov ? '#f1f5f9' : '';
+                var info = document.getElementById('ei_info');
+                if (info) info.value = (it.title || '') + ' — ' + (hasMov ? 'ليه حركة في فاتورة' : 'مفيش عليه حركة');
+                var warn = document.getElementById('ei_warn');
+                if (warn) {
+                    warn.style.display = hasMov ? 'flex' : 'none';
+                    warn.textContent = hasMov ? 'عليه كمية في فاتورة شراء مسجلة، فالكود ما بيتغيّرش (عشان ما يكسرش ربط الفواتير). الاسم والسعر مسموحين.' : '';
+                }
+            }
+            row.style.display = show ? 'flex' : 'none';
+            if (acts) acts.style.display = show ? 'flex' : 'none';
+            if (btn) btn.textContent = show ? '✏️ حفظ التعديل' : '✏️ تعديل صنف';
+        }
+        function bkSaveItemEdit() {
+            var it = (globalExcelData || []).filter(function (x) { return x && x.id === window.__bkEditId; })[0];
+            if (!it) { bkToast('مفيش صنف محدد', 'warn', 9000); return; }
+            var newCode = String((document.getElementById('ei_code') || {}).value || '').trim();
+            var newRaw = String((document.getElementById('ei_raw') || {}).value || '').trim().replace(/\s+/g, ' ');
+            var coverNum = parsePurchaseNumber((document.getElementById('ei_cover') || {}).value);
+            var purchNum = parsePurchaseNumber((document.getElementById('ei_purchase') || {}).value);
+            var oldCode = String(it.itemCode == null ? '' : it.itemCode).trim();
+            var oldRaw = String(it.rawName || '').trim();
+            var codeChanged = (newCode !== oldCode);
+            if (codeChanged && bkItemHasMovement(it)) {
+                bkToast('الكود مش هيتغير: الصنف «' + (it.title || '') + '» عليه كمية في فاتورة شراء مسجلة. الاسم والسعر بس هيتحفظوا.', 'warn', 0);
+                newCode = oldCode; codeChanged = false;
+            }
+            var changed = false;
+            if (codeChanged) { it.itemCode = newCode; it._editedCode = true; changed = true; }
+            if (newRaw && newRaw !== oldRaw) { it.rawName = newRaw; it.title = newRaw; it._editedName = true; changed = true; }
+            var hasCover = isFinite(coverNum) && coverNum > 0;
+            var hasPurch = isFinite(purchNum) && purchNum > 0;
+            if (hasCover) { it.coverPriceInput = formatPriceShort(coverNum); it.lastPriceEdit = 'cover'; changed = true; }
+            if (hasPurch) { it.purchasePriceInput = formatPurchaseInput(purchNum); if (!hasCover) it.lastPriceEdit = 'purchase'; changed = true; }
+            bkToggleEditItem(false);
+            if (!changed) { bkToast('مفيش تغيير اتحفظ', 'warn', 8000); return; }
+            try { renderStore(bkMode || 'grade'); } catch (e) {}
+            try { calculateTotals(); } catch (e2) {}
+            bkToast('اتحفظ التعديل على «' + (it.rawName || it.title) + '». اضغط «💾 حفظ على الموقع» عشان ينزل في الأكسيل.', 'ok', 14000);
         }
 
         function bkAddItemBtnClick() {
