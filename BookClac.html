@@ -5711,7 +5711,15 @@ mktbPaintBadge();
   var ready = false;
 
   function adminOn() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
-  function items() { return (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : []; }
+  /* ===== لستة الأصناف الكاملة (مش المفلترة) — الفاتورة ما تتأثرش بالبحث ===== */
+  var ALLITEMS = [];
+  function syncAllItems() {
+    var q = String(((document.getElementById('bkStandQ') || {}).value) || '').trim();
+    var cur = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
+    if (!cur.length) return;
+    if (!q || cur.length >= ALLITEMS.length) ALLITEMS = cur.slice();
+  }
+  function items() { return ALLITEMS.length ? ALLITEMS : ((typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : []); }
   function toast(t, c, ms) { if (typeof bkToast === 'function') bkToast(t, c || 'ok', ms || 9000); }
 
   function isUnreleased(it) {
@@ -5817,6 +5825,7 @@ mktbPaintBadge();
 
   /* ---------- تطبيق السويتشين ---------- */
   function applySwitches() {
+    syncAllItems();
     var bar = document.getElementById('bkSwitchBar');
     if (bar) bar.style.display = adminOn() ? 'flex' : 'none';
 
@@ -6013,6 +6022,7 @@ mktbPaintBadge();
   function renderTable() {
     var body = document.getElementById('bkInvBody');
     if (!body) return;
+    syncAllItems();
     var list = invoiceItems();
     var cnt = document.getElementById('bkInvCount');
     if (cnt) cnt.textContent = list.length ? (list.length + ' صنف — التعديل بالكتابة جوه الخانة وEnter يحفظ') : 'مفيش أصناف في الفاتورة — اختار صنف من الكومبو أو ابحث فوق واضغط Enter';
@@ -6190,6 +6200,7 @@ mktbPaintBadge();
     if (!inp || inp === searchEl) return;
     searchEl = inp;
     inp.addEventListener('input', function () { if (S.hideCards) fillNameCombo(); });
+    inp.addEventListener('search', function () { setTimeout(function () { syncAllItems(); if (S.hideCards) { fillNameCombo(); renderTable(); } }, 60); });
   }
 
   /* ---------- تشغيل ---------- */
