@@ -5836,6 +5836,12 @@ mktbPaintBadge();
     });
 
     /* ٢: إخفاء قسم الكروت وإظهار البديل */
+    ensureSearchBtn();
+    var sb = document.getElementById('bkAddFromSearch');
+    if (sb) sb.style.display = (S.hideCards && adminOn()) ? '' : 'none';
+    var pb = document.getElementById('bkAddLineBtn');
+    if (pb) pb.style.display = (S.hideCards && adminOn()) ? '' : 'none';
+
     var scrollArea = document.querySelector('.scroll-nav-container');
     if (scrollArea) scrollArea.style.display = S.hideCards ? 'none' : '';
     if (S.hideCards) {
@@ -5868,6 +5874,7 @@ mktbPaintBadge();
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:800;color:#64748b;">المادة<select id="bkFltSub" style="border:1.5px solid #16a34a;border-radius:10px;padding:7px 10px;font-family:inherit;font-weight:800;font-size:12.5px;min-width:130px;background:#fff;"></select></label>' +
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:800;color:#64748b;">الصف الدراسي<select id="bkFltGrade" style="border:1.5px solid #16a34a;border-radius:10px;padding:7px 10px;font-family:inherit;font-weight:800;font-size:12.5px;min-width:150px;background:#fff;"></select></label>' +
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:800;color:#64748b;flex:1;min-width:240px;">اسم الصنف (بيتفلتر بالبحث فوق)<select id="bkFltName" style="width:100%;border:1.5px solid #0891b2;border-radius:10px;padding:7px 10px;font-family:inherit;font-weight:800;font-size:12.5px;background:#fff;"></select></label>' +
+      '<button type="button" id="bkAddLineBtn" style="border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:15px;padding:12px 18px;cursor:pointer;box-shadow:0 2px 6px rgba(22,163,74,.3);white-space:nowrap;">➕ إضافة للفاتورة</button>' +
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:800;color:#64748b;">كود الصنف<input id="bkFltCode" readonly style="width:110px;border:1.5px solid #16a34a;border-radius:10px;padding:7px 10px;font-family:inherit;font-weight:800;font-size:12.5px;text-align:center;background:#f8fafc;"></label>' +
       '</div>' +
       '<div style="margin-top:10px;background:#fff;border:1.5px solid #b7e0c3;border-radius:14px;overflow:hidden;">' +
@@ -5891,6 +5898,15 @@ mktbPaintBadge();
       var code = document.getElementById('bkFltCode');
       var it = findItemByName(nm.value);
       if (code) code.value = it ? String(it.itemCode || '') : '';
+    });
+    var addBtn = document.getElementById('bkAddLineBtn');
+    if (addBtn) addBtn.addEventListener('click', function () { addSelectedFromCombo(); });
+    ['bkFltPub', 'bkFltSub', 'bkFltGrade', 'bkFltName'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); addSelectedFromCombo(); }
+      });
     });
     fillCombos();
     renderTable();
@@ -5950,6 +5966,39 @@ mktbPaintBadge();
     if (!t) return null;
     return items().filter(function (it) { return it && (String(it.title || '') === t || String(it.rawName || '') === t); })[0] || null;
   }
+  function addSelectedFromCombo() {
+    var nm = document.getElementById('bkFltName');
+    var it = findItemByName(nm && nm.value);
+    if (!it) { var pool = filterPool(); it = pool[0]; }
+    if (!it) { toast('اختار صنف الأول', 'warn', 6000); return; }
+    addToInvoice(it);
+    if (nm) nm.value = String(it.title || it.rawName || '');
+    var code = document.getElementById('bkFltCode');
+    if (code) code.value = String(it.itemCode || '');
+  }
+  function addFromSearch() {
+    var pool = filterPool();
+    if (!pool.length) { toast('مفيش نتايج للبحث ده', 'warn', 6000); return; }
+    var it = pool[0];
+    addToInvoice(it);
+    fillNameCombo();
+    var nm = document.getElementById('bkFltName');
+    if (nm) nm.value = String(it.title || it.rawName || '');
+    var code = document.getElementById('bkFltCode');
+    if (code) code.value = String(it.itemCode || '');
+  }
+  function ensureSearchBtn() {
+    var row = document.querySelector('#bkfStandalone .row');
+    if (!row || document.getElementById('bkAddFromSearch')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'bkAddFromSearch';
+    b.textContent = '➕ للفاتورة';
+    b.style.cssText = 'flex:0 0 auto;border:0;border-radius:999px;background:#16a34a;color:#fff;font-family:Cairo,sans-serif;font-weight:900;font-size:13px;padding:9px 12px;cursor:pointer;white-space:nowrap;';
+    b.addEventListener('click', function () { addFromSearch(); });
+    row.appendChild(b);
+  }
+
   function addToInvoice(it) {
     if (!it) return;
     if (!(Number(it.qty) > 0)) { it.qty = 1; it.selected = true; }
