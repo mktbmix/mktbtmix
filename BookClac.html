@@ -463,7 +463,8 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
   }
   body:not(.bkembed2) .sections-wrapper{align-items:flex-start;}
   body:not(.bkembed2) .category-column{height:auto;max-height:none;}
-  body:not(.bkembed2) .category-body{max-height:none;flex:0 0 auto;min-height:0;overflow-y:visible;}
+  /* العمود بيقف عند أقصى ارتفاعه المقصود (600px) وبيسكرول جوه نفسه — الصفحة متبقاش طويلة */
+  body:not(.bkembed2) .category-body{flex:0 0 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
   body:not(.bkembed2) .category-header{position:relative;z-index:4;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
   /* سطر «ظهر N صنف» يبقى بارتفاع ثابت عشان الشريط ما يتنطّش وانت بتكتب */
   body:not(.bkembed2) #bkfStandalone .cnt{height:19px;line-height:19px;padding:4px 4px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
