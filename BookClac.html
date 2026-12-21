@@ -212,6 +212,10 @@
         #bkToast.saving{ background:#b45309; }
         #bkToast.ok{ background:#065f46; }
         #bkToast.warn{ background:#b91c1c; }
+        @media (max-width:520px){
+          #bkPayBox{flex-wrap:wrap; row-gap:8px;}
+          #bkPayBox #bkPayInvoice{max-width:135px;}
+        }
         .bk-confirm-overlay{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;box-sizing:border-box;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:100000;padding:16px;direction:rtl;overflow:auto;}
         .bk-confirm-box{background:#fff;border-radius:16px;padding:18px 16px 14px;max-width:420px;width:100%;box-sizing:border-box;box-shadow:0 18px 40px rgba(0,0,0,.28);font-family:'Cairo',sans-serif;}
         .bk-confirm-title{font-weight:900;font-size:16.5px;color:#0f172a;margin-bottom:8px;text-align:center;}
