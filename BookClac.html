@@ -7037,7 +7037,19 @@ mktbPaintBadge();
         var typed = prompt('اكتب ' + (k === 'pubName' ? 'دار النشر' : k === 'subjName' ? 'المادة' : 'الصف') + ' الجديدة:');
         if (!typed || !String(typed).trim()) { renderPanel(); return; }
         typed = String(typed).trim();
-        if (k === 'pubName') r.pubName = typed;
+        if (k === 'pubName') {
+          r.pubName = typed;
+          if (NV.pendingDisc) {
+            bkPubDiscSet(typed, NV.pendingDisc);
+            var pv3 = bkPubDiscOf(typed);
+            if (pv3 != null) {
+              r.disc = pv3;
+              var cb3 = parseFloat(arDigits(r.cov));
+              if (isFinite(cb3) && cb3 > 0) r.pub = fmt2(Math.floor((cb3 * (1 - pv3 / 100)) * 100) / 100);
+            }
+            NV.pendingDisc = '';
+          }
+        }
         if (k === 'subjName') r.subjName = typed;
         if (k === 'gradeName') r.gradeName = typed;
         renderPanel(); return;
