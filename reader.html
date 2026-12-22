@@ -202,6 +202,48 @@
       });
       return chain.then(function () { return header; });
     }).then(function (header) {
+      if (!header) {
+        /* مفيش سطر عناوين واضح: نجمّع الأعمدة من أماكن الأرقام نفسها */
+        var all = [];
+        for (var yy = 0; yy < bs.length; yy++) { all.push(bs[yy]); }
+        return fallbackColumns(cv, bs).then(function (h2) { return readWithHeader(cv, bs, h2, onStep); });
+      }
+      return readWithHeader(cv, bs, header, onStep);
+    });
+  }
+
+  function fallbackColumns(cv, bs) {
+    return workers().then(function () {
+      var xs = [], chain = Promise.resolve();
+      bs.forEach(function (b) {
+        chain = chain.then(function () {
+          var bandCv = crop(cv, 0, b[0], cv.width, b[1] - b[0], Math.min(1.6, 1400 / cv.width));
+          return engW.recognize(bandCv, {}, { blocks: true, text: true }).then(function (r) {
+            var words = [];
+            if (r.data.words && r.data.words.length) words = r.data.words;
+            else (r.data.blocks || []).forEach(function (bl) { (bl.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { (l.words || []).forEach(function (w) { words.push(w); }); }); }); });
+            var k = cv.width / bandCv.width;
+            words.forEach(function (w) {
+              var t = String(w.text || '').replace(/[^\d.]/g, '');
+              if (t && /^\d+(\.\d+)?$/.test(t)) xs.push([w.bbox.x0 * k, w.bbox.x1 * k]);
+            });
+          }, function () {});
+        });
+      });
+      return chain.then(function () {
+        var cs = xs.slice().sort(function (a, b) { return a[0] - b[0]; });
+        var cl = [], cur = [];
+        cs.forEach(function (v) { if (cur.length && v[0] - cur[cur.length - 1][0] <= 45) cur.push(v); else { if (cur.length) cl.push(cur); cur = [v]; } });
+        if (cur.length) cl.push(cur);
+        cl = cl.filter(function (g) { return g.length >= 4; }).sort(function (a, b) { return b[0][0] - a[0][0]; });
+        var mk = function (g) { return g ? { x0: g[0][0], x1: g[g.length - 1][1] } : null; };
+        return { code: mk(cl[1]), qty: mk(cl[cl.length - 3]), price: mk(cl[cl.length - 2]), total: mk(cl[cl.length - 1]), disc: null, y: null };
+      });
+    });
+  }
+
+  function readWithHeader(cv, bs, header, onStep) {
+    {
       var rows = [];
       var chain = Promise.resolve();
       bs.forEach(function (b, i) {
@@ -245,7 +287,7 @@
         });
       });
       return chain.then(function () { if (onStep) onStep(1); return rows; });
-    });
+    }
   }
 
   /* ---------- من PDF ---------- */
