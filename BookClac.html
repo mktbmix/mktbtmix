@@ -6491,6 +6491,7 @@ mktbPaintBadge();
 
 
 
+
 /* ===== الفاتورة الجديدة (PDF) — أدمن فقط ===== */
 (function () {
   if (window.__bkNewInvoiceLoaded) return;
@@ -7563,6 +7564,7 @@ mktbPaintBadge();
       bkGhGet('invoices/' + name + '.rows.json').then(function (r) {
         if (r.ok) {
           clearInterval(BK_POLL.iv); BK_POLL.iv = null;
+          if (BK_POLL.vis) { document.removeEventListener('visibilitychange', BK_POLL.vis); window.removeEventListener('focus', BK_POLL.vis); BK_POLL.vis = null; }
           bkUpStatus('✅ وصلت السطور — بفتح المراجعة…');
           applyRowsJson(r.text);
           return;
@@ -7577,6 +7579,15 @@ mktbPaintBadge();
     };
     tick();
     BK_POLL.iv = setInterval(tick, 15000);
+    /* الموبايل بيوقف المؤقتات في الخلفية — نفحص فورًا أول ما يرجع للصفحة */
+    if (!BK_POLL.vis) {
+      BK_POLL.vis = function () {
+        if (document.hidden || !BK_POLL.iv) return;
+        try { tick(); } catch (e) {}
+      };
+      document.addEventListener('visibilitychange', BK_POLL.vis);
+      window.addEventListener('focus', BK_POLL.vis);
+    }
   }
   function applyRowsJson(txt) {
     var j = null;
@@ -7803,6 +7814,7 @@ mktbPaintBadge();
   document.addEventListener('DOMContentLoaded', mountBtn);
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; } };
 })();
+
 
 
 
