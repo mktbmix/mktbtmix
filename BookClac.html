@@ -7482,11 +7482,13 @@ mktbPaintBadge();
       /* الكود: أول رقم صحيح طويل في أول السطر */
       if (rest.length && cells.length && /^\d+$/.test(cells[0])) { code = cells[0]; rest.shift(); }
       var qty = '', pub = '', cov = '';
-      var ints = rest.filter(function (n) { return n.v === Math.round(n.v); });
-      var decs = rest.filter(function (n) { return n.v !== Math.round(n.v); });
-      if (ints.length) qty = String(ints[0].v);
-      if (decs.length) { pub = fmt2(decs[0].v); if (decs.length > 1) cov = fmt2(decs[1].v); }
-      else if (ints.length >= 3) { pub = fmt2(ints[1].v); cov = fmt2(ints[2].v); }
+      var qi = -1, pi = -1, ci = -1, i2;
+      for (i2 = 0; i2 < rest.length; i2++) { if (qi < 0 && rest[i2].v === Math.round(rest[i2].v) && rest[i2].v > 0 && rest[i2].v < 1000) qi = i2; }
+      for (i2 = 0; i2 < rest.length; i2++) { if (i2 !== qi && pi < 0 && rest[i2].v !== Math.round(rest[i2].v)) pi = i2; }
+      for (i2 = 0; i2 < rest.length; i2++) { if (i2 !== qi && i2 !== pi && ci < 0) ci = i2; }
+      if (qi >= 0) qty = String(rest[qi].v);
+      if (pi >= 0) pub = fmt2(rest[pi].v);
+      if (ci >= 0) cov = fmt2(rest[ci].v);
       if (!name && !code) return;
       out.push({ code: code, qty: qty || '1', pub: pub, cov: cov, name: name, pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
     });
