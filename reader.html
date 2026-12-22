@@ -243,51 +243,77 @@
   }
 
   function readWithHeader(cv, bs, header, onStep) {
-    {
-      var rows = [];
-      var chain = Promise.resolve();
-      bs.forEach(function (b, i) {
-        if (header && header.y && Math.abs(b[0] - header.y[0]) < 6) return;   /* سطر العناوين */
-        chain = chain.then(function () {
-          if (onStep) onStep(0.1 + 0.85 * (i / bs.length));
-          var h = b[1] - b[0];
-          if (h < 26) return;
-          var cellFor = function (col, pad) {
-            if (!col) return null;
-            var x0 = Math.max(0, col.x0 - pad), x1 = Math.min(cv.width, col.x1 + pad);
-            return crop(cv, x0, b[0], Math.max(18, x1 - x0), h, 3.0);
-          };
-          var numCell = function (col, pad) { var c = cellFor(col, pad); return c ? ocrNum(c) : Promise.resolve(null); };
-          var pCode = numCell(header && header.code, 26);
-          var pQty = numCell(header && header.qty, 18);
-          var pPrice = numCell(header && header.price, 18);
-          var pTotal = numCell(header && header.total, 18);
-          var nameCv = null;
-          if (header && header.code && header.qty) {
-            var nx0 = Math.min(header.code.x0, cv.width), nx1 = header.qty.x1;
-            var left = Math.max(0, Math.min(nx0, nx1)), right = Math.min(cv.width, Math.max(nx0, nx1));
-            if (right - left > 60) nameCv = crop(cv, left + 6, b[0], right - left - 12, h, 2.4);
+    var rows = [];
+    var chain = Promise.resolve();
+    bs.forEach(function (b, i) {
+      if (header && header.y && Math.abs(b[0] - header.y[0]) < 6) return;
+      chain = chain.then(function () {
+        if (onStep) onStep(0.1 + 0.85 * (i / bs.length));
+        var h = b[1] - b[0];
+        if (h < 26) return;
+        var bandCv = crop(cv, 0, b[0], cv.width, h, Math.min(1.7, 1500 / cv.width));
+        return engW.recognize(bandCv, {}, { blocks: true, text: true }).then(function (r) {
+          var words = [];
+          if (r.data.words && r.data.words.length) words = r.data.words;
+          else (r.data.blocks || []).forEach(function (bl) { (bl.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { (l.words || []).forEach(function (w) { words.push(w); }); }); }); });
+          var k = cv.width / bandCv.width;
+          var toks = [];
+          words.forEach(function (w) {
+            var t = String(w.text || '').replace(/[^\d.]/g, '');
+            if (t && /^\d+(\.\d+)?$/.test(t)) toks.push({ v: parseFloat(t), x0: w.bbox.x0 * k, x1: w.bbox.x1 * k });
+          });
+          if (toks.length < 2) return;
+          toks.sort(function (a, b2) { return a.x0 - b2.x0; });   /* من الشمال لليمين */
+          /* الخصم = أقصى الشمال وقيمه صغيرة (0-1) */
+          if (toks.length >= 4 && toks[0].v <= 1.5) toks.shift();
+          var decs = toks.filter(function (t) { return t.v !== Math.round(t.v); });
+          var ints = toks.filter(function (t) { return t.v === Math.round(t.v); });
+          var price = null, total = null, qty = null, code = null;
+          if (decs.length >= 2) {
+            decs.sort(function (a, b2) { return a.x0 - b2.x0; });
+            total = decs[0].v; price = decs[1].v;
+          } else if (decs.length === 1) { price = decs[0].v; }
+          var bigInts = ints.filter(function (t) { return t.v >= 20; });
+          if (bigInts.length) code = bigInts[bigInts.length - 1].v;
+          var smallInts = ints.filter(function (t) { return t.v > 0 && t.v <= 300 && t.v !== code; });
+          if (smallInts.length) qty = smallInts[0].v;
+          /* تصحيح بالعلاقة كمية × سعر = إجمالي */
+          if (qty && price && total && Math.abs(qty * price - total) > Math.max(0.05, total * 0.005)) {
+            var found = null, all = toks.map(function (t) { return t.v; });
+            for (var a = 0; a < all.length; a++) for (var b3 = 0; b3 < all.length; b3++) for (var c3 = 0; c3 < all.length; c3++) {
+              if (a === b3 || b3 === c3 || a === c3) continue;
+              var q = all[a], pr = all[b3], tt = all[c3];
+              if (q !== Math.round(q) || q <= 0 || q > 300) continue;
+              if (pr === Math.round(pr) || pr < 5) continue;
+              if (Math.abs(q * pr - tt) <= Math.max(0.05, tt * 0.005)) { found = [q, pr, tt]; break; }
+            }
+            if (found) { qty = found[0]; price = found[1]; total = found[2]; }
           }
-          var pName = nameCv ? ocrText(nameCv) : Promise.resolve('');
-          return Promise.all([pCode, pQty, pPrice, pTotal, pName]).then(function (v) {
-            var code = v[0], qty = v[1], price = v[2], total = v[3], nm = String(v[4] || '').replace(/^[\d\s.|:،]+/, '').trim();
-            if (code == null && qty == null && !nm) return;
-            var r = {
+          if (code == null && !price && !qty) return;
+          var codeTok = null, qtyTok = null;
+          toks.forEach(function (t) { if (code != null && t.v === code && !codeTok) codeTok = t; });
+          toks.forEach(function (t) { if (qty != null && t.v === qty && !qtyTok) qtyTok = t; });
+          var nx0 = qtyTok ? qtyTok.x1 : cv.width * 0.42, nx1 = codeTok ? codeTok.x0 : cv.width * 0.92;
+          if (nx1 - nx0 < 60) { nx0 = cv.width * 0.42; nx1 = cv.width * 0.92; }
+          var nmCv = crop(cv, Math.max(0, nx0), b[0], Math.max(30, nx1 - nx0), h, 2.4);
+          return ocrText(nmCv).then(function (nm) {
+            nm = String(nm || '').replace(/^[\d\s.|:،]+/, '').trim();
+            var r2 = {
               code: code != null ? String(Math.round(code)) : '',
               qty: qty != null ? String(Math.round(qty)) : '',
               pub: price != null ? fmt2(price) : '', cov: '', name: nm,
               pubName: '', subjName: '', gradeName: '', disc: 18, match: null,
               ocr: { qty: qty, price: price, total: total }
             };
-            var mathOk = (qty != null && price != null && total != null) ? Math.abs(qty * price - total) <= Math.max(0.05, total * 0.004) : false;
+            var mathOk = (qty != null && price != null && total != null) ? Math.abs(qty * price - total) <= Math.max(0.05, total * 0.005) : false;
             var nameOk = nm && nm.replace(/\s/g, '').length >= 6;
-            r.flag = (mathOk && nameOk) ? 'ok' : ((mathOk || nameOk) ? 'check' : 'bad');
-            rows.push(r);
-          });
-        });
+            r2.flag = (mathOk && nameOk) ? 'ok' : ((mathOk || nameOk) ? 'check' : 'bad');
+            rows.push(r2);
+          }, function () { });
+        }, function () {});
       });
-      return chain.then(function () { if (onStep) onStep(1); return rows; });
-    }
+    });
+    return chain.then(function () { if (onStep) onStep(1); return rows; });
   }
 
   /* ---------- من PDF ---------- */
