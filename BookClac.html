@@ -6523,6 +6523,12 @@ mktbPaintBadge();
   /* ---------- اسم عمود الفاتورة: فاتورة شراء - <دار> <تاريخ> - <رقم> ---------- */
   function nextInvNumber() {
     var max = 0;
+    try {
+      [].slice.call(document.querySelectorAll('#bkPayInvoice option')).forEach(function (o) {
+        var m = String(o.textContent || '').match(/(\d+)\s*$/);
+        if (m) max = Math.max(max, parseInt(m[1], 10));
+      });
+    } catch (e0) {}
     data().forEach(function (it) {
       if (!it || !it.invQty) return;
       Object.keys(it.invQty).forEach(function (k) {
@@ -6534,7 +6540,7 @@ mktbPaintBadge();
   }
   function dominantPublisher(rows) {
     var c = {};
-    rows.forEach(function (r) { var p = String(r.pub || '').trim(); if (p) c[p] = (c[p] || 0) + 1; });
+    rows.forEach(function (r) { var p = String((r.match && r.match.publisher) || r.pubName || '').trim(); if (p) c[p] = (c[p] || 0) + 1; });
     var best = '', n = 0;
     Object.keys(c).forEach(function (k) { if (c[k] > n) { n = c[k]; best = k; } });
     return best;
@@ -6592,36 +6598,58 @@ mktbPaintBadge();
   }
   /* سطر → {code, name, qty, pub, cov} */
   function parseLine(line) {
-    var t = arDigits(line).replace(/[،,]/g, '').replace(/\s+/g, ' ').trim();
+    var t = arDigits(line).replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[،,]/g, '').replace(/\s+/g, ' ').trim();
     if (!t || t.length < 4) return null;
     var toks = t.split(' ');
     var nums = [];
     toks.forEach(function (w, i) {
-      if (/^\d+(\.\d+)?$/.test(w)) nums.push({ i: i, v: parseFloat(w), int: /^\d+$/.test(w) });
+      if (/^\d+(\.\d+)?$/.test(w)) nums.push({ i: i, v: parseFloat(w), dec: w.indexOf('.') > -1, digits: w.replace(/\./g, '').length });
     });
     if (nums.length < 2) return null;
-    var code = '', qty = '', pub = '', cov = '';
     var used = {};
-    /* ممكن يكون فيه عمود «م» قبل الكود */
-    if (nums[0].i <= 1 && nums[0].int && nums.length > 1 && nums[1].int && nums[0].v <= 50 && nums[1].v > nums[0].v && nums[1].i <= 3) {
-      used[nums[0].i] = 1;   /* رقم السطر */
-      code = String(nums[1].v); used[nums[1].i] = 1;
-    } else if (nums[0].i <= 1 && nums[0].int && String(nums[0].v).length >= 2) { code = String(nums[0].v); used[nums[0].i] = 1; }
-    var prices = nums.slice(-2);
-    var a = prices[0], b = prices[1];
-    if (a.v > 0 && b.v > 0) {
-      var big = Math.max(a.v, b.v), small = Math.min(a.v, b.v);
-      if (small / big >= 0.6 && small / big <= 0.99) { cov = big; pub = small; }
-      else { pub = a.v; cov = b.v; }
-      used[a.i] = 1; used[b.i] = 1;
+    var code = '', qty = '', pub = '', cov = '';
+
+    /* 1) السعرين: الأرقام العشرية، ونختار الزوج اللي نسبته أقرب لخصم الدار */
+    var decs = nums.filter(function (n) { return n.dec; });
+    var pair = null;
+    if (decs.length >= 2) {
+      var bestScore = 1e9;
+      for (var a = 0; a < decs.length; a++) {
+        for (var b = a + 1; b < decs.length; b++) {
+          var hi = Math.max(decs[a].v, decs[b].v), lo = Math.min(decs[a].v, decs[b].v);
+          if (lo <= 0 || hi <= 0) continue;
+          var ratio = lo / hi;
+          if (ratio <= 0.5 || ratio >= 1) continue;
+          var sc = Math.abs(ratio - 0.82);
+          if (sc < bestScore) { bestScore = sc; pair = [decs[a], decs[b]]; }
+        }
+      }
+      if (!pair) pair = [decs[0], decs[1]];
+    } else if (decs.length === 1) {
+      pair = [decs[0]];
     }
-    var qi = null;
-    for (var k = nums.length - 3; k >= 0; k--) {
-      if (used[nums[k].i]) continue;
-      if (nums[k].int && nums[k].v > 0 && nums[k].v < 100000) { qi = nums[k]; break; }
+    if (pair && pair.length === 2) {
+      var hi2 = Math.max(pair[0].v, pair[1].v), lo2 = Math.min(pair[0].v, pair[1].v);
+      if (lo2 > 0 && hi2 > 0 && lo2 / hi2 > 0.5 && lo2 / hi2 < 1) { cov = hi2; pub = lo2; }
+      else { pub = pair[0].v; cov = pair[1].v; }
+      used[pair[0].i] = 1; used[pair[1].i] = 1;
+    } else if (pair && pair.length === 1) {
+      cov = pair[0].v; used[pair[0].i] = 1;
     }
-    if (qi) { qty = String(qi.v); used[qi.i] = 1; }
-    var name = toks.filter(function (w, i) { return !used[i]; }).join(' ').trim();
+
+    /* 2) الأعداد الصحيحة: الأطول رقمًا = الكود، وأصغر واحد = رقم السطر، والتاني = الكمية */
+    var ints = nums.filter(function (n) { return !n.dec && !used[n.i]; });
+    ints.sort(function (x, y) { return y.digits - x.digits; });
+    if (ints.length && ints[0].digits >= 3) { code = String(ints[0].v); used[ints[0].i] = 1; ints.shift(); }
+    var rest = ints.slice().sort(function (x, y) { return x.v - y.v; });
+    if (rest.length >= 2) {
+      used[rest[0].i] = 1;                 /* رقم السطر */
+      qty = String(rest[1].v); used[rest[1].i] = 1;
+    } else if (rest.length === 1) {
+      qty = String(rest[0].v); used[rest[0].i] = 1;
+    }
+
+    var name = toks.filter(function (w, i) { return !used[i] && /[\u0621-\u064aA-Za-z]/.test(w); }).join(' ').trim();
     if (name.length < 3) return null;
     return { code: code, name: name, qty: qty || '1', pub: fmt2(pub), cov: fmt2(cov) };
   }
