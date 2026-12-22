@@ -7432,29 +7432,50 @@ mktbPaintBadge();
   function parseCodeLines(txt) {
     var out = [];
     String(txt || '').split(/[\n\r]+/).forEach(function (line) {
-      var t = String(line).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[،,;؛|]/g, ' ');
-      var nums = t.match(/\d+(?:\.\d+)?/g);
-      if (!nums || !nums.length) return;
-      var vals = nums.map(Number);
-      var code = null, qty = null, price = null;
-      var ints = vals.filter(function (v) { return v === Math.round(v); });
-      var decs = vals.filter(function (v) { return v !== Math.round(v); });
-      /* الكود = أطول رقم صحيح */
-      ints.sort(function (a, b) { return String(b).length - String(a).length; });
-      if (ints.length) { code = ints[0]; ints.shift(); }
-      if (!code) return;
-      if (decs.length) { price = decs[decs.length - 1]; }
-      var rest = ints.filter(function (v) { return v > 0 && v < 1000; });
-      if (rest.length) { qty = rest[rest.length - 1]; }
-      if (qty == null) qty = 1;
-      /* لو السطر فيه اسم (مش أرقام بس) نحتفظ بيه كاسم مقترح */
-      var nameGuess = String(line).replace(/[\d\u0660-\u0669.,،:;؛|\/\\()\-\[\]]+/g, ' ').replace(/\s+/g, ' ').trim();
-      if (nameGuess.length < 3) nameGuess = '';
-      out.push({ code: String(code), qty: String(qty), pub: price != null ? fmt2(price) : '', cov: '', name: nameGuess, pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
+      var raw = String(line).trim();
+      if (!raw) return;
+      var t = raw.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+      var toks = t.split(/[\s،,;؛|]+/).filter(Boolean);
+      if (!toks.length) return;
+      var hasAr = /[\u0621-\u064A]/.test(t);
+      var code = '', qty = 1, price = '';
+      if (!hasAr) {
+        /* سطر أرقام: الكود = أطول رقم صحيح، الكمية = رقم صغير، السعر = العشري */
+        var nums = toks.map(Number).filter(function (v) { return isFinite(v); });
+        var ints = nums.filter(function (v) { return v === Math.round(v); });
+        var decs = nums.filter(function (v) { return v !== Math.round(v); });
+        if (!ints.length) return;
+        ints.sort(function (a, b) { return String(b).length - String(a).length; });
+        code = String(ints.shift());
+        if (decs.length) price = fmt2(decs[decs.length - 1]);
+        var rest = ints.filter(function (v) { return v > 0 && v < 1000; });
+        if (rest.length) qty = rest[rest.length - 1];
+      } else {
+        /* سطر فيه اسم: ناخد آخر رقم ككمية (أو سعر لو عشري)، والباقي اسم */
+        var nums2 = [];
+        toks.forEach(function (w, i) {
+          if (/^\d+(?:\.\d+)?$/.test(w)) nums2.push({ i: i, v: Number(w) });
+        });
+        var keep = toks.slice();
+        if (nums2.length) {
+          var last = nums2[nums2.length - 1];
+          if (last.v !== Math.round(last.v)) price = fmt2(last.v);
+          else qty = last.v;
+          keep.splice(last.i, 1);
+          /* لو فيه رقمين في الآخر: الأول كمية والتاني سعر */
+          if (nums2.length > 1 && last.v === Math.round(last.v)) {
+            var prev = nums2[nums2.length - 2];
+            if (prev.v === Math.round(prev.v) && prev.v > 0 && prev.v < 1000 && !price) qty = last.v;
+          }
+        }
+        var nameGuess = keep.join(' ').replace(/\s+/g, ' ').trim();
+        out.push({ code: '', qty: String(qty || 1), pub: price, cov: '', name: nameGuess, pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
+        return;
+      }
+      out.push({ code: code, qty: String(qty || 1), pub: price, cov: '', name: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
     });
     return out;
   }
-
   function pickFile() { openReader(); }
 
 
