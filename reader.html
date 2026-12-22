@@ -56,7 +56,7 @@
 <script>
 /* ================== قارئ الفواتير البصري — مستقل ================== */
 (function () {
-  var VERSION = '1.0';
+  var VERSION = '1.1';
   var st = { items: [], files: [], onRows: null, onCancel: null, embed: false };
   var engW = null, araW = null, tessP = null, pdfP = null;
 
@@ -175,87 +175,73 @@
     var bs = bands(cv);
     if (!bs.length) return Promise.resolve([]);
     return workers().then(function () {
-      /* 1) نجمع كلمات كل سطر مرة واحدة لتحديد الأعمدة */
-      var perBand = [];
+      /* 1) نلاقي سطر العناوين ونحدد أماكن الأعمدة من كلماته */
+      var header = null;
       var chain = Promise.resolve();
-      bs.forEach(function (b, i) {
+      bs.slice(0, 4).forEach(function (b) {
         chain = chain.then(function () {
-          if (onStep) onStep(0.1 + 0.35 * (i / bs.length));
-          var bandCv = crop(cv, 0, b[0], cv.width, b[1] - b[0], Math.min(1.6, 1400 / cv.width));
-          return engW.recognize(bandCv, {}, { blocks: true, text: true }).then(function (r) {
+          if (header) return;
+          var hc = crop(cv, 0, b[0], cv.width, b[1] - b[0], Math.min(1.6, 1400 / cv.width));
+          return araW.recognize(hc, {}, { blocks: true, text: true }).then(function (r) {
             var words = [];
             if (r.data.words && r.data.words.length) words = r.data.words;
             else (r.data.blocks || []).forEach(function (bl) { (bl.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { (l.words || []).forEach(function (w) { words.push(w); }); }); }); });
-            var nums = [];
-            words.forEach(function (w) {
-              var t = String(w.text || '').replace(/[^\d.]/g, '');
-              if (t && /^\d+(\.\d+)?$/.test(t)) nums.push({ v: parseFloat(t), x0: w.bbox.x0, x1: w.bbox.x1 });
-            });
-            perBand.push({ b: b, nums: nums });
-          }, function () { perBand.push({ b: b, nums: [] }); });
+            var f = function (re) {
+              for (var i = 0; i < words.length; i++) { if (re.test(String(words[i].text || ''))) return words[i]; }
+              return null;
+            };
+            var wc = f(/كمي/), wp = f(/سعر/), wt = f(/جمال|اجمال|إجمال/), wd = f(/خصم/), wk = f(/كود|صنف/);
+            var hits = [wc, wp, wt, wd, wk].filter(Boolean).length;
+            if (hits >= 2) {
+              var k = cv.width / hc.width;
+              var mk = function (w) { return w ? { x0: w.bbox.x0 * k, x1: w.bbox.x1 * k } : null; };
+              header = { qty: mk(wc), price: mk(wp), total: mk(wt), disc: mk(wd), code: mk(wk), y: b };
+            }
+          }, function () {});
         });
       });
-      return chain.then(function () { return perBand; });
-    }).then(function (perBand) {
-      /* 2) تجميع الأعمدة من كل الأرقام */
-      var xs = [];
-      perBand.forEach(function (p) { p.nums.forEach(function (n) { xs.push((n.x0 + n.x1) / 2); }); });
-      xs.sort(function (a, b) { return a - b; });
-      var cl = [], cur = [];
-      xs.forEach(function (v) { if (cur.length && v - cur[cur.length - 1] <= 45) cur.push(v); else { if (cur.length) cl.push([Math.min.apply(null, cur), Math.max.apply(null, cur), cur.length]); cur = [v]; } });
-      if (cur.length) cl.push([Math.min.apply(null, cur), Math.max.apply(null, cur), cur.length]);
-      cl = cl.filter(function (c) { return c[2] >= 4; }).sort(function (a, b) { return b[0] - a[0]; });
-      /* الأعمدة الرقمية: من اليمين: م (تسلسل) ثم كود … ثم الكمية/السعر/الإجمالي/الخصم في الآخر */
-      var codeCol = cl[1] || null;
-      var tail = cl.slice(-3).reverse();   /* [كمية, سعر, إجمالي] من اليمين للشمال */
+      return chain.then(function () { return header; });
+    }).then(function (header) {
       var rows = [];
       var chain = Promise.resolve();
-      perBand.forEach(function (p, i) {
+      bs.forEach(function (b, i) {
+        if (header && header.y && Math.abs(b[0] - header.y[0]) < 6) return;   /* سطر العناوين */
         chain = chain.then(function () {
-          if (onStep) onStep(0.45 + 0.5 * (i / perBand.length));
-          var b = p.b, h = b[1] - b[0];
+          if (onStep) onStep(0.1 + 0.85 * (i / bs.length));
+          var h = b[1] - b[0];
           if (h < 26) return;
-          var inCol = function (c) {
-            if (!c) return null;
-            var v = null;
-            p.nums.forEach(function (n) { var cx = (n.x0 + n.x1) / 2; if (cx >= c[0] - 18 && cx <= c[1] + 18) v = n.v; });
-            return v;
+          var cellFor = function (col, pad) {
+            if (!col) return null;
+            var x0 = Math.max(0, col.x0 - pad), x1 = Math.min(cv.width, col.x1 + pad);
+            return crop(cv, x0, b[0], Math.max(18, x1 - x0), h, 3.0);
           };
-          var code = inCol(codeCol);
-          var qty = inCol(tail[0]), price = inCol(tail[1]), total = inCol(tail[2]);
-          /* لو الأعمدة مش مظبوطة، جرّب من العلاقة كمية×سعر=إجمالي */
-          if (!(qty && price && total) || Math.abs(qty * price - total) > Math.max(0.05, total * 0.004)) {
-            var cand = p.nums.map(function (n) { return n.v; });
-            var found = null;
-            for (var a = 0; a < cand.length; a++) for (var bb = 0; bb < cand.length; bb++) for (var c2 = 0; c2 < cand.length; c2++) {
-              if (a === bb || bb === c2 || a === c2) continue;
-              var q = cand[a], pr = cand[bb], tt = cand[c2];
-              if (q !== Math.round(q) || q <= 0 || q > 300) continue;
-              if (pr === Math.round(pr) || pr < 5) continue;
-              if (Math.abs(q * pr - tt) <= Math.max(0.05, tt * 0.004)) { found = [q, pr, tt]; break; }
-            }
-            if (found) { qty = found[0]; price = found[1]; total = found[2]; }
+          var numCell = function (col, pad) { var c = cellFor(col, pad); return c ? ocrNum(c) : Promise.resolve(null); };
+          var pCode = numCell(header && header.code, 26);
+          var pQty = numCell(header && header.qty, 18);
+          var pPrice = numCell(header && header.price, 18);
+          var pTotal = numCell(header && header.total, 18);
+          var nameCv = null;
+          if (header && header.code && header.qty) {
+            var nx0 = Math.min(header.code.x0, cv.width), nx1 = header.qty.x1;
+            var left = Math.max(0, Math.min(nx0, nx1)), right = Math.min(cv.width, Math.max(nx0, nx1));
+            if (right - left > 60) nameCv = crop(cv, left + 6, b[0], right - left - 12, h, 2.4);
           }
-          if (!code && p.nums.length) {
-            var ints = p.nums.filter(function (n) { return n.v === Math.round(n.v) && n.v >= 20; }).sort(function (a, b) { return a.x0 - b.x0; });
-            if (ints.length) code = ints[ints.length - 1].v;
-          }
-          if (code == null) return;
-          var nameL = (qty != null && tail[0]) ? tail[0][1] + 10 : cv.width * 0.42;
-          var nameR = (codeCol ? codeCol[0] - 10 : cv.width * 0.92);
-          var nmCv = crop(cv, Math.max(0, nameL), b[0], Math.max(30, nameR - nameL), h, 2.2);
-          return ocrText(nmCv).then(function (nm) {
-            nm = nm.replace(/^[\d\s.|:،]+/, '').trim();
+          var pName = nameCv ? ocrText(nameCv) : Promise.resolve('');
+          return Promise.all([pCode, pQty, pPrice, pTotal, pName]).then(function (v) {
+            var code = v[0], qty = v[1], price = v[2], total = v[3], nm = String(v[4] || '').replace(/^[\d\s.|:،]+/, '').trim();
+            if (code == null && qty == null && !nm) return;
             var r = {
-              code: String(Math.round(code)), qty: qty != null ? String(Math.round(qty)) : '',
+              code: code != null ? String(Math.round(code)) : '',
+              qty: qty != null ? String(Math.round(qty)) : '',
               pub: price != null ? fmt2(price) : '', cov: '', name: nm,
               pubName: '', subjName: '', gradeName: '', disc: 18, match: null,
               ocr: { qty: qty, price: price, total: total }
             };
             var mathOk = (qty != null && price != null && total != null) ? Math.abs(qty * price - total) <= Math.max(0.05, total * 0.004) : false;
-            r.flag = (mathOk && nm && nm.length > 6) ? 'ok' : (nm && nm.length > 3 ? 'check' : 'bad');
+            var nameOk = nm && nm.replace(/\s/g, '').length >= 6;
+            r.flag = (mathOk && nameOk) ? 'ok' : ((mathOk || nameOk) ? 'check' : 'bad');
             rows.push(r);
-          }, function () { });
+          });
         });
       });
       return chain.then(function () { if (onStep) onStep(1); return rows; });
