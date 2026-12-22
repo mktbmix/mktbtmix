@@ -6645,9 +6645,13 @@ mktbPaintBadge();
     if (longest > 22) return false;
     return true;
   }
+  function isHeaderLine(t) {
+    return /(^|\s)(فاتورة|إجمالي|اجمالي|الإجمالي|الصافي|المدفوع|المتبقي|خصم|تاريخ|صفحة|تليفون|موبايل|العنوان)(\s|$)/.test(t);
+  }
   function parseLine(line) {
     var t = arDigits(line).replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[،,]/g, '').replace(/\s+/g, ' ').trim();
     if (!t || t.length < 4) return null;
+    if (isHeaderLine(t)) return null;
     var toks = t.split(' ');
     var nums = [];
     toks.forEach(function (w, i) {
@@ -6697,6 +6701,12 @@ mktbPaintBadge();
       qty = String(rest[0].v); used[rest[0].i] = 1;
     }
 
+    /* كود بحروف وأرقام زي S000123 */
+    if (!code) {
+      for (var ci = 0; ci < toks.length; ci++) {
+        if (/^[A-Za-z]{1,3}-?\d{3,}$/.test(toks[ci])) { code = toks[ci].toUpperCase(); used[ci] = 1; break; }
+      }
+    }
     var name = toks.filter(function (w, i) { return !used[i] && /[\u0621-\u064aA-Za-z]/.test(w); }).join(' ').trim();
     if (name.length < 3) return null;
     return { code: code, name: name, qty: qty || '1', pub: fmt2(pub), cov: fmt2(cov) };
