@@ -6789,23 +6789,23 @@ mktbPaintBadge();
     '.bkNiX{margin-inline-start:auto;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #cbd5e1;color:#64748b;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
     '.bkNiSub{font-size:12px;color:#475569;font-weight:700;margin-top:5px;line-height:1.7}' +
     '.bkNiBody{padding:12px 11px;max-height:58vh;overflow:auto;background:#dde3eb}' +
-    '.bkNiRow{background:#f8fcf7;border:2px solid #c5b8c3;border-radius:10px;padding:10px;margin-bottom:14px;transition:all .25s ease;cursor:pointer}.bkNiRow:hover{border-color:#10b981;box-shadow:0 2px 4px rgba(16,185,129,.1)}' +
+    '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:14px;padding:12px;margin-bottom:14px;transition:all .25s ease;cursor:pointer}.bkNiRow:hover{border-color:#10b981;box-shadow:0 2px 4px rgba(16,185,129,.1)}' +
     '.bkNiHead{display:flex;align-items:center;gap:7px;margin-bottom:10px}' +
     '.bkNiNum{width:21px;height:21px;border-radius:50%;background:#0f172a;color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
     '.bkNiCode{font-size:10.5px;font-weight:900;color:#0891b2;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
-    '.bkNiIn{width:100%;border:1.5px solid #c5b8c3;border-radius:9px;padding:8px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
+    '.bkNiIn{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:9px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
     '.bkNiIn:focus{outline:none;border-color:#10b981}' +
     '.bkNiTag{font-size:9.5px;font-weight:900;border-radius:999px;padding:2px 8px;margin-inline-start:auto;white-space:nowrap}' +
     '.bkNiTag.upd{color:#047857;background:#ecfdf5;border:1px solid #6ee7b7}.bkNiTag.same{color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}.bkNiTag.new{color:#b45309;background:#fffbeb;border:1px solid #fcd34d}' +
     '.bkNiQ{display:flex;align-items:center;gap:4px}' +
     '.bkNiQ span{font-size:9.5px;font-weight:900;color:#64748b}' +
-    '.bkNiName{width:100%;border:1.5px solid #c5b8c3;border-radius:10px;padding:9px 10px;font-family:inherit;font-weight:800;font-size:14px;color:#0f172a;background:#fff}' +
+    '.bkNiName{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:14px;padding:11px 12px;font-family:inherit;font-weight:800;font-size:14.5px;color:#0f172a;background:#fff;text-align:right}' +
     '.bkNiOld{font-size:10.5px;font-weight:700;color:#94a3b8;margin:7px 2px 0;line-height:1.6}.bkNiOld s{color:#ef4444}' +
     '.bkNiCombos{display:flex;gap:7px;margin-top:11px}' +
     '.bkNiCombo{flex:1;min-width:0}.bkNiCombo b{display:block;font-size:10.5px;font-weight:900;color:#334155;margin-bottom:4px}' +
-    '.bkNiCombo select{width:100%;border:1.5px solid #c5b8c3;border-radius:9px;padding:8px 5px;font-family:inherit;font-weight:800;font-size:12.5px;color:#0f172a;background:#fff}' +
+    '.bkNiCombo select{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:9px 5px;font-family:inherit;font-weight:800;font-size:13px;color:#0f172a;background:#fff;text-align:center;text-align-last:center}' +
     '.bkNiPrices{display:flex;gap:7px;margin-top:11px;align-items:flex-end}' +
-    '.bkNiP{flex:1;min-width:0}.bkNiP b{display:block;font-size:10.5px;font-weight:900;color:#334155;margin-bottom:4px}' +
+    '.bkNiP{flex:1;min-width:0}.bkNiP b{display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px}' +
     '.bkNiP input{width:100%;border:1.5px solid #c5b8c3;border-radius:9px;padding:8px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
     '.bkNiLink{display:flex;align-items:center;gap:3px;font-size:9px;font-weight:900;color:#b45309;background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px;padding:3px 5px;white-space:nowrap}' +
     '.bkNiFoot{padding:9px 10px;background:#fff;border-top:1.5px solid #e2e8f0}' +
@@ -6878,16 +6878,17 @@ mktbPaintBadge();
         ? '<div class="bkNiOld">كان في الأكسيل: <s>' + esc(it.rawName) + '</s></div>' : '';
       return '<div class="bkNiRow" data-i="' + idx + '">' +
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
-        '<label class="bkNiP" style="flex:0 0 92px"><b>كود الصنف</b><input class="bkNiIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric" title="تقدر تعدّل الكود أو تكتبه لو صنف جديد"></label>' +
+        '<label class="bkNiP bkNiCodeP"><b>كود</b><input class="bkNiIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric" title="تقدر تعدّل الكود أو تكتبه لو صنف جديد"></label>' +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') + tag +
-        '<label class="bkNiP" style="flex:0 0 70px"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric"></label>' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button></div>' +
         '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' + oldLine +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs) + comboHtml('subj', 'المادة', r.subjName, subsR) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grsR) + '</div>' +
-        '<div class="bkNiPrices"><label class="bkNiP"><b>سعر الناشر</b><input data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
-        '<label class="bkNiP" style="flex:0 0 84px"><b>خصم الدار %</b><input data-k="discPct" value="' + discPct(r.pub, r.cov) + '" readonly tabindex="-1" style="background:#f1f5f9;color:#475569;font-size:12px"></label>' +
-        '<div class="bkNiLink">🔗 خصم<br><span class="bkNiDisc">' + (r.disc || 18) + '%</span></div>' +
-        '<label class="bkNiP"><b>سعر الغلاف</b><input data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"></label></div>' +
+        '<div class="bkNiPrices">' +
+        '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
+        '<label class="bkNiP"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"></label>' +
+        '<label class="bkNiP" style="flex:0 0 66px"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric"></label>' +
+        '<label class="bkNiP" style="flex:0 0 84px"><b>خصم الدار %</b><input class="bkNiIn bkNiRo" data-k="discPct" value="' + discPct(r.pub, r.cov) + '" readonly tabindex="-1"></label>' +
+        '</div>' +
         '</div>';
     }).join('');
 
