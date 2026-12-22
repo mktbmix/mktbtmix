@@ -6489,6 +6489,7 @@ mktbPaintBadge();
 
 <script id="bknewinvoicejs">
 
+
 /* ===== الفاتورة الجديدة (PDF) — أدمن فقط ===== */
 (function () {
   if (window.__bkNewInvoiceLoaded) return;
@@ -6512,6 +6513,7 @@ mktbPaintBadge();
     x = x.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
     x = x.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
     x = x.replace(/ترم\s*(اول|تاني|تانى|ثاني|ثانى|ثالث|1|2|3)\b/g, ' ');
+    x = x.replace(/(^|\s)([1-9])([بع])(?=\s|$)/g, '$1$2$3');
     x = x.replace(/\b(اول|تاني|تانى|ثاني|ثانى|ثالث)\s*ترم/g, ' ');
     return bkSyn(x.toLowerCase().replace(/\s+/g, ' ').replace(/\s+/g, ' ').trim());
   }
@@ -6577,6 +6579,14 @@ mktbPaintBadge();
       }
     }
     return '';
+  }
+  function discPct(pub, cov) {
+    var p = parseFloat(String(pub == null ? '' : pub).replace(/[^\d.]/g, ''));
+    var c = parseFloat(String(cov == null ? '' : cov).replace(/[^\d.]/g, ''));
+    if (!isFinite(p) || !isFinite(c) || c <= 0 || p <= 0) return '';
+    var v = (1 - p / c) * 100;
+    if (!isFinite(v) || v < 0) return '';
+    return (Math.round(v * 10) / 10).toFixed(1) + '%';
   }
   function buildColName(rows, lines) {
     var code = NV.invCode || invCodeFromLines(lines || NV.lines || []);
@@ -6752,7 +6762,7 @@ mktbPaintBadge();
       var wn = n2.split(' ').filter(function (w) { return w.length > 1; });
       list.forEach(function (x2) {
         if (!x2) return;
-        var t = nvNorm((x2.rawName || '') + ' ' + (x2.title || '') + ' ' + (x2.subject || '')).replace(/⬅️.*$/, ' ');
+        var t = nvNorm((x2.rawName || '') + ' ' + (x2.title || '') + ' ' + (x2.subject || '') + ' ' + (x2.grade || '') + ' ' + (x2.grade2 || '')).replace(/⬅️.*$/, ' ');
         var wt = t.split(' ').filter(function (w) { return w.length > 1; });
         var sh = 0;
         wn.forEach(function (w) { if (wt.indexOf(w) !== -1) sh++; });
@@ -6867,6 +6877,7 @@ mktbPaintBadge();
         '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' + oldLine +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs) + comboHtml('subj', 'المادة', r.subjName, subsR) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grsR) + '</div>' +
         '<div class="bkNiPrices"><label class="bkNiP"><b>سعر الناشر</b><input data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
+        '<label class="bkNiP" style="flex:0 0 84px"><b>خصم الدار %</b><input data-k="discPct" value="' + discPct(r.pub, r.cov) + '" readonly tabindex="-1" style="background:#f1f5f9;color:#475569;font-size:12px"></label>' +
         '<div class="bkNiLink">🔗 خصم<br><span class="bkNiDisc">' + (r.disc || 18) + '%</span></div>' +
         '<label class="bkNiP"><b>سعر الغلاف</b><input data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"></label></div>' +
         '</div>';
@@ -6917,9 +6928,11 @@ mktbPaintBadge();
       else if (k === 'pubPrice') {
         /* سعر الناشر المطبوع في الفاتورة هو المعتمد — مفيش حساب غلاف من نسبة خصم */
         r.pub = el.value;
+        refreshDiscPct(el, r);
       } else if (k === 'covPrice') {
         /* سعر الغلاف بيتكتب زي ما هو — مفيش حساب من نسبة خصم */
         r.cov = el.value;
+        refreshDiscPct(el, r);
       }
     });
     ov.addEventListener('change', function (ev) {
@@ -6957,6 +6970,13 @@ mktbPaintBadge();
       renderPanel();
     };
     document.getElementById('bkNiSave').onclick = applyInvoice;
+  }
+  function refreshDiscPct(el, r) {
+    try {
+      var box = el.closest('.bkNiPrices');
+      var d = box && box.querySelector('input[data-k="discPct"]');
+      if (d) d.value = discPct(r.pub, r.cov);
+    } catch (e) {}
   }
   function closePanel() { var ov = document.getElementById('bkNiOv'); if (ov) ov.remove(); NV.dom = null; }
 
@@ -7521,6 +7541,7 @@ mktbPaintBadge();
   document.addEventListener('DOMContentLoaded', mountBtn);
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; } };
 })();
+
 
 </script>
 
