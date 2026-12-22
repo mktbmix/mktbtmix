@@ -7433,6 +7433,66 @@ mktbPaintBadge();
 
 
   /* ================= إدخال بالكود (مسار مضمون) ================= */
+  /* ================= لصق السطور (المسار الأساسي) ================= */
+  function openPaste() {
+    var ov = document.getElementById('bkPasteOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'bkPasteOv';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99997;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
+      ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:440px;padding:12px">' +
+        '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">📋 لصق السطور</div>' +
+        '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:8px">سطر لكل صنف: <b>كود | اسم | كمية | سعر ناشر | غلاف</b><br>الفاصل أي حاجة: مسافة، |، tab، أو فاصلة. الكود والغلاف اختياريين.</div>' +
+        '<textarea id="bkPasteTa" rows="9" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-family:inherit;font-weight:800;font-size:12px;direction:rtl;text-align:right" placeholder="58 | سلاح دين ب5 | 5 | 127.88 | 155\n57 | سلاح دين ب4 | 5 | 124.75 | 150"></textarea>' +
+        '<div style="display:flex;gap:7px;margin-top:9px">' +
+        '<button type="button" id="bkPasteGo" style="flex:1;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">حلّل السطور</button>' +
+        '<button type="button" id="bkPasteX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إلغاء</button></div>' +
+        '<div id="bkPasteMsg" style="font-size:11px;font-weight:800;color:#b45309;margin-top:7px"></div></div>';
+      document.body.appendChild(ov);
+      document.getElementById('bkPasteX').onclick = function () { ov.style.display = 'none'; };
+      document.getElementById('bkPasteGo').onclick = function () {
+        var txt = String((document.getElementById('bkPasteTa') || {}).value || '');
+        var rows = parsePaste(txt);
+        if (!rows.length) { document.getElementById('bkPasteMsg').textContent = 'مفيش سطور مفهومة — راجع الشكل.'; return; }
+        ov.style.display = 'none';
+        NV.ocrMode = false;
+        finishRows(rows, 'لصق السطور');
+      };
+    }
+    ov.style.display = 'flex';
+    var ta = document.getElementById('bkPasteTa'); if (ta) { ta.value = ''; }
+  }
+
+  function parsePaste(txt) {
+    var out = [];
+    String(txt || '').split(/[\n\r]+/).forEach(function (line) {
+      var raw = String(line).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).trim();
+      if (!raw) return;
+      if (/^(كود|م\b|#)/.test(raw) && !/\d/.test(raw)) return; /* سطر عناوين */
+      var cells = raw.split(/\t|\||;|،|,|\s{2,}/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (cells.length < 2) cells = raw.split(/\s+/);
+      var nums = [], words = [];
+      cells.forEach(function (c) {
+        if (/^\d+(?:\.\d+)?$/.test(c)) nums.push({ v: Number(c), s: c });
+        else words.push(c);
+      });
+      if (!words.length && nums.length < 2) return;
+      var code = '', name = words.join(' ').replace(/\s+/g, ' ').trim();
+      var rest = nums.slice();
+      /* الكود: أول رقم صحيح طويل في أول السطر */
+      if (rest.length && cells.length && /^\d+$/.test(cells[0])) { code = cells[0]; rest.shift(); }
+      var qty = '', pub = '', cov = '';
+      var ints = rest.filter(function (n) { return n.v === Math.round(n.v); });
+      var decs = rest.filter(function (n) { return n.v !== Math.round(n.v); });
+      if (ints.length) qty = String(ints[0].v);
+      if (decs.length) { pub = fmt2(decs[0].v); if (decs.length > 1) cov = fmt2(decs[1].v); }
+      else if (ints.length >= 3) { pub = fmt2(ints[1].v); cov = fmt2(ints[2].v); }
+      if (!name && !code) return;
+      out.push({ code: code, qty: qty || '1', pub: pub, cov: cov, name: name, pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
+    });
+    return out;
+  }
+
   function openCodeEntry() {
     var ov = document.getElementById('bkCodeOv');
     if (!ov) {
@@ -7527,6 +7587,14 @@ mktbPaintBadge();
       cb.style.cssText = 'border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:7px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #ccfbf1';
       cb.addEventListener('click', pickPhotos);
       bar.appendChild(cb);
+    }
+    if (!document.getElementById('bkPasteBtn')) {
+      var pb = document.createElement('button');
+      pb.type = 'button'; pb.id = 'bkPasteBtn'; pb.textContent = '📋 لصق السطور';
+      pb.title = 'الصق سطور الفاتورة نص — الأسرع والأضمن';
+      pb.style.cssText = 'border:0;border-radius:11px;background:#065f46;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #d1fae5';
+      pb.addEventListener('click', openPaste);
+      bar.appendChild(pb);
     }
     if (!document.getElementById('bkCodeBtn')) {
       var kb = document.createElement('button');
