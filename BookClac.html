@@ -3877,7 +3877,7 @@ function bkHBarBind() {
                 window.scrollBy(0, r.top - (window.innerHeight / 2 - r.height / 2));
             }
         }
-        function bkHighlightItem(it, newName) {
+        function bkHighlightItem(it, newName, noteText) {
             if (!it) return false;
             var card = null;
             var cv = document.getElementById('cv-' + it.id);
@@ -3896,7 +3896,7 @@ function bkHBarBind() {
             if (oldNote) oldNote.remove();
             var note = document.createElement('div');
             note.className = 'bk-sim-note';
-            note.textContent = '⚠️ الاسم قريب من «' + String(newName || '') + '» — لو ده صنف مختلف، اضغط «إضافة الصنف» تاني.';
+            note.textContent = noteText || ('⚠️ الاسم قريب من «' + String(newName || '') + '» — لو ده صنف مختلف، اضغط «إضافة الصنف» تاني.');
             card.insertBefore(note, card.firstChild);
             setTimeout(function () { if (note.parentNode) note.remove(); }, 20000);
             bkScrollToCard(card);
@@ -4345,7 +4345,7 @@ function bkHBarBind() {
                         bkToast('الصنف «' + (sameBook.rawName || sameBook.title) + '» موجود بالفعل — اتحدّثت أسعاره بدل ما يتكرر كارت تاني', 'ok', 12000);
                         return;
                     }
-                    bkHighlightItem(sameBook, item.rawName || item.title);
+                    bkHighlightItem(sameBook, item.rawName || item.title, '⚠️ الصنف ده موجود بالفعل في الأكسيل — مفيش صنف جديد اتضاف.');
                     bkToggleAddItem(false);
                     bkClearAddItemFields();
                     bkToast('الصنف «' + (sameBook.rawName || sameBook.title) + '» موجود بالفعل في الأكسيل (نفس الدار والمادة والصف) — مفيش صنف جديد اتضاف', 'warn', 16000);
