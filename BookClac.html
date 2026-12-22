@@ -6876,6 +6876,14 @@ mktbPaintBadge();
     ov.id = 'bkNiOv';
     ov.innerHTML = '<div id="bkNiBox">' +
       '<div class="bkNiTop"><div class="bkNiTtl">📄 الفاتورة الجديدة <span class="bkNiX" id="bkNiX">✕</span></div>' +
+      (function () {
+        var tot = NV.rows.length, okN = NV.rows.filter(function (r) { return r.flag === 'ok' && r.match; }).length;
+        if (!NV.ocrMode || !tot || (okN / tot) >= 0.6) return '';
+        return '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:8px;margin-bottom:7px;font-weight:900;font-size:12px;color:#991b1b;line-height:1.7">' +
+          '⚠️ القراءة البصرية ضعيفة: ' + okN + ' من ' + tot + ' سطر مقروء صح (' + Math.round(okN / tot * 100) + '%).<br>' +
+          'الأضمن: اكتب الأكواد والكميات بس والتطبيق يجيب الباقي من الأكسيل.' +
+          '<button type="button" id="bkNiCodeSwitch" style="display:block;width:100%;margin-top:7px;border:0;border-radius:11px;background:#7c3aed;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">⌨️ إدخال بالكود بدل القراءة</button></div>';
+      })() +
       '<div class="bkNiSub">' + (NV.ocrMode ? '<b style="color:#b45309">⚠️ القراءة البصرية لسه تحت التجربة — راجع كل رقم وكل اسم قبل الحفظ.</b><br>' : '') + (NV.rows.length ? (NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + esc(NV.colName) + '»') : 'الفاتورة دي صورة مش نص — ضيف الأسطر يدوي') + '</div></div>' +
       '<div class="bkNiBody">' + (rowsHtml || '<div style="padding:14px;text-align:center;font-weight:800;color:#64748b;font-size:12.5px;">مفيش أسطر — اضغط «إضافة سطر» واكتب الصنف</div>') + '</div>' +
       '<div class="bkNiFoot"><div class="bkNiNote">🔗 سعر الناشر وسعر الغلاف مربوطين بخصم الناشر: تعدّل الغلاف ← الناشر = الغلاف − <b class="bkNiDisc">' + ((NV.rows[0] && NV.rows[0].disc) || 18) + '%</b>، وتعدّل الناشر ← الغلاف = الناشر ÷ (1 − الخصم).</div>' +
@@ -6943,6 +6951,8 @@ mktbPaintBadge();
       var del = ev.target.getAttribute && ev.target.getAttribute('data-del');
       if (del != null) { NV.rows.splice(Number(del), 1); renderPanel(); return; }
     });
+    var cs = document.getElementById('bkNiCodeSwitch');
+    if (cs) cs.onclick = function () { closePanel(); openCodeEntry(); };
     document.getElementById('bkNiX').onclick = closePanel;
     document.getElementById('bkNiCancel').onclick = closePanel;
     document.getElementById('bkNiAdd').onclick = function () {
