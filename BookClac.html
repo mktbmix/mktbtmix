@@ -6500,6 +6500,7 @@ mktbPaintBadge();
     var s = String(x == null ? '' : x);
     s = s.replace(/رياضيات|رياضه|رياضة|ماث|ماس/g, 'حساب');
     s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
+    s = s.replace(/لافي\s*الكتب\s*رو[ويى]/g, 'لافي').replace(/لافى\s*الكتب\s*رو[ويى]/g, 'لافي');
     return s;
   }
   function nvNorm(x) {
@@ -6510,7 +6511,9 @@ mktbPaintBadge();
     x = x.replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A').replace(/\u0624/g, '\u0648').replace(/\u0621/g, '');
     x = x.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
     x = x.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
-    return bkSyn(x.toLowerCase().replace(/\s+/g, ' ').trim());
+    x = x.replace(/ترم\s*(اول|تاني|تانى|ثاني|ثانى|ثالث|1|2|3)\b/g, ' ');
+    x = x.replace(/\b(اول|تاني|تانى|ثاني|ثانى|ثالث)\s*ترم/g, ' ');
+    return bkSyn(x.toLowerCase().replace(/\s+/g, ' ').replace(/\s+/g, ' ').trim());
   }
   function nvGradeKey(v) {
     var t = nvNorm(v);
@@ -6576,12 +6579,9 @@ mktbPaintBadge();
     return '';
   }
   function buildColName(rows, lines) {
-    var code = invCodeFromLines(lines || NV.lines || []);
-    var when = invDateFromLines(lines || NV.lines || []);
-    if (!when) {
-      var d = new Date();
-      when = pad2(d.getDate()) + '-' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    }
+    var code = NV.invCode || invCodeFromLines(lines || NV.lines || []);
+    var d = new Date();
+    var when = pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
     var tail = (code ? code + ' ' : '') + when;
     return 'فاتورة شراء - ' + tail;
   }
@@ -6876,6 +6876,9 @@ mktbPaintBadge();
     ov.id = 'bkNiOv';
     ov.innerHTML = '<div id="bkNiBox">' +
       '<div class="bkNiTop"><div class="bkNiTtl">📄 الفاتورة الجديدة <span class="bkNiX" id="bkNiX">✕</span></div>' +
+      '<div style="display:flex;gap:6px;align-items:center;margin:6px 0 2px"><b style="font-size:12px;color:#334155">كود الفاتورة</b>' +
+      '<input id="bkNiCode" value="' + esc(NV.invCode || invCodeFromLines(NV.lines || []) || '') + '" placeholder="S148" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;direction:ltr;text-align:left">' +
+      '<span style="font-size:10px;font-weight:800;color:#64748b">هيظهر في اسم العمود</span></div>' +
       (function () {
         var tot = NV.rows.length, okN = NV.rows.filter(function (r) { return r.flag === 'ok' && r.match; }).length;
         if (!NV.ocrMode || !tot || (okN / tot) >= 0.6) return '';
@@ -6912,23 +6915,11 @@ mktbPaintBadge();
       else if (k === 'subjName') { r.subjName = el.value; }
       else if (k === 'gradeName') { r.gradeName = el.value; }
       else if (k === 'pubPrice') {
+        /* سعر الناشر المطبوع في الفاتورة هو المعتمد — مفيش حساب غلاف من نسبة خصم */
         r.pub = el.value;
-        var p = parseFloat(arDigits(el.value));
-        var d = Number(r.disc) || 18;
-        if (isFinite(p) && p > 0 && d > 0 && d < 100) {
-          r.cov = fmt2(p / (1 - d / 100));
-          var covInp = el.closest('.bkNiPrices').querySelector('input[data-k="covPrice"]');
-          if (covInp) covInp.value = r.cov;
-        }
       } else if (k === 'covPrice') {
+        /* سعر الغلاف بيتكتب زي ما هو — مفيش حساب من نسبة خصم */
         r.cov = el.value;
-        var c = parseFloat(arDigits(el.value));
-        var dd = Number(r.disc) || 18;
-        if (isFinite(c) && c > 0 && dd > 0 && dd < 100) {
-          r.pub = fmt2(c * (1 - dd / 100));
-          var pInp = el.closest('.bkNiPrices').querySelector('input[data-k="pubPrice"]');
-          if (pInp) pInp.value = r.pub;
-        }
       }
     });
     ov.addEventListener('change', function (ev) {
@@ -6951,6 +6942,12 @@ mktbPaintBadge();
       var del = ev.target.getAttribute && ev.target.getAttribute('data-del');
       if (del != null) { NV.rows.splice(Number(del), 1); renderPanel(); return; }
     });
+    var ci = document.getElementById('bkNiCode');
+    if (ci) {
+      var applyCode = function () { NV.invCode = String(ci.value || '').trim(); NV.colName = buildColName(NV.rows, []); var sub = document.querySelector('.bkNiSub'); if (sub) { var s2 = NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + NV.colName + '»'; sub.innerHTML = sub.innerHTML.replace(/«[^»]*»/, '«' + NV.colName + '»'); } };
+      ci.addEventListener('change', applyCode);
+      ci.addEventListener('blur', applyCode);
+    }
     var cs = document.getElementById('bkNiCodeSwitch');
     if (cs) cs.onclick = function () { closePanel(); openCodeEntry(); };
     document.getElementById('bkNiX').onclick = closePanel;
@@ -7278,6 +7275,7 @@ mktbPaintBadge();
       if (it) {
         if (!r.name || !nameSane(r.name) || !r.code) r.name = String(it.rawName || it.title || r.name);
         r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
+        if (/لافي|لافى/.test(r.pubName)) r.subjName = '';
         r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : 18;
         /* السعرين من الأكسيل لو مش مكتوبين */
         var exPub = it.purchasePrice || it.priceBefore || it.priceAfter || '';
@@ -7290,8 +7288,7 @@ mktbPaintBadge();
         if (!r.subjName) r.subjName = g.subj || '';
         if (!r.gradeName) r.gradeName = g.grade || '';
       }
-      var p = parseFloat(r.pub);
-      if (isFinite(p) && p > 0 && !r.cov) r.cov = fmt2(p / (1 - (Number(r.disc) || 18) / 100));
+      /* الغلاف مايتحسبش من نسبة خصم — يا من الفاتورة يا من الأكسيل يا يتكتب بإيده */
       out.push(r);
     });
     if (out.length > 300) out = out.slice(0, 300);
