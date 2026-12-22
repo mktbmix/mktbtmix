@@ -6855,7 +6855,7 @@ mktbPaintBadge();
     ov.id = 'bkNiOv';
     ov.innerHTML = '<div id="bkNiBox">' +
       '<div class="bkNiTop"><div class="bkNiTtl">📄 الفاتورة الجديدة <span class="bkNiX" id="bkNiX">✕</span></div>' +
-      '<div class="bkNiSub">' + (NV.rows.length ? (NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + esc(NV.colName) + '»') : 'الفاتورة دي صورة مش نص — ضيف الأسطر يدوي') + '</div></div>' +
+      '<div class="bkNiSub">' + (NV.ocrMode ? '<b style="color:#b45309">⚠️ القراءة البصرية لسه تحت التجربة — راجع كل رقم وكل اسم قبل الحفظ.</b><br>' : '') + (NV.rows.length ? (NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + esc(NV.colName) + '»') : 'الفاتورة دي صورة مش نص — ضيف الأسطر يدوي') + '</div></div>' +
       '<div class="bkNiBody">' + (rowsHtml || '<div style="padding:14px;text-align:center;font-weight:800;color:#64748b;font-size:12.5px;">مفيش أسطر — اضغط «إضافة سطر» واكتب الصنف</div>') + '</div>' +
       '<div class="bkNiFoot"><div class="bkNiNote">🔗 سعر الناشر وسعر الغلاف مربوطين بخصم الناشر: تعدّل الغلاف ← الناشر = الغلاف − <b class="bkNiDisc">' + ((NV.rows[0] && NV.rows[0].disc) || 18) + '%</b>، وتعدّل الناشر ← الغلاف = الناشر ÷ (1 − الخصم).</div>' +
       '<div class="bkNiBtns"><button type="button" class="bkNiSave" id="bkNiSave">💾 حفظ في الأكسيل</button>' +
