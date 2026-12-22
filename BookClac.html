@@ -3993,7 +3993,7 @@ function bkHBarBind() {
             bkClearAddItemFields();
             var np = bkDupPriceTxt(target);
             bkToast('اتحدّث الصنف الموجود: «' + oldName + '» ⬅️ «' + newName + '» — الغلاف: ' + oldPrices.cover + ' ⬅️ ' + np.cover + ' | الشراء: ' + oldPrices.purchase + ' ⬅️ ' + np.purchase + '. اضغط «💾 حفظ على الموقع» عشان ينزل في الأكسيل.', 'ok', 20000);
-            try { bkAutoSaveAfterAdd(); } catch (e3) {}
+            /* مفيش حفظ تلقائي هنا: رسالة قبل/بعد تفضل ظاهرة، والحفظ بـ«💾 حفظ على الموقع» */
         }
 
         function bkAutoSaveAfterAdd() {
