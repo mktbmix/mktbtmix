@@ -6497,6 +6497,7 @@ mktbPaintBadge();
 
 
 
+
 /* ===== الفاتورة الجديدة (PDF) — أدمن فقط ===== */
 (function () {
   if (window.__bkNewInvoiceLoaded) return;
@@ -6586,6 +6587,35 @@ mktbPaintBadge();
       }
     }
     return '';
+  }
+  /* ===== خصم الناشر: قيمة ثابتة لكل دار، مخزّنة، ومش بتتحسب من الأسعار ===== */
+  function bkPubDiscMap() {
+    try { var m = JSON.parse(localStorage.getItem('bkPubDisc') || '{}'); return (m && typeof m === 'object') ? m : {}; } catch (e) { return {}; }
+  }
+  function bkPubDiscSave(m) { try { localStorage.setItem('bkPubDisc', JSON.stringify(m)); } catch (e) {} }
+  function bkPubDiscSeed() {
+    var m = bkPubDiscMap(), changed = false;
+    (data() || []).forEach(function (it) {
+      if (!it || !it.publisher) return;
+      if (it.publisherDiscount == null || it.publisherDiscount === '') return;
+      var v = Number(it.publisherDiscount);
+      if (!isFinite(v) || v <= 0 || v >= 100) return;
+      if (m[it.publisher] == null) { m[it.publisher] = v; changed = true; }
+    });
+    if (changed) bkPubDiscSave(m);
+    return m;
+  }
+  function bkPubDiscOf(pub) {
+    var m = bkPubDiscSeed();
+    if (!pub) return null;
+    var v = m[pub];
+    return (v == null || !isFinite(Number(v))) ? null : Number(v);
+  }
+  function bkPubDiscSet(pub, val) {
+    if (!pub) return false;
+    var v = Number(String(val).replace(/[^\d.]/g, ''));
+    if (!isFinite(v) || v < 0 || v >= 100) return false;
+    var m = bkPubDiscMap(); m[pub] = v; bkPubDiscSave(m); return true;
   }
   function discPct(pub, cov) {
     var p = parseFloat(String(pub == null ? '' : pub).replace(/[^\d.]/g, ''));
@@ -6893,7 +6923,13 @@ mktbPaintBadge();
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP" style="flex:0 0 66px"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric"></label>' +
-        '<label class="bkNiP" style="flex:0 0 84px"><b>خصم الناشر %</b><input class="bkNiIn bkNiRo" data-k="discPct" value="' + discPct(r.pub, r.cov) + '" readonly tabindex="-1"></label>' +
+        (function () {
+          var pd = bkPubDiscOf(r.pubName);
+          if (pd != null) {
+            return '<label class="bkNiP" style="flex:0 0 88px"><b>خصم الناشر % 🔒</b><input class="bkNiIn bkNiRo" data-k="discPct" value="' + pd + '%" readonly tabindex="-1"></label>';
+          }
+          return '<label class="bkNiP" style="flex:0 0 88px"><b>خصم الناشر % (جديدة)</b><input class="bkNiIn" data-k="discNew" value="' + (r.disc != null && r.disc !== '' ? esc(r.disc) : '') + '" inputmode="decimal" placeholder="اكتب %" style="border-color:#10b981"></label>';
+        })() +
         '</div>' +
         '</div>';
     }).join('');
@@ -6916,7 +6952,7 @@ mktbPaintBadge();
       })() +
       '<div class="bkNiSub">' + (NV.ocrMode ? '<b style="color:#b45309">⚠️ القراءة البصرية لسه تحت التجربة — راجع كل رقم وكل اسم قبل الحفظ.</b><br>' : '') + (NV.rows.length ? (NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + esc(NV.colName) + '»') : 'الفاتورة دي صورة مش نص — ضيف الأسطر يدوي') + '</div></div>' +
       '<div class="bkNiBody">' + (rowsHtml || '<div style="padding:14px;text-align:center;font-weight:800;color:#64748b;font-size:12.5px;">مفيش أسطر — اضغط «إضافة سطر» واكتب الصنف</div>') + '</div>' +
-      '<div class="bkNiFoot"><div class="bkNiNote">🔗 سعر الغلاف مربوط بسعر الناشر: <b>خصم الناشر % = (1 − سعر الناشر ÷ سعر الغلاف) × 100</b> — الخانة للعرض والتأكد بس، وأرقامك هي المعتمدة.</div>' +
+      '<div class="bkNiFoot"><div class="bkNiNote">🔒 خصم الناشر ثابت لكل دار — بيتحدد مرة واحدة وبيتخزن، وتعديل أي سعر مش بيغيّره.</div>' +
       '<div class="bkNiBtns"><button type="button" class="bkNiSave" id="bkNiSave">💾 حفظ في الأكسيل</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiAdd">＋ سطر</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiCancel">إلغاء</button></div></div></div>';
@@ -6951,6 +6987,17 @@ mktbPaintBadge();
         renderPanel();
         return;
       }
+      else if (k === 'discNew') {
+        var dv = String(el.value || '').trim();
+        if (dv) {
+          if (r.pubName) { bkPubDiscSet(r.pubName, dv); }
+          else { NV.pendingDisc = dv; toast('النسبة هتتخزن على الدار أول ما تختارها', 'ok', 6000); }
+          var dd = Number(String(dv).replace(/[^\d.]/g, ''));
+          if (isFinite(dd)) r.disc = dd;
+        }
+        renderPanel();
+        return;
+      }
       else if (k === 'qty') { r.qty = el.value; }
       else if (k === 'pubName') { r.pubName = el.value; }
       else if (k === 'subjName') { r.subjName = el.value; }
@@ -6958,11 +7005,9 @@ mktbPaintBadge();
       else if (k === 'pubPrice') {
         /* سعر الناشر المطبوع في الفاتورة هو المعتمد — مفيش حساب غلاف من نسبة خصم */
         r.pub = el.value;
-        refreshDiscPct(el, r);
       } else if (k === 'covPrice') {
         /* سعر الغلاف بيتكتب زي ما هو — مفيش حساب من نسبة خصم */
         r.cov = el.value;
-        refreshDiscPct(el, r);
       }
     });
     ov.addEventListener('change', function (ev) {
@@ -6977,7 +7022,16 @@ mktbPaintBadge();
         if (k === 'gradeName') r.gradeName = typed;
         renderPanel(); return;
       }
-      if (k === 'pubName') { r.pubName = el.value; renderPanel(); return; }
+      if (k === 'pubName') {
+        r.pubName = el.value;
+        if (r.pubName) {
+          var known = bkPubDiscOf(r.pubName);
+          if (known == null && NV.pendingDisc) { bkPubDiscSet(r.pubName, NV.pendingDisc); NV.pendingDisc = ''; }
+          var known2 = bkPubDiscOf(r.pubName);
+          if (known2 != null) r.disc = known2;
+        }
+        renderPanel(); return;
+      }
       if (k === 'subjName') { r.subjName = el.value; renderPanel(); return; }
       if (k === 'gradeName') r.gradeName = el.value;
     });
@@ -7031,6 +7085,8 @@ mktbPaintBadge();
           it.lastPriceEdit = 'cover';
         }
         if (isFinite(pub) && pub > 0) { it.purchasePrice = pub; it.purchasePriceInput = fmt2(pub); }
+        var pd2 = bkPubDiscOf(it.publisher || r.pubName);
+        if (pd2 != null) it.publisherDiscount = pd2;
         if (r.gradeName && String(r.gradeName).trim()) it.grade = String(r.gradeName).trim();
         updated++;
       } else {
@@ -7047,7 +7103,7 @@ mktbPaintBadge();
           rawPriceAfter: isFinite(cov) && cov > 0 ? String(Math.round(cov * 85) / 100) : '',
           originalPrice: isFinite(cov) ? cov : 0, discountPrice: isFinite(cov) ? Math.round(cov * 85) / 100 : 0,
           priceBefore: isFinite(cov) ? cov : NaN, priceAfter: isFinite(cov) ? Math.round(cov * 85) / 100 : NaN,
-          purchasePrice: isFinite(pub) ? pub : 0, publisherDiscount: Number(r.disc) || 18,
+          purchasePrice: isFinite(pub) ? pub : 0, publisherDiscount: (bkPubDiscOf(String(r.pubName || '').trim()) != null ? bkPubDiscOf(String(r.pubName || '').trim()) : (Number(r.disc) || 18)),
           purchasePriceInput: isFinite(pub) ? fmt2(pub) : '', coverPriceInput: isFinite(cov) ? fmt2(cov) : '',
           purchasePriceStart: '', coverPriceStart: '',
           lastPriceEdit: 'none', currentStock: 0, qty: qty, selected: qty > 0,
@@ -7965,6 +8021,7 @@ mktbPaintBadge();
   document.addEventListener('DOMContentLoaded', mountBtn);
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; } };
 })();
+
 
 
 
