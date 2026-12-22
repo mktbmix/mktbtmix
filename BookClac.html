@@ -7116,7 +7116,7 @@ mktbPaintBadge();
           var h = band[1] - band[0];
           if (h < 26) return;
           var bandCv = cropCanvas(cv, 0, band[0], cv.width, h, Math.min(1.6, 1400 / cv.width));
-          return OC.engW.recognize(bandCv, {}, { text: true }).then(function (res) {
+          return OC.engW.recognize(bandCv, {}, { blocks: true, text: true }).then(function (res) {
             var words = flatWords(res.data);
             var nums = [];
             words.forEach(function (w) {
