@@ -1,5 +1,5 @@
 {
-  "hideUnreleased": true,
+  "hideUnreleased": false,
   "admin": {
     "username": "admin",
     "kdf": "PBKDF2-SHA256",
@@ -7,6 +7,5 @@
     "salt": "r5gJuSwdOnhZu2hbynGibg==",
     "hash": "2jdB2G3RgxwWtbSRa6qd7vp+TCG+SmnU5g7LZjueXzE="
   },
-  "note": "settings for BookClac page - switch hideUnreleased + admin login (PBKDF2-SHA256 hash). hideCards is NOT stored here: it is an admin-only local view toggle.",
-  "at": "2026-12-22T01:40:00+02:00"
+  "at": "2026-12-22T16:27:22.987Z"
 }
