@@ -6795,6 +6795,11 @@ mktbPaintBadge();
     '.bkNiCode{font-size:10.5px;font-weight:900;color:#0891b2;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
     '.bkNiIn{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:9px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
     '.bkNiIn:focus{outline:none;border-color:#10b981}' +
+    '.bkNiRo{background:#eef2f6;color:#475569}' +
+    '.bkNiCodeWrap{display:inline-flex;align-items:center;gap:5px;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:3px 9px;flex:0 0 auto;margin-inline-end:auto;cursor:text}' +
+    '.bkNiCodeLbl{font-size:10px;font-weight:900;color:#0e7490}' +
+    '.bkNiCodeIn{width:46px;border:0;background:transparent;font-family:inherit;font-weight:900;font-size:12px;color:#0e7490;text-align:center;padding:0;outline:none}' +
+    '.bkNiCodeIn:focus{background:#fff;border-radius:6px;box-shadow:0 0 0 2px #67e8f9}' +
     '.bkNiTag{font-size:9.5px;font-weight:900;border-radius:999px;padding:2px 8px;margin-inline-start:auto;white-space:nowrap}' +
     '.bkNiTag.upd{color:#047857;background:#ecfdf5;border:1px solid #6ee7b7}.bkNiTag.same{color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}.bkNiTag.new{color:#b45309;background:#fffbeb;border:1px solid #fcd34d}' +
     '.bkNiQ{display:flex;align-items:center;gap:4px}' +
@@ -6878,7 +6883,7 @@ mktbPaintBadge();
         ? '<div class="bkNiOld">كان في الأكسيل: <s>' + esc(it.rawName) + '</s></div>' : '';
       return '<div class="bkNiRow" data-i="' + idx + '">' +
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
-        '<label class="bkNiP bkNiCodeP"><b>كود</b><input class="bkNiIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric" title="تقدر تعدّل الكود أو تكتبه لو صنف جديد"></label>' +
+        '<span class="bkNiCodeWrap" title="اضغط على الكود لتعديله"><span class="bkNiCodeLbl">كود</span><input class="bkNiCodeIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric"></span>' +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') + tag +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button></div>' +
         '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' + oldLine +
