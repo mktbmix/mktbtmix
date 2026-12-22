@@ -6488,6 +6488,7 @@ mktbPaintBadge();
 </script>
 
 <script id="bknewinvoicejs">
+
 /* ===== الفاتورة الجديدة (PDF) — أدمن فقط ===== */
 (function () {
   if (window.__bkNewInvoiceLoaded) return;
@@ -6781,6 +6782,22 @@ mktbPaintBadge();
     var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS; document.head.appendChild(st);
   }
 
+  function guessCombo(name) {
+    var n = nvNorm(name || ''); var list = data();
+    var pubs = uniq(list.map(function (i) { return i && i.publisher; }));
+    var subs = uniq(list.map(function (i) { return i && i.subject; }));
+    var grs = uniq(list.map(function (i) { return i && (i.grade || i.grade2); }));
+    var out = { pub: '', subj: '', grade: '' };
+    var best = null;
+    pubs.forEach(function (p) { var k = nvNorm(p); if (k && n.indexOf(k) !== -1 && (!best || k.length > best.length)) best = p; });
+    if (best) out.pub = best;
+    var bs = null;
+    subs.forEach(function (s) { var k = nvNorm(s); if (k && n.indexOf(k) !== -1 && (!bs || k.length > bs.length)) bs = s; });
+    if (bs) out.subj = bs;
+    var m = n.match(/(?:^|[\s\u064b-\u0652])(ب|ع)\s*([1-9])(?:\s|$)/);
+    if (m) { var g = m[1] + m[2]; if (grs.indexOf(g) !== -1) out.grade = g; }
+    return out;
+  }
   function comboHtml(id, label, val, options) {
     var html = '<option value="">—</option>';
     options.forEach(function (o) {
@@ -6788,6 +6805,7 @@ mktbPaintBadge();
       html += '<option value="' + esc(v) + '"' + (v === String(val == null ? '' : val) ? ' selected' : '') + '>' + esc(v) + '</option>';
     });
     if (val && options.indexOf(String(val)) === -1) html += '<option value="' + esc(val) + '" selected>' + esc(val) + '</option>';
+    html += '<option value="__new">＋ جديد…</option>';
     return '<label class="bkNiCombo"><b>' + label + '</b><select data-k="' + id + '">' + html + '</select></label>';
   }
 
@@ -6807,6 +6825,12 @@ mktbPaintBadge();
 
     var rowsHtml = NV.rows.map(function (r, idx) {
       var it = r.match;
+      var subsR = r.pubName ? uniq(list.filter(function (i) { return i && i.publisher === r.pubName; }).map(function (i) { return i.subject; })) : subs;
+      if (!subsR.length) subsR = subs;
+      var grsR = uniq(list.filter(function (i) {
+        return i && (!r.pubName || i.publisher === r.pubName) && (!r.subjName || i.subject === r.subjName);
+      }).map(function (i) { return i.grade || i.grade2; }));
+      if (!grsR.length) grsR = grs;
       var tag = !it ? '<span class="bkNiTag new">صنف جديد</span>'
         : (it.rawName && nvNorm(it.rawName) !== nvNorm(r.name)
           ? '<span class="bkNiTag upd">موجود — الاسم هيتحدّث</span>'
@@ -6815,11 +6839,12 @@ mktbPaintBadge();
         ? '<div class="bkNiOld">كان في الأكسيل: <s>' + esc(it.rawName) + '</s></div>' : '';
       return '<div class="bkNiRow" data-i="' + idx + '">' +
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
-        '<span class="bkNiCode">' + (r.code ? ('كود ' + esc(r.code)) : 'بدون كود') + '</span>' + tag +
+        '<span class="bkNiCode">' + (r.code ? ('كود ' + esc(r.code)) : 'بدون كود') + '</span>' +
+        (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') + tag +
         '<span class="bkNiQ"><span>الكمية</span><input class="bkNiQIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric" style="width:44px;border:1.5px solid #cbd5e1;border-radius:8px;padding:3px;font-family:inherit;font-weight:900;font-size:12px;text-align:center"></span>' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button></div>' +
         '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' + oldLine +
-        '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs) + comboHtml('subj', 'المادة', r.subjName, subs) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grs) + '</div>' +
+        '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs) + comboHtml('subj', 'المادة', r.subjName, subsR) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grsR) + '</div>' +
         '<div class="bkNiPrices"><label class="bkNiP"><b>سعر الناشر</b><input data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
         '<div class="bkNiLink">🔗 خصم<br><span class="bkNiDisc">' + (r.disc || 18) + '%</span></div>' +
         '<label class="bkNiP"><b>سعر الغلاف</b><input data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"></label></div>' +
@@ -6844,7 +6869,15 @@ mktbPaintBadge();
     ov.addEventListener('input', function (ev) {
       var el = ev.target, k = el.getAttribute('data-k'); if (!k) return;
       var r = rowOf(el); if (!r) return;
-      if (k === 'name') { r.name = el.value; }
+      if (k === 'name') {
+        r.name = el.value;
+        if (!r.pubName || !r.subjName || !r.gradeName) {
+          var g2 = guessCombo(el.value);
+          if (!r.pubName && g2.pub) r.pubName = g2.pub;
+          if (!r.subjName && g2.subj) r.subjName = g2.subj;
+          if (!r.gradeName && g2.grade) r.gradeName = g2.grade;
+        }
+      }
       else if (k === 'qty') { r.qty = el.value; }
       else if (k === 'pubName') { r.pubName = el.value; }
       else if (k === 'subjName') { r.subjName = el.value; }
@@ -6872,8 +6905,17 @@ mktbPaintBadge();
     ov.addEventListener('change', function (ev) {
       var el = ev.target, k = el.getAttribute('data-k'); if (!k) return;
       var r = rowOf(el); if (!r) return;
-      if (k === 'pubName') r.pubName = el.value;
-      if (k === 'subjName') r.subjName = el.value;
+      if (el.value === '__new') {
+        var typed = prompt('اكتب ' + (k === 'pubName' ? 'دار النشر' : k === 'subjName' ? 'المادة' : 'الصف') + ' الجديدة:');
+        if (!typed || !String(typed).trim()) { renderPanel(); return; }
+        typed = String(typed).trim();
+        if (k === 'pubName') r.pubName = typed;
+        if (k === 'subjName') r.subjName = typed;
+        if (k === 'gradeName') r.gradeName = typed;
+        renderPanel(); return;
+      }
+      if (k === 'pubName') { r.pubName = el.value; renderPanel(); return; }
+      if (k === 'subjName') { r.subjName = el.value; renderPanel(); return; }
       if (k === 'gradeName') r.gradeName = el.value;
     });
     ov.addEventListener('click', function (ev) {
@@ -6948,6 +6990,176 @@ mktbPaintBadge();
   }
 
   /* ---------- تحميل الملف ---------- */
+
+  /* ================= القراءة البصرية (OCR) للفواتير الممسوحة ================= */
+  var OC = { engW: null, araW: null, ready: false };
+  function ensureTess() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (window.__bkTessP) return window.__bkTessP;
+    window.__bkTessP = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+      s.onload = function () { res(window.Tesseract); };
+      s.onerror = function () { rej(new Error('مش قادر أحمّل محرك القراءة (النت)')); };
+      document.head.appendChild(s);
+    });
+    return window.__bkTessP;
+  }
+  function makeWorker(lang, oem) {
+    return ensureTess().then(function (T) {
+      return T.createWorker(lang, oem || 1, { logger: function (m) { if (m && m.status === 'recognizing text') ocrProgress(m.progress); } });
+    });
+  }
+  function ocrProgress(p) {
+    var el = document.getElementById('bkNiOcrBar');
+    if (el) el.style.width = Math.round((p || 0) * 100) + '%';
+  }
+  function flatWords(data) {
+    var out = [];
+    if (data && data.words && data.words.length) return data.words;
+    (data && data.blocks || []).forEach(function (b) {
+      (b.paragraphs || []).forEach(function (p) {
+        (p.lines || []).forEach(function (l) { (l.words || []).forEach(function (w) { out.push(w); }); });
+      });
+    });
+    return out;
+  }
+  function normNum(s) {
+    var t = String(s == null ? '' : s);
+    t = t.replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
+    t = t.replace(/[^\d.]/g, '');
+    return t;
+  }
+  function grayCanvas(cv) {
+    var ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, cv.width, cv.height);
+    var d = img.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var g = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114);
+      g = g < 150 ? 0 : (g > 205 ? 255 : Math.round((g - 150) * 255 / 55));
+      d[i] = d[i + 1] = d[i + 2] = g;
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  function rowBands(cv) {
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+    var img = ctx.getImageData(0, 0, W, H).data;
+    var prof = new Array(H), i, y, x, s, mx = 0;
+    for (y = 0; y < H; y++) {
+      s = 0;
+      for (x = 0; x < W; x += 3) { if (img[(y * W + x) * 4] < 110) s++; }
+      prof[y] = s; if (s > mx) mx = s;
+    }
+    var lines = [];
+    for (y = 0; y < H; y++) if (prof[y] > mx * 0.5) lines.push(y);
+    var g = [], cur = [];
+    lines.forEach(function (v) {
+      if (cur.length && v - cur[cur.length - 1] <= 12) cur.push(v);
+      else { if (cur.length) g.push(Math.round(cur.reduce(function (a, b) { return a + b; }, 0) / cur.length)); cur = [v]; }
+    });
+    if (cur.length) g.push(Math.round(cur.reduce(function (a, b) { return a + b; }, 0) / cur.length));
+    var bands = [];
+    for (i = 0; i < g.length - 1; i++) {
+      var a = g[i] + 4, b = g[i + 1] - 4;
+      if (b - a > 22) bands.push([a, b]);
+    }
+    return bands;
+  }
+  function cropCanvas(src, x, y, w, h, scale) {
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w * scale)); cv.height = Math.max(1, Math.round(h * scale));
+    var c = cv.getContext('2d');
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(src, x, y, w, h, 0, 0, cv.width, cv.height);
+    return cv;
+  }
+  function ocrPdf(buf) {
+    return ensurePdfJs().then(function (pdfjs) {
+      return pdfjs.getDocument({ data: buf }).promise;
+    }).then(function (doc) {
+      var out = [];
+      var chain = Promise.resolve();
+      for (var p = 1; p <= Math.min(doc.numPages, 4); p++) {
+        (function (pn) {
+          chain = chain.then(function () {
+            return doc.getPage(pn).then(function (page) {
+              var vp = page.getViewport({ scale: 1 });
+              var scale = Math.min(2.2, 1900 / vp.width);
+              var v2 = page.getViewport({ scale: scale });
+              var cv = document.createElement('canvas');
+              cv.width = Math.round(v2.width); cv.height = Math.round(v2.height);
+              var ctx = cv.getContext('2d');
+              ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+              return page.render({ canvasContext: ctx, viewport: v2 }).promise.then(function () {
+                return grayCanvas(cv);
+              });
+            }).then(function (cv) {
+              return readPage(cv).then(function (rows) { out = out.concat(rows); });
+            });
+          });
+        })(p);
+      }
+      return chain.then(function () { return out; });
+    });
+  }
+  function readPage(cv) {
+    var bands = rowBands(cv);
+    if (!bands.length) return Promise.resolve([]);
+    return Promise.all([makeWorker('eng', 1), makeWorker('ara', 1)]).then(function (ws) {
+      OC.engW = ws[0]; OC.araW = ws[1];
+      var rows = [];
+      var chain = Promise.resolve();
+      bands.forEach(function (band) {
+        chain = chain.then(function () {
+          var h = band[1] - band[0];
+          if (h < 26) return;
+          var bandCv = cropCanvas(cv, 0, band[0], cv.width, h, Math.min(1.6, 1400 / cv.width));
+          return OC.engW.recognize(bandCv, {}, { text: true }).then(function (res) {
+            var words = flatWords(res.data);
+            var nums = [];
+            words.forEach(function (w) {
+              var t = normNum(w.text);
+              if (t && /^\d+(\.\d+)?$/.test(t)) nums.push({ v: parseFloat(t), x: w.bbox.x0, x1: w.bbox.x1, w: w.bbox.x1 - w.bbox.x0 });
+            });
+            nums.sort(function (a, b) { return b.x - a.x; });   /* من اليمين للشمال */
+            if (nums.length < 2) return;
+            var serial = null, code = null, qty = null, price = null, total = null;
+            var arr = nums.slice();
+            if (arr.length >= 5 && arr[0].v <= 60 && arr[0].v === Math.round(arr[0].v)) serial = arr.shift();
+            if (arr.length >= 4) {
+              code = arr.shift();
+              qty = arr.shift();
+              price = arr.shift();
+              total = arr.shift();
+            } else { return; }
+            var nameLeft = (qty ? qty.x1 : 0) + 8;
+            var nameRight = (code ? code.x : cv.width) - 8;
+            var r = {
+              code: String(Math.round(code.v)), qty: String(Math.round(qty.v)),
+              pub: fmt2(price.v), cov: '', name: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null,
+              ocr: { qty: qty.v, price: price.v, total: total.v }
+            };
+            var okMath = Math.abs(Math.round(qty.v) * price.v - total.v) <= Math.max(0.03, total.v * 0.002);
+            r.flag = okMath ? 'ok' : 'check';
+            if (nameRight - nameLeft < 40) { r.flag = 'bad'; rows.push(r); return; }
+            var nameCv = cropCanvas(cv, nameLeft, band[0], nameRight - nameLeft, h, 2.0);
+            return OC.araW.recognize(nameCv, {}, { text: true }).then(function (r2) {
+              var nm = String(r2.data.text || '').replace(/[\u200e\u200f\u202a-\u202e|]/g, ' ').replace(/\s+/g, ' ').trim();
+              nm = nm.replace(/^[\d\s.]+/, '');
+              r.name = nm;
+              if (!nameSane(nm)) { r.flag = 'bad'; }
+              else if (r.flag === 'check') { /* keep */ }
+              rows.push(r);
+            });
+          }).catch(function () { });
+        });
+      });
+      return chain.then(function () { return rows; });
+    });
+  }
+
   function loadFile(file) {
     if (!file) return;
     NV.fileName = file.name || '';
@@ -6960,7 +7172,7 @@ mktbPaintBadge();
       toast('الملف مش PDF — ضيف الأسطر يدوي', 'warn', 9000);
       return;
     }
-    file.arrayBuffer().then(function (buf) { return pdfLines(buf); }).then(function (lines) {
+    file.arrayBuffer().then(function (buf) { NV.buf = buf; return pdfLines(buf); }).then(function (lines) {
       NV.lines = lines;
       var rows = [];
       lines.forEach(function (ln) {
@@ -6991,9 +7203,41 @@ mktbPaintBadge();
         r.gradeName = it ? (it.grade || '') : '';
         r.disc = (it && it.publisherDiscount != null) ? it.publisherDiscount : 18;
       });
-      NV.rows = rows.length ? rows : [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
-      NV.colName = buildColName(rows, lines);
+      if (rows.length) { NV.rows = rows; NV.colName = buildColName(rows, lines); renderPanel(); return; }
+      NV.ocrMode = true;
+      NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
+      NV.colName = buildColName([], lines);
       renderPanel();
+      toast('فاتورة صورة — بقراها بالقراءة البصرية… (أول مرة بتاخد وقت)', 'ok', 9000);
+      return ocrPdf(NV.buf).then(function (orows) {
+        var out = [];
+        orows.forEach(function (r) {
+          var it = findItem(r);
+          r.match = it;
+          if (it) {
+            if (!nameSane(r.name)) r.name = String(it.rawName || it.title || r.name);
+            r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
+            r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : 18;
+          } else {
+            var g = guessCombo(r.name);
+            if (!r.pubName) r.pubName = g.pub || '';
+            if (!r.subjName) r.subjName = g.subj || '';
+            if (!r.gradeName) r.gradeName = g.grade || '';
+          }
+          var p = parseFloat(r.pub);
+          if (isFinite(p) && p > 0) r.cov = fmt2(p / (1 - (Number(r.disc) || 18) / 100));
+          out.push(r);
+        });
+        if (out.length > 300) out = out.slice(0, 300);
+        NV.rows = out.length ? out : [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
+        NV.colName = buildColName(NV.rows, []);
+        renderPanel();
+        var okN = out.filter(function (r) { return r.flag === 'ok'; }).length;
+        toast('القراءة البصرية: ' + out.length + ' سطر (' + okN + ' واضح) — راجع الأصفر والأحمر', out.length ? 'ok' : 'warn', 12000);
+      }).catch(function (e) {
+        toast('القراءة البصرية مش شغالة: ' + (e && e.message ? e.message : ''), 'warn', 12000);
+        renderPanel();
+      });
     }).catch(function (e) {
       toast('مش قادر أقرا الفاتورة: ' + (e && e.message ? e.message : ''), 'warn', 12000);
       NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
@@ -7026,6 +7270,7 @@ mktbPaintBadge();
   document.addEventListener('DOMContentLoaded', mountBtn);
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; } };
 })();
+
 </script>
 
 </body>
