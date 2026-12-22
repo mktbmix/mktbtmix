@@ -7288,6 +7288,13 @@ mktbPaintBadge();
     document.body.appendChild(ov);
   }
   function finishRows(orows, label) {
+    /* لو الأكسيل لسه ماحمّلش، نستنى ونعيد المحاولة بدل ما السطور تطلع «مش لاقي» */
+    if (!data().length && (NV._tries = (NV._tries || 0) + 1) <= 15) {
+      toast('بنحمّل الأكسيل… لحظة', 'ok', 3000);
+      setTimeout(function () { finishRows(orows, label); }, 700);
+      return;
+    }
+    NV._tries = 0;
     var out = [];
     (orows || []).forEach(function (r) {
       var it = findItem(r);
