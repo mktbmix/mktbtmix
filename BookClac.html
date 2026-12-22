@@ -4342,13 +4342,13 @@ function bkHBarBind() {
                         try { bkPendingAdd(sameBook); } catch (eP2) {}
                         bkToggleAddItem(false);
                         bkClearAddItemFields();
-                        bkToast('الصنف «' + sameBook.title + '» موجود بالفعل — اتحدّثت أسعاره بدل ما يتكرر كارت تاني', 'ok', 12000);
+                        bkToast('الصنف «' + (sameBook.rawName || sameBook.title) + '» موجود بالفعل — اتحدّثت أسعاره بدل ما يتكرر كارت تاني', 'ok', 12000);
                         return;
                     }
                     bkHighlightItem(sameBook, item.rawName || item.title);
                     bkToggleAddItem(false);
                     bkClearAddItemFields();
-                    bkToast('الصنف «' + sameBook.title + '» موجود بالفعل (نفس الدار والمادة والصف) — مفيش صنف جديد اتضاف', 'warn', 16000);
+                    bkToast('الصنف «' + (sameBook.rawName || sameBook.title) + '» موجود بالفعل في الأكسيل (نفس الدار والمادة والصف) — مفيش صنف جديد اتضاف', 'warn', 16000);
                     return;
                 }
                 /* نفس الدار والمادة والصف بس الاسم مختلف: كتاب تاني — نأكد الأول */
@@ -4357,7 +4357,7 @@ function bkHBarBind() {
                 if (!confirmed) {
                     bkSimilarConfirm = { key: myKey, at: Date.now() };
                     bkHighlightItem(tripleMatches[0], item.rawName || item.title);
-                    bkToast('فيه صنف تاني بنفس الدار والمادة والصف: «' + tripleMatches[0].title + '» — لو ده كتاب مختلف، اضغط «إضافة الصنف» تاني.', 'warn', 20000);
+                    bkToast('فيه صنف تاني بنفس الدار والمادة والصف: «' + (tripleMatches[0].rawName || tripleMatches[0].title) + '» — لو ده كتاب مختلف، اضغط «إضافة الصنف» تاني.', 'warn', 20000);
                     return;
                 }
             }
