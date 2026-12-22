@@ -56,7 +56,7 @@
 <script>
 /* ================== قارئ الفواتير البصري — مستقل ================== */
 (function () {
-  var VERSION = '1.1';
+  var VERSION = '1.4';
   var st = { items: [], files: [], onRows: null, onCancel: null, embed: false };
   var engW = null, araW = null, tessP = null, pdfP = null;
 
@@ -135,6 +135,25 @@
   }
 
   /* ---------- معالجة الصورة ---------- */
+  function binarize(cv) {
+    try {
+      var c = cv.getContext('2d'), w = cv.width, h = cv.height;
+      var src = c.getImageData(0, 0, w, h);
+      var tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+      var tc = tmp.getContext('2d');
+      try { tc.filter = 'blur(12px)'; } catch (e) {}
+      tc.drawImage(cv, 0, 0);
+      var bg = tc.getImageData(0, 0, w, h).data;
+      var d = src.data;
+      for (var i = 0; i < d.length; i += 4) {
+        var g = d[i], b = bg[i];
+        var v = (g < b - 10) ? 0 : 255;
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+      c.putImageData(src, 0, 0);
+    } catch (e) {}
+    return cv;
+  }
   function toGray(cv) {
     var c = cv.getContext('2d'), im = c.getImageData(0, 0, cv.width, cv.height), d = im.data, i, g;
     for (i = 0; i < d.length; i += 4) {
@@ -329,12 +348,12 @@
           chain = chain.then(function () {
             return doc.getPage(pn).then(function (page) {
               var vp = page.getViewport({ scale: 1 });
-              var scale = Math.min(2.2, 1900 / vp.width);
+              var scale = Math.min(3.0, 2400 / vp.width);
               var v2 = page.getViewport({ scale: scale });
               var cv = document.createElement('canvas');
               cv.width = Math.round(v2.width); cv.height = Math.round(v2.height);
               var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
-              return page.render({ canvasContext: c, viewport: v2 }).promise.then(function () { return toGray(cv); });
+              return page.render({ canvasContext: c, viewport: v2 }).promise.then(function () { return binarize(toGray(cv)); });
             }).then(function (cv) { return readPage(cv, onStep).then(function (rs) { out = out.concat(rs); }); });
           });
         })(p);
@@ -342,26 +361,47 @@
       return chain.then(function () { return out; });
     });
   }
+  /* ---------- Scanic: كشف حواف + تصحيح منظور (خفيف، اختياري) ---------- */
+  var scanicP = null;
+  function ensureScanic() {
+    if (window.__scanic) return Promise.resolve(window.__scanic);
+    if (!scanicP) {
+      scanicP = import('https://cdn.jsdelivr.net/npm/scanic@1.8.0/+esm').then(function (m) { window.__scanic = m; return m; });
+    }
+    return scanicP;
+  }
+  function scanicFix(img) {
+    return ensureScanic().then(function (m) {
+      return m.scanDocument(img, { mode: 'extract' }).then(function (r) {
+        if (r && r.success && r.output) return r.output;
+        return null;
+      });
+    }).catch(function () { return null; });
+  }
+
   /* ---------- من صورة ---------- */
   function fromImage(file, onStep) {
     return new Promise(function (res) {
       var img = new Image();
       img.onload = function () {
-        var scale = Math.min(1, 1900 / img.width);
+        scanicFix(img).then(function (warped) {
+        if (warped) { readPage(binarize(toGray(warped)), onStep).then(function (rows) { res(rows); }, function () { res([]); }); return; }
+        var scale = Math.min(1, 2400 / img.width);
         var cv = document.createElement('canvas');
         cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
         var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
         c.drawImage(img, 0, 0, cv.width, cv.height);
-        var g = toGray(cv);
+        var g = binarize(toGray(cv));
         var bs = bands(g);
         if (bs.length < 4) {
           var r = document.createElement('canvas'); r.width = cv.height; r.height = cv.width;
           var rc = r.getContext('2d'); rc.translate(r.width / 2, r.height / 2); rc.rotate(Math.PI / 2);
           rc.drawImage(cv, -cv.width / 2, -cv.height / 2);
-          var g2 = toGray(r);
+          var g2 = binarize(toGray(r));
           if (bands(g2).length >= bs.length) g = g2;
         }
         readPage(g, onStep).then(function (rows) { res(rows); }, function () { res([]); });
+        });
       };
       img.onerror = function () { res([]); };
       img.src = URL.createObjectURL(file);
