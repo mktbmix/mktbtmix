@@ -6495,6 +6495,7 @@ mktbPaintBadge();
 
 
 
+
 /* ===== الفاتورة الجديدة (PDF) — أدمن فقط ===== */
 (function () {
   if (window.__bkNewInvoiceLoaded) return;
@@ -6792,6 +6793,10 @@ mktbPaintBadge();
     '.bkNiHead{display:flex;align-items:center;gap:7px;margin-bottom:10px}' +
     '.bkNiNum{width:21px;height:21px;border-radius:50%;background:#0f172a;color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
     '.bkNiCode{font-size:10.5px;font-weight:900;color:#0891b2;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
+    '.bkNiCodeWrap{display:inline-flex;align-items:center;gap:4px;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 6px 2px 8px}' +
+    '.bkNiCodeLbl{font-size:9.5px;font-weight:900;color:#0e7490}' +
+    '.bkNiCodeIn{width:52px;border:0;border-bottom:1px dashed #67e8f9;background:transparent;font-family:inherit;font-weight:900;font-size:11.5px;color:#0f172a;text-align:center;padding:1px 2px;outline:none}' +
+    '.bkNiCodeIn:focus{border-bottom:1.5px solid #0891b2;background:#fff}' +
     '.bkNiTag{font-size:9.5px;font-weight:900;border-radius:999px;padding:2px 8px;margin-inline-start:auto;white-space:nowrap}' +
     '.bkNiTag.upd{color:#047857;background:#ecfdf5;border:1px solid #6ee7b7}.bkNiTag.same{color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}.bkNiTag.new{color:#b45309;background:#fffbeb;border:1px solid #fcd34d}' +
     '.bkNiQ{display:flex;align-items:center;gap:4px}' +
@@ -6875,7 +6880,7 @@ mktbPaintBadge();
         ? '<div class="bkNiOld">كان في الأكسيل: <s>' + esc(it.rawName) + '</s></div>' : '';
       return '<div class="bkNiRow" data-i="' + idx + '">' +
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
-        '<span class="bkNiCode">' + (r.code ? ('كود ' + esc(r.code)) : 'بدون كود') + '</span>' +
+        '<span class="bkNiCodeWrap"><span class="bkNiCodeLbl">كود</span><input class="bkNiCodeIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric" title="تقدر تعدّل الكود أو تكتبه لو صنف جديد"></span>' +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') + tag +
         '<span class="bkNiQ"><span>الكمية</span><input class="bkNiQIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric" style="width:44px;border:1.5px solid #cbd5e1;border-radius:8px;padding:3px;font-family:inherit;font-weight:900;font-size:12px;text-align:center"></span>' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button></div>' +
@@ -6926,6 +6931,20 @@ mktbPaintBadge();
           if (!r.subjName && g2.subj) r.subjName = g2.subj;
           if (!r.gradeName && g2.grade) r.gradeName = g2.grade;
         }
+      }
+      else if (k === 'code') {
+        r.code = String(el.value || '').trim();
+        var it2 = findItem(r);
+        r.match = it2;
+        if (it2) {
+          r.pubName = it2.publisher || ''; r.subjName = it2.subject || '';
+          r.gradeName = it2.grade || it2.grade2 || '';
+          if (/لافي|لافى/.test(r.pubName)) r.subjName = '';
+          if (!r.pub) { var ep = it2.purchasePrice || it2.priceBefore || it2.priceAfter || ''; if (ep !== '' && isFinite(Number(ep))) r.pub = fmt2(ep); }
+          if (!r.cov) { var ec = it2.priceAfter || it2.coverPriceInput || ''; if (ec !== '' && isFinite(Number(ec))) r.cov = fmt2(ec); }
+        }
+        renderPanel();
+        return;
       }
       else if (k === 'qty') { r.qty = el.value; }
       else if (k === 'pubName') { r.pubName = el.value; }
@@ -7941,6 +7960,7 @@ mktbPaintBadge();
   document.addEventListener('DOMContentLoaded', mountBtn);
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; } };
 })();
+
 
 
 
