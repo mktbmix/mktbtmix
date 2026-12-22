@@ -6605,17 +6605,19 @@ mktbPaintBadge();
             return page.getTextContent().then(function (tc) {
               var byY = {};
               tc.items.forEach(function (it) {
-                var s = String(it.str || '').trim();
-                if (!s) return;
+                var raw = String(it.str == null ? '' : it.str);
+                if (!raw) return;
                 var y = Math.round(it.transform[5] / 3) * 3;
-                (byY[y] = byY[y] || []).push({ x: it.transform[4], w: it.width || 0, s: s });
+                (byY[y] = byY[y] || []).push({ x: it.transform[4], w: it.width || 0, s: raw.trim() ? raw : ' ' });
               });
               Object.keys(byY).map(Number).sort(function (a, b) { return b - a; }).forEach(function (y) {
                 var arr = byY[y].sort(function (a, b) { return a.x - b.x; });
                 var line = '', prevEnd = null;
                 arr.forEach(function (o) {
-                  if (prevEnd == null) line = o.s;
-                  else line += ((o.x - prevEnd) < 2 ? '' : ' ') + o.s;
+                  var isSpace = (o.s === ' ');
+                  if (prevEnd == null) { line = isSpace ? '' : o.s; }
+                  else if (isSpace) { line += ' '; }
+                  else { line += ((o.x - prevEnd) < 1.2 ? '' : ' ') + o.s; }
                   prevEnd = o.x + (o.w || 0);
                 });
                 line = line.replace(/\s+/g, ' ').trim();
@@ -6630,6 +6632,19 @@ mktbPaintBadge();
     });
   }
   /* سطر → {code, name, qty, pub, cov} */
+  /* الاسم من الـPDF لازم يبقى اسم حقيقي مش حروف ملزوقة أو معكوسة */
+  function nameSane(v) {
+    var t = String(v == null ? '' : v).trim();
+    if (t.length < 6 || t.length > 90) return false;
+    var words = t.split(/\s+/).filter(function (w) { return w; });
+    if (words.length < 2) return false;
+    var letters = (t.match(/[\u0621-\u064aA-Za-z]/g) || []).length;
+    if (letters / t.length < 0.55) return false;
+    var longest = 0;
+    words.forEach(function (w) { if (w.length > longest) longest = w.length; });
+    if (longest > 22) return false;
+    return true;
+  }
   function parseLine(line) {
     var t = arDigits(line).replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[،,]/g, '').replace(/\s+/g, ' ').trim();
     if (!t || t.length < 4) return null;
@@ -6946,6 +6961,8 @@ mktbPaintBadge();
       rows.forEach(function (r) {
         var it = findItem(r);
         r.match = it;
+        r.pdfName = r.name;
+        if (it && !nameSane(r.name)) r.name = String(it.rawName || it.title || r.name);
         if (it) {
           /* الاسم اللي طلع من الـPDF ممكن يكون معكوس الترتيب — نختار الأقرب لاسم الأكسيل */
           var a = nvNorm(r.name), b = nvNorm(it.rawName || '');
