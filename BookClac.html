@@ -3776,6 +3776,77 @@ function bkHBarBind() {
             });
             return best;
         }
+        /* ===== نفس الصنف: نفس الدار + نفس المادة + نفس الصف (مع توحيد كل أشكال الصف) ===== */
+        function bkGradeKey(v) {
+            var t = bkNorm(v);
+            t = t.replace(/[^\u0621-\u064a0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+            if (!t) return '';
+            if (t.indexOf('تاسيس') > -1) return 'تاسيس';
+            if (/(^|\s)(كج|كيجي|كي جي|كي جى)/.test(t)) {
+                var kk = t.match(/([12])/);
+                return 'كج' + (kk ? kk[1] : '1');
+            }
+            var m = t.match(/(^|\s)([بعت])\s*([0-9]+)(\s|$)/);
+            if (m) return m[2] + m[3];
+            m = t.match(/(^|\s)([0-9]+)\s*([بعت])(\s|$)/);
+            if (m) return m[3] + m[2];
+            m = t.match(/عام\s*([0-9]+)/);
+            if (m) return 'عام ' + m[1];
+            var stage = '';
+            if (t.indexOf('ابتدائ') > -1) stage = 'ب';
+            else if (t.indexOf('اعداد') > -1) stage = 'ع';
+            else if (t.indexOf('ثانوي') > -1 || t.indexOf('عام') > -1) stage = 'عام';
+            var ord = 0;
+            if (/(^|\s)(الاول|اول|اولي|اولى)(\s|$)/.test(t)) ord = 1;
+            else if (/(^|\s)(الثاني|التاني|ثاني|تاني|تانيه|ثانيه)(\s|$)/.test(t)) ord = 2;
+            else if (/(^|\s)(الثالث|التالت|ثالث|تالت|تالته|ثالثه)(\s|$)/.test(t)) ord = 3;
+            else if (/(^|\s)(الرابع|رابع)(\s|$)/.test(t)) ord = 4;
+            else if (/(^|\s)(الخامس|خامس)(\s|$)/.test(t)) ord = 5;
+            else if (/(^|\s)(السادس|سادس)(\s|$)/.test(t)) ord = 6;
+            if (!ord) { var d = t.match(/([0-9]+)/); if (d) ord = Number(d[1]); }
+            if (ord && stage) return stage === 'عام' ? ('عام ' + ord) : (stage + ord);
+            if (ord) return String(ord);
+            return t;
+        }
+        /* الترم: «ترم اول/1» و«ترم تاني/2» كتب مختلفة */
+        function bkTermSig(t) {
+            var n0 = bkNorm(t);
+            var w = bkNameWords(t);
+            var i = w.indexOf('ترم');
+            if (i > -1 && w[i + 1]) {
+                var n = w[i + 1];
+                if (/^(1|اول|اولي|الاول)$/.test(n)) return '1';
+                if (/^(2|تاني|ثاني|تانيه|الثاني)$/.test(n)) return '2';
+            }
+            if (/(^|\s)ت\s*1(\s|$)/.test(n0)) return '1';
+            if (/(^|\s)ت\s*2(\s|$)/.test(n0)) return '2';
+            return '';
+        }
+        function bkTripleKey(it) {
+            if (!it) return '';
+            return bkKey(it.publisher) + '|' + bkKey(it.subject) + '|' + bkGradeKey(it.grade2 || it.grade);
+        }
+        function bkAllItemsPool() {
+            var pool = (BK_NEW_ITEMS || []).slice();
+            (typeof globalExcelData !== 'undefined' && globalExcelData ? globalExcelData : []).forEach(function (it) {
+                if (it && pool.indexOf(it) === -1) pool.push(it);
+            });
+            return pool;
+        }
+        function bkFindTripleItems(item) {
+            var key = bkTripleKey(item);
+            if (!key || key === '||' || key === '|' ) return [];
+            return bkAllItemsPool().filter(function (it) { return it && it !== item && bkTripleKey(it) === key; });
+        }
+        function bkSameBookName(aName, bName) {
+            if (!String(aName || '').trim() || !String(bName || '').trim()) return false;
+            if (bkNorm(aName) === bkNorm(bName)) return true;
+            var sigA = bkTermSig(aName), sigB = bkTermSig(bName);
+            if (sigA && sigB && sigA !== sigB) return false;
+            var a = bkNameWords(aName), b = bkNameWords(bName);
+            if (!a.length || !b.length) return false;
+            return bkNameSimilarity(a, b) >= 0.75;
+        }
         function bkCenterDist(el, card) {
             var er = el.getBoundingClientRect(), cr = card.getBoundingClientRect();
             return Math.abs((cr.left + cr.width / 2) - (er.left + er.width / 2));
@@ -4254,18 +4325,41 @@ function bkHBarBind() {
                 return;
             }
 
-            /* تأمين: لو فيه صنف قريب في نفس الصف الدراسي ننبّه الأول ونتجه ليه */
-            var similarItem = bkFindSimilarItem(item);
-            var myKey = bkItemKey(item);
-            var confirmed = (bkSimilarConfirm.key === myKey) && ((Date.now() - bkSimilarConfirm.at) < 20000);
-            if (similarItem && !confirmed) {
-                bkSimilarConfirm = { key: myKey, at: Date.now() };
-                var marked = bkHighlightItem(similarItem, item.rawName || item.title);
-                if (!marked) {
-                    /* احتياطي: لو الكارت مش ظاهر على الشاشة */
-                    bkToast('فيه صنف قريب: «' + similarItem.title + '» — لو ده صنف مختلف، اضغط «إضافة الصنف» تاني.', 'warn', 20000);
+            /* نفس الدار + نفس المادة + نفس الصف = نفس الكتاب: مفيش صف مكرر في الأكسيل */
+            var tripleMatches = bkFindTripleItems(item);
+            if (tripleMatches.length) {
+                var sameBook = null;
+                for (var ti = 0; ti < tripleMatches.length; ti++) {
+                    if (bkSameBookName(item.rawName || item.title, bkItemNameForKey(tripleMatches[ti]))) { sameBook = tripleMatches[ti]; break; }
                 }
-                return;
+                if (sameBook) {
+                    if (sameBook._newItem) {
+                        /* صنف لسه على الجهاز: نحدّث بياناته بدل ما نكرره */
+                        ['rawPriceBefore', 'rawPriceAfter', 'originalPrice', 'discountPrice', 'priceBefore', 'priceAfter',
+                         'purchasePrice', 'publisherDiscount', 'purchasePriceInput', 'coverPriceInput',
+                         'purchasePriceStart', 'coverPriceStart'
+                        ].forEach(function (k) { sameBook[k] = item[k]; });
+                        try { bkPendingAdd(sameBook); } catch (eP2) {}
+                        bkToggleAddItem(false);
+                        bkClearAddItemFields();
+                        bkToast('الصنف «' + sameBook.title + '» موجود بالفعل — اتحدّثت أسعاره بدل ما يتكرر كارت تاني', 'ok', 12000);
+                        return;
+                    }
+                    bkHighlightItem(sameBook, item.rawName || item.title);
+                    bkToggleAddItem(false);
+                    bkClearAddItemFields();
+                    bkToast('الصنف «' + sameBook.title + '» موجود بالفعل (نفس الدار والمادة والصف) — مفيش صنف جديد اتضاف', 'warn', 16000);
+                    return;
+                }
+                /* نفس الدار والمادة والصف بس الاسم مختلف: كتاب تاني — نأكد الأول */
+                var myKey = bkItemKey(item);
+                var confirmed = (bkSimilarConfirm.key === myKey) && ((Date.now() - bkSimilarConfirm.at) < 20000);
+                if (!confirmed) {
+                    bkSimilarConfirm = { key: myKey, at: Date.now() };
+                    bkHighlightItem(tripleMatches[0], item.rawName || item.title);
+                    bkToast('فيه صنف تاني بنفس الدار والمادة والصف: «' + tripleMatches[0].title + '» — لو ده كتاب مختلف، اضغط «إضافة الصنف» تاني.', 'warn', 20000);
+                    return;
+                }
             }
             bkSimilarConfirm = { key: '', at: 0 };
 
