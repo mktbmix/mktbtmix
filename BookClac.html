@@ -6925,10 +6925,8 @@ mktbPaintBadge();
         '<label class="bkNiP" style="flex:0 0 66px"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric"></label>' +
         (function () {
           var pd = bkPubDiscOf(r.pubName);
-          if (pd != null) {
-            return '<label class="bkNiP" style="flex:0 0 88px"><b>خصم الناشر % 🔒</b><input class="bkNiIn bkNiRo" data-k="discPct" value="' + pd + '%" readonly tabindex="-1"></label>';
-          }
-          return '<label class="bkNiP" style="flex:0 0 88px"><b>خصم الناشر % (جديدة)</b><input class="bkNiIn" data-k="discNew" value="' + (r.disc != null && r.disc !== '' ? esc(r.disc) : '') + '" inputmode="decimal" placeholder="اكتب %" style="border-color:#10b981"></label>';
+          var shown = (pd != null) ? pd : (r.disc != null && r.disc !== '' ? r.disc : '');
+          return '<label class="bkNiP" style="flex:0 0 88px"><b>خصم الناشر %' + (pd == null ? ' (جديدة)' : '') + '</b><input class="bkNiIn" data-k="discPct" value="' + esc(shown) + '" inputmode="decimal" placeholder="اكتب %" style="' + (pd == null ? 'border-color:#10b981' : '') + '"></label>';
         })() +
         '</div>' +
         '</div>';
@@ -6987,13 +6985,20 @@ mktbPaintBadge();
         renderPanel();
         return;
       }
-      else if (k === 'discNew') {
-        var dv = String(el.value || '').trim();
-        if (dv) {
-          if (r.pubName) { bkPubDiscSet(r.pubName, dv); }
-          else { NV.pendingDisc = dv; toast('النسبة هتتخزن على الدار أول ما تختارها', 'ok', 6000); }
-          var dd = Number(String(dv).replace(/[^\d.]/g, ''));
-          if (isFinite(dd)) r.disc = dd;
+      else if (k === 'discPct') {
+        var dv = String(el.value || '').replace(/[^\d.]/g, '');
+        var dd = Number(dv);
+        if (!isFinite(dd) || dd < 0 || dd >= 100) { toast('النسبة لازم تكون رقم بين 0 و100', 'warn', 6000); return; }
+        r.disc = dd;
+        if (r.pubName) { bkPubDiscSet(r.pubName, dd); }
+        else { NV.pendingDisc = dd; toast('النسبة هتتخزن على الدار أول ما تختارها', 'ok', 6000); }
+        /* النسبة هي الأصل: نعيد حساب السعرين على أساسها (الغلاف هو المرجع) */
+        var cBase = parseFloat(arDigits(r.cov));
+        var pBase = parseFloat(arDigits(r.pub));
+        if (isFinite(cBase) && cBase > 0) {
+          r.pub = fmt2(Math.floor((cBase * (1 - dd / 100)) * 100) / 100);
+        } else if (isFinite(pBase) && pBase > 0) {
+          r.cov = fmt2(Math.floor((pBase / (1 - dd / 100)) * 100) / 100);
         }
         renderPanel();
         return;
