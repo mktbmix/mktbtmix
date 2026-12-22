@@ -6591,7 +6591,7 @@ mktbPaintBadge();
   function buildColName(rows, lines) {
     var code = NV.invCode || invCodeFromLines(lines || NV.lines || []);
     var d = new Date();
-    var when = pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    var when = NV.invWhen || (pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()));
     var tail = (code ? code + ' ' : '') + when;
     return 'فاتورة شراء - ' + tail;
   }
@@ -7462,8 +7462,8 @@ mktbPaintBadge();
       ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99997;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
       ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:440px;padding:12px">' +
         '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">📋 لصق السطور</div>' +
-        '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:8px">سطر لكل صنف: <b>كود | اسم | كمية | سعر ناشر | غلاف</b><br>الفاصل أي حاجة: مسافة، |، tab، أو فاصلة. الكود والغلاف اختياريين.</div>' +
-        '<textarea id="bkPasteTa" rows="9" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-family:inherit;font-weight:800;font-size:12px;direction:rtl;text-align:right" placeholder="58 | سلاح دين ب5 | 5 | 127.88 | 155\n57 | سلاح دين ب4 | 5 | 124.75 | 150"></textarea>' +
+        '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:8px">سطر أول اختياري: <b># S148 22/12/2026 01:07</b> (كود الفاتورة وتاريخها وساعتها).<br>وبعده سطر لكل صنف: <b>كود | اسم | كمية | سعر ناشر | غلاف</b><br>الفاصل أي حاجة: مسافة، |، tab، أو فاصلة.</div>' +
+        '<textarea id="bkPasteTa" rows="9" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-family:inherit;font-weight:800;font-size:12px;direction:rtl;text-align:right" placeholder="# S148 22/12/2026 01:07\n58 | سلاح دين ب5 | 5 | 127.88 | 155\n57 | سلاح دين ب4 | 5 | 124.75 | 150"></textarea>' +
         '<div style="display:flex;gap:7px;margin-top:9px">' +
         '<button type="button" id="bkPasteGo" style="flex:1;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">حلّل السطور</button>' +
         '<button type="button" id="bkPasteX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إلغاء</button></div>' +
@@ -7472,6 +7472,7 @@ mktbPaintBadge();
       document.getElementById('bkPasteX').onclick = function () { ov.style.display = 'none'; };
       document.getElementById('bkPasteGo').onclick = function () {
         var txt = String((document.getElementById('bkPasteTa') || {}).value || '');
+        NV.invCode = ''; NV.invWhen = '';
         var rows = parsePaste(txt);
         if (!rows.length) { document.getElementById('bkPasteMsg').textContent = 'مفيش سطور مفهومة — راجع الشكل.'; return; }
         ov.style.display = 'none';
@@ -7483,9 +7484,30 @@ mktbPaintBadge();
     var ta = document.getElementById('bkPasteTa'); if (ta) { ta.value = ''; }
   }
 
+  /* سطر أول اختياري: # S148 22/12/2026 01:07  → كود الفاتورة وتاريخها وساعتها */
+  function parsePasteHeader(line) {
+    var t = String(line || '').trim().replace(/^#\s*/, '').replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+    if (!t) return false;
+    var tm = t.match(/(\d{1,2}):(\d{2})/);
+    var dm = t.match(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})(?:\s*[\/\-]\s*\d{2,4})?/);
+    var code = t.replace(/(\d{1,2}):(\d{2})/, ' ').replace(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})(?:\s*[\/\-]\s*\d{2,4})?/, ' ').replace(/\s+/g, ' ').trim();
+    if (!tm && !dm && !code) return false;
+    if (code) NV.invCode = code.split(' ')[0];
+    if (dm) NV.invWhen = pad2(parseInt(dm[1], 10)) + '/' + pad2(parseInt(dm[2], 10)) + ' ' + (tm ? pad2(parseInt(tm[1], 10)) + ':' + tm[2] : '00:00');
+    else if (tm) { var d = new Date(); NV.invWhen = pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(parseInt(tm[1], 10)) + ':' + tm[2]; }
+    return true;
+  }
   function parsePaste(txt) {
     var out = [];
-    String(txt || '').split(/[\n\r]+/).forEach(function (line) {
+    var allLines = String(txt || '').split(/[\n\r]+/);
+    /* سطر العناوين لو موجود */
+    for (var li = 0; li < allLines.length; li++) {
+      var L = String(allLines[li] || '').trim();
+      if (!L) continue;
+      if (/^#/.test(L) && parsePasteHeader(L)) { allLines.splice(li, 1); }
+      break;
+    }
+    allLines.forEach(function (line) {
       var raw = String(line).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).trim();
       if (!raw) return;
       if (/^(كود|م\b|#)/.test(raw) && !/\d/.test(raw)) return; /* سطر عناوين */
