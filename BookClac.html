@@ -7289,12 +7289,13 @@ mktbPaintBadge();
   }
   function finishRows(orows, label) {
     /* لو الأكسيل لسه ماحمّلش، نستنى ونعيد المحاولة بدل ما السطور تطلع «مش لاقي» */
-    if (!data().length && (NV._tries = (NV._tries || 0) + 1) <= 15) {
+    if (!data().length && (NV._tries = (NV._tries || 0) + 1) <= 4) {
       toast('بنحمّل الأكسيل… لحظة', 'ok', 3000);
       setTimeout(function () { finishRows(orows, label); }, 700);
       return;
     }
     NV._tries = 0;
+    var _needMatch = !data().length;
     var out = [];
     (orows || []).forEach(function (r) {
       var it = findItem(r);
@@ -7322,6 +7323,18 @@ mktbPaintBadge();
     NV.rows = out.length ? out : [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
     NV.colName = buildColName(NV.rows, []);
     renderPanel();
+    /* لو الأكسيل لسه ماحمّلش وقت اللصق: نكمّل المطابقة أول ما يوصل */
+    if (_needMatch) {
+      var guard = 0;
+      if (NV._fillIv) clearInterval(NV._fillIv);
+      NV._fillIv = setInterval(function () {
+        guard++;
+        if (data().length) {
+          clearInterval(NV._fillIv); NV._fillIv = null;
+          finishRows(out.map(function (r) { return r; }), label);
+        } else if (guard > 90) { clearInterval(NV._fillIv); NV._fillIv = null; }
+      }, 800);
+    }
     var okN = out.filter(function (r) { return r.flag === 'ok'; }).length;
     var miss = out.filter(function (r) { return !r.match; }).map(function (r) { return String(r.code || '؟'); });
     var extra = miss.length ? ' — مش لاقي في الأكسيل: ' + miss.slice(0, 6).join(', ') : '';
