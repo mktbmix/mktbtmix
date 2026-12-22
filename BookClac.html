@@ -7909,7 +7909,7 @@ mktbPaintBadge();
     }
     if (!document.getElementById('bkUpBtn')) {
       var ub = document.createElement('button');
-      ub.type = 'button'; ub.id = 'bkUpBtn'; ub.textContent = '📤 ارفع للمراجعة';
+      ub.type = 'button'; ub.id = 'bkUpBtn'; ub.textContent = '📤 رفع فاتورة';
       ub.title = 'ارفع PDF الفاتورة وأنا أرجّع السطور';
       ub.style.cssText = 'border:0;border-radius:11px;background:#0ea5e9;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #e0f2fe';
       ub.addEventListener('click', openUpload);
@@ -7917,11 +7917,12 @@ mktbPaintBadge();
     }
     if (!document.getElementById('bkPasteBtn')) {
       var pb = document.createElement('button');
-      pb.type = 'button'; pb.id = 'bkPasteBtn'; pb.textContent = '📋 لصق السطور';
+      pb.type = 'button'; pb.id = 'bkPasteBtn'; pb.textContent = '📋 لصق سطور';
       pb.title = 'الصق سطور الفاتورة نص — الأسرع والأضمن';
       pb.style.cssText = 'border:0;border-radius:11px;background:#065f46;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #d1fae5';
       pb.addEventListener('click', openPaste);
       bar.appendChild(pb);
+      try { bar.style.flexWrap = 'wrap'; bar.style.rowGap = '6px'; } catch (e) {}
     }
     if (!document.getElementById('bkCodeBtn')) {
       var kb = document.createElement('button');
