@@ -6549,9 +6549,34 @@ mktbPaintBadge();
     var d = new Date();
     return ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
   }
-  function buildColName(rows) {
-    var pub = dominantPublisher(rows) || 'جديدة';
-    return 'فاتورة شراء - ' + pub + ' ' + todayShort() + ' - ' + nextInvNumber();
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function invCodeFromLines(lines) {
+    for (var i = 0; i < Math.min(lines.length, 8); i++) {
+      var m = String(lines[i] || '').match(/\b([A-Za-z]\s?-?\s?\d{3,6})\b/);
+      if (m) return m[1].replace(/\s+/g, '').toUpperCase();
+    }
+    return '';
+  }
+  function invDateFromLines(lines) {
+    for (var i = 0; i < Math.min(lines.length, 10); i++) {
+      var L = arDigits(String(lines[i] || ''));
+      var d = L.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+      if (d) {
+        var t = L.match(/(\d{1,2}):(\d{2})/);
+        return pad2(d[1]) + '-' + pad2(d[2]) + (t ? (' ' + pad2(t[1]) + ':' + t[2]) : '');
+      }
+    }
+    return '';
+  }
+  function buildColName(rows, lines) {
+    var code = invCodeFromLines(lines || NV.lines || []);
+    var when = invDateFromLines(lines || NV.lines || []);
+    if (!when) {
+      var d = new Date();
+      when = pad2(d.getDate()) + '-' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+    var tail = (code ? code + ' ' : '') + when;
+    return 'فاتورة شراء - ' + tail;
   }
 
   /* ---------- قراءة الـPDF ---------- */
@@ -6583,11 +6608,19 @@ mktbPaintBadge();
                 var s = String(it.str || '').trim();
                 if (!s) return;
                 var y = Math.round(it.transform[5] / 3) * 3;
-                (byY[y] = byY[y] || []).push({ x: it.transform[4], s: s });
+                (byY[y] = byY[y] || []).push({ x: it.transform[4], w: it.width || 0, s: s });
               });
               Object.keys(byY).map(Number).sort(function (a, b) { return b - a; }).forEach(function (y) {
                 var arr = byY[y].sort(function (a, b) { return a.x - b.x; });
-                out.push(arr.map(function (o) { return o.s; }).join(' ').replace(/\s+/g, ' ').trim());
+                var line = '', prevEnd = null;
+                arr.forEach(function (o) {
+                  if (prevEnd == null) line = o.s;
+                  else line += ((o.x - prevEnd) < 2 ? '' : ' ') + o.s;
+                  prevEnd = o.x + (o.w || 0);
+                });
+                line = line.replace(/\s+/g, ' ').trim();
+                try { line = line.normalize('NFKC'); } catch (eN) {}
+                out.push(line);
               });
             });
           });
@@ -6903,6 +6936,7 @@ mktbPaintBadge();
       return;
     }
     file.arrayBuffer().then(function (buf) { return pdfLines(buf); }).then(function (lines) {
+      NV.lines = lines;
       var rows = [];
       lines.forEach(function (ln) {
         var r = parseLine(ln);
@@ -6912,13 +6946,26 @@ mktbPaintBadge();
       rows.forEach(function (r) {
         var it = findItem(r);
         r.match = it;
+        if (it) {
+          /* الاسم اللي طلع من الـPDF ممكن يكون معكوس الترتيب — نختار الأقرب لاسم الأكسيل */
+          var a = nvNorm(r.name), b = nvNorm(it.rawName || '');
+          var rev = nvNorm(String(r.name).split('').reverse().join(''));
+          if (b && a !== b) {
+            var score = function (x) {
+              var wa = x.split(' '), wb = b.split(' '), sh = 0;
+              wa.forEach(function (w) { if (w && wb.indexOf(w) !== -1) sh++; });
+              return sh;
+            };
+            if (score(rev) > score(a)) r.name = String(r.name).split('').reverse().join('');
+          }
+        }
         r.pubName = it ? (it.publisher || '') : '';
         r.subjName = it ? (it.subject || '') : '';
         r.gradeName = it ? (it.grade || '') : '';
         r.disc = (it && it.publisherDiscount != null) ? it.publisherDiscount : 18;
       });
       NV.rows = rows.length ? rows : [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
-      NV.colName = buildColName(rows);
+      NV.colName = buildColName(rows, lines);
       renderPanel();
     }).catch(function (e) {
       toast('مش قادر أقرا الفاتورة: ' + (e && e.message ? e.message : ''), 'warn', 12000);
