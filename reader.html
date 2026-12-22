@@ -56,7 +56,7 @@
 <script>
 /* ================== قارئ الفواتير البصري — مستقل ================== */
 (function () {
-  var VERSION = '1.5';
+  var VERSION = '1.7';
   var st = { items: [], files: [], onRows: null, onCancel: null, embed: false };
   var engW = null, araW = null, tessP = null, pdfP = null;
 
@@ -203,39 +203,52 @@
     var bs = bands(cv);
     if (!bs.length) return Promise.resolve([]);
     return workers().then(function () {
-      /* 1) نلاقي سطر العناوين ونحدد أماكن الأعمدة من كلماته */
-      var header = null;
-      var chain = Promise.resolve();
-      bs.slice(0, 4).forEach(function (b) {
+      /* نشيل اللي فوق سطر العناوين واللي تحت سطر الإجمالي */
+      var head = -1, tail = bs.length, chain = Promise.resolve();
+      bs.forEach(function (b, i) {
         chain = chain.then(function () {
-          if (header) return;
+          if (i > 6 && i < bs.length - 4) return;
           var hc = crop(cv, 0, b[0], cv.width, b[1] - b[0], Math.min(1.6, 1400 / cv.width));
-          return araW.recognize(hc, {}, { blocks: true, text: true }).then(function (r) {
-            var words = [];
-            if (r.data.words && r.data.words.length) words = r.data.words;
-            else (r.data.blocks || []).forEach(function (bl) { (bl.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { (l.words || []).forEach(function (w) { words.push(w); }); }); }); });
-            var f = function (re) {
-              for (var i = 0; i < words.length; i++) { if (re.test(String(words[i].text || ''))) return words[i]; }
-              return null;
-            };
-            var wc = f(/كمي/), wp = f(/سعر/), wt = f(/جمال|اجمال|إجمال/), wd = f(/خصم/), wk = f(/كود|صنف/);
-            var hits = [wc, wp, wt, wd, wk].filter(Boolean).length;
-            if (hits >= 2) {
-              var k = cv.width / hc.width;
-              var mk = function (w) { return w ? { x0: w.bbox.x0 * k, x1: w.bbox.x1 * k } : null; };
-              header = { qty: mk(wc), price: mk(wp), total: mk(wt), disc: mk(wd), code: mk(wk), y: b };
-            }
+          return araW.recognize(hc, {}, { text: true }).then(function (r) {
+            var t = String(r.data.text || '').replace(/\s+/g, ' ');
+            if (head < 0 && i <= 6 && /كمي|سعر|اسم\s*الصنف|كود|بيان/.test(t)) head = i;
+            if (i >= bs.length - 4 && /جمال|الصافي|المدفوع|خصم\s*:/.test(t)) tail = Math.min(tail, i);
           }, function () {});
         });
       });
-      return chain.then(function () { return header; });
+      return chain.then(function () {
+        var from = head >= 0 ? head + 1 : 0;
+        var to = (tail > from) ? tail : bs.length;
+        return bs.slice(from, to);
+      });
+    }).then(function (bs2) {
+      bs = bs2;
+      if (!bs.length) return [];
+      return workers().then(function () {
+        var header = null, chain = Promise.resolve();
+        bs.slice(0, 3).forEach(function (b) {
+          chain = chain.then(function () {
+            if (header) return;
+            var hc = crop(cv, 0, b[0], cv.width, b[1] - b[0], Math.min(1.6, 1400 / cv.width));
+            return araW.recognize(hc, {}, { blocks: true, text: true }).then(function (r) {
+              var words = [];
+              if (r.data.words && r.data.words.length) words = r.data.words;
+              else (r.data.blocks || []).forEach(function (bl) { (bl.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { (l.words || []).forEach(function (w) { words.push(w); }); }); }); });
+              var f = function (re) { for (var i = 0; i < words.length; i++) { if (re.test(String(words[i].text || ''))) return words[i]; } return null; };
+              var wc = f(/كمي/), wp = f(/سعر/), wt = f(/جمال|اجمال|إجمال/), wd = f(/خصم/), wk = f(/كود|صنف/);
+              var hits = [wc, wp, wt, wd, wk].filter(Boolean).length;
+              if (hits >= 2) {
+                var k = cv.width / hc.width;
+                var mk = function (w) { return w ? { x0: w.bbox.x0 * k, x1: w.bbox.x1 * k } : null; };
+                header = { qty: mk(wc), price: mk(wp), total: mk(wt), disc: mk(wd), code: mk(wk), y: b };
+              }
+            }, function () {});
+          });
+        });
+        return chain.then(function () { return header; });
+      });
     }).then(function (header) {
-      if (!header) {
-        /* مفيش سطر عناوين واضح: نجمّع الأعمدة من أماكن الأرقام نفسها */
-        var all = [];
-        for (var yy = 0; yy < bs.length; yy++) { all.push(bs[yy]); }
-        return fallbackColumns(cv, bs).then(function (h2) { return readWithHeader(cv, bs, h2, onStep); });
-      }
+      if (!header) return fallbackColumns(cv, bs).then(function (h2) { return readWithHeader(cv, bs, h2, onStep); });
       return readWithHeader(cv, bs, header, onStep);
     });
   }
