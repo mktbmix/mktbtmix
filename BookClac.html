@@ -6493,6 +6493,7 @@ mktbPaintBadge();
 
 
 
+
 /* ===== الفاتورة الجديدة (PDF) — أدمن فقط ===== */
 (function () {
   if (window.__bkNewInvoiceLoaded) return;
@@ -7458,6 +7459,73 @@ mktbPaintBadge();
   /* ================= إدخال بالكود (مسار مضمون) ================= */
   /* ================= لصق السطور (المسار الأساسي) ================= */
 
+
+  /* ================= آخر الفواتير المقروءة ================= */
+  function bkGhList(path) {
+    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
+    if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
+    return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders() }).then(function (r) {
+      if (r.status === 404) return { ok: true, items: [] };
+      if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
+      return r.json().then(function (j) { return { ok: true, items: Array.isArray(j) ? j : [] }; });
+    }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  function openLastInvoices() {
+    var ov = document.getElementById('bkLastOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'bkLastOv';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.30);z-index:99997;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
+      ov.innerHTML = '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:16px;width:100%;max-width:420px;padding:12px">' +
+        '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:6px">📂 آخر الفواتير المقروءة</div>' +
+        '<div id="bkLastList" style="font-size:12px;font-weight:800;color:#475569">بجيب القائمة…</div>' +
+        '<button type="button" id="bkLastX" style="width:100%;margin-top:10px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px">إغلاق</button></div>';
+      document.body.appendChild(ov);
+      document.getElementById('bkLastX').onclick = function () { ov.style.display = 'none'; };
+    }
+    ov.style.display = 'flex';
+    var listEl = document.getElementById('bkLastList');
+    listEl.innerHTML = 'بجيب القائمة…';
+    bkGhList('invoices').then(function (r) {
+      if (!r.ok) { listEl.innerHTML = '⚠️ ' + esc(r.message || 'مش عارف أقرا القائمة') + '<br>راجع إعداد 📤 (المستودع/المفتاح).'; return; }
+      var names = r.items.filter(function (f) { return /\.rows\.json$/.test(f.name); })
+        .sort(function (a, b) { return a.name < b.name ? 1 : -1; }).slice(0, 3);
+      if (!names.length) { listEl.innerHTML = 'مفيش فواتير مقروءة لسه.'; return; }
+      var chain = Promise.resolve(), out = [];
+      names.forEach(function (f) {
+        chain = chain.then(function () {
+          return bkGhGet('invoices/' + f.name).then(function (g) {
+            var info = { name: f.name, text: g.ok ? g.text : '', code: '', when: '', n: 0 };
+            if (g.ok) {
+              try {
+                var j = JSON.parse(g.text);
+                info.code = j.code || ''; info.n = (j.rows || []).length;
+                info.when = (j.date || '') + (j.time ? ' ' + j.time : '');
+              } catch (e) {}
+            }
+            out.push(info);
+          }, function () { out.push({ name: f.name, text: '', code: '', when: '', n: 0 }); });
+        });
+      });
+      chain.then(function () {
+        listEl.innerHTML = out.map(function (x, i) {
+          var title = (x.code ? x.code : x.name.replace(/^inv-/, '').replace(/\.pdf\.rows\.json$/, ''));
+          return '<button type="button" data-last="' + i + '" style="display:block;width:100%;text-align:right;border:1.5px solid #94a3b8;border-radius:12px;background:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:11px;margin-bottom:8px;color:#0f172a">' +
+            '<span style="color:#065f46">' + esc(title) + '</span>' + (x.when ? ' — ' + esc(x.when) : '') +
+            '<span style="display:block;font-size:10.5px;color:#64748b;font-weight:800;margin-top:3px">' + esc(x.name) + ' — ' + x.n + ' صنف</span></button>';
+        }).join('');
+        listEl.querySelectorAll('[data-last]').forEach(function (b) {
+          b.onclick = function () {
+            var x = out[Number(b.getAttribute('data-last'))];
+            if (!x || !x.text) { listEl.innerHTML = '⚠️ مش عارف أحمّل الملف.'; return; }
+            document.getElementById('bkLastOv').style.display = 'none';
+            applyRowsJson(x.text);
+          };
+        });
+      });
+    });
+  }
+
   /* ================= رفع الفاتورة للمراجعة (PDF → المستودع → ملف السطور) ================= */
   function bkInboxRepo() { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } }
   function bkInboxToken() { try { return localStorage.getItem('bkInboxToken') || ghToken(); } catch (e) { return ghToken(); } }
@@ -7539,6 +7607,28 @@ mktbPaintBadge();
     }
     ov.style.display = 'flex';
     document.getElementById('bkUpStatus').innerHTML = '';
+    openUploadCheck();
+  }
+  /* عند فتح النافذة: لو أحدث فاتورة سطورها جاهزة نفتحها على طول، ولو مستنية نتابعها */
+  function openUploadCheck() {
+    if (!bkInboxToken()) return;
+    bkGhList('invoices').then(function (r) {
+      if (!r.ok) return;
+      var pdfs = r.items.filter(function (f) { return /\.pdf$/i.test(f.name); })
+        .sort(function (a, b) { return a.name < b.name ? 1 : -1; });
+      if (!pdfs.length) return;
+      var newest = pdfs[0].name;
+      bkGhGet('invoices/' + newest + '.rows.json').then(function (g) {
+        if (g.ok) {
+          var uo = document.getElementById('bkUpOv'); if (uo) uo.style.display = 'none';
+          toast('الفاتورة ' + newest.replace(/^inv-/, '').replace(/\.pdf$/, '') + ' اتقرأت خلاص — دي سطورها', 'ok', 8000);
+          applyRowsJson(g.text);
+          return;
+        }
+        bkUpStatus('⏳ فيه فاتورة مستنية القراءة: <b>' + esc(newest) + '</b><br>متابع… أول ما السطور توصل هتفتح لوحدها.');
+        startPoll(newest);
+      });
+    });
   }
   function bkUpStatus(html) { var el = document.getElementById('bkUpStatus'); if (el) el.innerHTML = html; }
   function doUpload() {
@@ -7786,6 +7876,14 @@ mktbPaintBadge();
       cb.addEventListener('click', pickPhotos);
       bar.appendChild(cb);
     }
+    if (!document.getElementById('bkLastBtn')) {
+      var lb = document.createElement('button');
+      lb.type = 'button'; lb.id = 'bkLastBtn'; lb.textContent = '📂 آخر فاتورة';
+      lb.title = 'افتح مراجعة آخر فاتورة اتقرأت';
+      lb.style.cssText = 'border:0;border-radius:11px;background:#334155;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #e2e8f0';
+      lb.addEventListener('click', openLastInvoices);
+      bar.appendChild(lb);
+    }
     if (!document.getElementById('bkUpBtn')) {
       var ub = document.createElement('button');
       ub.type = 'button'; ub.id = 'bkUpBtn'; ub.textContent = '📤 ارفع للمراجعة';
@@ -7815,6 +7913,7 @@ mktbPaintBadge();
   document.addEventListener('DOMContentLoaded', mountBtn);
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; } };
 })();
+
 
 
 
