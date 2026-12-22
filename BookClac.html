@@ -6138,12 +6138,6 @@ mktbPaintBadge();
     Object.keys(grs).forEach(function (k) { gr.appendChild(opt(k, k)); });
     fillNameCombo();
   }
-  function bkSynQ(x) {
-    var s = String(x == null ? '' : x);
-    s = s.replace(/رياضيات|رياضة|رياضه|ماث|ماس/g, 'حساب');
-    s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
-    return s;
-  }
   function filterPool() {
     var p = (document.getElementById('bkFltPub') || {}).value || '';
     var s = (document.getElementById('bkFltSub') || {}).value || '';
@@ -6152,10 +6146,10 @@ mktbPaintBadge();
     return items().filter(function (it) {
       if (!it) return false;
       if (p && it.publisher !== p) return false;
-      if (s && bkSynQ(it.subject) !== bkSynQ(s)) return false;
+      if (s && it.subject !== s) return false;
       if (g && (it.grade2 || it.grade) !== g) return false;
       if (S.hideUnreleased && isUnreleased(it)) return false;
-      if (q && bkSynQ(String(it.title || it.rawName || '')).indexOf(bkSynQ(q)) === -1) return false;
+      if (q && String(it.title || it.rawName || '').indexOf(q) === -1) return false;
       return true;
     });
   }
@@ -7205,22 +7199,8 @@ mktbPaintBadge();
     });
     return chain.then(function () { return out; });
   }
-  function pickPhotos() {
-    var inp = document.getElementById('bkCamInput');
-    if (!inp) {
-      inp = document.createElement('input');
-      inp.type = 'file'; inp.id = 'bkCamInput'; inp.accept = 'image/*';
-      inp.setAttribute('capture', 'environment'); inp.multiple = true;
-      inp.style.display = 'none';
-      inp.addEventListener('change', function () {
-        var files = Array.prototype.slice.call(inp.files || []);
-        inp.value = '';
-        if (files.length) photoPreview(files);
-      });
-      document.body.appendChild(inp);
-    }
-    inp.click();
-  }
+  function pickPhotos() { openReader(); }
+
   function photoPreview(files) {
     var list = files.slice();
     var ov = document.createElement('div'); ov.id = 'bkPhOv';
@@ -7356,17 +7336,54 @@ mktbPaintBadge();
     });
   }
 
-  function pickFile() {
-    var inp = document.getElementById('bkPdfInput');
-    if (!inp) {
-      inp = document.createElement('input');
-      inp.type = 'file'; inp.id = 'bkPdfInput'; inp.accept = 'application/pdf,image/*';
-      inp.style.display = 'none';
-      inp.addEventListener('change', function () { loadFile(inp.files && inp.files[0]); inp.value = ''; });
-      document.body.appendChild(inp);
-    }
-    inp.click();
+
+  /* ================= قارئ الفواتير المستقل (reader.html) ================= */
+  function readerItems() {
+    var list = data() || [];
+    return list.map(function (i) {
+      if (!i) return null;
+      return {
+        code: i.itemCode == null ? '' : String(i.itemCode),
+        rawName: i.rawName || '', title: i.title || '',
+        publisher: i.publisher || '', subject: i.subject || '',
+        grade: i.grade || '', grade2: i.grade2 || '',
+        publisherDiscount: i.publisherDiscount != null ? i.publisherDiscount : 18
+      };
+    }).filter(Boolean);
   }
+  function openReader() {
+    var ov = document.getElementById('bkReaderOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'bkReaderOv';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99996;display:flex;align-items:stretch;justify-content:center;padding:8px';
+      ov.innerHTML = '<div style="background:#f8fafc;border-radius:16px;width:100%;max-width:520px;display:flex;flex-direction:column;overflow:hidden">' +
+        '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border-bottom:1.5px solid #e2e8f0">' +
+        '<b style="font-size:13px;color:#065f46">قارئ الفواتير</b>' +
+        '<button type="button" id="bkReaderX" style="margin-inline-start:auto;border:0;background:#f1f5f9;color:#475569;border-radius:10px;padding:6px 12px;font-family:inherit;font-weight:900;font-size:13px">إغلاق</button></div>' +
+        '<iframe id="bkReaderFrame" src="reader.html" style="flex:1;width:100%;border:0;background:#f8fafc"></iframe></div>';
+      document.body.appendChild(ov);
+      document.getElementById('bkReaderX').onclick = function () { ov.style.display = 'none'; };
+      window.addEventListener('message', function (ev) {
+        var d = ev.data || {};
+        if (d.bk === 'rows') {
+          ov.style.display = 'none';
+          NV.ocrMode = true;
+          finishRows(d.rows || [], 'القراءة البصرية');
+        }
+        if (d.bk === 'error') { toast('القراءة مش شغالة: ' + (d.message || ''), 'warn', 12000); }
+      });
+    }
+    ov.style.display = 'flex';
+    var fr = document.getElementById('bkReaderFrame');
+    var send = function () {
+      try { fr.contentWindow.postMessage({ bk: 'open', items: readerItems() }, '*'); } catch (e) {}
+    };
+    if (fr.dataset.ready === '1') send(); else { fr.onload = function () { fr.dataset.ready = '1'; send(); }; }
+  }
+
+  function pickFile() { openReader(); }
+
 
   function mountBtn() {
     var bar = document.getElementById('bkSwitchBar');
