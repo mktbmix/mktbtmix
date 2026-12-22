@@ -7266,9 +7266,14 @@ mktbPaintBadge();
       var it = findItem(r);
       r.match = it;
       if (it) {
-        if (!r.name || !nameSane(r.name)) r.name = String(it.rawName || it.title || r.name);
+        if (!r.name || !nameSane(r.name) || !r.code) r.name = String(it.rawName || it.title || r.name);
         r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
         r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : 18;
+        /* السعرين من الأكسيل لو مش مكتوبين */
+        var exPub = it.purchasePrice || it.priceBefore || it.priceAfter || '';
+        var exCov = it.priceAfter || it.coverPriceInput || it.rawPriceAfter || '';
+        if (!r.pub && exPub !== '' && isFinite(Number(exPub))) r.pub = fmt2(exPub);
+        if (!r.cov && exCov !== '' && isFinite(Number(exCov))) r.cov = fmt2(exCov);
       } else {
         var g = guessCombo(r.name);
         if (!r.pubName) r.pubName = g.pub || '';
@@ -7276,7 +7281,7 @@ mktbPaintBadge();
         if (!r.gradeName) r.gradeName = g.grade || '';
       }
       var p = parseFloat(r.pub);
-      if (isFinite(p) && p > 0) r.cov = fmt2(p / (1 - (Number(r.disc) || 18) / 100));
+      if (isFinite(p) && p > 0 && !r.cov) r.cov = fmt2(p / (1 - (Number(r.disc) || 18) / 100));
       out.push(r);
     });
     if (out.length > 300) out = out.slice(0, 300);
