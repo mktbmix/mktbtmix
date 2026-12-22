@@ -7005,9 +7005,24 @@ mktbPaintBadge();
       else if (k === 'pubPrice') {
         /* سعر الناشر المطبوع في الفاتورة هو المعتمد — مفيش حساب غلاف من نسبة خصم */
         r.pub = el.value;
+        /* الغلاف = الناشر ÷ (1 − النسبة الثابتة) */
+        var pv = parseFloat(arDigits(el.value));
+        var dv1 = bkPubDiscOf(r.pubName);
+        if (isFinite(pv) && pv > 0 && dv1 != null && dv1 > 0 && dv1 < 100) {
+          r.cov = fmt2(Math.floor((pv / (1 - dv1 / 100)) * 100) / 100);
+          var ci1 = el.closest('.bkNiPrices').querySelector('input[data-k="covPrice"]');
+          if (ci1) ci1.value = r.cov;
+        }
       } else if (k === 'covPrice') {
-        /* سعر الغلاف بيتكتب زي ما هو — مفيش حساب من نسبة خصم */
         r.cov = el.value;
+        /* الناشر = الغلاف × (1 − النسبة الثابتة) */
+        var cv1 = parseFloat(arDigits(el.value));
+        var dv2 = bkPubDiscOf(r.pubName);
+        if (isFinite(cv1) && cv1 > 0 && dv2 != null && dv2 > 0 && dv2 < 100) {
+          r.pub = fmt2(Math.floor((cv1 * (1 - dv2 / 100)) * 100) / 100);
+          var pi1 = el.closest('.bkNiPrices').querySelector('input[data-k="pubPrice"]');
+          if (pi1) pi1.value = r.pub;
+        }
       }
     });
     ov.addEventListener('change', function (ev) {
