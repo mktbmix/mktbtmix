@@ -7457,7 +7457,7 @@ mktbPaintBadge();
   /* ================= لصق السطور (المسار الأساسي) ================= */
 
   /* ================= رفع الفاتورة للمراجعة (PDF → المستودع → ملف السطور) ================= */
-  function bkInboxRepo() { try { return localStorage.getItem('bkInboxRepo') || (GH_OWNER + '/' + GH_REPO); } catch (e) { return GH_OWNER + '/' + GH_REPO; } }
+  function bkInboxRepo() { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } }
   function bkInboxToken() { try { return localStorage.getItem('bkInboxToken') || ghToken(); } catch (e) { return ghToken(); } }
   function bkGhHeaders(extra) {
     var h = { 'Authorization': 'Bearer ' + bkInboxToken(), 'Accept': 'application/vnd.github+json' };
