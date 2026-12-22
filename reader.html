@@ -56,7 +56,7 @@
 <script>
 /* ================== قارئ الفواتير البصري — مستقل ================== */
 (function () {
-  var VERSION = '1.7';
+  var VERSION = '1.8';
   var st = { items: [], files: [], onRows: null, onCancel: null, embed: false };
   var engW = null, araW = null, tessP = null, pdfP = null;
 
@@ -68,6 +68,7 @@
     var s = String(x == null ? '' : x);
     s = s.replace(/رياضيات|رياضه|رياضة|ماث|ماس/g, 'حساب');
     s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
+    s = s.replace(/لافي\s*الكتب\s*رو[ويى]/g, 'لافي').replace(/لافى\s*الكتب\s*رو[ويى]/g, 'لافي');
     return s;
   }
   function nz(x) {
@@ -76,6 +77,8 @@
     s = s.replace(/[\u0623\u0625\u0622\u0671]/g, 'ا').replace(/\u0629/g, 'ه').replace(/\u0649/g, 'ي').replace(/\u0626/g, 'ي').replace(/\u0624/g, 'و').replace(/\u0621/g, '');
     s = s.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
     s = syn(s).toLowerCase().replace(/[^\w\u0621-\u064a0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    /* الترم مش عامل تمييز — المهم اسم الصنف */
+    s = s.replace(/ترم\s*(اول|تاني|تانى|ثاني|ثانى|ثالث|1|2|3)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     return s;
   }
   function lev(a, b) {
@@ -469,7 +472,8 @@
         if (m) r.gradeName = m[1] + m[2];
       }
       var p = parseFloat(r.pub);
-      if (isFinite(p) && p > 0) r.cov = fmt2(p / (1 - (Number(r.disc) || 18) / 100));
+      /* الغلاف مايتحسبش من نسبة خصم — يا من الفاتورة يا من الأكسيل */
+      if (!r.cov && it) { var ec = it.priceAfter || it.coverPriceInput || ''; if (ec !== '' && isFinite(Number(ec))) r.cov = fmt2(ec); }
       return r;
     });
   }
