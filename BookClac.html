@@ -6873,7 +6873,10 @@ mktbPaintBadge();
     if (m) { var g = m[1] + m[2]; if (grs.indexOf(g) !== -1) out.grade = g; }
     return out;
   }
-  function comboHtml(id, label, val, options) {
+  function comboHtml(id, label, val, options, idx) {
+    if (NV.editingNew && NV.editingNew.idx === idx && NV.editingNew.key === id) {
+      return '<label class="bkNiCombo" title="' + label + '"><input class="bkNiIn" data-k="newName" data-for="' + id + '" data-idx="' + idx + '" placeholder="' + label + ' الجديدة" autofocus></label>';
+    }
     var html = '<option value="">—</option>';
     options.forEach(function (o) {
       var v = String(o == null ? '' : o);
@@ -6918,7 +6921,7 @@ mktbPaintBadge();
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') + tag +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button></div>' +
         oldLine + '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' +
-        '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs) + comboHtml('subj', 'المادة', r.subjName, subsR) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grsR) + '</div>' +
+        '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subsR, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grsR, idx) + '</div>' +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"></label>' +
@@ -6985,6 +6988,10 @@ mktbPaintBadge();
         renderPanel();
         return;
       }
+      else if (k === 'newName') {
+        /* مش بنعمل حاجة أثناء الكتابة — بنستنى blur/Enter */
+        return;
+      }
       else if (k === 'discPct') {
         var dv = String(el.value || '').replace(/[^\d.]/g, '');
         var dd = Number(dv);
@@ -7033,26 +7040,32 @@ mktbPaintBadge();
     ov.addEventListener('change', function (ev) {
       var el = ev.target, k = el.getAttribute('data-k'); if (!k) return;
       var r = rowOf(el); if (!r) return;
-      if (el.value === '__new') {
-        var typed = prompt('اكتب ' + (k === 'pubName' ? 'دار النشر' : k === 'subjName' ? 'المادة' : 'الصف') + ' الجديدة:');
-        if (!typed || !String(typed).trim()) { renderPanel(); return; }
-        typed = String(typed).trim();
-        if (k === 'pubName') {
-          r.pubName = typed;
-          if (NV.pendingDisc) {
-            bkPubDiscSet(typed, NV.pendingDisc);
-            var pv3 = bkPubDiscOf(typed);
-            if (pv3 != null) {
-              r.disc = pv3;
-              var cb3 = parseFloat(arDigits(r.cov));
-              if (isFinite(cb3) && cb3 > 0) r.pub = fmt2(Math.floor((cb3 * (1 - pv3 / 100)) * 100) / 100);
+      if (k === 'newName') {
+        var nmv = String(el.value || '').trim();
+        var which = el.getAttribute('data-for');
+        if (nmv) {
+          if (which === 'pub') {
+            r.pubName = nmv;
+            if (NV.pendingDisc) { bkPubDiscSet(nmv, NV.pendingDisc); NV.pendingDisc = ''; }
+            var pv4 = bkPubDiscOf(nmv);
+            if (pv4 != null) {
+              r.disc = pv4;
+              var cb4 = parseFloat(arDigits(r.cov));
+              if (isFinite(cb4) && cb4 > 0) r.pub = fmt2(Math.floor((cb4 * (1 - pv4 / 100)) * 100) / 100);
             }
-            NV.pendingDisc = '';
           }
+          if (which === 'subj') r.subjName = nmv;
+          if (which === 'grade') r.gradeName = nmv;
         }
-        if (k === 'subjName') r.subjName = typed;
-        if (k === 'gradeName') r.gradeName = typed;
-        renderPanel(); return;
+        NV.editingNew = null;
+        renderPanel();
+        return;
+      }
+      if (el.value === '__new') {
+        NV.editingNew = { idx: Number(el.closest('.bkNiRow').getAttribute('data-i')), key: k };
+        renderPanel();
+        setTimeout(function () { var inp = document.querySelector('input[data-k="newName"]'); if (inp) inp.focus(); }, 120);
+        return;
       }
       if (k === 'pubName') {
         r.pubName = el.value;
@@ -7066,6 +7079,12 @@ mktbPaintBadge();
       }
       if (k === 'subjName') { r.subjName = el.value; renderPanel(); return; }
       if (k === 'gradeName') r.gradeName = el.value;
+    });
+    ov.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && ev.target && ev.target.getAttribute && ev.target.getAttribute('data-k') === 'newName') {
+        ev.preventDefault();
+        ev.target.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     });
     ov.addEventListener('click', function (ev) {
       var del = ev.target.getAttribute && ev.target.getAttribute('data-del');
