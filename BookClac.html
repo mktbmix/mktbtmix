@@ -7077,7 +7077,7 @@ mktbPaintBadge();
   }
   function ocrPdf(buf) {
     return ensurePdfJs().then(function (pdfjs) {
-      return pdfjs.getDocument({ data: buf }).promise;
+      return pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
     }).then(function (doc) {
       var out = [];
       var chain = Promise.resolve();
@@ -7235,6 +7235,7 @@ mktbPaintBadge();
         var okN = out.filter(function (r) { return r.flag === 'ok'; }).length;
         toast('القراءة البصرية: ' + out.length + ' سطر (' + okN + ' واضح) — راجع الأصفر والأحمر', out.length ? 'ok' : 'warn', 12000);
       }).catch(function (e) {
+        try { console.error('OCR FAIL', e && e.message); } catch(_) {}
         toast('القراءة البصرية مش شغالة: ' + (e && e.message ? e.message : ''), 'warn', 12000);
         renderPanel();
       });
