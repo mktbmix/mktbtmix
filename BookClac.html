@@ -7251,7 +7251,7 @@ mktbPaintBadge();
       var it = findItem(r);
       r.match = it;
       if (it) {
-        if (!nameSane(r.name)) r.name = String(it.rawName || it.title || r.name);
+        if (!r.name || !nameSane(r.name)) r.name = String(it.rawName || it.title || r.name);
         r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
         r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : 18;
       } else {
@@ -7382,6 +7382,59 @@ mktbPaintBadge();
     if (fr.dataset.ready === '1') send(); else { fr.onload = function () { fr.dataset.ready = '1'; send(); }; }
   }
 
+
+  /* ================= إدخال بالكود (مسار مضمون) ================= */
+  function openCodeEntry() {
+    var ov = document.getElementById('bkCodeOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'bkCodeOv';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99997;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
+      ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:420px;padding:12px">' +
+        '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">⌨️ إدخال بالكود</div>' +
+        '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.6;margin-bottom:8px">اكتب كل صنف في سطر: <b>الكود</b> وبعده <b>الكمية</b> (وممكن سعر الناشر كمان).<br>مثال: <code>58 5</code> أو <code>1144 2 140</code> — والتطبيق يجيب الاسم والسعرين والدار/المادة/الصف من الأكسيل.</div>' +
+        '<textarea id="bkCodeTa" rows="8" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-family:inherit;font-weight:800;font-size:13px;direction:ltr;text-align:left" placeholder="58 5\n57 5\n1144 2 140"></textarea>' +
+        '<div style="display:flex;gap:7px;margin-top:9px">' +
+        '<button type="button" id="bkCodeGo" style="flex:1;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">اقرأ الأكواد</button>' +
+        '<button type="button" id="bkCodeX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إلغاء</button></div>' +
+        '<div id="bkCodeMsg" style="font-size:11px;font-weight:800;color:#b45309;margin-top:7px"></div></div>';
+      document.body.appendChild(ov);
+      document.getElementById('bkCodeX').onclick = function () { ov.style.display = 'none'; };
+      document.getElementById('bkCodeGo').onclick = function () {
+        var txt = String((document.getElementById('bkCodeTa') || {}).value || '');
+        var rows = parseCodeLines(txt);
+        if (!rows.length) { document.getElementById('bkCodeMsg').textContent = 'مفيش أسطر فيها أكواد.'; return; }
+        ov.style.display = 'none';
+        NV.ocrMode = false;
+        finishRows(rows, 'إدخال بالكود');
+      };
+    }
+    ov.style.display = 'flex';
+    var ta = document.getElementById('bkCodeTa'); if (ta) { ta.value = ''; setTimeout(function () { try { ta.focus(); } catch (e) {} }, 200); }
+  }
+  function parseCodeLines(txt) {
+    var out = [];
+    String(txt || '').split(/[\n\r]+/).forEach(function (line) {
+      var t = String(line).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[،,;؛|]/g, ' ');
+      var nums = t.match(/\d+(?:\.\d+)?/g);
+      if (!nums || !nums.length) return;
+      var vals = nums.map(Number);
+      var code = null, qty = null, price = null;
+      var ints = vals.filter(function (v) { return v === Math.round(v); });
+      var decs = vals.filter(function (v) { return v !== Math.round(v); });
+      /* الكود = أطول رقم صحيح */
+      ints.sort(function (a, b) { return String(b).length - String(a).length; });
+      if (ints.length) { code = ints[0]; ints.shift(); }
+      if (!code) return;
+      if (decs.length) { price = decs[decs.length - 1]; }
+      var rest = ints.filter(function (v) { return v > 0 && v < 1000; });
+      if (rest.length) { qty = rest[rest.length - 1]; }
+      if (qty == null) qty = 1;
+      out.push({ code: String(code), qty: String(qty), pub: price != null ? fmt2(price) : '', cov: '', name: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
+    });
+    return out;
+  }
+
   function pickFile() { openReader(); }
 
 
@@ -7401,6 +7454,14 @@ mktbPaintBadge();
       cb.style.cssText = 'border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:7px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #ccfbf1';
       cb.addEventListener('click', pickPhotos);
       bar.appendChild(cb);
+    }
+    if (!document.getElementById('bkCodeBtn')) {
+      var kb = document.createElement('button');
+      kb.type = 'button'; kb.id = 'bkCodeBtn'; kb.textContent = '⌨️ بالكود';
+      kb.title = 'إدخال الكود والكمية بس — الاسم والسعر من الأكسيل';
+      kb.style.cssText = 'border:0;border-radius:11px;background:#7c3aed;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:7px 10px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #ede9fe';
+      kb.addEventListener('click', openCodeEntry);
+      bar.appendChild(kb);
     }
   }
   setInterval(mountBtn, 1200);
