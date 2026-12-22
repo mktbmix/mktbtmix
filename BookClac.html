@@ -6494,6 +6494,7 @@ mktbPaintBadge();
 
 
 
+
 /* ===== الفاتورة الجديدة (PDF) — أدمن فقط ===== */
 (function () {
   if (window.__bkNewInvoiceLoaded) return;
@@ -7543,7 +7544,7 @@ mktbPaintBadge();
     }).then(function (body) {
       return fetch(api, { method: 'PUT', headers: bkGhHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
     }).then(function (r) {
-      if (r.ok) return { ok: true };
+      if (r.ok) return r.json().then(function (j) { return { ok: true, sha: (j && j.content && j.content.sha) || '' }; }, function () { return { ok: true, sha: '' }; });
       return r.text().then(function (t) { return { ok: false, message: 'HTTP ' + r.status + ' ' + String(t).slice(0, 120) }; });
     }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
   }
@@ -7558,6 +7559,12 @@ mktbPaintBadge();
         try { return { ok: true, text: decodeURIComponent(escape(raw)) }; } catch (e) { return { ok: true, text: raw }; }
       });
     }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  function bkGhDelete(path, sha) {
+    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
+    return fetch(api, { method: 'DELETE', headers: bkGhHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ message: 'حذف نسخة مكررة', sha: sha, branch: 'main' }) })
+      .then(function (r) { return { ok: r.ok }; }, function () { return { ok: false }; });
   }
   function bkuStamp() {
     var d = new Date();
@@ -7641,9 +7648,25 @@ mktbPaintBadge();
       return bkGhPut('invoices/' + name, b64bytes(new Uint8Array(buf)), 'invoice upload ' + name);
     }).then(function (r) {
       if (!r.ok) { bkUpStatus('❌ مش اترفع: ' + esc(r.message || '') + '<br>راجع الإعداد (مفتاح/مستودع).'); return; }
-      bkUpStatus('✅ اترفع: <b>' + esc(name) + '</b><br>⏳ مستني القراءة…');
-      startPoll(name);
+      /* نفس الفاتورة اترفعت قبل كده؟ */
+      bkGhList('invoices').then(function (L) {
+        if (!L.ok || !r.sha) { afterUploadNew(name); return; }
+        var same = L.items.filter(function (f) { return /\.pdf$/i.test(f.name) && f.sha === r.sha && f.name !== name; });
+        if (!same.length) { afterUploadNew(name); return; }
+        var twin = same[0].name;
+        bkGhGet('invoices/' + twin + '.rows.json').then(function (g) {
+          if (!g.ok) { afterUploadNew(name); return; }
+          bkGhDelete('invoices/' + name, r.sha);
+          var uo = document.getElementById('bkUpOv'); if (uo) uo.style.display = 'none';
+          toast('دي نفس الفاتورة اللي اتقرأت قبل كده — فتحتلك سطورها', 'ok', 9000);
+          applyRowsJson(g.text);
+        });
+      });
     });
+  }
+  function afterUploadNew(name) {
+    bkUpStatus('✅ اترفع: <b>' + esc(name) + '</b><br>⏳ مستني القراءة…');
+    startPoll(name);
   }
   var BK_POLL = { iv: null, name: '', t0: 0, n: 0 };
   function startPoll(name) {
@@ -7913,6 +7936,7 @@ mktbPaintBadge();
   document.addEventListener('DOMContentLoaded', mountBtn);
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; } };
 })();
+
 
 
 
