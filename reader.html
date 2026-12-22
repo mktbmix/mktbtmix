@@ -56,7 +56,7 @@
 <script>
 /* ================== قارئ الفواتير البصري — مستقل ================== */
 (function () {
-  var VERSION = '1.4';
+  var VERSION = '1.5';
   var st = { items: [], files: [], onRows: null, onCancel: null, embed: false };
   var engW = null, araW = null, tessP = null, pdfP = null;
 
@@ -170,6 +170,15 @@
     var c = cv.getContext('2d');
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(src, x, y, w, h, 0, 0, cv.width, cv.height);
+    return cv;
+  }
+  function rot90(src, dir) {
+    var cv = document.createElement('canvas');
+    cv.width = src.height; cv.height = src.width;
+    var c = cv.getContext('2d');
+    c.translate(cv.width / 2, cv.height / 2);
+    c.rotate(dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    c.drawImage(src, -src.width / 2, -src.height / 2);
     return cv;
   }
   function bands(cv) {
@@ -353,7 +362,18 @@
               var cv = document.createElement('canvas');
               cv.width = Math.round(v2.width); cv.height = Math.round(v2.height);
               var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
-              return page.render({ canvasContext: c, viewport: v2 }).promise.then(function () { return binarize(toGray(cv)); });
+              return page.render({ canvasContext: c, viewport: v2 }).promise.then(function () {
+                var g = binarize(toGray(cv));
+                if (bands(g).length < 5) {          /* الصفحة ممكن تكون متصوّرة بالعرض — نلفّها ونعيد */
+                  var r1 = rot90(g, 1);
+                  if (bands(r1).length > bands(g).length) { g = r1; }
+                  else {
+                    var r2 = rot90(g, -1);
+                    if (bands(r2).length > bands(g).length) { g = r2; }
+                  }
+                }
+                return g;
+              });
             }).then(function (cv) { return readPage(cv, onStep).then(function (rs) { out = out.concat(rs); }); });
           });
         })(p);
@@ -392,14 +412,12 @@
         var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
         c.drawImage(img, 0, 0, cv.width, cv.height);
         var g = binarize(toGray(cv));
-        var bs = bands(g);
-        if (bs.length < 4) {
-          var r = document.createElement('canvas'); r.width = cv.height; r.height = cv.width;
-          var rc = r.getContext('2d'); rc.translate(r.width / 2, r.height / 2); rc.rotate(Math.PI / 2);
-          rc.drawImage(cv, -cv.width / 2, -cv.height / 2);
-          var g2 = binarize(toGray(r));
-          if (bands(g2).length >= bs.length) g = g2;
-        }
+        var best = bands(g).length;
+        [1, -1, 2].forEach(function (d) {
+          var r = d === 2 ? rot90(rot90(g, 1), 1) : rot90(g, d);
+          var n = bands(r).length;
+          if (n > best) { best = n; g = r; }
+        });
         readPage(g, onStep).then(function (rows) { res(rows); }, function () { res([]); });
         });
       };
