@@ -6782,13 +6782,13 @@ mktbPaintBadge();
   /* ---------- بانل المراجعة ---------- */
   var CSS = '' +
     '#bkNiOv{position:fixed;inset:0;background:rgba(15,23,42,.30);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:10px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif}' +
-    '#bkNiBox{background:#fff;border:1px solid #cbd5e1;border-radius:16px;max-width:450px;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.22);margin:auto;overflow:hidden}' +
+    '#bkNiBox{background:#fff;border:1px solid #c5b8c3;border-radius:12px;max-width:450px;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.22);margin:auto;overflow:hidden}' +
     '.bkNiTop{background:#ecfdf5;border-bottom:1.5px solid #b7e0c3;padding:11px 12px}' +
     '.bkNiTtl{font-weight:900;font-size:16px;color:#065f46;display:flex;align-items:center;gap:7px}' +
     '.bkNiX{margin-inline-start:auto;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #cbd5e1;color:#64748b;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
     '.bkNiSub{font-size:12px;color:#475569;font-weight:700;margin-top:5px;line-height:1.7}' +
     '.bkNiBody{padding:12px 11px;max-height:58vh;overflow:auto;background:#dde3eb}' +
-    '.bkNiRow{border:2px solid #94a3b8;border-radius:14px;padding:12px 11px;margin-bottom:16px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.06)}' +
+    '.bkNiRow{background:#f8fcf7;border:2px solid #c5b8c3;border-radius:10px;padding:10px;margin-bottom:14px;transition:all .25s ease;cursor:pointer}.bkNiRow:hover{border-color:#10b981;box-shadow:0 2px 4px rgba(16,185,129,.1)}' +
     '.bkNiHead{display:flex;align-items:center;gap:7px;margin-bottom:10px}' +
     '.bkNiNum{width:21px;height:21px;border-radius:50%;background:#0f172a;color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
     '.bkNiCode{font-size:10.5px;font-weight:900;color:#0891b2;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
@@ -6796,14 +6796,14 @@ mktbPaintBadge();
     '.bkNiTag.upd{color:#047857;background:#ecfdf5;border:1px solid #6ee7b7}.bkNiTag.same{color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}.bkNiTag.new{color:#b45309;background:#fffbeb;border:1px solid #fcd34d}' +
     '.bkNiQ{display:flex;align-items:center;gap:4px}' +
     '.bkNiQ span{font-size:9.5px;font-weight:900;color:#64748b}' +
-    '.bkNiName{width:100%;border:1.5px solid #94a3b8;border-radius:10px;padding:9px 10px;font-family:inherit;font-weight:800;font-size:14px;color:#0f172a;background:#fff}' +
+    '.bkNiName{width:100%;border:1.5px solid #c5b8c3;border-radius:10px;padding:9px 10px;font-family:inherit;font-weight:800;font-size:14px;color:#0f172a;background:#fff}' +
     '.bkNiOld{font-size:10.5px;font-weight:700;color:#94a3b8;margin:7px 2px 0;line-height:1.6}.bkNiOld s{color:#ef4444}' +
     '.bkNiCombos{display:flex;gap:7px;margin-top:11px}' +
     '.bkNiCombo{flex:1;min-width:0}.bkNiCombo b{display:block;font-size:10.5px;font-weight:900;color:#334155;margin-bottom:4px}' +
-    '.bkNiCombo select{width:100%;border:1.5px solid #94a3b8;border-radius:9px;padding:8px 5px;font-family:inherit;font-weight:800;font-size:12.5px;color:#0f172a;background:#fff}' +
+    '.bkNiCombo select{width:100%;border:1.5px solid #c5b8c3;border-radius:9px;padding:8px 5px;font-family:inherit;font-weight:800;font-size:12.5px;color:#0f172a;background:#fff}' +
     '.bkNiPrices{display:flex;gap:7px;margin-top:11px;align-items:flex-end}' +
     '.bkNiP{flex:1;min-width:0}.bkNiP b{display:block;font-size:10.5px;font-weight:900;color:#334155;margin-bottom:4px}' +
-    '.bkNiP input{width:100%;border:1.5px solid #94a3b8;border-radius:9px;padding:8px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
+    '.bkNiP input{width:100%;border:1.5px solid #c5b8c3;border-radius:9px;padding:8px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
     '.bkNiLink{display:flex;align-items:center;gap:3px;font-size:9px;font-weight:900;color:#b45309;background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px;padding:3px 5px;white-space:nowrap}' +
     '.bkNiFoot{padding:9px 10px;background:#fff;border-top:1.5px solid #e2e8f0}' +
     '.bkNiNote{font-size:10px;font-weight:800;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:6px 8px;line-height:1.6;margin-bottom:8px}' +
