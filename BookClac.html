@@ -6746,6 +6746,21 @@ mktbPaintBadge();
       var xn = nvNorm(x.rawName || '').replace(/⬅️.*$/, '').trim();
       if (xn && xn === n2) return x;
     }
+    /* تشابه: أكتر صنف بيتشارك كلمات مع المكتوب */
+    if (n2.length >= 4) {
+      var best = null, bestS = 0;
+      var wn = n2.split(' ').filter(function (w) { return w.length > 1; });
+      list.forEach(function (x2) {
+        if (!x2) return;
+        var t = nvNorm((x2.rawName || '') + ' ' + (x2.title || '') + ' ' + (x2.subject || '')).replace(/⬅️.*$/, ' ');
+        var wt = t.split(' ').filter(function (w) { return w.length > 1; });
+        var sh = 0;
+        wn.forEach(function (w) { if (wt.indexOf(w) !== -1) sh++; });
+        var sc = wn.length ? sh / wn.length : 0;
+        if (sh >= 2 && sc > bestS) { bestS = sc; best = x2; }
+      });
+      if (best && bestS >= 0.6) return best;
+    }
     return null;
   }
 
@@ -7269,7 +7284,9 @@ mktbPaintBadge();
     NV.colName = buildColName(NV.rows, []);
     renderPanel();
     var okN = out.filter(function (r) { return r.flag === 'ok'; }).length;
-    toast(label + ': ' + out.length + ' سطر (' + okN + ' واضح) — راجع الأصفر والأحمر', out.length ? 'ok' : 'warn', 12000);
+    var miss = out.filter(function (r) { return !r.match; }).map(function (r) { return String(r.code || '؟'); });
+    var extra = miss.length ? ' — مش لاقي في الأكسيل: ' + miss.slice(0, 6).join(', ') : '';
+    toast(label + ': ' + out.length + ' سطر (' + okN + ' واضح)' + extra, out.length ? (miss.length ? 'warn' : 'ok') : 'warn', 12000);
   }
 
   function loadFile(file) {
@@ -7392,7 +7409,7 @@ mktbPaintBadge();
       ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99997;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
       ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:420px;padding:12px">' +
         '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">⌨️ إدخال بالكود</div>' +
-        '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.6;margin-bottom:8px">اكتب كل صنف في سطر: <b>الكود</b> وبعده <b>الكمية</b> (وممكن سعر الناشر كمان).<br>مثال: <code>58 5</code> أو <code>1144 2 140</code> — والتطبيق يجيب الاسم والسعرين والدار/المادة/الصف من الأكسيل.</div>' +
+        '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.6;margin-bottom:8px">اكتب كل صنف في سطر: <b>الكود</b> وبعده <b>الكمية</b> (وممكن سعر الناشر كمان).<br>مثال: <code>644 5</code> — أو اكتب أول كلمات الاسم: <code>معاصر ماث كج1 2</code>. والتطبيق يجيب الاسم والسعرين والدار/المادة/الصف من الأكسيل.</div>' +
         '<textarea id="bkCodeTa" rows="8" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-family:inherit;font-weight:800;font-size:13px;direction:ltr;text-align:left" placeholder="58 5\n57 5\n1144 2 140"></textarea>' +
         '<div style="display:flex;gap:7px;margin-top:9px">' +
         '<button type="button" id="bkCodeGo" style="flex:1;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">اقرأ الأكواد</button>' +
@@ -7430,7 +7447,10 @@ mktbPaintBadge();
       var rest = ints.filter(function (v) { return v > 0 && v < 1000; });
       if (rest.length) { qty = rest[rest.length - 1]; }
       if (qty == null) qty = 1;
-      out.push({ code: String(code), qty: String(qty), pub: price != null ? fmt2(price) : '', cov: '', name: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
+      /* لو السطر فيه اسم (مش أرقام بس) نحتفظ بيه كاسم مقترح */
+      var nameGuess = String(line).replace(/[\d\u0660-\u0669.,،:;؛|\/\\()\-\[\]]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (nameGuess.length < 3) nameGuess = '';
+      out.push({ code: String(code), qty: String(qty), pub: price != null ? fmt2(price) : '', cov: '', name: nameGuess, pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
     });
     return out;
   }
