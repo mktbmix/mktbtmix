@@ -6490,6 +6490,7 @@ mktbPaintBadge();
 <script id="bknewinvoicejs">
 
 
+
 /* ===== الفاتورة الجديدة (PDF) — أدمن فقط ===== */
 (function () {
   if (window.__bkNewInvoiceLoaded) return;
@@ -7454,6 +7455,147 @@ mktbPaintBadge();
 
   /* ================= إدخال بالكود (مسار مضمون) ================= */
   /* ================= لصق السطور (المسار الأساسي) ================= */
+
+  /* ================= رفع الفاتورة للمراجعة (PDF → المستودع → ملف السطور) ================= */
+  function bkInboxRepo() { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } }
+  function bkInboxToken() { try { return localStorage.getItem('bkInboxToken') || ghToken(); } catch (e) { return ghToken(); } }
+  function bkGhHeaders(extra) {
+    var h = { 'Authorization': 'Bearer ' + bkInboxToken(), 'Accept': 'application/vnd.github+json' };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function bkGhPut(path, b64, msg) {
+    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
+    if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح — اضغط إعداد وحدد المفتاح' });
+    return fetch(api + '?ref=main', { headers: bkGhHeaders() }).then(function (g) {
+      var body = { message: msg || ('add ' + path), content: b64, branch: 'main' };
+      return g.ok ? g.json().then(function (j) { body.sha = j.sha; return body; }, function () { return body; }) : body;
+    }).then(function (body) {
+      return fetch(api, { method: 'PUT', headers: bkGhHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+    }).then(function (r) {
+      if (r.ok) return { ok: true };
+      return r.text().then(function (t) { return { ok: false, message: 'HTTP ' + r.status + ' ' + String(t).slice(0, 120) }; });
+    }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  function bkGhGet(path) {
+    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
+    if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
+    return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders() }).then(function (r) {
+      if (r.status === 404) return { ok: false, missing: true };
+      if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
+      return r.json().then(function (j) {
+        var raw = atob(String(j.content || '').replace(/\s/g, ''));
+        try { return { ok: true, text: decodeURIComponent(escape(raw)) }; } catch (e) { return { ok: true, text: raw }; }
+      });
+    }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  function bkuStamp() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function openUpload() {
+    var ov = document.getElementById('bkUpOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'bkUpOv';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99997;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
+      ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:430px;padding:12px">' +
+        '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">📤 ارفع الفاتورة للمراجعة</div>' +
+        '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:8px">اختار ملف الفاتورة (PDF أو صورة). بيتحفظ في المستودع، وأنا بقراه وأرجّع السطور هنا لوحدها.</div>' +
+        '<input type="file" id="bkUpFile" accept="application/pdf,image/*" style="width:100%;font-family:inherit;font-size:12px;font-weight:800;padding:8px;border:1.5px dashed #94a3b8;border-radius:10px;background:#f8fafc">' +
+        '<div id="bkUpStatus" style="font-size:12px;font-weight:900;margin-top:9px;color:#334155;line-height:1.8"></div>' +
+        '<div style="display:flex;gap:7px;margin-top:9px">' +
+        '<button type="button" id="bkUpGo" style="flex:1;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">ارفع</button>' +
+        '<button type="button" id="bkUpCfg" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:12px;padding:11px 10px">⚙️ إعداد</button>' +
+        '<button type="button" id="bkUpX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إغلاق</button></div>' +
+        '<div id="bkUpCfgBox" style="display:none;margin-top:9px;border-top:1px dashed #cbd5e1;padding-top:8px">' +
+        '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:4px">المستودع (owner/repo)</div>' +
+        '<input id="bkUpRepo" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-size:12px;font-weight:800;direction:ltr;text-align:left">' +
+        '<div style="font-size:11px;font-weight:900;color:#334155;margin:7px 0 4px">مفتاح المستودع (فاضي = نفس مفتاح الحفظ)</div>' +
+        '<input id="bkUpTok" type="password" placeholder="ghp_…" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-size:12px;font-weight:800;direction:ltr;text-align:left">' +
+        '<button type="button" id="bkUpSaveCfg" style="width:100%;margin-top:8px;border:0;border-radius:10px;background:#334155;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:9px">حفظ الإعداد</button></div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      document.getElementById('bkUpX').onclick = function () { ov.style.display = 'none'; };
+      document.getElementById('bkUpCfg').onclick = function () {
+        var box = document.getElementById('bkUpCfgBox');
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        document.getElementById('bkUpRepo').value = bkInboxRepo();
+        document.getElementById('bkUpTok').value = '';
+      };
+      document.getElementById('bkUpSaveCfg').onclick = function () {
+        try {
+          var rp = String(document.getElementById('bkUpRepo').value || '').trim();
+          var tk = String(document.getElementById('bkUpTok').value || '').trim();
+          if (rp) localStorage.setItem('bkInboxRepo', rp); else localStorage.removeItem('bkInboxRepo');
+          if (tk) localStorage.setItem('bkInboxToken', tk);
+          document.getElementById('bkUpStatus').innerHTML = '✅ اتحفظ الإعداد — المستودع: <b>' + bkInboxRepo() + '</b>';
+        } catch (e) {}
+      };
+      document.getElementById('bkUpGo').onclick = doUpload;
+    }
+    ov.style.display = 'flex';
+    document.getElementById('bkUpStatus').innerHTML = '';
+  }
+  function bkUpStatus(html) { var el = document.getElementById('bkUpStatus'); if (el) el.innerHTML = html; }
+  function doUpload() {
+    var f = (document.getElementById('bkUpFile') || {}).files;
+    var file = f && f[0];
+    if (!file) { bkUpStatus('اختار ملف الأول.'); return; }
+    bkUpStatus('⏳ برفع ' + esc(file.name) + ' (' + Math.round(file.size / 1024) + ' ك.ب)…');
+    var name = 'inv-' + bkuStamp() + (/\.pdf$/i.test(file.name) ? '.pdf' : (/\.(jpe?g|png)$/i.test(file.name) ? file.name.replace(/.*(\.[a-z]+)$/i, '$1').toLowerCase() : '.bin'));
+    file.arrayBuffer().then(function (buf) {
+      return bkGhPut('invoices/' + name, b64bytes(new Uint8Array(buf)), 'invoice upload ' + name);
+    }).then(function (r) {
+      if (!r.ok) { bkUpStatus('❌ مش اترفع: ' + esc(r.message || '') + '<br>راجع الإعداد (مفتاح/مستودع).'); return; }
+      bkUpStatus('✅ اترفع: <b>' + esc(name) + '</b><br>⏳ مستني القراءة…');
+      startPoll(name);
+    });
+  }
+  var BK_POLL = { iv: null, name: '', t0: 0, n: 0 };
+  function startPoll(name) {
+    if (BK_POLL.iv) clearInterval(BK_POLL.iv);
+    BK_POLL = { iv: null, name: name, t0: Date.now(), n: 0 };
+    var tick = function () {
+      BK_POLL.n++;
+      var mins = Math.floor((Date.now() - BK_POLL.t0) / 60000);
+      bkGhGet('invoices/' + name + '.rows.json').then(function (r) {
+        if (r.ok) {
+          clearInterval(BK_POLL.iv); BK_POLL.iv = null;
+          bkUpStatus('✅ وصلت السطور — بفتح المراجعة…');
+          applyRowsJson(r.text);
+          return;
+        }
+        if (r.missing) {
+          bkUpStatus('⏳ مستني القراءة… (' + mins + ' د)' + (mins >= 10 ? '<br><span style="color:#b45309">لسه مستنية — هيوصل قريب</span>' : ''));
+          if (mins > 60) { clearInterval(BK_POLL.iv); BK_POLL.iv = null; bkUpStatus('⏱️ عدّت ساعة ومفيش نتيجة — ممكن ترفع تاني أو تستخدم اللصق.'); }
+          return;
+        }
+        bkUpStatus('⚠️ مش عارف أقرا النتيجة: ' + esc(r.message || '') + ' (' + mins + ' د)');
+      });
+    };
+    tick();
+    BK_POLL.iv = setInterval(tick, 15000);
+  }
+  function applyRowsJson(txt) {
+    var j = null;
+    try { j = JSON.parse(txt); } catch (e) { bkUpStatus('⚠️ ملف النتيجة مش JSON سليم.'); return; }
+    var rows = (j.rows || []).map(function (r) {
+      return { code: String(r.code || ''), name: String(r.name || ''), qty: String(r.qty == null ? '1' : r.qty),
+        pub: r.pub == null ? '' : fmt2(r.pub), cov: r.cov == null ? '' : fmt2(r.cov),
+        pubName: r.pubName || '', subjName: r.subjName || '', gradeName: r.gradeName || '', disc: 18, match: null, flag: 'ok' };
+    });
+    if (j.code) NV.invCode = String(j.code);
+    if (j.date) {
+      var dm = String(j.date).match(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})/);
+      var tm = String(j.time || '').match(/(\d{1,2}):(\d{2})/);
+      if (dm) NV.invWhen = pad2(parseInt(dm[1], 10)) + '/' + pad2(parseInt(dm[2], 10)) + ' ' + (tm ? pad2(parseInt(tm[1], 10)) + ':' + tm[2] : '00:00');
+    }
+    if (!rows.length) { bkUpStatus('⚠️ ملف النتيجة فاضي.'); return; }
+    finishRows(rows, 'قراءة الفاتورة');
+  }
+
   function openPaste() {
     var ov = document.getElementById('bkPasteOv');
     if (!ov) {
@@ -7632,6 +7774,14 @@ mktbPaintBadge();
       cb.addEventListener('click', pickPhotos);
       bar.appendChild(cb);
     }
+    if (!document.getElementById('bkUpBtn')) {
+      var ub = document.createElement('button');
+      ub.type = 'button'; ub.id = 'bkUpBtn'; ub.textContent = '📤 ارفع للمراجعة';
+      ub.title = 'ارفع PDF الفاتورة وأنا أرجّع السطور';
+      ub.style.cssText = 'border:0;border-radius:11px;background:#0ea5e9;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #e0f2fe';
+      ub.addEventListener('click', openUpload);
+      bar.appendChild(ub);
+    }
     if (!document.getElementById('bkPasteBtn')) {
       var pb = document.createElement('button');
       pb.type = 'button'; pb.id = 'bkPasteBtn'; pb.textContent = '📋 لصق السطور';
@@ -7653,6 +7803,7 @@ mktbPaintBadge();
   document.addEventListener('DOMContentLoaded', mountBtn);
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; } };
 })();
+
 
 
 </script>
