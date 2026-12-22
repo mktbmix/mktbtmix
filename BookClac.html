@@ -4413,7 +4413,7 @@ function bkHBarBind() {
                     bkToast('الصنف «' + sameItem.title + '» كان مضاف خلاص — اتحدّثت بياناته بدل ما يتكرر كارت تاني', 'ok', 12000);
                     return;
                 }
-                bkToast('الصنف «' + sameItem.title + '» موجود بالفعل في الأكسيل — مفيش كارت جديد اتضاف', 'warn', 14000);
+                bkDupPanel(item, [sameItem]);
                 return;
             }
 
