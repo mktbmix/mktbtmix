@@ -7927,9 +7927,12 @@ mktbPaintBadge();
       if (rest.length && cells.length && /^\d+$/.test(cells[0])) { code = cells[0]; rest.shift(); }
       var qty = '', pub = '', cov = '';
       var qi = -1, pi = -1, ci = -1, i2;
+      /* الكمية = أول رقم صحيح صغير */
       for (i2 = 0; i2 < rest.length; i2++) { if (qi < 0 && rest[i2].v === Math.round(rest[i2].v) && rest[i2].v > 0 && rest[i2].v < 1000) qi = i2; }
-      for (i2 = 0; i2 < rest.length; i2++) { if (i2 !== qi && pi < 0 && rest[i2].v !== Math.round(rest[i2].v)) pi = i2; }
-      for (i2 = 0; i2 < rest.length; i2++) { if (i2 !== qi && i2 !== pi && ci < 0) ci = i2; }
+      /* سعر الناشر = أول رقم بعده (عشري أو صحيح) */
+      for (i2 = 0; i2 < rest.length; i2++) { if (i2 !== qi && pi < 0 && rest[i2].v > 0) pi = i2; }
+      /* سعر الغلاف = الرقم اللي بعده */
+      for (i2 = 0; i2 < rest.length; i2++) { if (i2 !== qi && i2 !== pi && ci < 0 && rest[i2].v > 0) ci = i2; }
       if (qi >= 0) qty = String(rest[qi].v);
       if (pi >= 0) pub = fmt2(rest[pi].v);
       if (ci >= 0) cov = fmt2(rest[ci].v);
