@@ -6895,6 +6895,7 @@ mktbPaintBadge();
       '<div style="display:flex;gap:6px;align-items:center;margin:6px 0 2px"><b style="font-size:12px;color:#334155">كود الفاتورة</b>' +
       '<input id="bkNiCode" value="' + esc(NV.invCode || invCodeFromLines(NV.lines || []) || '') + '" placeholder="S148" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;direction:ltr;text-align:left">' +
       '<span style="font-size:10px;font-weight:800;color:#64748b">هيظهر في اسم العمود</span></div>' +
+      '<div style="margin:0 0 4px"><button type="button" id="bkNiNewUp" style="border:1px solid #94a3b8;border-radius:9px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:11px;padding:6px 10px">📤 فاتورة جديدة</button></div>' +
       (function () {
         var tot = NV.rows.length, okN = NV.rows.filter(function (r) { return r.flag === 'ok' && r.match; }).length;
         if (!NV.ocrMode || !tot || (okN / tot) >= 0.6) return '';
@@ -6970,6 +6971,8 @@ mktbPaintBadge();
     if (cs) cs.onclick = function () { closePanel(); openCodeEntry(); };
     document.getElementById('bkNiX').onclick = closePanel;
     document.getElementById('bkNiCancel').onclick = closePanel;
+    var nb = document.getElementById('bkNiNewUp');
+    if (nb) nb.onclick = function () { closePanel(); openUpload(true); };
     document.getElementById('bkNiAdd').onclick = function () {
       NV.rows.push({ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null });
       renderPanel();
@@ -7571,7 +7574,7 @@ mktbPaintBadge();
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
   }
-  function openUpload() {
+  function openUpload(force) {
     var ov = document.getElementById('bkUpOv');
     if (!ov) {
       ov = document.createElement('div');
@@ -7614,7 +7617,8 @@ mktbPaintBadge();
     }
     ov.style.display = 'flex';
     document.getElementById('bkUpStatus').innerHTML = '';
-    openUploadCheck();
+    if (!force) openUploadCheck();
+    else bkUpStatus('ارفع الفاتورة الجديدة من تحت.');
   }
   /* عند فتح النافذة: لو أحدث فاتورة سطورها جاهزة نفتحها على طول، ولو مستنية نتابعها */
   function openUploadCheck() {
