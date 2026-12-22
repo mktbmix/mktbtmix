@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>قارئ الفواتير البصري — BookClac</title>
+<style>
+  :root{--g:#0f766e;--gd:#065f46;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8fafc;color:var(--ink);direction:rtl}
+  .wrap{max-width:520px;margin:0 auto;padding:12px}
+  .card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+  h1{font-size:16px;margin:0 0 4px;color:var(--gd)}
+  .sub{font-size:11.5px;color:var(--mut);font-weight:800;line-height:1.6}
+  .btns{display:flex;gap:8px;margin-top:10px}
+  button{font-family:inherit;font-weight:900;border-radius:12px;border:0;cursor:pointer}
+  .b1{flex:1;background:var(--g);color:#fff;font-size:14px;padding:11px}
+  .b2{flex:1;background:#fff;color:var(--g);border:1.5px solid var(--g);font-size:14px;padding:11px}
+  .b3{background:#f1f5f9;color:#475569;font-size:13px;padding:10px 12px}
+  .strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
+  .ph{position:relative;flex:0 0 auto;width:92px}
+  .ph img{width:92px;height:116px;object-fit:cover;border-radius:10px;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+  .ph .x{position:absolute;top:-6px;left:-6px;width:24px;height:24px;border-radius:50%;background:#ef4444;color:#fff;font-size:13px;line-height:1}
+  .ph .n{text-align:center;font-size:10px;font-weight:900;color:var(--mut);margin-top:3px}
+  .bar{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;width:0;background:var(--g);transition:width .25s}
+  table{width:100%;border-collapse:collapse;font-size:11px}
+  th,td{border:1px solid var(--line);padding:4px 5px;text-align:center}
+  th{background:#f1f5f9;font-weight:900}
+  .ok{color:#047857}.warn{color:#b45309}.bad{color:#b91c1c}
+  .hide{display:none}
+  .note{font-size:10.5px;font-weight:800;color:#475569;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:7px 9px;line-height:1.7;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>📄 قارئ الفواتير البصري</h1>
+    <div class="sub">يقرا PDF أو صور صفحات الفاتورة، ويطلّع السطور: كود · اسم · كمية · سعر الناشر · دار/مادة/صف · حالة الثقة.<br>كله على جهازك — مفيش رفع لأي سيرفر.</div>
+    <div class="btns">
+      <button class="b1" id="btnPdf">📄 ملف PDF</button>
+      <button class="b2" id="btnCam">📷 كاميرا</button>
+    </div>
+    <div class="strip hide" id="strip"></div>
+    <div class="bar hide" id="bar"><i id="barI"></i></div>
+    <div class="btns hide" id="goRow"><button class="b1" id="btnGo">انتهاء — اقرأ الصور</button><button class="b3" id="btnClear">مسح الكل</button></div>
+    <div class="note" id="msg"></div>
+  </div>
+  <div class="card hide" id="resCard">
+    <h1 style="font-size:14px">النتيجة</h1>
+    <div id="res"></div>
+  </div>
+</div>
+<input type="file" id="fPdf" accept="application/pdf" class="hide">
+<input type="file" id="fCam" accept="image/*" capture="environment" multiple class="hide">
+<script>
+/* ================== قارئ الفواتير البصري — مستقل ================== */
+(function () {
+  var VERSION = '1.0';
+  var st = { items: [], files: [], onRows: null, onCancel: null, embed: false };
+  var engW = null, araW = null, tessP = null, pdfP = null;
+
+  /* ---------- أدوات ---------- */
+  function $(id) { return document.getElementById(id); }
+  function msg(t, cls) { var m = $('msg'); if (m) { m.innerHTML = t; m.style.color = cls === 'bad' ? '#b91c1c' : cls === 'ok' ? '#047857' : '#475569'; } }
+  function prog(p) { var b = $('bar'); if (b) { b.classList.remove('hide'); $('barI').style.width = Math.round((p || 0) * 100) + '%'; } }
+  function syn(x) {
+    var s = String(x == null ? '' : x);
+    s = s.replace(/رياضيات|رياضه|رياضة|ماث|ماس/g, 'حساب');
+    s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
+    return s;
+  }
+  function nz(x) {
+    var s = String(x == null ? '' : x);
+    s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+    s = s.replace(/[\u0623\u0625\u0622\u0671]/g, 'ا').replace(/\u0629/g, 'ه').replace(/\u0649/g, 'ي').replace(/\u0626/g, 'ي').replace(/\u0624/g, 'و').replace(/\u0621/g, '');
+    s = s.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+    s = syn(s).toLowerCase().replace(/[^\w\u0621-\u064a0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    return s;
+  }
+  function lev(a, b) {
+    a = a || ''; b = b || '';
+    if (a === b) return 1;
+    var m = a.length, n = b.length; if (!m || !n) return 0;
+    var d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 0; j <= n; j++) { d[0][j] = j; }
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    return 1 - d[m][n] / Math.max(m, n);
+  }
+  function fmt2(v) { var n = Number(v); return isFinite(n) ? (Math.round(n * 100) / 100).toFixed(2) : ''; }
+
+  /* ---------- تحميل المكتبات ---------- */
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = src;
+      s.onload = function () { res(); }; s.onerror = function () { rej(new Error('تعذر تحميل: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function ensureTess() {
+    if (window.Tesseract) return Promise.resolve();
+    if (!tessP) tessP = loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js');
+    return tessP;
+  }
+  function ensurePdf() {
+    if (window.pdfjsLib) return Promise.resolve();
+    if (!pdfP) pdfP = loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(function () {
+      try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
+    });
+    return pdfP;
+  }
+  function workers() {
+    if (engW && araW) return Promise.resolve();
+    return ensureTess().then(function () {
+      return Promise.all([
+        window.Tesseract.createWorker('eng', 1, {}),
+        window.Tesseract.createWorker('ara', 1, {})
+      ]).then(function (ws) { engW = ws[0]; araW = ws[1]; });
+    });
+  }
+  function ocrNum(cv) {
+    return engW.recognize(cv, {}, { text: true }).then(function (r) {
+      var t = String(r.data.text || '').replace(/[^\d.]/g, ' ').trim();
+      var m = t.match(/\d+(?:\.\d+)?/);
+      return m ? parseFloat(m[0]) : null;
+    });
+  }
+  function ocrText(cv) {
+    return araW.recognize(cv, {}, { text: true }).then(function (r) {
+      return String(r.data.text || '').replace(/[\u200e\u200f\u202a-\u202e|]/g, ' ').replace(/\s+/g, ' ').trim();
+    });
+  }
+
+  /* ---------- معالجة الصورة ---------- */
+  function toGray(cv) {
+    var c = cv.getContext('2d'), im = c.getImageData(0, 0, cv.width, cv.height), d = im.data, i, g;
+    for (i = 0; i < d.length; i += 4) {
+      g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      g = g < 150 ? 0 : (g > 205 ? 255 : Math.round((g - 150) * 255 / 55));
+      d[i] = d[i + 1] = d[i + 2] = g;
+    }
+    c.putImageData(im, 0, 0);
+    return cv;
+  }
+  function crop(src, x, y, w, h, scale) {
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w * scale)); cv.height = Math.max(1, Math.round(h * scale));
+    var c = cv.getContext('2d');
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(src, x, y, w, h, 0, 0, cv.width, cv.height);
+    return cv;
+  }
+  function bands(cv) {
+    var W = cv.width, H = cv.height, d = cv.getContext('2d').getImageData(0, 0, W, H).data;
+    var prof = new Array(H), y, x, s, mx = 0;
+    for (y = 0; y < H; y++) { s = 0; for (x = 0; x < W; x += 3) { if (d[(y * W + x) * 4] < 110) s++; } prof[y] = s; if (s > mx) mx = s; }
+    var lines = [];
+    for (y = 0; y < H; y++) if (prof[y] > mx * 0.45) lines.push(y);
+    var g = [], cur = [];
+    lines.forEach(function (v) {
+      if (cur.length && v - cur[cur.length - 1] <= 12) cur.push(v);
+      else { if (cur.length) g.push(Math.round(cur.reduce(function (a, b) { return a + b; }, 0) / cur.length)); cur = [v]; }
+    });
+    if (cur.length) g.push(Math.round(cur.reduce(function (a, b) { return a + b; }, 0) / cur.length));
+    var out = [];
+    for (var i = 0; i < g.length - 1; i++) { var a = g[i] + 4, b = g[i + 1] - 4; if (b - a > 22) out.push([a, b]); }
+    return out;
+  }
+
+  /* ---------- قراءة صفحة ---------- */
+  function readPage(cv, onStep) {
+    var bs = bands(cv);
+    if (!bs.length) return Promise.resolve([]);
+    return workers().then(function () {
+      /* 1) نجمع كلمات كل سطر مرة واحدة لتحديد الأعمدة */
+      var perBand = [];
+      var chain = Promise.resolve();
+      bs.forEach(function (b, i) {
+        chain = chain.then(function () {
+          if (onStep) onStep(0.1 + 0.35 * (i / bs.length));
+          var bandCv = crop(cv, 0, b[0], cv.width, b[1] - b[0], Math.min(1.6, 1400 / cv.width));
+          return engW.recognize(bandCv, {}, { blocks: true, text: true }).then(function (r) {
+            var words = [];
+            if (r.data.words && r.data.words.length) words = r.data.words;
+            else (r.data.blocks || []).forEach(function (bl) { (bl.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { (l.words || []).forEach(function (w) { words.push(w); }); }); }); });
+            var nums = [];
+            words.forEach(function (w) {
+              var t = String(w.text || '').replace(/[^\d.]/g, '');
+              if (t && /^\d+(\.\d+)?$/.test(t)) nums.push({ v: parseFloat(t), x0: w.bbox.x0, x1: w.bbox.x1 });
+            });
+            perBand.push({ b: b, nums: nums });
+          }, function () { perBand.push({ b: b, nums: [] }); });
+        });
+      });
+      return chain.then(function () { return perBand; });
+    }).then(function (perBand) {
+      /* 2) تجميع الأعمدة من كل الأرقام */
+      var xs = [];
+      perBand.forEach(function (p) { p.nums.forEach(function (n) { xs.push((n.x0 + n.x1) / 2); }); });
+      xs.sort(function (a, b) { return a - b; });
+      var cl = [], cur = [];
+      xs.forEach(function (v) { if (cur.length && v - cur[cur.length - 1] <= 45) cur.push(v); else { if (cur.length) cl.push([Math.min.apply(null, cur), Math.max.apply(null, cur), cur.length]); cur = [v]; } });
+      if (cur.length) cl.push([Math.min.apply(null, cur), Math.max.apply(null, cur), cur.length]);
+      cl = cl.filter(function (c) { return c[2] >= 4; }).sort(function (a, b) { return b[0] - a[0]; });
+      /* الأعمدة الرقمية: من اليمين: م (تسلسل) ثم كود … ثم الكمية/السعر/الإجمالي/الخصم في الآخر */
+      var codeCol = cl[1] || null;
+      var tail = cl.slice(-3).reverse();   /* [كمية, سعر, إجمالي] من اليمين للشمال */
+      var rows = [];
+      var chain = Promise.resolve();
+      perBand.forEach(function (p, i) {
+        chain = chain.then(function () {
+          if (onStep) onStep(0.45 + 0.5 * (i / perBand.length));
+          var b = p.b, h = b[1] - b[0];
+          if (h < 26) return;
+          var inCol = function (c) {
+            if (!c) return null;
+            var v = null;
+            p.nums.forEach(function (n) { var cx = (n.x0 + n.x1) / 2; if (cx >= c[0] - 18 && cx <= c[1] + 18) v = n.v; });
+            return v;
+          };
+          var code = inCol(codeCol);
+          var qty = inCol(tail[0]), price = inCol(tail[1]), total = inCol(tail[2]);
+          /* لو الأعمدة مش مظبوطة، جرّب من العلاقة كمية×سعر=إجمالي */
+          if (!(qty && price && total) || Math.abs(qty * price - total) > Math.max(0.05, total * 0.004)) {
+            var cand = p.nums.map(function (n) { return n.v; });
+            var found = null;
+            for (var a = 0; a < cand.length; a++) for (var bb = 0; bb < cand.length; bb++) for (var c2 = 0; c2 < cand.length; c2++) {
+              if (a === bb || bb === c2 || a === c2) continue;
+              var q = cand[a], pr = cand[bb], tt = cand[c2];
+              if (q !== Math.round(q) || q <= 0 || q > 300) continue;
+              if (pr === Math.round(pr) || pr < 5) continue;
+              if (Math.abs(q * pr - tt) <= Math.max(0.05, tt * 0.004)) { found = [q, pr, tt]; break; }
+            }
+            if (found) { qty = found[0]; price = found[1]; total = found[2]; }
+          }
+          if (!code && p.nums.length) {
+            var ints = p.nums.filter(function (n) { return n.v === Math.round(n.v) && n.v >= 20; }).sort(function (a, b) { return a.x0 - b.x0; });
+            if (ints.length) code = ints[ints.length - 1].v;
+          }
+          if (code == null) return;
+          var nameL = (qty != null && tail[0]) ? tail[0][1] + 10 : cv.width * 0.42;
+          var nameR = (codeCol ? codeCol[0] - 10 : cv.width * 0.92);
+          var nmCv = crop(cv, Math.max(0, nameL), b[0], Math.max(30, nameR - nameL), h, 2.2);
+          return ocrText(nmCv).then(function (nm) {
+            nm = nm.replace(/^[\d\s.|:،]+/, '').trim();
+            var r = {
+              code: String(Math.round(code)), qty: qty != null ? String(Math.round(qty)) : '',
+              pub: price != null ? fmt2(price) : '', cov: '', name: nm,
+              pubName: '', subjName: '', gradeName: '', disc: 18, match: null,
+              ocr: { qty: qty, price: price, total: total }
+            };
+            var mathOk = (qty != null && price != null && total != null) ? Math.abs(qty * price - total) <= Math.max(0.05, total * 0.004) : false;
+            r.flag = (mathOk && nm && nm.length > 6) ? 'ok' : (nm && nm.length > 3 ? 'check' : 'bad');
+            rows.push(r);
+          }, function () { });
+        });
+      });
+      return chain.then(function () { if (onStep) onStep(1); return rows; });
+    });
+  }
+
+  /* ---------- من PDF ---------- */
+  function fromPdf(file, onStep) {
+    return ensurePdf().then(function () {
+      return file.arrayBuffer();
+    }).then(function (buf) {
+      return window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    }).then(function (doc) {
+      var out = [], chain = Promise.resolve();
+      for (var p = 1; p <= Math.min(doc.numPages, 6); p++) {
+        (function (pn) {
+          chain = chain.then(function () {
+            return doc.getPage(pn).then(function (page) {
+              var vp = page.getViewport({ scale: 1 });
+              var scale = Math.min(2.2, 1900 / vp.width);
+              var v2 = page.getViewport({ scale: scale });
+              var cv = document.createElement('canvas');
+              cv.width = Math.round(v2.width); cv.height = Math.round(v2.height);
+              var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+              return page.render({ canvasContext: c, viewport: v2 }).promise.then(function () { return toGray(cv); });
+            }).then(function (cv) { return readPage(cv, onStep).then(function (rs) { out = out.concat(rs); }); });
+          });
+        })(p);
+      }
+      return chain.then(function () { return out; });
+    });
+  }
+  /* ---------- من صورة ---------- */
+  function fromImage(file, onStep) {
+    return new Promise(function (res) {
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 1900 / img.width);
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+        var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+        c.drawImage(img, 0, 0, cv.width, cv.height);
+        var g = toGray(cv);
+        var bs = bands(g);
+        if (bs.length < 4) {
+          var r = document.createElement('canvas'); r.width = cv.height; r.height = cv.width;
+          var rc = r.getContext('2d'); rc.translate(r.width / 2, r.height / 2); rc.rotate(Math.PI / 2);
+          rc.drawImage(cv, -cv.width / 2, -cv.height / 2);
+          var g2 = toGray(r);
+          if (bands(g2).length >= bs.length) g = g2;
+        }
+        readPage(g, onStep).then(function (rows) { res(rows); }, function () { res([]); });
+      };
+      img.onerror = function () { res([]); };
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  /* ---------- ترتيب النتيجة + المطابقة ---------- */
+  function finish(rows) {
+    var items = st.items || [];
+    return (rows || []).map(function (r) {
+      var it = null;
+      if (r.code) { for (var i = 0; i < items.length; i++) { if (String(items[i].code || '').trim() === String(r.code).trim()) { it = items[i]; break; } } }
+      var best = null, bestS = 0;
+      if (!it && r.name) {
+        var nn = nz(r.name);
+        items.forEach(function (x) {
+          var s = lev(nn, nz(x.rawName || x.title || ''));
+          if (s > bestS) { bestS = s; best = x; }
+        });
+        if (best && bestS >= 0.62) { it = best; r.nameScore = Math.round(bestS * 100); }
+      }
+      if (it) {
+        r.match = { code: it.code || '', name: it.rawName || it.title || '' };
+        if (!r.name || r.flag !== 'ok') r.name = it.rawName || it.title || r.name;
+        r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
+        r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : 18;
+      } else {
+        var n = nz(r.name);
+        var pubs = {}, subs = {}, grs = {};
+        items.forEach(function (x) { if (x.publisher) pubs[x.publisher] = 1; if (x.subject) subs[x.subject] = 1; if (x.grade || x.grade2) grs[x.grade || x.grade2] = 1; });
+        var pick = function (obj) { var b = ''; Object.keys(obj).forEach(function (k) { var kk = nz(k); if (kk && n.indexOf(kk) !== -1 && kk.length > b.length) b = k; }); return b; };
+        r.pubName = pick(pubs); r.subjName = pick(subs);
+        var m = n.match(/(?:^|\s)(ب|ع)\s*([1-9])(?:\s|$)/);
+        if (m) r.gradeName = m[1] + m[2];
+      }
+      var p = parseFloat(r.pub);
+      if (isFinite(p) && p > 0) r.cov = fmt2(p / (1 - (Number(r.disc) || 18) / 100));
+      return r;
+    });
+  }
+
+  /* ---------- واجهة ---------- */
+  function drawStrip() {
+    var s = $('strip');
+    if (!st.files.length) { s.classList.add('hide'); $('goRow').classList.add('hide'); return; }
+    s.classList.remove('hide'); $('goRow').classList.remove('hide');
+    s.innerHTML = st.files.map(function (f, i) {
+      var isImg = /^image\//.test(f.type || '');
+      return '<div class="ph">' + (isImg ? '<img src="' + URL.createObjectURL(f) + '">' : '<div style="width:92px;height:116px;border-radius:10px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#475569">PDF</div>') +
+        '<button class="x" data-rm="' + i + '">✕</button><div class="n">صفحة ' + (i + 1) + '</div></div>';
+    }).join('');
+    Array.prototype.forEach.call(s.querySelectorAll('[data-rm]'), function (b) {
+      b.onclick = function () { st.files.splice(Number(b.getAttribute('data-rm')), 1); drawStrip(); };
+    });
+  }
+  function run() {
+    if (!st.files.length) { msg('مفيش صفحات — اختار PDF أو صوّر.', 'bad'); return; }
+    msg('بقرا… أول مرة بيحمّل محرك القراءة (حوالي ٤ ميجا) وبتاخد وقت.', '');
+    prog(0.02);
+    var out = [], chain = Promise.resolve();
+    st.files.forEach(function (f) {
+      chain = chain.then(function () {
+        var isPdf = /pdf$/i.test(f.name || '') || f.type === 'application/pdf';
+        return (isPdf ? fromPdf(f, prog) : fromImage(f, prog)).then(function (rs) { out = out.concat(rs); });
+      });
+    });
+    chain.then(function () {
+      var rows = finish(out);
+      showResult(rows);
+      if (st.onRows) { try { st.onRows(rows); } catch (e) {} }
+      if (st.embed && window.parent !== window) {
+        window.parent.postMessage({ bk: 'rows', rows: rows }, '*');
+      }
+      msg('خلصت: ' + rows.length + ' سطر (' + rows.filter(function (r) { return r.flag === 'ok'; }).length + ' واضح).', 'ok');
+    }).catch(function (e) {
+      msg('حصلت مشكلة: ' + (e && e.message ? e.message : e), 'bad');
+      if (st.embed && window.parent !== window) window.parent.postMessage({ bk: 'error', message: String(e && e.message || e) }, '*');
+    });
+  }
+  function showResult(rows) {
+    $('resCard').classList.remove('hide');
+    if (!rows.length) { $('res').innerHTML = '<div class="sub">مفيش سطور اتقرأت.</div>'; return; }
+    $('res').innerHTML = '<table><tr><th>#</th><th>كود</th><th>الاسم</th><th>كمية</th><th>ناشر</th><th>غلاف</th><th>دار/مادة/صف</th><th>الحالة</th></tr>' +
+      rows.map(function (r, i) {
+        var cls = r.flag === 'ok' ? 'ok' : r.flag === 'check' ? 'warn' : 'bad';
+        var tag = r.flag === 'ok' ? '✓' : r.flag === 'check' ? '⚠' : '✗';
+        return '<tr><td>' + (i + 1) + '</td><td>' + (r.code || '') + '</td><td style="text-align:right">' + (r.name || '') + '</td><td>' + (r.qty || '') + '</td><td>' + (r.pub || '') + '</td><td>' + (r.cov || '') + '</td><td>' + [r.pubName, r.subjName, r.gradeName].filter(Boolean).join(' / ') + '</td><td class="' + cls + '">' + tag + '</td></tr>';
+      }).join('') + '</table>';
+  }
+
+  /* ---------- API ---------- */
+  window.BKReader = {
+    version: VERSION,
+    open: function (opts) {
+      opts = opts || {};
+      st.items = opts.items || [];
+      st.onRows = opts.onRows || null;
+      st.embed = !!opts.embed;
+      st.files = [];
+      drawStrip(); $('resCard').classList.add('hide'); $('bar').classList.add('hide');
+      msg('اختار PDF أو صوّر صفحات الفاتورة.', '');
+      return true;
+    },
+    setItems: function (items) { st.items = items || []; },
+    close: function () { st.files = []; drawStrip(); }
+  };
+
+  /* ---------- أحداث ---------- */
+  $('btnPdf').onclick = function () { $('fPdf').click(); };
+  $('btnCam').onclick = function () { $('fCam').click(); };
+  $('fPdf').onchange = function () { Array.prototype.forEach.call(this.files || [], function (f) { st.files.push(f); }); this.value = ''; drawStrip(); };
+  $('fCam').onchange = function () { Array.prototype.forEach.call(this.files || [], function (f) { st.files.push(f); }); this.value = ''; drawStrip(); };
+  $('btnGo').onclick = run;
+  $('btnClear').onclick = function () { st.files = []; drawStrip(); };
+  window.addEventListener('message', function (ev) {
+    var d = ev.data || {};
+    if (d.bk === 'open') { st.embed = true; window.BKReader.open({ items: d.items, embed: true }); }
+    if (d.bk === 'close') { window.BKReader.close(); }
+  });
+})();
+</script>
+</body>
+</html>
