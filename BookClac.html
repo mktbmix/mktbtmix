@@ -3904,6 +3904,98 @@ function bkHBarBind() {
             setTimeout(function () { card.classList.remove('bk-similar-flash'); }, 8000);
             return true;
         }
+        /* ===== بانل: الصنف موجود بالفعل — تحديث الموجود ولا صنف جديد ===== */
+        var bkDupState = { item: null, cands: [] };
+        function bkDupClose() {
+            var ov = document.getElementById('bkDupOverlay');
+            if (ov) ov.remove();
+            bkDupState = { item: null, cands: [] };
+        }
+        function bkDupPriceTxt(it) {
+            var cov = String(it.coverPriceInput || '').trim();
+            var pur = String(it.purchasePriceInput || '').trim();
+            if (!cov && isFinite(Number(it.priceBefore)) && Number(it.priceBefore) > 0) cov = formatPriceShort(Number(it.priceBefore));
+            if (!pur && isFinite(Number(it.purchasePrice)) && Number(it.purchasePrice) > 0) pur = formatPurchaseInput(Number(it.purchasePrice));
+            return { cover: cov || '—', purchase: pur || '—' };
+        }
+        function bkDupPanel(item, cands) {
+            bkDupClose();
+            bkDupState = { item: item, cands: cands };
+            var newName = String(item.rawName || item.title || '');
+            var newCover = String(item.rawPriceBefore || '').trim();
+            var newPurchase = isFinite(Number(item.purchasePrice)) && Number(item.purchasePrice) > 0 ? formatPurchaseInput(Number(item.purchasePrice)) : '';
+            var rowsHtml = '';
+            cands.forEach(function (c, idx) {
+                var old = bkDupPriceTxt(c);
+                var codeTxt = String(c.itemCode || '').trim();
+                rowsHtml += '<label style="display:block;border:1.5px solid ' + (idx === 0 ? '#16a34a' : '#e2e8f0') + ';border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;background:' + (idx === 0 ? '#f0fdf4' : '#fff') + ';">' +
+                    '<input type="radio" name="bkdupsel" value="' + idx + '"' + (idx === 0 ? ' checked' : '') + ' style="vertical-align:middle;margin-inline-end:6px;">' +
+                    '<span style="font-weight:900;font-size:12.5px;color:#64748b;">الاسم الحالي:</span> ' +
+                    '<span style="font-weight:800;font-size:13px;color:#0f172a;">' + escapeHtml(String(c.rawName || c.title || '')) + '</span>' +
+                    (codeTxt ? ' <span style="font-size:11.5px;font-weight:800;color:#0891b2;">(كود ' + escapeHtml(codeTxt) + ')</span>' : ' <span style="font-size:11.5px;font-weight:800;color:#b45309;">(بدون كود)</span>') +
+                    '<div style="margin-top:6px;font-weight:900;font-size:12.5px;color:#047857;">⬅️ هيبقى: ' + escapeHtml(newName) + '</div>' +
+                    '<div style="margin-top:5px;font-size:12px;font-weight:700;color:#475569;">سعر الغلاف: ' + old.cover + (newCover ? ' ⬅️ ' + newCover : '') + ' &nbsp;|&nbsp; سعر الشراء: ' + old.purchase + (newPurchase ? ' ⬅️ ' + newPurchase : '') + '</div>' +
+                    '</label>';
+            });
+            var ov = document.createElement('div');
+            ov.id = 'bkDupOverlay';
+            ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif;';
+            ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:600px;width:100%;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.35);margin:auto;">' +
+                '<div style="font-weight:900;font-size:16px;color:#0f172a;">الصنف ده موجود بالفعل</div>' +
+                '<div style="font-size:12.5px;color:#64748b;font-weight:700;margin:6px 0 10px;">نفس الدار ونفس المادة ونفس الصف. تحديث الموجود أحسن من صف جديد.</div>' +
+                rowsHtml +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">' +
+                '<button type="button" id="bkDupUpdate" style="flex:1 1 46%;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:12px;cursor:pointer;">✅ حدّث الصنف الموجود</button>' +
+                '<button type="button" id="bkDupNew" style="flex:1 1 46%;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#334155;font-family:inherit;font-weight:900;font-size:14px;padding:12px;cursor:pointer;">➕ ده كتاب جديد</button>' +
+                '<button type="button" id="bkDupCancel" style="flex:1 1 100%;border:0;border-radius:12px;background:#eef2f7;color:#475569;font-family:inherit;font-weight:800;font-size:13px;padding:10px;cursor:pointer;">إلغاء</button>' +
+                '</div></div>';
+            document.body.appendChild(ov);
+            document.getElementById('bkDupUpdate').addEventListener('click', function () {
+                var sel = ov.querySelector('input[name="bkdupsel"]:checked');
+                var idx = sel ? Number(sel.value) : 0;
+                var target = cands[idx] || cands[0];
+                bkDupUpdate(target, item);
+            });
+            document.getElementById('bkDupNew').addEventListener('click', function () {
+                bkDupClose();
+                window.__bkDupAllowNew = true;
+                bkAddItem();
+            });
+            document.getElementById('bkDupCancel').addEventListener('click', function () { bkDupClose(); });
+        }
+        function bkDupUpdate(target, src) {
+            if (!target) return;
+            var oldName = String(target.rawName || target.title || '');
+            var newName = String(src.rawName || src.title || '');
+            var oldPrices = bkDupPriceTxt(target);
+            var newCoverNum = Number(src.rawPriceBefore);
+            var newPurchNum = Number(src.purchasePrice);
+            if (newName && newName !== oldName) { target.rawName = newName; target.title = newName; target._editedName = true; }
+            if (isFinite(newCoverNum) && newCoverNum > 0) {
+                target.coverPriceInput = formatPriceShort(newCoverNum);
+                target.originalPrice = newCoverNum;
+                target.priceBefore = newCoverNum;
+                target.rawPriceBefore = String(newCoverNum);
+                var after = Math.round(newCoverNum * 85) / 100;
+                target.priceAfter = after; target.discountPrice = after; target.rawPriceAfter = String(after);
+                target.lastPriceEdit = 'cover';
+            }
+            if (isFinite(newPurchNum) && newPurchNum > 0) {
+                target.purchasePrice = newPurchNum;
+                target.purchasePriceInput = formatPurchaseInput(newPurchNum);
+            }
+            if (src.publisherDiscount != null && isFinite(Number(src.publisherDiscount))) target.publisherDiscount = Number(src.publisherDiscount);
+            if (src.itemCode && !String(target.itemCode || '').trim()) { target.itemCode = src.itemCode; target._editedCode = true; }
+            try { renderStore(bkMode || 'grade'); } catch (e) {}
+            try { calculateTotals(); } catch (e2) {}
+            bkDupClose();
+            bkToggleAddItem(false);
+            bkClearAddItemFields();
+            var np = bkDupPriceTxt(target);
+            bkToast('اتحدّث الصنف الموجود: «' + oldName + '» ⬅️ «' + newName + '» — الغلاف: ' + oldPrices.cover + ' ⬅️ ' + np.cover + ' | الشراء: ' + oldPrices.purchase + ' ⬅️ ' + np.purchase + '. اضغط «💾 حفظ على الموقع» عشان ينزل في الأكسيل.', 'ok', 20000);
+            try { bkAutoSaveAfterAdd(); } catch (e3) {}
+        }
+
         function bkAutoSaveAfterAdd() {
             if (typeof ghToken !== 'function') return;
             if (!ghToken()) {
@@ -4325,9 +4417,14 @@ function bkHBarBind() {
                 return;
             }
 
-            /* نفس الدار + نفس المادة + نفس الصف = نفس الكتاب: مفيش صف مكرر في الأكسيل */
+            /* نفس الدار + نفس المادة + نفس الصف = نفس الكتاب: نحدّث الموجود بدل ما نضيف صف جديد */
             var tripleMatches = bkFindTripleItems(item);
-            if (tripleMatches.length) {
+            if (tripleMatches.length && !window.__bkDupAllowNew) {
+                bkDupPanel(item, tripleMatches);
+                return;
+            }
+            window.__bkDupAllowNew = false;
+            if (false) {
                 var sameBook = null;
                 for (var ti = 0; ti < tripleMatches.length; ti++) {
                     if (bkSameBookName(item.rawName || item.title, bkItemNameForKey(tripleMatches[ti]))) { sameBook = tripleMatches[ti]; break; }
