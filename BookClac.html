@@ -6138,6 +6138,12 @@ mktbPaintBadge();
     Object.keys(grs).forEach(function (k) { gr.appendChild(opt(k, k)); });
     fillNameCombo();
   }
+  function bkSynQ(x) {
+    var s = String(x == null ? '' : x);
+    s = s.replace(/رياضيات|رياضة|رياضه|ماث|ماس/g, 'حساب');
+    s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
+    return s;
+  }
   function filterPool() {
     var p = (document.getElementById('bkFltPub') || {}).value || '';
     var s = (document.getElementById('bkFltSub') || {}).value || '';
@@ -6146,10 +6152,10 @@ mktbPaintBadge();
     return items().filter(function (it) {
       if (!it) return false;
       if (p && it.publisher !== p) return false;
-      if (s && it.subject !== s) return false;
+      if (s && bkSynQ(it.subject) !== bkSynQ(s)) return false;
       if (g && (it.grade2 || it.grade) !== g) return false;
       if (S.hideUnreleased && isUnreleased(it)) return false;
-      if (q && String(it.title || it.rawName || '').indexOf(q) === -1) return false;
+      if (q && bkSynQ(String(it.title || it.rawName || '')).indexOf(bkSynQ(q)) === -1) return false;
       return true;
     });
   }
@@ -6496,6 +6502,12 @@ mktbPaintBadge();
 
   var NV = { rows: [], fileName: '', colName: '', dom: null };
 
+  function bkSyn(x) {
+    var s = String(x == null ? '' : x);
+    s = s.replace(/رياضيات|رياضه|رياضة|ماث|ماس/g, 'حساب');
+    s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
+    return s;
+  }
   function nvNorm(x) {
     x = String(x == null ? '' : x);
     x = x.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
@@ -6504,7 +6516,7 @@ mktbPaintBadge();
     x = x.replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A').replace(/\u0624/g, '\u0648').replace(/\u0621/g, '');
     x = x.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
     x = x.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
-    return x.toLowerCase().replace(/\s+/g, ' ').trim();
+    return bkSyn(x.toLowerCase().replace(/\s+/g, ' ').trim());
   }
   function nvGradeKey(v) {
     var t = nvNorm(v);
