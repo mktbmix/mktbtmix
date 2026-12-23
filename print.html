@@ -300,6 +300,14 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .pro.off .grid2,.pro.off .fr,.pro.off .fl-logo{display:none;}
 /*printseq-css-end*/
 </style>
+
+<style id="pcam-css">
+#pcamBtn{margin-inline-start:auto;width:44px;height:44px;min-width:44px;border:0;border-radius:50%;background:#0f766e;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 9px rgba(15,118,110,.35);padding:0;}
+#pcamBtn:active{transform:scale(.95);}
+#pcamBtn svg{width:23px;height:23px;}
+#pcamInput{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;}
+#bkPhOv input[type=range]{accent-color:#0f766e;}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -309,7 +317,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 </div>
 <h1>🖨️ ارفع ملفاتك <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-4px;margin:0 2px;color:#16a34a" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="M6 11l6 6 6-6"/></svg> اعرف سعرك 🔚 ابعت لواتس المكتبة</h1>
 <section class="sec" id="secFiles">
-  <h2><span class="n">1</span> الملفات</h2>
+  <h2><span class="n">1</span> الملفات<button type="button" id="pcamBtn" aria-label="صوّر بالكاميرا" title="صوّر بالكاميرا"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h2.6L8.2 6h7.6l1.6 2.5H20a1.4 1.4 0 0 1 1.4 1.4v8.1A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18V9.9A1.4 1.4 0 0 1 4 8.5Z"/><circle cx="12" cy="13.8" r="3.5"/></svg></button></h2>
   <div class="drop" id="drop">
     <div class="drop-row"><div class="drop-loaded" id="dropLoaded"></div><div class="drop-loaded" id="dropComing"></div></div>
     <div class="drop-prog" id="dropProg"><i id="dropProgFill"></i></div>
@@ -3284,5 +3292,1009 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 })();
 </script>
 <!--basketplus-end-->
+
+<script id="pcam-js">
+(function(){
+  /* ===== سكانر الكاميرا: كشف الحواف + تصحيح المنظور + خيارات الصورة ===== */
+  var BK_SCAN_DEF = { mode: 'gray', sharpen: 55, bright: 0, contrast: 0, rot: 0, pair: false };
+  function bkRotateCv(cv, deg) {
+    deg = ((deg % 360) + 360) % 360;
+    if (!deg) return cv;
+    var out = document.createElement('canvas');
+    var w = cv.width, h = cv.height;
+    if (deg === 180) { out.width = w; out.height = h; }
+    else { out.width = h; out.height = w; }
+    var c = out.getContext('2d');
+    c.translate(out.width / 2, out.height / 2);
+    c.rotate(deg * Math.PI / 180);
+    c.drawImage(cv, -w / 2, -h / 2);
+    return out;
+  }
+  function bkGrayOf(cv) {
+    var d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    var n = cv.width * cv.height, g = new Uint8ClampedArray(n);
+    for (var i = 0, j = 0; i < n; i++, j += 4) g[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) | 0;
+    return g;
+  }
+  function bkOtsu(g) {
+    var hist = new Array(256), i;
+    for (i = 0; i < 256; i++) hist[i] = 0;
+    for (i = 0; i < g.length; i++) hist[g[i]]++;
+    var total = g.length, sum = 0;
+    for (i = 0; i < 256; i++) sum += i * hist[i];
+    var sumB = 0, wB = 0, best = 0, thr = 128;
+    for (i = 0; i < 256; i++) {
+      wB += hist[i]; if (!wB) continue;
+      var wF = total - wB; if (!wF) break;
+      sumB += i * hist[i];
+      var mB = sumB / wB, mF = (sum - sumB) / wF, v = wB * wF * (mB - mF) * (mB - mF);
+      if (v > best) { best = v; thr = i; }
+    }
+    return thr;
+  }
+  /* أركان الورقة: أفتح منطقة كبيرة في الصورة (محور رئيسي + مستطيل محيط) */
+  function bkFindQuad(base) {
+    var mw = 420, s = Math.min(1, mw / Math.max(base.width, base.height));
+    var w = Math.max(1, Math.round(base.width * s)), h = Math.max(1, Math.round(base.height * s));
+    var sm = document.createElement('canvas'); sm.width = w; sm.height = h;
+    sm.getContext('2d').drawImage(base, 0, 0, w, h);
+    var g = bkGrayOf(sm), t = Math.max(50, Math.round(bkOtsu(g) * 0.95));
+    var pts = [], x, y, i;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (g[y * w + x] >= t) pts.push(x, y);
+    var n = pts.length / 2;
+    if (n < w * h * 0.12) return null;
+    var mx = 0, my = 0;
+    for (i = 0; i < n; i++) { mx += pts[i * 2]; my += pts[i * 2 + 1]; }
+    mx /= n; my /= n;
+    var sxx = 0, syy = 0, sxy = 0, dx, dy;
+    for (i = 0; i < n; i++) { dx = pts[i * 2] - mx; dy = pts[i * 2 + 1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    sxx /= n; syy /= n; sxy /= n;
+    var th = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+    var ux = Math.cos(th), uy = Math.sin(th), vx = -uy, vy = ux;
+    var minU = 1e9, maxU = -1e9, minV = 1e9, maxV = -1e9, pu, pv;
+    for (i = 0; i < n; i++) {
+      dx = pts[i * 2] - mx; dy = pts[i * 2 + 1] - my;
+      pu = dx * ux + dy * uy; pv = dx * vx + dy * vy;
+      if (pu < minU) minU = pu; if (pu > maxU) maxU = pu;
+      if (pv < minV) minV = pv; if (pv > maxV) maxV = pv;
+    }
+    /* الأركان: أعلى 0.4% في كل اتجاه على المحورين (متوسطهم) — مقاوم للشواذ */
+    var sc4 = [[], [], [], []], i2;
+    for (i = 0; i < n; i++) {
+      dx = pts[i * 2] - mx; dy = pts[i * 2 + 1] - my;
+      pu = dx * ux + dy * uy; pv = dx * vx + dy * vy;
+      sc4[0].push(pu + pv); sc4[1].push(pu - pv); sc4[2].push(-pu - pv); sc4[3].push(-pu + pv);
+    }
+    function qv(a, p) { var b = a.slice().sort(function (m2, n2) { return m2 - n2; }); return b[Math.min(b.length - 1, Math.max(0, Math.floor(p * (b.length - 1))))]; }
+    var corners = [];
+    for (i2 = 0; i2 < 4; i2++) {
+      var arr = sc4[i2], qhi = qv(arr, 0.996), qlo = qv(arr, 0), tol = (qhi - qlo) * 0.02 + 1.5;
+      var sx = 0, sy = 0, cnt = 0;
+      for (i = 0; i < n; i++) {
+        var v = (i2 === 0) ? (sc4[0][i]) : (i2 === 1 ? sc4[1][i] : (i2 === 2 ? sc4[2][i] : sc4[3][i]));
+        if (v >= qhi - tol) { sx += pts[i * 2]; sy += pts[i * 2 + 1]; cnt++; }
+      }
+      corners.push(cnt ? { x: sx / cnt, y: sy / cnt } : { x: mx, y: my });
+    }
+    var k2 = 1 / s;
+    function up(p) { return { x: p.x * k2, y: p.y * k2 }; }
+    var c4 = [up(corners[0]), up(corners[1]), up(corners[2]), up(corners[3])];
+    var cx0 = 0, cy0 = 0;
+    for (i = 0; i < 4; i++) { cx0 += c4[i].x / 4; cy0 += c4[i].y / 4; }
+    c4.sort(function (a, b) { return Math.atan2(a.y - cy0, a.x - cx0) - Math.atan2(b.y - cy0, b.x - cx0); });
+    var bi = 0, bs2 = 1e18;
+    for (i = 0; i < 4; i++) { var sc2 = c4[i].x + c4[i].y; if (sc2 < bs2) { bs2 = sc2; bi = i; } }
+    var q = [c4[bi], c4[(bi + 1) % 4], c4[(bi + 2) % 4], c4[(bi + 3) % 4]];
+    var ins = -0.045;
+    for (i = 0; i < 4; i++) { q[i].x += (cx0 - q[i].x) * ins; q[i].y += (cy0 - q[i].y) * ins; }
+    var dd = function (a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); };
+    if (dd(q[0], q[1]) < 40 || dd(q[0], q[3]) < 40 || dd(q[2], q[1]) < 40 || dd(q[2], q[3]) < 40) return null;
+    var area = Math.abs((q[1].x - q[0].x) * (q[3].y - q[0].y) - (q[3].x - q[0].x) * (q[1].y - q[0].y));
+    if (area < base.width * base.height * 0.15) return null;
+    return q;
+  }
+  function bkSolve8(A, b) {
+    var n = 8, i, r, c, k;
+    for (c = 0; c < n; c++) {
+      var piv = c;
+      for (r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+      if (Math.abs(A[piv][c]) < 1e-9) return null;
+      var t1 = A[c]; A[c] = A[piv]; A[piv] = t1;
+      var t2 = b[c]; b[c] = b[piv]; b[piv] = t2;
+      for (r = 0; r < n; r++) {
+        if (r === c) continue;
+        var f = A[r][c] / A[c][c];
+        if (!f) continue;
+        for (k = c; k < n; k++) A[r][k] -= f * A[c][k];
+        b[r] -= f * b[c];
+      }
+    }
+    var out = [];
+    for (i = 0; i < n; i++) out.push(b[i] / A[i][i]);
+    return out;
+  }
+  function bkHomography(src, dst) {
+    var A = [], b = [], i;
+    for (i = 0; i < 4; i++) {
+      var x = src[i].x, y = src[i].y, X = dst[i].x, Y = dst[i].y;
+      A.push([x, y, 1, 0, 0, 0, -X * x, -X * y]); b.push(X);
+      A.push([0, 0, 0, x, y, 1, -Y * x, -Y * y]); b.push(Y);
+    }
+    return bkSolve8(A, b);
+  }
+  function bkWarp(srcCv, quad) {
+    var dd = function (a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); };
+    var W = Math.round(Math.max(dd(quad[0], quad[1]), dd(quad[3], quad[2])));
+    var H = Math.round(Math.max(dd(quad[0], quad[3]), dd(quad[1], quad[2])));
+    if (W < 50 || H < 50) return null;
+    var MH = 2400;
+    if (H > MH) { W = Math.round(W * MH / H); H = MH; }
+    var dst = [{ x: 0, y: 0 }, { x: W - 1, y: 0 }, { x: W - 1, y: H - 1 }, { x: 0, y: H - 1 }];
+    var h = bkHomography(dst, quad);
+    if (!h) return null;
+    var sw = srcCv.width, sh = srcCv.height;
+    var sd = srcCv.getContext('2d').getImageData(0, 0, sw, sh).data;
+    var out = document.createElement('canvas'); out.width = W; out.height = H;
+    var octx = out.getContext('2d'), od = octx.createImageData(W, H), odata = od.data;
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        var den = h[6] * x + h[7] * y + 1;
+        if (!den) den = 1e-6;
+        var sx = (h[0] * x + h[1] * y + h[2]) / den;
+        var sy = (h[3] * x + h[4] * y + h[5]) / den;
+        var o = (y * W + x) * 4;
+        if (sx < 0 || sy < 0 || sx >= sw - 1 || sy >= sh - 1) { odata[o] = odata[o + 1] = odata[o + 2] = 255; odata[o + 3] = 255; continue; }
+        var x0 = sx | 0, y0 = sy | 0, fx = sx - x0, fy = sy - y0;
+        var i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4;
+        for (var k = 0; k < 3; k++) {
+          odata[o + k] = sd[i00 + k] * (1 - fx) * (1 - fy) + sd[i10 + k] * fx * (1 - fy) + sd[i01 + k] * (1 - fx) * fy + sd[i11 + k] * fx * fy;
+        }
+        odata[o + 3] = 255;
+      }
+    }
+    octx.putImageData(od, 0, 0);
+    return out;
+  }
+  /* قصّ الورقة بعد التصحيح: نشيل أي خلفية فاضلة من الحواف */
+  function bkTrimPage(cv) {
+    var w = cv.width, h = cv.height, g = bkGrayOf(cv), t = Math.max(50, Math.round(bkOtsu(g) * 0.95));
+    var rowCnt = new Int32Array(h), colCnt = new Int32Array(w), x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (g[y * w + x] >= t) { rowCnt[y]++; colCnt[x]++; }
+    var top = 0, bot = h - 1, left = 0, right = w - 1;
+    while (top < h - 1 && rowCnt[top] < w * 0.35) top++;
+    while (bot > top && rowCnt[bot] < w * 0.35) bot--;
+    while (left < w - 1 && colCnt[left] < h * 0.35) left++;
+    while (right > left && colCnt[right] < h * 0.35) right--;
+    if (bot - top < h * 0.5 || right - left < w * 0.5) return cv;
+    var mh = Math.round(h * 0.01), mw = Math.round(w * 0.01);
+    top = Math.max(0, top - mh); bot = Math.min(h - 1, bot + mh);
+    left = Math.max(0, left - mw); right = Math.min(w - 1, right + mw);
+    if (top === 0 && left === 0 && bot === h - 1 && right === w - 1) return cv;
+    var out = document.createElement('canvas');
+    out.width = right - left + 1; out.height = bot - top + 1;
+    out.getContext('2d').drawImage(cv, -left, -top);
+    return out;
+  }
+  /* توضيح الصورة: إزالة ظل الإضاءة + تبييض الورق + سطوع/تباين + حدّة + (ملوّن/رمادي/أبيض وأسود) */
+  function bkProcess(cv, o) {
+    o = o || {};
+    var mode = o.mode || 'gray';
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h, i, x, y, j;
+    var g = new Float32Array(n);
+    for (i = 0; i < n; i++) { j = i * 4; g[i] = d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114; }
+    var rad = Math.max(10, Math.round(Math.max(w, h) / 22));
+    var integ = new Float64Array((w + 1) * (h + 1));
+    for (y = 0; y < h; y++) {
+      var rs = 0;
+      for (x = 0; x < w; x++) { rs += g[y * w + x]; integ[(y + 1) * (w + 1) + (x + 1)] = integ[y * (w + 1) + (x + 1)] + rs; }
+    }
+    var bgA = new Float32Array(n);
+    for (y = 0; y < h; y++) {
+      var y0 = Math.max(0, y - rad), y1 = Math.min(h - 1, y + rad);
+      for (x = 0; x < w; x++) {
+        var x0 = Math.max(0, x - rad), x1 = Math.min(w - 1, x + rad);
+        var a = (y1 + 1) * (w + 1) + (x1 + 1), b = y0 * (w + 1) + (x1 + 1), c = (y1 + 1) * (w + 1) + x0, e = y0 * (w + 1) + x0;
+        bgA[y * w + x] = (integ[a] - integ[b] - integ[c] + integ[e]) / ((x1 - x0 + 1) * (y1 - y0 + 1));
+      }
+    }
+    var TARGET = 232;
+    var flatG = new Float32Array(n), fr = new Float32Array(n), fg = new Float32Array(n), fb = new Float32Array(n);
+    for (i = 0; i < n; i++) {
+      var bgv = bgA[i] > 3 ? bgA[i] : 1, k = TARGET / bgv;
+      j = i * 4;
+      fr[i] = d[j] * k; fg[i] = d[j + 1] * k; fb[i] = d[j + 2] * k;
+      flatG[i] = g[i] * k;
+    }
+    var hist = new Float64Array(256), kk;
+    for (i = 0; i < n; i++) { kk = flatG[i]; if (kk < 0) kk = 0; if (kk > 255) kk = 255; hist[kk | 0]++; }
+    var lo = 0, hi = 255, acc = 0;
+    for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= n * 0.02) { lo = i; break; } }
+    acc = 0;
+    for (i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= n * 0.004) { hi = i; break; } }
+    if (hi - lo < 30) { lo = 0; hi = 255; }
+    var gain = 255 / (hi - lo);
+    var bright = (o.bright || 0) * 1.6;
+    var cont = 1 + (o.contrast || 0) / 100;
+    var sharpen = (o.sharpen == null ? 55 : o.sharpen) / 100;
+    function adj(v) {
+      var t = (v - lo) * gain;
+      t = (t - 128) * cont + 128 + bright;
+      return t < 0 ? 0 : (t > 255 ? 255 : t);
+    }
+    if (mode === 'color') {
+      for (i = 0; i < n; i++) {
+        j = i * 4;
+        var kr = 232 / (bgA[i] > 3 ? bgA[i] : 1);
+        d[j] = adj(d[j] * kr); d[j + 1] = adj(d[j + 1] * kr); d[j + 2] = adj(d[j + 2] * kr);
+      }
+    } else {
+      var mid = new Uint8ClampedArray(n);
+      for (i = 0; i < n; i++) mid[i] = adj(flatG[i]);
+      if (sharpen > 0.02) {
+        var amt = sharpen * 1.1, tmp = new Uint8ClampedArray(n);
+        for (y = 0; y < h; y++) {
+          for (x = 0; x < w; x++) {
+            var id = y * w + x, s = 0, cnt = 0;
+            for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+              var xx = x + dx, yy = y + dy;
+              if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+              s += mid[yy * w + xx]; cnt++;
+            }
+            var sv = mid[id] + amt * (mid[id] - s / cnt);
+            tmp[id] = sv < 0 ? 0 : (sv > 255 ? 255 : sv);
+          }
+        }
+        mid = tmp;
+      }
+      if (mode === 'bw') {
+        /* أبيض وأسود: الحد عند نسبة من أبيض الورق (الوسيط) عشان الحبر الفاتح مايضيعش */
+        var hb = new Float64Array(256), i2;
+        for (i = 0; i < n; i++) hb[mid[i]]++;
+        var acc2 = 0, med = 235;
+        for (i2 = 0; i2 < 256; i2++) { acc2 += hb[i2]; if (acc2 >= n * 0.5) { med = i2; break; } }
+        var tv = Math.max(120, Math.min(225, med * 0.87 - (o.bright || 0) * 1.2));
+        for (i = 0; i < n; i++) mid[i] = (mid[i] < tv) ? 0 : 255;
+      }
+      for (i = 0; i < n; i++) { j = i * 4; d[j] = d[j + 1] = d[j + 2] = mid[i]; d[j + 3] = 255; }
+    }
+    ctx.putImageData(img, 0, 0);
+    bkWhitenPaper(cv);
+    return cv;
+  }
+  /* ممنوع أي سواد على الحواف: أي منطقة غامقة متصلة بحرف الصورة تتحول أبيض (بحد أقصى 2% من العرض) */
+  function bkCleanEdges(cv, bandFrac, thrLum) {
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h, i, j;
+    var lum = new Uint8Array(n);
+    for (i = 0; i < n; i++) { j = i * 4; lum[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) | 0; }
+    var band = Math.max(3, Math.round(Math.min(w, h) * (bandFrac || 0.02)));
+    var TL = thrLum || 120;
+    var vis = new Uint8Array(n), stack = [], x, y, k;
+    function push(i2) {
+      if (vis[i2] || lum[i2] >= TL) return;
+      x = i2 % w; y = (i2 - x) / w;
+      if (x >= band && x < w - band && y >= band && y < h - band) return;
+      vis[i2] = 1; stack.push(i2);
+    }
+    for (x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+    for (y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+    while (stack.length) {
+      k = stack.pop();
+      if (k % w > 0) push(k - 1);
+      if (k % w < w - 1) push(k + 1);
+      if (k >= w) push(k - w);
+      if (k < n - w) push(k + w);
+    }
+    var cnt = 0;
+    for (i = 0; i < n; i++) if (vis[i]) { j = i * 4; d[j] = d[j + 1] = d[j + 2] = 255; cnt++; }
+    if (cnt) ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  /* تبييض الورق: أي خلفية رمادية/ظل تتحول أبيض 100% من غير ما يمسح النص أو الخطوط الفاتحة */
+  function bkWhitenPaper(cv) {
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h, i, j;
+    var lum = new Float32Array(n), hist = new Float64Array(256), L;
+    for (i = 0; i < n; i++) { j = i * 4; L = d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114; lum[i] = L; hist[Math.round(L)]++; }
+    var acc = 0, P = 235;
+    for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= n * 0.85) { P = i; break; } }
+    if (P < 120) P = 235;
+    var t0 = P * 0.80, t1 = P * 0.93;
+    for (i = 0; i < n; i++) {
+      L = lum[i];
+      if (L <= t0) continue;
+      var m = L >= t1 ? 1 : (L - t0) / (t1 - t0);
+      m = m * m * (3 - 2 * m);
+      j = i * 4;
+      d[j] += (255 - d[j]) * m;
+      d[j + 1] += (255 - d[j + 1]) * m;
+      d[j + 2] += (255 - d[j + 2]) * m;
+    }
+    /* تمريرة تانية: أي مساحة فاضية بعيدة عن الحبر تتحول أبيض صريح */
+    var ink = new Uint8Array(n), tInk = P * 0.75;
+    for (i = 0; i < n; i++) ink[i] = lum[i] < tInk ? 1 : 0;
+    var near = new Uint8Array(n), rad2 = 5;
+    for (var yy = 0; yy < h; yy++) {
+      for (var xx = 0; xx < w; xx++) {
+        if (!ink[yy * w + xx]) continue;
+        for (var dy = -rad2; dy <= rad2; dy++) {
+          var y2 = yy + dy; if (y2 < 0 || y2 >= h) continue;
+          for (var dx = -rad2; dx <= rad2; dx++) {
+            var x2 = xx + dx; if (x2 < 0 || x2 >= w) continue;
+            near[y2 * w + x2] = 1;
+          }
+        }
+      }
+    }
+    for (i = 0; i < n; i++) {
+      if (near[i]) continue;
+      j = i * 4;
+      var Lw = d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114;
+      if (Lw >= 210) { d[j] = 255; d[j + 1] = 255; d[j + 2] = 255; }
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  /* كشف الورقة كأكبر بقعة فاتحة (الورق أبيض على خلفية غامقة) */
+  function bkFindQuadBright(base) {
+    var sc = Math.min(1, 400 / Math.max(base.width, base.height));
+    var w = Math.max(1, Math.round(base.width * sc)), h = Math.max(1, Math.round(base.height * sc));
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var cx = cv.getContext('2d'); cx.drawImage(base, 0, 0, w, h);
+    var d = cx.getImageData(0, 0, w, h).data, n = w * h, i, x, y, j;
+    var lum = new Uint8Array(n);
+    for (i = 0; i < n; i++) { j = i * 4; lum[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) | 0; }
+    var T = bkOtsu(lum);
+    if (T < 70) T = 70;
+    var mask = new Uint8Array(n);
+    for (i = 0; i < n; i++) mask[i] = lum[i] > T ? 1 : 0;
+    var seen = new Uint8Array(n), best = null, bestN = 0;
+    var stack = new Int32Array(n);
+    for (i = 0; i < n; i++) {
+      if (!mask[i] || seen[i]) continue;
+      var sp = 0; stack[sp++] = i; seen[i] = 1;
+      var pts = [], minx = w, maxx = 0, miny = h, maxy = 0;
+      while (sp) {
+        var k = stack[--sp]; pts.push(k);
+        x = k % w; y = (k - x) / w;
+        if (x < minx) minx = x; if (x > maxx) maxx = x;
+        if (y < miny) miny = y; if (y > maxy) maxy = y;
+        if (x > 0 && mask[k - 1] && !seen[k - 1]) { seen[k - 1] = 1; stack[sp++] = k - 1; }
+        if (x < w - 1 && mask[k + 1] && !seen[k + 1]) { seen[k + 1] = 1; stack[sp++] = k + 1; }
+        if (y > 0 && mask[k - w] && !seen[k - w]) { seen[k - w] = 1; stack[sp++] = k - w; }
+        if (y < h - 1 && mask[k + w] && !seen[k + w]) { seen[k + w] = 1; stack[sp++] = k + w; }
+      }
+      if (pts.length > bestN) { bestN = pts.length; best = { pts: pts, box: [minx, miny, maxx, maxy] }; }
+    }
+    if (!best) return null;
+    var area = bestN / n;
+    if (area < 0.12) return null;
+    if (best.box[0] <= 1 && best.box[1] <= 1 && best.box[2] >= w - 2 && best.box[3] >= h - 2) return null;
+    var tl = null, tr = null, br = null, bl = null, s1 = 1e9, s2 = -1e9, s3 = -1e9, s4 = 1e9;
+    for (var q = 0; q < best.pts.length; q++) {
+      var kk = best.pts[q], xx = kk % w, yy = (kk - xx) / w;
+      var a1 = xx + yy, a2 = xx - yy, a3 = -xx + yy, a4 = -xx - yy;
+      if (a1 < s1) { s1 = a1; tl = [xx, yy]; }
+      if (a2 > s2) { s2 = a2; tr = [xx, yy]; }
+      if (a3 > s3) { s3 = a3; bl = [xx, yy]; }
+      if (a4 > s4) { s4 = a4; br = [xx, yy]; }
+    }
+    if (!tl || !tr || !br || !bl) return null;
+    var k2 = 1 / sc;
+    return [{ x: tl[0] * k2, y: tl[1] * k2 }, { x: tr[0] * k2, y: tr[1] * k2 }, { x: br[0] * k2, y: br[1] * k2 }, { x: bl[0] * k2, y: bl[1] * k2 }];
+  }
+  /* تحميل الصورة على كانفس موحّد (نفس مقاس المحرر) */
+  function bkLoadBase(file) {
+    return new Promise(function (res) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height;
+        var sc = Math.min(1, 1700 / Math.max(W0, H0));
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(W0 * sc)); cv.height = Math.max(1, Math.round(H0 * sc));
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        res(cv);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); res(null); };
+      im.src = url;
+    });
+  }
+  /* ثقة كشف الحواف: 0..1 */
+  function bkQuadConfidence(base, q) {
+    if (!q) return 0;
+    var area = Math.abs((q[1].x - q[0].x) * (q[3].y - q[0].y) - (q[3].x - q[0].x) * (q[1].y - q[0].y));
+    var ratio = area / (base.width * base.height);
+    var s = 1;
+    if (ratio < 0.35) s -= (0.35 - ratio) * 2;
+    if (ratio > 0.97) s -= (ratio - 0.97) * 6;
+    var dd = function (a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); };
+    var w1 = dd(q[0], q[1]), w2 = dd(q[3], q[2]), h1 = dd(q[0], q[3]), h2 = dd(q[1], q[2]);
+    var skewW = Math.abs(w1 - w2) / Math.max(w1, w2), skewH = Math.abs(h1 - h2) / Math.max(h1, h2);
+    if (skewW > 0.35) s -= 0.3;
+    if (skewH > 0.35) s -= 0.3;
+    for (var i = 0; i < 4; i++) {
+      if (q[i].x < 2 || q[i].y < 2 || q[i].x > base.width - 3 || q[i].y > base.height - 3) s -= 0.15;
+    }
+    return Math.max(0, Math.min(1, s));
+  }
+  /* تصحيح ميل النص (زاوية صغيرة) بقياس أعلى تباين في مسقط الصفوف */
+  function bkDeskew(cv, maxDeg) {
+    maxDeg = maxDeg || 7;
+    var w = cv.width, h = cv.height;
+    var sc = Math.min(1, 480 / Math.max(w, h));
+    var sw = Math.max(1, Math.round(w * sc)), sh = Math.max(1, Math.round(h * sc));
+    var sm = document.createElement('canvas'); sm.width = sw; sm.height = sh;
+    var scx = sm.getContext('2d');
+    function score(deg) {
+      scx.save();
+      scx.setTransform(1, 0, 0, 1, 0, 0);
+      scx.fillStyle = '#fff'; scx.fillRect(0, 0, sw, sh);
+      scx.translate(sw / 2, sh / 2); scx.rotate(deg * Math.PI / 180); scx.translate(-sw / 2, -sh / 2);
+      scx.drawImage(cv, 0, 0, sw, sh);
+      scx.restore();
+      var d = scx.getImageData(0, 0, sw, sh).data;
+      var rows = new Float64Array(sh), i, y;
+      for (y = 0; y < sh; y++) {
+        var s2 = 0;
+        for (i = 0; i < sw; i++) { var j = (y * sw + i) * 4; s2 += (255 - (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114)); }
+        rows[y] = s2;
+      }
+      var mean = 0, k;
+      for (k = 0; k < sh; k++) mean += rows[k] / sh;
+      var v = 0;
+      for (k = 1; k < sh - 1; k++) { var d2 = rows[k] - (rows[k - 1] + rows[k + 1]) / 2; v += d2 * d2; }
+      return v;
+    }
+    var v0 = score(0), best = 0, bestV = v0, deg;
+    for (deg = -maxDeg; deg <= maxDeg + 0.001; deg += 1) { var v2 = score(deg); if (v2 > bestV) { bestV = v2; best = deg; } }
+    for (deg = best - 0.8; deg <= best + 0.8 + 0.001; deg += 0.4) { var v3 = score(deg); if (v3 > bestV) { bestV = v3; best = deg; } }
+    /* نلف بس لو الفرق واضح والزاوية صغيرة */
+    if (Math.abs(best) < 1.2 || Math.abs(best) > 5 || bestV < v0 * 1.08) return cv;
+    var rad = Math.abs(best) * Math.PI / 180;
+    var nw = Math.round(w * Math.cos(rad) + h * Math.sin(rad)), nh = Math.round(w * Math.sin(rad) + h * Math.cos(rad));
+    var out = document.createElement('canvas');
+    out.width = nw; out.height = nh;
+    var c = out.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, nw, nh);
+    c.translate(nw / 2, nh / 2); c.rotate(best * Math.PI / 180); c.translate(-w / 2, -h / 2);
+    c.drawImage(cv, 0, 0);
+    out._angle = best;
+    return out;
+  }
+  /* إعادة تحويل الأبيض والأسود بعد التبييض: مافيش نقط سودا معزولة */
+  function bkRebinarize(cv) {
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h, i, j, x, y;
+    var lum = new Uint8Array(n);
+    for (i = 0; i < n; i++) { j = i * 4; lum[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) | 0; }
+    var T = Math.max(110, Math.min(210, bkOtsu(lum)));
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = y * w + x;
+        if (lum[i] >= T) { j = i * 4; d[j] = d[j + 1] = d[j + 2] = 255; continue; }
+        var mn = 255, mx = 0, xx, yy, v;
+        for (yy = y > 0 ? y - 1 : 0; yy <= (y < h - 1 ? y + 1 : y); yy++) {
+          for (xx = x > 0 ? x - 1 : 0; xx <= (x < w - 1 ? x + 1 : x); xx++) {
+            v = lum[yy * w + xx]; if (v < mn) mn = v; if (v > mx) mx = v;
+          }
+        }
+        j = i * 4;
+        if (mx - mn >= 55) { d[j] = d[j + 1] = d[j + 2] = 0; }
+        else { d[j] = d[j + 1] = d[j + 2] = 255; }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  /* شيل أي بقعة غامقة ملموسة على الحدود (مش ورق) */
+  function bkDropBorderBlobs(cv, minAreaFrac) {
+    minAreaFrac = minAreaFrac || 0.0015;
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h, i, j, x, y;
+    var lum = new Uint8Array(n);
+    for (i = 0; i < n; i++) { j = i * 4; lum[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) | 0; }
+    var seen = new Uint8Array(n), stack = new Int32Array(n), minA = Math.max(30, Math.round(n * minAreaFrac));
+    var removed = 0;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = y * w + x;
+        if (seen[i] || lum[i] >= 140) continue;
+        var sp = 0; stack[sp++] = i; seen[i] = 1;
+        var comp = [], touch = false;
+        while (sp) {
+          var k = stack[--sp]; comp.push(k);
+          var kx = k % w, ky = (k - kx) / w;
+          if (kx <= 1 || ky <= 1 || kx >= w - 2 || ky >= h - 2) touch = true;
+          if (kx > 0 && !seen[k - 1] && lum[k - 1] < 140) { seen[k - 1] = 1; stack[sp++] = k - 1; }
+          if (kx < w - 1 && !seen[k + 1] && lum[k + 1] < 140) { seen[k + 1] = 1; stack[sp++] = k + 1; }
+          if (ky > 0 && !seen[k - w] && lum[k - w] < 140) { seen[k - w] = 1; stack[sp++] = k - w; }
+          if (ky < h - 1 && !seen[k + w] && lum[k + w] < 140) { seen[k + w] = 1; stack[sp++] = k + w; }
+        }
+        if (touch && comp.length >= minA) {
+          for (var q = 0; q < comp.length; q++) { var jj = comp[q] * 4; d[jj] = d[jj + 1] = d[jj + 2] = 255; }
+          removed++;
+        }
+      }
+    }
+    if (removed) ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  /* إطار أبيض صريح حوالين الصفحة: صفر سواد على الحواف */
+  function bkWhiteFrame(cv, frac) {
+    frac = frac || 0.008;
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, x, y, j;
+    var bx = Math.max(1, Math.round(w * frac)), by = Math.max(1, Math.round(h * frac));
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        if (x >= bx && x < w - bx && y >= by && y < h - by) continue;
+        j = (y * w + x) * 4; d[j] = d[j + 1] = d[j + 2] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  /* تبييض أي شريط غامق داخل الإطار (مش ورق): صف/عمود معظمه غامق */
+  function bkKillBands(cv, bandFrac, darkFrac) {
+    bandFrac = bandFrac || 0.18; darkFrac = darkFrac || 0.45;
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, x, y, i, j;
+    var lum = new Uint8Array(w * h);
+    for (i = 0; i < w * h; i++) { j = i * 4; lum[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) | 0; }
+    var rowDark = new Int32Array(h), colDark = new Int32Array(w);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (lum[y * w + x] < 150) { rowDark[y]++; colDark[x]++; }
+    var tb = Math.round(h * bandFrac), lb = Math.round(w * bandFrac), changed = 0;
+    for (y = 0; y < h; y++) {
+      if (y > tb && y < h - tb) continue;
+      if (rowDark[y] >= w * darkFrac) { for (x = 0; x < w; x++) { j = (y * w + x) * 4; d[j] = d[j + 1] = d[j + 2] = 255; } changed++; }
+    }
+    for (x = 0; x < w; x++) {
+      if (x > lb && x < w - lb) continue;
+      if (colDark[x] >= h * darkFrac) { for (y = 0; y < h; y++) { j = (y * w + x) * 4; d[j] = d[j + 1] = d[j + 2] = 255; } changed++; }
+    }
+    if (changed) ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  /* قص على الورق الأبيض بعد المعالجة: أي شريط غامق بره الورق يتشال */
+  function bkTrimWhite(cv, minFrac) {
+    minFrac = minFrac || 0.5;
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var d = ctx.getImageData(0, 0, w, h).data, x, y, i, j;
+    var rowCnt = new Int32Array(h), colCnt = new Int32Array(w);
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = y * w + x; j = i * 4;
+        if ((d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) >= 200) { rowCnt[y]++; colCnt[x]++; }
+      }
+    }
+    var top = 0, bot = h - 1, left = 0, right = w - 1;
+    while (top < h - 1 && rowCnt[top] < w * minFrac) top++;
+    while (bot > top && rowCnt[bot] < w * minFrac) bot--;
+    while (left < w - 1 && colCnt[left] < h * minFrac) left++;
+    while (right > left && colCnt[right] < h * minFrac) right--;
+    if (bot - top < h * 0.45 || right - left < w * 0.45) return cv;
+    if (top === 0 && left === 0 && bot === h - 1 && right === w - 1) return cv;
+    var out = document.createElement('canvas');
+    out.width = right - left + 1; out.height = bot - top + 1;
+    out.getContext('2d').drawImage(cv, -left, -top);
+    return out;
+  }
+  /* قص نهائي على حدود الحبر: يشيل أي شرايط رمادية أو حواف المكتب */
+  function bkTrimInk(cv, padFrac) {
+    padFrac = padFrac == null ? 0.035 : padFrac;
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var d = ctx.getImageData(0, 0, w, h).data, x, y, i, j;
+    var rowInk = new Int32Array(h), colInk = new Int32Array(w), any = 0;
+    var needR = Math.max(6, Math.round(w * 0.06)), needC = Math.max(6, Math.round(h * 0.06));
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = y * w + x; j = i * 4;
+        if ((d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) < 110) { rowInk[y]++; colInk[x]++; any++; }
+      }
+    }
+    if (any < w * h * 0.001) return cv;
+    var top = 0, bot = h - 1, left = 0, right = w - 1;
+    while (top < h - 1 && rowInk[top] < needR) top++;
+    while (bot > top && rowInk[bot] < needR) bot--;
+    while (left < w - 1 && colInk[left] < needC) left++;
+    while (right > left && colInk[right] < needC) right--;
+    if (typeof window !== 'undefined') window.__inkBox = [left, top, right, bot, w, h];
+    if (bot - top < h * 0.4 || right - left < w * 0.4) return cv;
+    var ph = Math.max(3, Math.round(h * padFrac)), pw = Math.max(3, Math.round(w * padFrac));
+    var x0 = left - pw, y0 = top - ph, x1 = right + pw, y1 = bot + ph;
+    var out = document.createElement('canvas');
+    out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+    var oc = out.getContext('2d');
+    oc.fillStyle = '#fff'; oc.fillRect(0, 0, out.width, out.height);
+    oc.drawImage(cv, -x0, -y0);
+    return out;
+  }
+  /* تبييض الخلفية الرمادية: أي بكسلة ناعمة (تباين منخفض) وفاتحة تبقى أبيض صريح */
+  function bkFlattenBg(cv, thr) {
+    thr = thr || 45;
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h, i, x, y, j;
+    var lum = new Uint8Array(n);
+    for (i = 0; i < n; i++) { j = i * 4; lum[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) | 0; }
+    var out = new Uint8Array(n);
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = y * w + x;
+        if (lum[i] < 130) { out[i] = lum[i]; continue; }
+        var mn = 255, mx = 0, xx, yy, v;
+        for (yy = y > 0 ? y - 1 : 0; yy <= (y < h - 1 ? y + 1 : y); yy++) {
+          for (xx = x > 0 ? x - 1 : 0; xx <= (x < w - 1 ? x + 1 : x); xx++) {
+            v = lum[yy * w + xx]; if (v < mn) mn = v; if (v > mx) mx = v;
+          }
+        }
+        out[i] = (mx - mn < thr) ? 255 : lum[i];
+      }
+    }
+    for (i = 0; i < n; i++) { j = i * 4; if (out[i] === 255) { d[j] = d[j + 1] = d[j + 2] = 255; } }
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  /* صورة → صفحة ممسوحة */
+  function bkScanFile(file, o) {
+    o = o || {};
+    return bkLoadBase(file).then(function (loaded) {
+      if (!loaded) return null;
+      var base = loaded;
+      if (o.rot) base = bkRotateCv(base, o.rot);
+      var quad = null, conf = 0;
+      if (o.quad && o.quad.length === 4) {
+        quad = o.quad;
+        if (o.rot) quad = quad.map(function (p) { return { x: p.x, y: p.y }; });
+        conf = 1;
+      } else {
+        quad = bkFindQuadBright(base);
+        if (quad) conf = 0.9;
+        else { quad = bkFindQuad(base); conf = bkQuadConfidence(base, quad); }
+        if (conf < 0.45) quad = quad && conf >= 0.25 ? quad : null;
+      }
+      var out = (quad ? bkWarp(base, quad) : null) || base;
+      out = bkTrimPage(out);
+      if (o.deskew !== false) out = bkDeskew(out);
+      bkProcess(out, o);
+      bkCleanEdges(out, 0.02, 120);
+      bkCleanEdges(out, 0.06, 90);
+      bkFlattenBg(out);
+      bkKillBands(out, 0.18, 0.45);
+      bkCleanEdges(out, 0.06, 150);
+      out = bkTrimWhite(out, 0.5);
+      bkFlattenBg(out, 60);
+      out = bkTrimInk(out);
+      bkFlattenBg(out, 60);
+      bkDropBorderBlobs(out, 0.0015);
+      bkWhiteFrame(out, (o.mode || 'gray') === 'bw' ? 0.014 : 0.011);
+      var b64 = out.toDataURL('image/jpeg', 0.9).split(',')[1] || '';
+      return b64 ? { w: out.width, h: out.height, b64: b64, quad: !!quad, q: quad, conf: conf, angle: out._angle || 0 } : null;
+    });
+  }
+  /* وش + ظهر في صفحة واحدة (الوش فوق والظهر تحت) */
+  function bkPairPages(pages) {
+    var chain = Promise.resolve(), out = [];
+    for (var i = 0; i < pages.length; i += 2) {
+      (function (a, b) {
+        chain = chain.then(function () {
+          if (!b) { out.push(a); return; }
+          var W = Math.max(a.w, b.w), gap = Math.round(W * 0.012), H = a.h + b.h + gap;
+          var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+          var c = cv.getContext('2d');
+          c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+          function load(pg, y) {
+            return new Promise(function (r) {
+              var im = new Image();
+              im.onload = function () { c.drawImage(im, Math.round((W - pg.w) / 2), y); r(); };
+              im.onerror = function () { r(); };
+              im.src = 'data:image/jpeg;base64,' + pg.b64;
+            });
+          }
+          return load(a, 0).then(function () { return load(b, a.h + gap); }).then(function () {
+            out.push({ w: W, h: H, b64: cv.toDataURL('image/jpeg', 0.86).split(',')[1] || '' });
+          });
+        });
+      })(pages[i], pages[i + 1]);
+    }
+    return chain.then(function () { return out; });
+  }
+
+  function bkB64Bytes(b64) {
+    var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  /* صفحات [{w,h,b64}] → PDF واحد */
+  function bkPagesToPdf(pages) {
+    return new Promise(function (res, rej) {
+      pages = (pages || []).filter(Boolean);
+      if (!pages.length) { rej(new Error('مفيش صفحات')); return; }
+      var chunks = [], len = 0, offs = [], i;
+      function asc(s) { var u = new Uint8Array(s.length); for (var k = 0; k < s.length; k++) u[k] = s.charCodeAt(k) & 0xff; return u; }
+      function put(x) { var u = typeof x === 'string' ? asc(x) : x; chunks.push(u); len += u.length; }
+      var N = pages.length, kids = [];
+      for (i = 0; i < N; i++) kids.push((3 + 3 * i) + ' 0 R');
+      put('%PDF-1.4\n%\u00E2\u00E3\u00CF\u00D3\n');
+      offs[1] = len; put('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+      offs[2] = len; put('2 0 obj\n<< /Type /Pages /Count ' + N + ' /Kids [' + kids.join(' ') + '] >>\nendobj\n');
+      for (i = 0; i < N; i++) {
+        var p = pages[i], po = 3 + 3 * i, co = po + 1, io = po + 2;
+        offs[po] = len;
+        put(po + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + p.w + ' ' + p.h + '] /Resources << /XObject << /Im0 ' + io + ' 0 R >> >> /Contents ' + co + ' 0 R >>\nendobj\n');
+        var cs = 'q ' + p.w + ' 0 0 ' + p.h + ' 0 0 cm /Im0 Do Q';
+        offs[co] = len; put(co + ' 0 obj\n<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream\nendobj\n');
+        var img = bkB64Bytes(p.b64);
+        offs[io] = len;
+        put(io + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.length + ' >>\nstream\n');
+        put(img); put('\nendstream\nendobj\n');
+      }
+      var size = 3 * N + 3, xref = len;
+      var x = 'xref\n0 ' + size + '\n0000000000 65535 f \n';
+      for (i = 1; i < size; i++) x += ('0000000000' + (offs[i] || 0)).slice(-10) + ' 00000 n \n';
+      x += 'trailer\n<< /Size ' + size + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+      put(x);
+      var out = new Uint8Array(len), pos = 0;
+      chunks.forEach(function (c) { out.set(c, pos); pos += c.length; });
+      res(new Blob([out], { type: 'application/pdf' }));
+    });
+  }
+  /* صور الكاميرا → صفحات ممسوحة (بخيارات الصورة) → PDF واحد */
+  function bkImagesToPdf(files, o, say, quads) {
+    var pages = [], i = 0;
+    o = o || {};
+    return new Promise(function (res, rej) {
+      function step() {
+        if (i >= files.length) {
+          var fin = o.pair ? bkPairPages(pages) : Promise.resolve(pages);
+          fin.then(function (ps) { bkPagesToPdf(ps).then(res, rej); }, rej);
+          return;
+        }
+        if (say) say('⏳ بعدّل صورة ' + (i + 1) + ' من ' + files.length + '…');
+        var oi = { mode: o.mode, sharpen: o.sharpen, bright: o.bright, contrast: o.contrast, rot: o.rot, pair: o.pair };
+        if (quads && quads[i]) oi.quad = quads[i];
+        bkScanFile(files[i], oi).then(function (p) {
+          if (p) pages.push(p);
+          i++;
+          setTimeout(step, 20);
+        }, function () { i++; setTimeout(step, 20); });
+      }
+      if (!files.length) { rej(new Error('مفيش صور')); return; }
+      step();
+    });
+  }
+  /* 📤 ابعتها لانستنكت: PDF واحد → invoices/ في المستودع → استنى السطور */
+  function bkQuadEditor(file, initQuad, rot, cb) {
+    bkLoadBase(file).then(function (base) {
+      if (!base) { cb(null); return; }
+      if (rot) base = bkRotateCv(base, rot);
+      var old = document.getElementById('bkQuadOv'); if (old) old.remove();
+      var ov = document.createElement('div'); ov.id = 'bkQuadOv';
+      ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(15,23,42,.94);z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;direction:rtl;font-family:Cairo,sans-serif';
+      var maxW = Math.min(window.innerWidth - 20, 460);
+      var maxH = Math.max(220, window.innerHeight - 210);
+      var sc = Math.min(maxW / base.width, maxH / base.height);
+      var W = Math.round(base.width * sc), H = Math.round(base.height * sc);
+      var def = [{ x: 0.06, y: 0.06 }, { x: 0.94, y: 0.06 }, { x: 0.94, y: 0.94 }, { x: 0.06, y: 0.94 }];
+      var pts = (initQuad && initQuad.length === 4 ? initQuad : def.map(function (d) { return { x: base.width * d.x, y: base.height * d.y }; }))
+        .map(function (p) { return { x: p.x * sc, y: p.y * sc }; });
+      ov.innerHTML = '<div style="color:#e2e8f0;font-weight:900;font-size:13px;margin-bottom:6px;text-align:center;line-height:1.6">اسحب الأركان الأربعة على حواف الورقة<br><span style="font-size:10.5px;color:#94a3b8">١ فوق يمين · ٢ فوق شمال · ٣ تحت شمال · ٤ تحت يمين</span></div>' +
+        '<div id="bkQWrap" style="position:relative;width:' + W + 'px;height:' + H + 'px;touch-action:none;flex:0 0 auto">' +
+        '<canvas id="bkQImg" width="' + W + '" height="' + H + '" style="position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;border-radius:8px"></canvas>' +
+        '<canvas id="bkQLine" width="' + W + '" height="' + H + '" style="position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;pointer-events:none"></canvas>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:12px;width:' + W + 'px">' +
+        '<button type="button" id="bkQOk" style="flex:2;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:15px;padding:14px">تم ✓</button>' +
+        '<button type="button" id="bkQX" style="flex:1;border:1.5px solid #64748b;border-radius:12px;background:transparent;color:#e2e8f0;font-family:inherit;font-weight:900;font-size:13px;padding:14px">إلغاء</button>' +
+        '</div>';
+      document.body.appendChild(ov);
+      var imgC = ov.querySelector('#bkQImg').getContext('2d');
+      imgC.drawImage(base, 0, 0, W, H);
+      var lc = ov.querySelector('#bkQLine').getContext('2d');
+      var wrap = ov.querySelector('#bkQWrap');
+      var handles = [];
+      function drawLines() {
+        lc.clearRect(0, 0, W, H);
+        lc.beginPath(); lc.moveTo(pts[0].x, pts[0].y);
+        for (var k = 1; k < 4; k++) lc.lineTo(pts[k].x, pts[k].y);
+        lc.closePath();
+        lc.fillStyle = 'rgba(34,197,94,.13)'; lc.fill();
+        lc.strokeStyle = '#22c55e'; lc.lineWidth = 3; lc.stroke();
+      }
+      function place() {
+        for (var k = 0; k < 4; k++) { handles[k].style.left = (pts[k].x - 22) + 'px'; handles[k].style.top = (pts[k].y - 22) + 'px'; }
+        drawLines();
+      }
+      for (var k = 0; k < 4; k++) {
+        (function (k) {
+          var h = document.createElement('div');
+          h.style.cssText = 'position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(34,197,94,.3);border:3px solid #22c55e;box-sizing:border-box;touch-action:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:13px;text-shadow:0 1px 2px #000';
+          h.textContent = String(k + 1);
+          var drag = false;
+          function move(e) {
+            if (!drag) return;
+            var r = wrap.getBoundingClientRect();
+            var x = e.clientX - r.left, y = e.clientY - r.top;
+            pts[k].x = Math.max(0, Math.min(W, x)); pts[k].y = Math.max(0, Math.min(H, y));
+            place();
+            if (e.cancelable) e.preventDefault();
+          }
+          h.addEventListener('pointerdown', function (e) { drag = true; try { h.setPointerCapture(e.pointerId); } catch (er) {} if (e.cancelable) e.preventDefault(); });
+          h.addEventListener('pointermove', move);
+          h.addEventListener('pointerup', function () { drag = false; });
+          h.addEventListener('pointercancel', function () { drag = false; });
+          h.addEventListener('touchmove', function (e) { if (!drag) return; var t = e.touches[0]; if (!t) return; move({ clientX: t.clientX, clientY: t.clientY, cancelable: true }); }, { passive: false });
+          h.addEventListener('touchend', function () { drag = false; });
+          wrap.appendChild(h); handles[k] = h;
+        })(k);
+      }
+      place();
+      ov.querySelector('#bkQOk').onclick = function () {
+        ov.remove();
+        cb(pts.map(function (p) { return { x: p.x / sc, y: p.y / sc }; }));
+      };
+      ov.querySelector('#bkQX').onclick = function () { ov.remove(); cb(null); };
+    });
+  }
+  function photoPreview(files, cardMode) {
+    cardMode = !!cardMode;
+    var SO = { mode: 'gray', sharpen: 55, bright: 0, contrast: 0 };
+    try {
+      var sv = JSON.parse(localStorage.getItem('bkScanOpts') || 'null');
+      if (sv) { for (var kk in SO) if (sv[kk] != null) SO[kk] = sv[kk]; }
+    } catch (e) {}
+    var S = { files: files.slice(), card: cardMode, quads: [], det: {}, sel: 0, asked: {}, o: { mode: SO.mode, sharpen: SO.sharpen, bright: SO.bright, contrast: SO.contrast, rot: 0, pair: cardMode } };
+    var old = document.getElementById('bkPhOv'); if (old) old.remove();
+    var ov = document.createElement('div'); ov.id = 'bkPhOv';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:99995;display:flex;align-items:flex-start;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif;overflow:auto';
+    var tmr = null;
+    function chip(m, label) {
+      var on = S.o.mode === m;
+      return '<button type="button" data-mode="' + m + '" style="flex:1;border:' + (on ? '0' : '1.5px solid #cbd5e1') + ';border-radius:10px;background:' + (on ? '#0f766e' : '#fff') + ';color:' + (on ? '#fff' : '#475569') + ';font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 3px">' + label + '</button>';
+    }
+    function preview() {
+      var el = ov.querySelector('#bkPhPrev');
+      if (!el) return;
+      if (!S.files.length) { el.innerHTML = ''; return; }
+      var pi = Math.min(S.sel, S.files.length - 1);
+      el.innerHTML = '<span style="font-size:11px;font-weight:900;color:#94a3b8">بجهز المعاينة…</span>';
+      var po = { mode: S.o.mode, sharpen: S.o.sharpen, bright: S.o.bright, contrast: S.o.contrast, rot: S.o.rot };
+      if (S.quads[pi]) po.quad = S.quads[pi];
+      bkScanFile(S.files[pi], po).then(function (p) {
+        var el2 = ov.querySelector('#bkPhPrev');
+        if (!el2) return;
+        if (!p) { el2.innerHTML = '<span style="color:#b45309;font-weight:900;font-size:11px">مش عارف أجهز المعاينة</span>'; return; }
+        el2.innerHTML = '<img src="data:image/jpeg;base64,' + p.b64 + '" style="max-height:250px;max-width:100%;border:1px solid #cbd5e1;border-radius:8px;display:block;margin:0 auto">';
+        if (!S.quads[pi] && p.q) S.det[pi] = p.q;
+        var lbl = ov.querySelector('#bkPhPrevLbl');
+        if (lbl) lbl.textContent = 'معاينة ' + (S.card ? (pi === 0 ? 'الوش' : 'الظهر') : 'صفحة ' + (pi + 1));
+        if (p.conf < 0.45 && !S.quads[pi] && !S.asked[pi] && (S.files.length === 1 || pi === 0)) {
+          S.asked[pi] = 1;
+          editQuad(pi);
+        }
+      });
+    }
+    function editQuad(i) {
+      var pi = Math.min(i == null ? S.sel : i, S.files.length - 1);
+      S.sel = pi;
+      bkQuadEditor(S.files[pi], S.quads[pi] || S.det[pi], S.o.rot, function (q) {
+        if (!q) return;
+        S.quads[pi] = q;
+        preview();
+      });
+    }
+    function later() { if (tmr) clearTimeout(tmr); tmr = setTimeout(preview, 320); }
+    function draw() {
+      var th = S.files.map(function (f, i) {
+        var on = i === S.sel;
+        return '<div style="position:relative;flex:0 0 auto;width:82px"><img data-sel="' + i + '" src="' + URL.createObjectURL(f) + '" style="width:82px;height:104px;object-fit:cover;border-radius:9px;border:3px solid ' + (on ? '#0f766e' : '#fff') + '">' +
+          '<button type="button" data-rm="' + i + '" style="position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#ef4444;color:#fff;font-weight:900;font-size:12px">✕</button>' +
+          '<button type="button" data-edit="' + i + '" style="position:absolute;bottom:16px;right:-4px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0f766e;color:#fff;font-weight:900;font-size:13px">✏️</button>' +
+          '<div style="text-align:center;font-size:9.5px;font-weight:900;color:#334155;margin-top:2px">' + (S.card ? (i === 0 ? 'الوش' : 'الظهر') : 'صفحة ' + (i + 1)) + (S.quads[i] ? ' ✓' : '') + '</div></div>';
+      }).join('');
+      ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:12px">' +
+        '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">' + ('📷 صور الكاميرا (' + S.files.length + ')') + '</div>' +
+        (S.card ? '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:6px">صوّر الوش الأول وبعده الظهر — هيتعملوا صفحة واحدة، الوش فوق والظهر تحت.</div>' : '') +
+        '<div style="display:flex;gap:8px;overflow-x:auto;padding:4px 0">' + th + '</div>' +
+        '<button type="button" id="bkPhAdd" style="width:100%;margin-top:6px;border:1.5px solid #cbd5e1;border-radius:11px;background:#f8fafc;color:#475569;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px">＋ صورة كمان</button>' +
+        '<div style="border-top:1px dashed #cbd5e1;margin-top:10px;padding-top:9px">' +
+        '<div style="font-size:11.5px;font-weight:900;color:#334155;margin-bottom:5px">الوضع</div>' +
+        '<div style="display:flex;gap:6px">' + chip('color', 'ملوّن') + chip('gray', 'رمادي') + chip('bw', 'أبيض وأسود') + '</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><span style="font-size:11.5px;font-weight:900;color:#334155;flex:0 0 52px">توضيح</span><input type="range" id="bkPhSh" min="0" max="100" value="' + S.o.sharpen + '" style="flex:1;accent-color:#0f766e"></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-top:5px"><span style="font-size:11.5px;font-weight:900;color:#334155;flex:0 0 52px">سطوع</span><input type="range" id="bkPhBr" min="-40" max="40" value="' + S.o.bright + '" style="flex:1;accent-color:#0f766e"></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-top:5px"><span style="font-size:11.5px;font-weight:900;color:#334155;flex:0 0 52px">تباين</span><input type="range" id="bkPhCt" min="-40" max="40" value="' + S.o.contrast + '" style="flex:1;accent-color:#0f766e"></div>' +
+        '<div style="display:flex;gap:6px;margin-top:9px;align-items:center">' +
+        '<button type="button" id="bkPhRot" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:12px;padding:9px 10px">↻ لف ٩٠°</button></div>' +
+        '<div style="display:flex;align-items:center;gap:6px;margin:9px 2px 4px"><span id="bkPhPrevLbl" style="font-size:10.5px;color:#64748b;font-weight:800;flex:1">معاينة الصفحة</span>' +
+        '<button type="button" id="bkPhEdit" style="border:1.5px solid #0f766e;border-radius:9px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 9px">✏️ ظبط الحواف</button></div>' +
+        '<div id="bkPhPrev" style="min-height:40px;display:flex;align-items:center;justify-content:center"></div>' +
+        '</div>' +
+        '<button type="button" id="bkPhMake" style="width:100%;margin-top:10px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:15px;padding:14px">✅ ضيف الصفحات للطباعة</button>' +
+        '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">الصفحات بتتحوّل PDF واحد وتنضم للملفات فوق، وتكمّل على نفس الإعدادات والسعر.</div>' +
+        '<div id="bkPhStatus" style="font-size:11.5px;font-weight:900;color:#334155;line-height:1.8;margin-top:7px"></div>' +
+        '<button type="button" id="bkPhX" style="width:100%;margin-top:9px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:10px">إلغاء</button></div>';
+      bind();
+      preview();
+    }
+    function bind() {
+      function saveOpts() {
+        try { localStorage.setItem('bkScanOpts', JSON.stringify({ mode: S.o.mode, sharpen: S.o.sharpen, bright: S.o.bright, contrast: S.o.contrast })); } catch (e) {}
+      }
+      ov.querySelectorAll('[data-mode]').forEach(function (b) {
+        b.onclick = function () { S.o.mode = b.getAttribute('data-mode'); saveOpts(); draw(); };
+      });
+      ov.querySelectorAll('[data-sel]').forEach(function (b) {
+        b.onclick = function () { S.sel = Number(b.getAttribute('data-sel')); draw(); };
+      });
+      ov.querySelectorAll('[data-edit]').forEach(function (b) {
+        b.onclick = function () { editQuad(Number(b.getAttribute('data-edit'))); };
+      });
+      var eb = ov.querySelector('#bkPhEdit');
+      if (eb) eb.onclick = function () { editQuad(S.sel); };
+      ov.querySelectorAll('[data-rm]').forEach(function (b) {
+        b.onclick = function () { S.files.splice(Number(b.getAttribute('data-rm')), 1); if (!S.files.length) { ov.remove(); return; } draw(); };
+      });
+      ov.querySelector('#bkPhX').onclick = function () { ov.remove(); };
+      ov.querySelector('#bkPhAdd').onclick = function () {
+        var i2 = document.getElementById('pcamInput');
+        if (!i2) { return; }
+        i2.onchange = function () {
+          Array.prototype.forEach.call(i2.files || [], function (f) { S.files.push(f); });
+          i2.value = ''; draw();
+        };
+        i2.click();
+      };
+      ov.querySelector('#bkPhSh').oninput = function () { S.o.sharpen = Number(this.value); saveOpts(); later(); };
+      ov.querySelector('#bkPhBr').oninput = function () { S.o.bright = Number(this.value); saveOpts(); later(); };
+      ov.querySelector('#bkPhCt').oninput = function () { S.o.contrast = Number(this.value); saveOpts(); later(); };
+      ov.querySelector('#bkPhRot').onclick = function () { S.o.rot = (S.o.rot + 90) % 360; preview(); };
+      ov.querySelector('#bkPhMake').onclick = function () {
+        var mb = ov.querySelector('#bkPhMake'), st = ov.querySelector('#bkPhStatus');
+        if (mb.disabled) return;
+        mb.disabled = true; mb.textContent = '⏳ بجهز الـ PDF…';
+        bkImagesToPdf(S.files, S.o, function (h) { if (st) st.textContent = h; }, S.quads).then(function (blob) {
+          var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
+          var nm = 'صور-الكاميرا-' + z(d.getDate()) + '-' + z(d.getMonth() + 1) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.pdf';
+          var f = new File([blob], nm, { type: 'application/pdf' });
+          var inp = document.getElementById('fileInput');
+          try {
+            var dt = new DataTransfer(); dt.items.add(f);
+            inp.files = dt.files;
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+          } catch (e) {
+            if (st) st.textContent = '⚠️ المتصفح مش سامح يضيف الملف لوحده — جرّب تاني.';
+            mb.disabled = false; mb.textContent = '✅ ضيف الصفحات للطباعة';
+            return;
+          }
+          ov.remove();
+        }).catch(function (err) {
+          mb.disabled = false; mb.textContent = '✅ ضيف الصفحات للطباعة';
+          if (st) st.textContent = '⚠️ مش عارف أجهز الـ PDF: ' + (err && err.message ? err.message : '');
+        });
+      };
+    }
+    draw();
+    document.body.appendChild(ov);
+  }
+  function pcamPick(){
+    var i = document.getElementById('pcamInput');
+    if (!i) return;
+    i.value = '';
+    i.onchange = function(){
+      var fs = Array.prototype.slice.call(i.files || []);
+      i.value = '';
+      if (fs.length) photoPreview(fs, false);
+    };
+    i.click();
+  }
+  var b = document.getElementById('pcamBtn');
+  if (b) b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); pcamPick(); });
+  var inp = document.createElement('input');
+  inp.type = 'file'; inp.id = 'pcamInput'; inp.accept = 'image/*';
+  inp.setAttribute('capture', 'environment'); inp.multiple = true;
+  document.body.appendChild(inp);
+})();
+</script>
 </body>
 </html>
