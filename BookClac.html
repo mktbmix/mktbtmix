@@ -6944,7 +6944,7 @@ mktbPaintBadge();
       '<span style="font-size:10px;font-weight:800;color:#64748b">هيظهر في اسم العمود</span></div>' +
       '<div style="margin:0 0 4px"><button type="button" id="bkNiNewUp" style="border:1px solid #94a3b8;border-radius:9px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:11px;padding:6px 10px">📤 فاتورة جديدة</button></div>' +
       (function () {
-        var tot = NV.rows.length, okN = NV.rows.filter(function (r) { return r.flag === 'ok' && r.match; }).length;
+        var tot = NV.rows.length, okN = NV.rows.filter(function (r) { return r.flag === 'ok' || r.flag == null; }).length;
         if (!NV.ocrMode || !tot || (okN / tot) >= 0.6) return '';
         return '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:8px;margin-bottom:7px;font-weight:900;font-size:12px;color:#991b1b;line-height:1.7">' +
           '⚠️ القراءة البصرية ضعيفة: ' + okN + ' من ' + tot + ' سطر مقروء صح (' + Math.round(okN / tot * 100) + '%).<br>' +
