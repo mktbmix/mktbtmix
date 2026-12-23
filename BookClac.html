@@ -8383,9 +8383,17 @@ mktbPaintBadge();
         '<button type="button" id="bkPhSend" style="width:100%;margin-top:10px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:15px;padding:14px">📤 ابعتها لانستنكت</button>' +
         '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">بتترفع على المستودع، أنا أقراها وأرجّع السطور لوحدها.</div>' +
         '<div id="bkPhStatus" style="font-size:11.5px;font-weight:900;color:#334155;line-height:1.8;margin-top:7px"></div>' +
-        '<div style="border-top:1px dashed #cbd5e1;margin-top:9px;padding-top:8px">' +
-        '<button type="button" id="bkPhHere" style="width:100%;border:1.5px solid #94a3b8;border-radius:12px;background:#fff;color:#0f172a;font-family:inherit;font-weight:900;font-size:13px;padding:11px">اقراها هنا</button>' +
-        '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">قراءة على تليفونك — بتاخد وقت، وأول مرة بتنزّل ٢٥ ميجا.</div></div>' +
+        (function(){
+          var ua = navigator.userAgent || '';
+          var isMob = /Android|iPhone|iPad|iPod|SamsungBrowser|Mobile/i.test(ua);
+          if (isMob) {
+            return '<div style="border-top:1px dashed #cbd5e1;margin-top:9px;padding-top:8px">' +
+              '<div style="font-size:11.5px;font-weight:900;color:#b45309;line-height:1.8;text-align:center">القراءة المحلية على الكمبيوتر بس — على الموبايل استخدم «📤 ابعتها لانستنكت» فوق.</div></div>';
+          }
+          return '<div style="border-top:1px dashed #cbd5e1;margin-top:9px;padding-top:8px">' +
+            '<button type="button" id="bkPhHere" style="width:100%;border:1.5px solid #94a3b8;border-radius:12px;background:#fff;color:#0f172a;font-family:inherit;font-weight:900;font-size:13px;padding:11px">اقراها هنا (كمبيوتر)</button>' +
+            '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">قراءة على الجهاز — تقيلة، أول مرة بتنزّل ~٢٥ ميجا.</div></div>';
+        })() +
         '<button type="button" id="bkPhX" style="width:100%;margin-top:9px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:10px">إلغاء</button></div>';
       bind();
       preview();
@@ -8423,7 +8431,8 @@ mktbPaintBadge();
       ov.querySelector('#bkPhCt').oninput = function () { S.o.contrast = Number(this.value); saveOpts(); later(); };
       ov.querySelector('#bkPhRot').onclick = function () { S.o.rot = (S.o.rot + 90) % 360; preview(); };
       ov.querySelector('#bkPhSend').onclick = function () { bkCamUpload(S.files, S.o, S.card, S.quads); };
-      ov.querySelector('#bkPhHere').onclick = function () { bkCamReadLocal(S.files, S.o, S.quads); };
+      var hb = ov.querySelector('#bkPhHere');
+      if (hb) hb.onclick = function () { bkCamReadLocal(S.files, S.o, S.quads); };
     }
     draw();
     document.body.appendChild(ov);
