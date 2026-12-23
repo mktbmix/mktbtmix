@@ -2721,7 +2721,7 @@ document.addEventListener('change', function(e){
       });
       syncImgCardsAll();
     }
-    imgPrevSoon();
+    invalidate(); refresh(); renderPreview();
     return;
   }
   if (t && t.getAttribute && t.getAttribute('data-fall') !== null) {
