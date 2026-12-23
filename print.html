@@ -914,19 +914,20 @@ function cardHTML(f){
      + '</select></span></div>';
   h += '<div class="fr"><span class="fl">الطباعة</span>' + segHTML('duplex', [['simplex','وش فقط 📋'],['duplex','وش وضهر ↩️📄']], c.duplex) + '</div>';
   h += '<div class="fr"><span class="fl">الألوان</span>' + segHTML('colour', [['color','ألوان 🎨'],['bw','أبيض وأسود ⚫⚪']], c.colour) + '</div>';
-  if (f && (f.imgCount > 0 || /^\u0635\u0648\u0631-/.test(String(f.name || '')))) {
-    h += '<div class="fr imgadj"><span class="fl">تفتيح</span><input type="range" class="adj-rng" data-fadj="bright" min="-40" max="40" step="2" value="' + (c.bright || 0) + '"><b class="adj-v">' + (c.bright || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">تباين</span><input type="range" class="adj-rng" data-fadj="contrast" min="-40" max="40" step="2" value="' + (c.contrast || 0) + '"><b class="adj-v">' + (c.contrast || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">تبييض الخلفية</span><input type="range" class="adj-rng" data-fadj="whiten" min="0" max="100" step="5" value="' + (c.whiten || 0) + '"><b class="adj-v">' + (c.whiten || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">حرارة اللون</span><input type="range" class="adj-rng adj-temp" data-fadj="temp" min="-100" max="100" step="5" value="' + (c.temp || 0) + '"><b class="adj-v">' + (c.temp || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset' + (imgHasAdj(f) ? '' : ' off') + '" data-freset="1" ' + (imgHasAdj(f) ? '' : 'disabled ') + 'title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><button type="button" class="adj-apply" data-fapply="1">طبّق على كل الصور</button></div>';
-  }
   h += '</div>';
   h += '<div class="pcard"><label class="pcard-h"><span>إعدادات إضافية للمحترفين</span><input type="checkbox" class="padv"></label>';
   h += '<div class="pcard-b" hidden>';
   h += '<div class="fr"><span class="fl">اتجاه القراءة</span>' + segHTML('dir', [['rtl','من اليمين'],['ltr','من الشمال']], (c.dir === 'ltr' ? 'ltr' : 'rtl')) + '</div>';
   h += '<div class="fr"><span class="fl">الصفحات</span>' + segHTML('pageMode', [['all','الكل'],['range','نطاق محدد']], (c.pageMode === 'range' ? 'range' : 'all')) + '<input type="text" class="rg-inline" data-fld="range" value="' + esc(c.range) + '" placeholder="مثال: 1-5, 8"' + (c.pageMode === 'range' ? '' : ' hidden') + '></div>';
   h += '<div class="fr"><span class="fl">اتجاه الورق</span>' + segHTML('orient', [['landscape','أفقي'],['portrait','رأسي']], (c.orient === 'portrait' ? 'portrait' : 'landscape')) + '</div>';
+  if (f && (f.imgCount > 0 || /^\u0635\u0648\u0631-/.test(String(f.name || '')))) {
+    h += '<div class="fr imgadj"><span class="fl">تظبيط تلقائي</span><button type="button" class="adj-auto" data-fauto="1">✨ ظبّط لوحده</button></div>';
+  h += '<div class="fr imgadj"><span class="fl">تفتيح</span><input type="range" class="adj-rng" data-fadj="bright" min="-40" max="40" step="2" value="' + (c.bright || 0) + '"><b class="adj-v">' + (c.bright || 0) + '</b></div>';
+    h += '<div class="fr imgadj"><span class="fl">تباين</span><input type="range" class="adj-rng" data-fadj="contrast" min="-40" max="40" step="2" value="' + (c.contrast || 0) + '"><b class="adj-v">' + (c.contrast || 0) + '</b></div>';
+    h += '<div class="fr imgadj"><span class="fl">تبييض الخلفية</span><input type="range" class="adj-rng" data-fadj="whiten" min="0" max="100" step="5" value="' + (c.whiten || 0) + '"><b class="adj-v">' + (c.whiten || 0) + '</b></div>';
+    h += '<div class="fr imgadj"><span class="fl">حرارة اللون</span><input type="range" class="adj-rng adj-temp" data-fadj="temp" min="-100" max="100" step="5" value="' + (c.temp || 0) + '"><b class="adj-v">' + (c.temp || 0) + '</b></div>';
+    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset' + (imgHasAdj(f) ? '' : ' off') + '" data-freset="1" ' + (imgHasAdj(f) ? '' : 'disabled ') + 'title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><button type="button" class="adj-apply" data-fapply="1">طبّق على كل الصور</button></div>';
+  }
   h += '</div></div>';
   h += '<div class="pvbar"><span class="pvcnt"></span><div class="pvnav">'
      + '<button type="button" class="pvb" data-act="next" aria-label="التالي">\u2039</button>'
@@ -2636,6 +2637,37 @@ document.addEventListener('change', function(e){
 });
 
 /* ---------- تفتيح وتباين للملفات اللي أصلها صور ---------- */
+function autoAdjust(f){
+  var idx = state.files.indexOf(f);
+  if (idx < 0) return Promise.resolve(false);
+  var page = Math.min(1, Math.max(1, (f.cfg && f.cfg.curPage) || 1));
+  return getPageCanvas(idx, page, 70).then(function(cv){
+    var ctx = cv.getContext('2d');
+    var d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    var hist = new Array(256), i;
+    for (i = 0; i < 256; i++) hist[i] = 0;
+    var n = 0, sumL = 0, sumR = 0, sumB = 0, gray = 0;
+    for (i = 0; i < d.length; i += 4){
+      var l = (0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2]) | 0;
+      hist[l]++; n++;
+      sumL += l; sumR += d[i]; sumB += d[i+2];
+      if (l >= 140 && l <= 215) gray++;
+    }
+    if (!n) return false;
+    var p2 = 0, p98 = 255, acc = 0, lo = n * 0.02, hi = n * 0.98;
+    for (i = 0; i < 256; i++){ acc += hist[i]; if (acc >= lo){ p2 = i; break; } }
+    acc = 0;
+    for (i = 255; i >= 0; i--){ acc += hist[i]; if (acc >= (n - hi)){ p98 = i; break; } }
+    var span = Math.max(20, p98 - p2);
+    var mean = sumL / n;
+    function cl(v, a, b){ return Math.max(a, Math.min(b, v)); }
+    f.cfg.contrast = cl(Math.round((255 / span - 1) * 70), -40, 40);
+    f.cfg.bright   = cl(Math.round((205 - mean) * 0.85), -40, 40);
+    f.cfg.whiten   = cl(Math.round((gray / n) * 210), 0, 85);
+    f.cfg.temp     = cl(Math.round(-((sumR - sumB) / n) * 2.4), -100, 100);
+    return true;
+  }).catch(function(){ return false; });
+}
 var IMG_ADJ_KEYS = ['bright','contrast','whiten','sharp','temp','rot'];
 function imgHasAdj(f){
   if (!f || !f.cfg) return false;
@@ -2664,6 +2696,17 @@ document.addEventListener('click', function(e){
     t.setAttribute('data-frot', nxt);
     t.textContent = '\u21bb ' + nxt + '\u00b0';
     invalidate(); refresh(); renderPreview();
+    return;
+  }
+  if (t.getAttribute('data-fauto') !== null){
+    t.disabled = true; var oldTxt = t.textContent; t.textContent = '✨ بيظبط…';
+    autoAdjust(f).then(function(ok){
+      t.disabled = false; t.textContent = ok ? '✨ ظبّط لوحده' : '✨ مش عارف';
+      if (!ok) return;
+      invalidate(); refresh();
+      if (typeof renderCards === 'function') renderCards();
+      renderPreview();
+    });
     return;
   }
   if (t.getAttribute('data-freset') !== null){
@@ -3248,6 +3291,7 @@ input.adj-temp{-webkit-appearance:none;appearance:none;height:16px;border-radius
 input.adj-temp::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:2.5px solid #334155;box-shadow:0 1px 4px rgba(15,23,42,.3);}
 input.adj-temp::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2.5px solid #334155;}
 
+.adj-auto{flex:1 1 auto;border:1.5px solid #7c3aed;border-radius:10px;background:#f5f3ff;color:#6d28d9;font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 8px;cursor:pointer;}
 .adj-reset{flex:0 0 40px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:16px;padding:6px 0;cursor:pointer;line-height:1;}
 .adj-reset.off{opacity:.38;color:#94a3b8;border-color:#e2e8f0;cursor:default;}
 .adj-rot{flex:0 0 74px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;cursor:pointer;}
