@@ -7646,6 +7646,52 @@ mktbPaintBadge();
       for (i = 0; i < n; i++) { j = i * 4; d[j] = d[j + 1] = d[j + 2] = mid[i]; d[j + 3] = 255; }
     }
     ctx.putImageData(img, 0, 0);
+    bkWhitenPaper(cv);
+    return cv;
+  }
+  /* تبييض الورق: أي خلفية رمادية/ظل تتحول أبيض 100% من غير ما يمسح النص أو الخطوط الفاتحة */
+  function bkWhitenPaper(cv) {
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h, i, j;
+    var lum = new Float32Array(n), hist = new Float64Array(256), L;
+    for (i = 0; i < n; i++) { j = i * 4; L = d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114; lum[i] = L; hist[Math.round(L)]++; }
+    var acc = 0, P = 235;
+    for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= n * 0.85) { P = i; break; } }
+    if (P < 120) P = 235;
+    var t0 = P * 0.80, t1 = P * 0.93;
+    for (i = 0; i < n; i++) {
+      L = lum[i];
+      if (L <= t0) continue;
+      var m = L >= t1 ? 1 : (L - t0) / (t1 - t0);
+      m = m * m * (3 - 2 * m);
+      j = i * 4;
+      d[j] += (255 - d[j]) * m;
+      d[j + 1] += (255 - d[j + 1]) * m;
+      d[j + 2] += (255 - d[j + 2]) * m;
+    }
+    /* تمريرة تانية: أي مساحة فاضية بعيدة عن الحبر تتحول أبيض صريح */
+    var ink = new Uint8Array(n), tInk = P * 0.75;
+    for (i = 0; i < n; i++) ink[i] = lum[i] < tInk ? 1 : 0;
+    var near = new Uint8Array(n), rad2 = 5;
+    for (var yy = 0; yy < h; yy++) {
+      for (var xx = 0; xx < w; xx++) {
+        if (!ink[yy * w + xx]) continue;
+        for (var dy = -rad2; dy <= rad2; dy++) {
+          var y2 = yy + dy; if (y2 < 0 || y2 >= h) continue;
+          for (var dx = -rad2; dx <= rad2; dx++) {
+            var x2 = xx + dx; if (x2 < 0 || x2 >= w) continue;
+            near[y2 * w + x2] = 1;
+          }
+        }
+      }
+    }
+    for (i = 0; i < n; i++) {
+      if (near[i]) continue;
+      j = i * 4;
+      var Lw = d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114;
+      if (Lw >= 210) { d[j] = 255; d[j + 1] = 255; d[j + 2] = 255; }
+    }
+    ctx.putImageData(img, 0, 0);
     return cv;
   }
   /* صورة → صفحة ممسوحة */
@@ -7665,7 +7711,7 @@ mktbPaintBadge();
           var out = (quad ? bkWarp(base, quad) : null) || base;
           out = bkTrimPage(out);
           bkProcess(out, o);
-          var b64 = out.toDataURL('image/jpeg', 0.86).split(',')[1] || '';
+          var b64 = out.toDataURL('image/jpeg', 0.9).split(',')[1] || '';
           if (b64) r = { w: out.width, h: out.height, b64: b64, quad: !!quad };
         } catch (e) { r = null; }
         URL.revokeObjectURL(url);
