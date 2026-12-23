@@ -920,7 +920,7 @@ function cardHTML(f){
     h += '<div class="fr imgadj"><span class="fl">تبييض الخلفية</span><input type="range" class="adj-rng" data-fadj="whiten" min="0" max="100" step="5" value="' + (c.whiten || 0) + '"><b class="adj-v">' + (c.whiten || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">وضوح</span><input type="range" class="adj-rng" data-fadj="sharp" min="0" max="100" step="5" value="' + (c.sharp || 0) + '"><b class="adj-v">' + (c.sharp || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">حرارة اللون</span><input type="range" class="adj-rng adj-temp" data-fadj="temp" min="-100" max="100" step="5" value="' + (c.temp || 0) + '"><b class="adj-v">' + (c.temp || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-apply" data-fapply="1">طبّق على كل الصور</button></div>';
+    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset" data-freset="1" title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><button type="button" class="adj-apply" data-fapply="1">طبّق على كل الصور</button></div>';
   }
   h += '</div>';
   h += '<div class="pcard"><label class="pcard-h"><span>إعدادات إضافية للمحترفين</span><input type="checkbox" class="padv"></label>';
@@ -2637,6 +2637,20 @@ document.addEventListener('change', function(e){
 });
 
 /* ---------- تفتيح وتباين للملفات اللي أصلها صور ---------- */
+var IMG_ADJ_KEYS = ['bright','contrast','whiten','sharp','temp','rot'];
+function imgHasAdj(f){
+  if (!f || !f.cfg) return false;
+  for (var i = 0; i < IMG_ADJ_KEYS.length; i++){ if (Number(f.cfg[IMG_ADJ_KEYS[i]])) return true; }
+  if (f.cfg.crop) return true;
+  return false;
+}
+function syncResetBtn(card, f){
+  var rb = card ? card.querySelector('[data-freset]') : null;
+  if (!rb) return;
+  var on = imgHasAdj(f);
+  rb.classList.toggle('off', !on);
+  rb.disabled = !on;
+}
 document.addEventListener('click', function(e){
   var t = e.target;
   if (!t || !t.getAttribute) return;
@@ -2651,6 +2665,15 @@ document.addEventListener('click', function(e){
     t.setAttribute('data-frot', nxt);
     t.textContent = '\u21bb ' + nxt + '\u00b0';
     invalidate(); refresh(); renderPreview();
+    return;
+  }
+  if (t.getAttribute('data-freset') !== null){
+    if (!imgHasAdj(f)) return;
+    f.cfg.bright = 0; f.cfg.contrast = 0; f.cfg.whiten = 0; f.cfg.sharp = 0; f.cfg.temp = 0; f.cfg.rot = 0;
+    if (f.cfg.crop) f.cfg.crop = null;
+    invalidate(); refresh();
+    if (typeof renderCards === 'function') renderCards();
+    renderPreview();
     return;
   }
   if (t.getAttribute('data-fapply') !== null){
@@ -2681,6 +2704,7 @@ document.addEventListener('change', function(e){
   f.cfg[key] = Number(t.value) || 0;
   var v = t.parentNode.querySelector('.adj-v');
   if (v) v.textContent = f.cfg[key];
+  syncResetBtn(card, f);
   invalidate(); refresh(); renderPreview();
 });
 
@@ -3224,6 +3248,9 @@ function officeOne(file, kind){
 input.adj-temp{-webkit-appearance:none;appearance:none;height:16px;border-radius:99px;border:1px solid #cbd5e1;background:linear-gradient(90deg,#ffd479 0%,#e2e8f0 50%,#7fb3ff 100%);padding:0;}
 input.adj-temp::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:2.5px solid #334155;box-shadow:0 1px 4px rgba(15,23,42,.3);}
 input.adj-temp::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2.5px solid #334155;}
+
+.adj-reset{flex:0 0 40px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:16px;padding:6px 0;cursor:pointer;line-height:1;}
+.adj-reset.off{opacity:.38;color:#94a3b8;border-color:#e2e8f0;cursor:default;}
 .adj-rot{flex:0 0 74px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;cursor:pointer;}
 .adj-apply{flex:1 1 auto;border:1.5px solid #0f766e;border-radius:10px;background:#ecfdf5;color:#0f766e;font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;cursor:pointer;}
 .adj-rng{flex:1 1 auto;min-width:0;accent-color:#0f766e;height:26px;}
