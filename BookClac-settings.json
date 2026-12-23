@@ -1,5 +1,5 @@
 {
-  "hideUnreleased": false,
+  "hideUnreleased": true,
   "admin": {
     "username": "admin",
     "kdf": "PBKDF2-SHA256",
@@ -7,5 +7,5 @@
     "salt": "r5gJuSwdOnhZu2hbynGibg==",
     "hash": "2jdB2G3RgxwWtbSRa6qd7vp+TCG+SmnU5g7LZjueXzE="
   },
-  "at": "2026-12-22T16:27:22.987Z"
+  "at": "2026-12-23T13:58:13.293Z"
 }
