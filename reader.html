@@ -52,7 +52,7 @@
     </div>
     <div class="strip hide" id="strip"></div>
     <div class="bar hide" id="bar"><i id="barI"></i></div>
-    <div class="btns hide" id="goRow"><button class="b1" id="btnGo">انتهاء — اقرأ الصفحات</button><button class="b3" id="btnClear">مسح الكل</button></div>
+    <div class="btns hide" id="goRow"><button class="b1" id="btnGo">انتهاء — اقرأ الصفحات</button><button class="b3" id="btnStop" style="display:none">إلغاء القراءة</button><button class="b3" id="btnClear">مسح الكل</button></div>
     <div class="opt"><label>دقة المحرك:</label>
       <select id="which">
         <option value="int8" selected>سريع — 1MB (افتراضي)</option>
@@ -139,7 +139,8 @@
   function boot() {
     if (bootP) return bootP;
     bootP = loadScript(ORT_URL).then(function () {
-      try { ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1; } catch (e) {}
+      try { ort.env.wasm.proxy = true; } catch (e) {}
+      try { ort.env.wasm.numThreads = 1; } catch (e) {}
       try { ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/'; } catch (e) {}
       return loadScript(PYODIDE_URL + 'pyodide.js');
     }).then(function () {
@@ -173,6 +174,12 @@
     return ortSess[name];
   }
 
+  var OCR_STOP = false, OCR_RUN = false;
+  function stopOcr(){
+    OCR_STOP = true;
+    try { msg('⏹️ بوقف القراءة…'); } catch (e) {}
+    var b = document.getElementById('btnStop'); if (b) b.style.display = 'none';
+  }
   function ocrCanvas(cv) {
     var g = cv.getContext('2d', { willReadFrequently: true });
     var rgba = new Uint8Array(g.getImageData(0, 0, cv.width, cv.height).data.buffer);
@@ -180,6 +187,7 @@
     bridge.get('start')(rgba, cv.width, cv.height, which);
     var t0 = performance.now(), passes = 0;
     function tick() {
+      if (OCR_STOP) { try { bridge.get('abort') && bridge.get('abort')(); } catch (e) {} return Promise.reject(new Error('__STOP__')); }
       var p = bridge.get('step')();
       if (p === undefined || p === null) return Promise.resolve();
       var items = p.toJs(); p.destroy();
@@ -396,7 +404,19 @@
   $('btnCam').onclick = function () { $('fCam').click(); };
   $('fPdf').onchange = function () { Array.prototype.forEach.call(this.files || [], function (f) { st.files.push(f); }); this.value = ''; drawStrip(); };
   $('fCam').onchange = function () { Array.prototype.forEach.call(this.files || [], function (f) { st.files.push(f); }); this.value = ''; drawStrip(); };
-  $('btnGo').onclick = run;
+  $('btnGo').onclick = function(){
+    OCR_STOP = false; OCR_RUN = true;
+    var sb = $('btnStop'); if (sb) sb.style.display = '';
+    Promise.resolve(run()).then(function(){ OCR_RUN = false; var b2 = $('btnStop'); if (b2) b2.style.display = 'none'; },
+      function(err){
+        OCR_RUN = false; var b3 = $('btnStop'); if (b3) b3.style.display = 'none';
+        var m = String((err && err.message) || err || '');
+        if (m.indexOf('__STOP__') >= 0) { msg('⏹️ اتلغت القراءة. الصفحة زي ما هي — تقدر تجرب تاني أو تستخدم «📤 ابعتها لانستنكت».'); }
+        else { msg('⚠️ القراءة وقفت: ' + (m || 'سبب غير معروف') + ' — الصفحة شغالة عادي، جرّب تاني أو ابعت الصفحات لانستنكت.'); }
+      });
+  };
+  var stopBtn = $('btnStop');
+  if (stopBtn) stopBtn.onclick = function(){ stopOcr(); };
   $('btnClear').onclick = function () { st.files = []; drawStrip(); };
   window.addEventListener('message', function (ev) {
     var d = ev.data || {};
