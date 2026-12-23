@@ -7991,7 +7991,7 @@ mktbPaintBadge();
       bkFlattenBg(out, 60);
       bkWhiteFrame(out, 0.008);
       var b64 = out.toDataURL('image/jpeg', 0.9).split(',')[1] || '';
-      return b64 ? { w: out.width, h: out.height, b64: b64, quad: !!quad, conf: conf, angle: out._angle || 0 } : null;
+      return b64 ? { w: out.width, h: out.height, b64: b64, quad: !!quad, q: quad, conf: conf, angle: out._angle || 0 } : null;
     });
   }
   /* وش + ظهر في صفحة واحدة (الوش فوق والظهر تحت) */
@@ -8232,7 +8232,7 @@ mktbPaintBadge();
       var sv = JSON.parse(localStorage.getItem('bkScanOpts') || 'null');
       if (sv) { for (var kk in SO) if (sv[kk] != null) SO[kk] = sv[kk]; }
     } catch (e) {}
-    var S = { files: files.slice(), card: cardMode, quads: [], sel: 0, asked: {}, o: { mode: SO.mode, sharpen: SO.sharpen, bright: SO.bright, contrast: SO.contrast, rot: 0, pair: cardMode } };
+    var S = { files: files.slice(), card: cardMode, quads: [], det: {}, sel: 0, asked: {}, o: { mode: SO.mode, sharpen: SO.sharpen, bright: SO.bright, contrast: SO.contrast, rot: 0, pair: cardMode } };
     var old = document.getElementById('bkPhOv'); if (old) old.remove();
     var ov = document.createElement('div'); ov.id = 'bkPhOv';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:99995;display:flex;align-items:flex-start;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif;overflow:auto';
@@ -8254,9 +8254,10 @@ mktbPaintBadge();
         if (!el2) return;
         if (!p) { el2.innerHTML = '<span style="color:#b45309;font-weight:900;font-size:11px">مش عارف أجهز المعاينة</span>'; return; }
         el2.innerHTML = '<img src="data:image/jpeg;base64,' + p.b64 + '" style="max-height:250px;max-width:100%;border:1px solid #cbd5e1;border-radius:8px;display:block;margin:0 auto">';
+        if (!S.quads[pi] && p.q) S.det[pi] = p.q;
         var lbl = ov.querySelector('#bkPhPrevLbl');
         if (lbl) lbl.textContent = 'معاينة ' + (S.card ? (pi === 0 ? 'الوش' : 'الظهر') : 'صفحة ' + (pi + 1));
-        if (p.conf < 0.45 && !S.quads[pi] && !S.asked[pi] && S.files.length === 1) {
+        if (p.conf < 0.45 && !S.quads[pi] && !S.asked[pi] && (S.files.length === 1 || pi === 0)) {
           S.asked[pi] = 1;
           editQuad(pi);
         }
@@ -8265,7 +8266,7 @@ mktbPaintBadge();
     function editQuad(i) {
       var pi = Math.min(i == null ? S.sel : i, S.files.length - 1);
       S.sel = pi;
-      bkQuadEditor(S.files[pi], S.quads[pi], S.o.rot, function (q) {
+      bkQuadEditor(S.files[pi], S.quads[pi] || S.det[pi], S.o.rot, function (q) {
         if (!q) return;
         S.quads[pi] = q;
         preview();
