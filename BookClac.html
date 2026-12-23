@@ -7739,6 +7739,54 @@ mktbPaintBadge();
     ctx.putImageData(img, 0, 0);
     return cv;
   }
+  /* كشف الورقة كأكبر بقعة فاتحة (الورق أبيض على خلفية غامقة) */
+  function bkFindQuadBright(base) {
+    var sc = Math.min(1, 400 / Math.max(base.width, base.height));
+    var w = Math.max(1, Math.round(base.width * sc)), h = Math.max(1, Math.round(base.height * sc));
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var cx = cv.getContext('2d'); cx.drawImage(base, 0, 0, w, h);
+    var d = cx.getImageData(0, 0, w, h).data, n = w * h, i, x, y, j;
+    var lum = new Uint8Array(n);
+    for (i = 0; i < n; i++) { j = i * 4; lum[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) | 0; }
+    var T = bkOtsu(lum);
+    if (T < 70) T = 70;
+    var mask = new Uint8Array(n);
+    for (i = 0; i < n; i++) mask[i] = lum[i] > T ? 1 : 0;
+    var seen = new Uint8Array(n), best = null, bestN = 0;
+    var stack = new Int32Array(n);
+    for (i = 0; i < n; i++) {
+      if (!mask[i] || seen[i]) continue;
+      var sp = 0; stack[sp++] = i; seen[i] = 1;
+      var pts = [], minx = w, maxx = 0, miny = h, maxy = 0;
+      while (sp) {
+        var k = stack[--sp]; pts.push(k);
+        x = k % w; y = (k - x) / w;
+        if (x < minx) minx = x; if (x > maxx) maxx = x;
+        if (y < miny) miny = y; if (y > maxy) maxy = y;
+        if (x > 0 && mask[k - 1] && !seen[k - 1]) { seen[k - 1] = 1; stack[sp++] = k - 1; }
+        if (x < w - 1 && mask[k + 1] && !seen[k + 1]) { seen[k + 1] = 1; stack[sp++] = k + 1; }
+        if (y > 0 && mask[k - w] && !seen[k - w]) { seen[k - w] = 1; stack[sp++] = k - w; }
+        if (y < h - 1 && mask[k + w] && !seen[k + w]) { seen[k + w] = 1; stack[sp++] = k + w; }
+      }
+      if (pts.length > bestN) { bestN = pts.length; best = { pts: pts, box: [minx, miny, maxx, maxy] }; }
+    }
+    if (!best) return null;
+    var area = bestN / n;
+    if (area < 0.12) return null;
+    if (best.box[0] <= 1 && best.box[1] <= 1 && best.box[2] >= w - 2 && best.box[3] >= h - 2) return null;
+    var tl = null, tr = null, br = null, bl = null, s1 = 1e9, s2 = -1e9, s3 = -1e9, s4 = 1e9;
+    for (var q = 0; q < best.pts.length; q++) {
+      var kk = best.pts[q], xx = kk % w, yy = (kk - xx) / w;
+      var a1 = xx + yy, a2 = xx - yy, a3 = -xx + yy, a4 = -xx - yy;
+      if (a1 < s1) { s1 = a1; tl = [xx, yy]; }
+      if (a2 > s2) { s2 = a2; tr = [xx, yy]; }
+      if (a3 > s3) { s3 = a3; bl = [xx, yy]; }
+      if (a4 > s4) { s4 = a4; br = [xx, yy]; }
+    }
+    if (!tl || !tr || !br || !bl) return null;
+    var k2 = 1 / sc;
+    return [{ x: tl[0] * k2, y: tl[1] * k2 }, { x: tr[0] * k2, y: tr[1] * k2 }, { x: br[0] * k2, y: br[1] * k2 }, { x: bl[0] * k2, y: bl[1] * k2 }];
+  }
   /* تحميل الصورة على كانفس موحّد (نفس مقاس المحرر) */
   function bkLoadBase(file) {
     return new Promise(function (res) {
@@ -7971,12 +8019,12 @@ mktbPaintBadge();
         if (o.rot) quad = quad.map(function (p) { return { x: p.x, y: p.y }; });
         conf = 1;
       } else {
-        quad = bkFindQuad(base);
-        conf = bkQuadConfidence(base, quad);
+        quad = bkFindQuadBright(base);
+        if (quad) conf = 0.9;
+        else { quad = bkFindQuad(base); conf = bkQuadConfidence(base, quad); }
         if (conf < 0.45) quad = quad && conf >= 0.25 ? quad : null;
       }
       var out = (quad ? bkWarp(base, quad) : null) || base;
-      bkCleanEdges(out, 0.08, 150);
       out = bkTrimPage(out);
       if (o.deskew !== false) out = bkDeskew(out);
       bkProcess(out, o);
@@ -7989,7 +8037,7 @@ mktbPaintBadge();
       bkFlattenBg(out, 60);
       out = bkTrimInk(out);
       bkFlattenBg(out, 60);
-      bkWhiteFrame(out, 0.008);
+      bkWhiteFrame(out, (o.mode || 'gray') === 'bw' ? 0.026 : 0.014);
       var b64 = out.toDataURL('image/jpeg', 0.9).split(',')[1] || '';
       return b64 ? { w: out.width, h: out.height, b64: b64, quad: !!quad, q: quad, conf: conf, angle: out._angle || 0 } : null;
     });
