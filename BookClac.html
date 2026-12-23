@@ -7542,6 +7542,26 @@ mktbPaintBadge();
     octx.putImageData(od, 0, 0);
     return out;
   }
+  /* قصّ الورقة بعد التصحيح: نشيل أي خلفية فاضلة من الحواف */
+  function bkTrimPage(cv) {
+    var w = cv.width, h = cv.height, g = bkGrayOf(cv), t = Math.max(50, Math.round(bkOtsu(g) * 0.95));
+    var rowCnt = new Int32Array(h), colCnt = new Int32Array(w), x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (g[y * w + x] >= t) { rowCnt[y]++; colCnt[x]++; }
+    var top = 0, bot = h - 1, left = 0, right = w - 1;
+    while (top < h - 1 && rowCnt[top] < w * 0.5) top++;
+    while (bot > top && rowCnt[bot] < w * 0.5) bot--;
+    while (left < w - 1 && colCnt[left] < h * 0.5) left++;
+    while (right > left && colCnt[right] < h * 0.5) right--;
+    if (bot - top < h * 0.5 || right - left < w * 0.5) return cv;
+    var mh = Math.round(h * 0.004), mw = Math.round(w * 0.004);
+    top = Math.max(0, top - mh); bot = Math.min(h - 1, bot + mh);
+    left = Math.max(0, left - mw); right = Math.min(w - 1, right + mw);
+    if (top === 0 && left === 0 && bot === h - 1 && right === w - 1) return cv;
+    var out = document.createElement('canvas');
+    out.width = right - left + 1; out.height = bot - top + 1;
+    out.getContext('2d').drawImage(cv, -left, -top);
+    return out;
+  }
   /* توضيح الصورة: إزالة ظل الإضاءة + تبييض الورق + سطوع/تباين + حدّة + (ملوّن/رمادي/أبيض وأسود) */
   function bkProcess(cv, o) {
     o = o || {};
@@ -7643,14 +7663,7 @@ mktbPaintBadge();
           if (o && o.rot) base = bkRotateCv(base, o.rot);
           var quad = bkFindQuad(base);
           var out = (quad ? bkWarp(base, quad) : null) || base;
-          /* نقصّ حرف بسيط عشان حرف الورقة الغامق مايبانش */
-          var tw = Math.round(out.width * 0.004), th2 = Math.round(out.height * 0.004);
-          if (out.width > tw * 2 + 40 && out.height > th2 * 2 + 40) {
-            var cut = document.createElement('canvas');
-            cut.width = out.width - tw * 2; cut.height = out.height - th2 * 2;
-            cut.getContext('2d').drawImage(out, -tw, -th2);
-            out = cut;
-          }
+          out = bkTrimPage(out);
           bkProcess(out, o);
           var b64 = out.toDataURL('image/jpeg', 0.86).split(',')[1] || '';
           if (b64) r = { w: out.width, h: out.height, b64: b64, quad: !!quad };
