@@ -397,6 +397,11 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <section class="sec" id="secSend">
   <h2><span class="n">5</span> إرسال أو تحميل الملف الجاهز للطباعة</h2>
 <div class="mergenote" id="mergeNote" hidden>كل الملفات اندمجت في ملف واحد للإرسال، والمكتبة هتسلمك كل ملف لوحده عادي. ودا اوبشن سحري لمنع الأخطاء.</div>
+<div class="fblink" id="fbLinkWrap">
+  <label for="fbLink">رابط صور فيسبوك (اختياري)</label>
+  <input type="text" id="fbLink" inputmode="url" autocomplete="off" placeholder="https://www.facebook.com/share/p/...">
+  <div class="fbhint" id="fbLinkHint" hidden>مش رابط فيسبوك — هيتبعت زي ما هو.</div>
+</div>
 <div class="actions">
   <button class="btn primary" id="btnDl">⬇️ تنزيل PDF</button>
   <button class="btn dark" id="btnOpen">🖨️ فتح وطباعة</button>
@@ -1541,6 +1546,9 @@ function waCaption(grp, fallback){
   lines.push('طريقة الطباعة: ' + (grp.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر'));
   lines.push('الألوان: ' + (grp.colour === 'bw' ? 'أبيض وأسود' : 'ألوان'));
   lines.push('السعر: ' + money(grp.amount) + ' جنيه');
+  var fbl = '';
+  try { var fbe = document.getElementById('fbLink'); fbl = fbe ? String(fbe.value || '').trim() : ''; } catch(e) {}
+  if (fbl) lines.push('رابط صور فيسبوك: ' + fbl);
   if (fallback) lines.push('⚠️ الملف اتحمّل على الجهاز — لازم يترفق في المحادثة دي');
   return lines.join('\n');
 }
@@ -3070,6 +3078,16 @@ function officeOne(file, kind){
 #pfoldToast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:99990;background:#0f766e;color:#fff;font-family:Cairo,sans-serif;font-weight:900;font-size:13.5px;padding:11px 18px;border-radius:14px;box-shadow:0 6px 22px rgba(15,23,42,.35);display:none;max-width:88vw;text-align:center;line-height:1.6;}
 #pfoldToast.on{display:block;}
 #pfoldToast.warn{background:#b45309;}
+
+.fblink{margin:0 0 12px;background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 11px;}
+.fblink label{display:block;font-size:12.5px;font-weight:900;color:#334155;margin-bottom:6px;}
+.fblink input{width:100%;padding:10px 11px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;font-family:inherit;background:#fff;color:#0f172a;direction:ltr;text-align:left;}
+.fblink input:focus{outline:0;border-color:#0f766e;}
+.fbhint{font-size:11.5px;font-weight:800;color:#b45309;margin-top:6px;line-height:1.7;}
+.fbhint[hidden]{display:none;}
+#pfoldBtn{display:none !important;}
+#pfoldBtn.on{display:inline-flex !important;}
+
 </style>
 <script id="printui-js">
 (function(){
@@ -4376,6 +4394,27 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
     } catch (e) {}
     var b = document.getElementById('pfoldBtn');
     if (b) b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); window.open('fb-photos.html', '_blank'); });
+    /* زر فيسبوك للأدمن بس — نفس صندوق «شراء» */
+    (function () {
+      var bar = document.getElementById('pgBar');
+      function syncAdmin() {
+        var on = !!(bar && bar.classList.contains('on'));
+        if (b) b.classList.toggle('on', on);
+      }
+      syncAdmin();
+      if (bar && window.MutationObserver) {
+        new MutationObserver(syncAdmin).observe(bar, { attributes: true, attributeFilter: ['class'] });
+      } else { setInterval(syncAdmin, 800); }
+      var fl = document.getElementById('fbLink');
+      var fh = document.getElementById('fbLinkHint');
+      if (fl && fh) {
+        fl.addEventListener('input', function () {
+          var v = String(fl.value || '').trim();
+          var ok = !v || /facebook\.com/i.test(v);
+          fh.hidden = ok;
+        });
+      }
+    })();
   })();
 })();
 </script>
