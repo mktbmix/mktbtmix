@@ -919,7 +919,7 @@ function cardHTML(f){
     h += '<div class="fr imgadj"><span class="fl">تباين</span><input type="range" class="adj-rng" data-fadj="contrast" min="-40" max="40" step="2" value="' + (c.contrast || 0) + '"><b class="adj-v">' + (c.contrast || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">تبييض الخلفية</span><input type="range" class="adj-rng" data-fadj="whiten" min="0" max="100" step="5" value="' + (c.whiten || 0) + '"><b class="adj-v">' + (c.whiten || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">حرارة اللون</span><input type="range" class="adj-rng adj-temp" data-fadj="temp" min="-100" max="100" step="5" value="' + (c.temp || 0) + '"><b class="adj-v">' + (c.temp || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset" data-freset="1" title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><button type="button" class="adj-apply" data-fapply="1">طبّق على كل الصور</button></div>';
+    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset' + (imgHasAdj(f) ? '' : ' off') + '" data-freset="1" ' + (imgHasAdj(f) ? '' : 'disabled ') + 'title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><button type="button" class="adj-apply" data-fapply="1">طبّق على كل الصور</button></div>';
   }
   h += '</div>';
   h += '<div class="pcard"><label class="pcard-h"><span>إعدادات إضافية للمحترفين</span><input type="checkbox" class="padv"></label>';
