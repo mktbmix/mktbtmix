@@ -4332,7 +4332,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
     var i = document.getElementById('pfoldInput');
     if (!i) return;
     i.value = '';
-    i.onchange = function () {
+    i.click();
+  }
+  function pfFolderHandle(i){
       var all = Array.prototype.slice.call(i.files || []);
       i.value = '';
       var imgs = all.filter(pfIsImg);
@@ -4349,8 +4351,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       }).catch(function (err) {
         pfToast('\u26a0\ufe0f \u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u062c\u0647\u0632 \u0627\u0644\u0640 PDF: ' + ((err && err.message) || ''), 9000, true);
       });
-    };
-    i.click();
   }
   (function () {
     var fi = document.createElement('input');
@@ -4359,6 +4359,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
     var ua = navigator.userAgent || '';
     var noDir = /Android|iPhone|iPad|iPod/i.test(ua) || !('webkitdirectory' in fi);
     if (!noDir) { fi.setAttribute('webkitdirectory', ''); fi.setAttribute('directory', ''); }
+    fi.addEventListener('change', function () { pfFolderHandle(fi); });
     document.body.appendChild(fi);
     var b = document.getElementById('pfoldBtn');
     if (b) b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pfFolderPick(); });
