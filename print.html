@@ -490,7 +490,7 @@ var state = {
 
 /* ---------- settings ---------- */
 // إعدادات كل ملف لوحده
-var DEF = { dir:'rtl', orient:'portrait', pageMode:'all', range:'', curPage:1, sizing:'fit', nup:2, duplex:'duplex', colour:'bw', bright:0, contrast:0, whiten:0, sharp:0, rot:0, temp:0, rotAll:true, rotByPage:{} };
+var DEF = { dir:'rtl', orient:'portrait', pageMode:'all', range:'', curPage:1, sizing:'fit', nup:2, duplex:'duplex', colour:'bw', bright:0, contrast:0, whiten:0, sharp:0, rot:0, temp:0, rotAll:true, rotByPage:{}, applyAll:false };
 function newCfg(){ var c = {}, k; for (k in DEF) c[k] = DEF[k]; return c; }
 function fileById(id){
   id = String(id);
@@ -931,7 +931,7 @@ function cardHTML(f){
     h += '<div class="fr imgadj"><span class="fl">تباين</span><input type="range" class="adj-rng" data-fadj="contrast" min="-40" max="40" step="2" value="' + (c.contrast || 0) + '"><b class="adj-v">' + (c.contrast || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">تبييض الخلفية</span><input type="range" class="adj-rng" data-fadj="whiten" min="0" max="100" step="5" value="' + (c.whiten || 0) + '"><b class="adj-v">' + (c.whiten || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">حرارة اللون</span><input type="range" class="adj-rng adj-temp" data-fadj="temp" min="-100" max="100" step="5" value="' + (c.temp || 0) + '"><b class="adj-v">' + (c.temp || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-auto" data-fauto="1" title="تظبيط تلقائي"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.6l2.2 5.1 5.5.5-4.2 3.7 1.3 5.4L12 14.5 7.2 17.3l1.3-5.4L4.3 8.2l5.5-.5z"/><path d="M19.2 15.4l.9 2.1 2.2.2-1.7 1.5.5 2.2-1.9-1.2-1.9 1.2.5-2.2-1.7-1.5 2.2-.2z"/></svg>AI</button><label class="adj-all"><input type="checkbox" data-fall="1"' + ((c.rotAll === undefined || c.rotAll) ? ' checked' : '') + '> الكل</label><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset' + (imgHasAdj(f) ? '' : ' off') + '" data-freset="1" ' + (imgHasAdj(f) ? '' : 'disabled ') + 'title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><button type="button" class="adj-apply" data-fapply="1">طبّق على كل الصور</button></div>';
+    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-auto" data-fauto="1" title="تظبيط تلقائي"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.6l2.2 5.1 5.5.5-4.2 3.7 1.3 5.4L12 14.5 7.2 17.3l1.3-5.4L4.3 8.2l5.5-.5z"/><path d="M19.2 15.4l.9 2.1 2.2.2-1.7 1.5.5 2.2-1.9-1.2-1.9 1.2.5-2.2-1.7-1.5 2.2-.2z"/></svg>AI</button><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset' + (imgHasAdj(f) ? '' : ' off') + '" data-freset="1" ' + (imgHasAdj(f) ? '' : 'disabled ') + 'title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><label class="adj-toggle"><input type="checkbox" data-fapply="1"' + (c.applyAll ? ' checked' : '') + '><span>طبّق على الكل</span></label></div>';
   }
   h += '</div></div>';
   h += '<div class="pvbar"><span class="pvcnt"></span><div class="pvnav">'
@@ -2647,9 +2647,11 @@ function autoAdjust(f){
   if (idx < 0) return Promise.resolve(false);
   var page = Math.max(1, (f.cfg && f.cfg.curPage) || 1);
   return getPageCanvas(idx, page, 70).then(function(cv){
-    var sw = Math.min(280, cv.width), sh = Math.max(1, Math.round(cv.height * sw / cv.width));
+    var cw = Math.max(20, Math.round(cv.width * 0.86)), chh = Math.max(20, Math.round(cv.height * 0.86));
+    var cx0 = Math.round((cv.width - cw) / 2), cy0 = Math.round((cv.height - chh) / 2);
+    var sw = Math.min(280, cw), sh = Math.max(1, Math.round(chh * sw / cw));
     var sc = document.createElement('canvas'); sc.width = sw; sc.height = sh;
-    var sx = sc.getContext('2d'); sx.drawImage(cv, 0, 0, sw, sh);
+    var sx = sc.getContext('2d'); sx.drawImage(cv, cx0, cy0, cw, chh, 0, 0, sw, sh);
     var src = sx.getImageData(0, 0, sw, sh).data;
     var n = sw * sh;
     function evalP(bright, contrast, whiten){
@@ -2677,6 +2679,9 @@ function autoAdjust(f){
       if (!best || score > best.score) best = { score: score, b: BR[a], c: CT[c], w: WH[w] };
     }
     if (!best) best = { b: 0, c: 0, w: 0 };
+    if (best.b === 0 && best.c === 0 && best.w === 0 && base.mean < 205){
+      best = { b: Math.min(14, Math.round((205 - base.mean) * 0.35)), c: 15, w: 35 };
+    }
     f.cfg.bright = best.b; f.cfg.contrast = best.c; f.cfg.whiten = best.w;
     var sR = 0, sB = 0;
     for (var i2 = 0; i2 < src.length; i2 += 4){ sR += src[i2]; sB += src[i2+2]; }
@@ -2701,6 +2706,25 @@ function syncResetBtn(card, f){
 }
 document.addEventListener('change', function(e){
   var t = e.target;
+  if (t && t.getAttribute && t.getAttribute('data-fapply') !== null) {
+    var card3 = t.closest ? t.closest('li[id^="card-"]') : null;
+    if (!card3) return;
+    var f3 = fileById(card3.id.slice(5));
+    if (!f3 || !isImgFile(f3)) return;
+    f3.cfg.applyAll = !!t.checked;
+    f3.cfg.rotAll = !!t.checked;
+    if (t.checked){
+      var keys3 = ['bright','contrast','whiten','temp','rot'];
+      state.files.forEach(function(o){
+        if (o === f3 || !isImgFile(o)) return;
+        keys3.forEach(function(k){ o.cfg[k] = Number(f3.cfg[k]) || 0; });
+        o.cfg.rotAll = true;
+      });
+      syncImgCardsAll();
+    }
+    imgPrevSoon();
+    return;
+  }
   if (t && t.getAttribute && t.getAttribute('data-fall') !== null) {
     var card2 = t.closest ? t.closest('li[id^="card-"]') : null;
     if (!card2) return;
@@ -2763,21 +2787,6 @@ document.addEventListener('click', function(e){
     f.cfg.rotAll = !!t.checked;
     syncImgCard(card, f);
     invalidate(); refresh(); renderPreview();
-    return;
-  }
-  if (t.getAttribute('data-fapply') !== null){
-    var src = f.cfg;
-    var keys = ['bright','contrast','whiten','temp','rot'];
-    state.files.forEach(function(o){
-      if (o === f || !isImgFile(o)) return;
-      keys.forEach(function(k){ o.cfg[k] = (typeof src[k] === 'number') ? src[k] : 0; });
-      o.cfg.rotAll = (src.rotAll === undefined) ? true : !!src.rotAll;
-      o.cfg.rotByPage = JSON.parse(JSON.stringify(src.rotByPage || {}));
-    });
-    invalidate(); refresh();
-    syncImgCardsAll();
-    renderPreview();
-    if (typeof setStatus === 'function') setStatus('ok', '\u0627\u062a\u0637\u0628\u0642\u062a \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0639\u0644\u0649 \u0643\u0644 \u0627\u0644\u0635\u0648\u0631.');
     return;
   }
 });
@@ -3348,7 +3357,9 @@ input.adj-temp::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgr
 .adj-all{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:900;color:#334155;white-space:nowrap;}
 .adj-all input{width:16px;height:16px;accent-color:#0f766e;}
 .adj-rot{flex:0 0 74px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;cursor:pointer;}
-.adj-apply{flex:1 1 auto;border:1.5px solid #0f766e;border-radius:10px;background:#ecfdf5;color:#0f766e;font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;cursor:pointer;}
+.adj-toggle{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;cursor:pointer;}
+.adj-toggle input{width:16px;height:16px;accent-color:#0f766e;}
+.adj-toggle:has(input:checked){border-color:#0f766e;background:#ecfdf5;color:#0f766e;}
 .adj-rng{flex:1 1 auto;min-width:0;accent-color:#0f766e;height:26px;}
 .adj-v{flex:0 0 30px;text-align:center;font-size:11px;font-weight:900;color:#0f766e;}
 .pfolder-wrap{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin-inline-start:8px;margin-top:7px;flex:0 0 auto;}
