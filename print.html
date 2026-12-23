@@ -2674,6 +2674,14 @@ function autoAdjust(f){
     return true;
   }).catch(function(){ return false; });
 }
+var imgPrevT = null;
+function imgPrevSoon(){
+  if (imgPrevT) clearTimeout(imgPrevT);
+  imgPrevT = setTimeout(function(){
+    imgPrevT = null;
+    try { invalidate(); refresh(); renderPreview(); } catch (e) {}
+  }, 260);
+}
 function syncImgCard(card, f){
   if (!card || !f || !f.cfg) return;
   ['bright','contrast','whiten','temp'].forEach(function(k){
@@ -2810,7 +2818,7 @@ document.addEventListener('change', function(e){
   var v = t.parentNode.querySelector('.adj-v');
   if (v) v.textContent = f.cfg[key];
   syncResetBtn(card, f);
-  invalidate(); refresh(); renderPreview();
+  imgPrevSoon();
 });
 
 /* ---------- رفع صور دفعة واحدة -> ملف PDF واحد ---------- */
