@@ -2646,67 +2646,46 @@ document.addEventListener('change', function(e){
 function autoAdjust(f){
   var idx = state.files.indexOf(f);
   if (idx < 0) return Promise.resolve(false);
-  var page = Math.min(1, Math.max(1, (f.cfg && f.cfg.curPage) || 1));
+  var page = Math.max(1, (f.cfg && f.cfg.curPage) || 1);
   return getPageCanvas(idx, page, 70).then(function(cv){
-    var ctx = cv.getContext('2d');
-    var d = ctx.getImageData(0, 0, cv.width, cv.height).data;
-    var hist = new Array(256), i;
-    for (i = 0; i < 256; i++) hist[i] = 0;
-    var n = 0, sumL = 0, sumR = 0, sumB = 0, gray = 0;
-    for (i = 0; i < d.length; i += 4){
-      var l = (0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2]) | 0;
-      hist[l]++; n++;
-      sumL += l; sumR += d[i]; sumB += d[i+2];
-      if (l >= 140 && l <= 215) gray++;
+    var sw = Math.min(280, cv.width), sh = Math.max(1, Math.round(cv.height * sw / cv.width));
+    var sc = document.createElement('canvas'); sc.width = sw; sc.height = sh;
+    var sx = sc.getContext('2d'); sx.drawImage(cv, 0, 0, sw, sh);
+    var src = sx.getImageData(0, 0, sw, sh).data;
+    var n = sw * sh;
+    function evalP(bright, contrast, whiten){
+      var dark = 0, darkSum = 0, lightN = 0, lightSum = 0, sum = 0;
+      var cb = (100 + bright) / 100, cc = (100 + contrast) / 100;
+      for (var i = 0; i < src.length; i += 4){
+        var r = (src[i] - 128) * cc + 128, g = (src[i+1] - 128) * cc + 128, b = (src[i+2] - 128) * cc + 128;
+        r *= cb; g *= cb; b *= cb;
+        var l0 = 0.299*r + 0.587*g + 0.114*b;
+        if (whiten > 0 && l0 >= (255 - whiten * 1.05)) { r = 255; g = 255; b = 255; }
+        var L = 0.299*r + 0.587*g + 0.114*b;
+        sum += L;
+        if (L < 90){ dark++; darkSum += L; }
+        else if (L > 200){ lightN++; lightSum += L; }
+      }
+      return { dark: dark, sep: ((lightN ? lightSum / lightN : 255) - (dark ? darkSum / dark : 0)), mean: sum / n };
     }
-    if (!n) return false;
-    var p2 = 0, p98 = 255, acc = 0, lo = n * 0.02, hi = n * 0.98;
-    for (i = 0; i < 256; i++){ acc += hist[i]; if (acc >= lo){ p2 = i; break; } }
-    acc = 0;
-    for (i = 255; i >= 0; i--){ acc += hist[i]; if (acc >= (n - hi)){ p98 = i; break; } }
-    var span = Math.max(20, p98 - p2);
-    var mean = sumL / n;
-    function cl(v, a, b){ return Math.max(a, Math.min(b, v)); }
-    f.cfg.contrast = cl(Math.round((255 / span - 1) * 70), -40, 40);
-    f.cfg.bright   = cl(Math.round((205 - mean) * 0.85), -40, 40);
-    f.cfg.whiten   = cl(Math.round((gray / n) * 210), 0, 85);
-    f.cfg.temp     = cl(Math.round(-((sumR - sumB) / n) * 2.4), -100, 100);
+    var base = evalP(0, 0, 0);
+    var best = null;
+    var BR = [-8, 0, 8, 14], CT = [0, 10, 20, 30], WH = [0, 20, 40, 60];
+    for (var a = 0; a < BR.length; a++) for (var c = 0; c < CT.length; c++) for (var w = 0; w < WH.length; w++){
+      var r2 = evalP(BR[a], CT[c], WH[w]);
+      if (r2.dark < base.dark * 0.92) continue;                 /* \u0627\u0644\u0646\u0635 \u0645\u0627\u064a\u0642\u0644\u0651\u0634 */
+      var score = r2.sep + (r2.mean - base.mean) * 0.12;
+      if (!best || score > best.score) best = { score: score, b: BR[a], c: CT[c], w: WH[w] };
+    }
+    if (!best) best = { b: 0, c: 0, w: 0 };
+    f.cfg.bright = best.b; f.cfg.contrast = best.c; f.cfg.whiten = best.w;
+    var sR = 0, sB = 0;
+    for (var i2 = 0; i2 < src.length; i2 += 4){ sR += src[i2]; sB += src[i2+2]; }
+    f.cfg.temp = Math.max(-35, Math.min(35, Math.round(-((sR - sB) / n) * 1.6)));
     return true;
   }).catch(function(){ return false; });
 }
-var imgPrevT = null;
-function imgPrevSoon(){
-  if (imgPrevT) clearTimeout(imgPrevT);
-  imgPrevT = setTimeout(function(){
-    imgPrevT = null;
-    try { invalidate(); refresh(); renderPreview(); } catch (e) {}
-  }, 260);
-}
-function syncImgCard(card, f){
-  if (!card || !f || !f.cfg) return;
-  ['bright','contrast','whiten','temp'].forEach(function(k){
-    var e = card.querySelector('[data-fadj="' + k + '"]');
-    if (!e) return;
-    e.value = String(Number(f.cfg[k]) || 0);
-    var v = e.parentNode.querySelector('.adj-v');
-    if (v) v.textContent = String(Number(f.cfg[k]) || 0);
-  });
-  var rb = card.querySelector('[data-frot]');
-  if (rb){
-    var cur = f.cfg.rotAll ? (Number(f.cfg.rot) || 0) : (Number((f.cfg.rotByPage || {})[f.cfg.curPage || 1]) || 0);
-    rb.setAttribute('data-frot', String(cur));
-    rb.textContent = '\u21bb ' + cur + '\u00b0';
-  }
-  var al = card.querySelector('[data-fall]');
-  if (al) al.checked = (f.cfg.rotAll === undefined) ? true : !!f.cfg.rotAll;
-  syncResetBtn(card, f);
-}
-function syncImgCardsAll(){
-  Array.prototype.forEach.call(document.querySelectorAll('li[id^="card-"]'), function(card){
-    var f = fileById(card.id.slice(5));
-    if (f && isImgFile(f)) syncImgCard(card, f);
-  });
-}
+
 var IMG_ADJ_KEYS = ['bright','contrast','whiten','sharp','temp','rot'];
 function imgHasAdj(f){
   if (!f || !f.cfg) return false;
