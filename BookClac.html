@@ -7891,6 +7891,39 @@ mktbPaintBadge();
     ctx.putImageData(img, 0, 0);
     return cv;
   }
+  /* شيل أي بقعة غامقة ملموسة على الحدود (مش ورق) */
+  function bkDropBorderBlobs(cv, minAreaFrac) {
+    minAreaFrac = minAreaFrac || 0.0015;
+    var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h, i, j, x, y;
+    var lum = new Uint8Array(n);
+    for (i = 0; i < n; i++) { j = i * 4; lum[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) | 0; }
+    var seen = new Uint8Array(n), stack = new Int32Array(n), minA = Math.max(30, Math.round(n * minAreaFrac));
+    var removed = 0;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = y * w + x;
+        if (seen[i] || lum[i] >= 140) continue;
+        var sp = 0; stack[sp++] = i; seen[i] = 1;
+        var comp = [], touch = false;
+        while (sp) {
+          var k = stack[--sp]; comp.push(k);
+          var kx = k % w, ky = (k - kx) / w;
+          if (kx <= 1 || ky <= 1 || kx >= w - 2 || ky >= h - 2) touch = true;
+          if (kx > 0 && !seen[k - 1] && lum[k - 1] < 140) { seen[k - 1] = 1; stack[sp++] = k - 1; }
+          if (kx < w - 1 && !seen[k + 1] && lum[k + 1] < 140) { seen[k + 1] = 1; stack[sp++] = k + 1; }
+          if (ky > 0 && !seen[k - w] && lum[k - w] < 140) { seen[k - w] = 1; stack[sp++] = k - w; }
+          if (ky < h - 1 && !seen[k + w] && lum[k + w] < 140) { seen[k + w] = 1; stack[sp++] = k + w; }
+        }
+        if (touch && comp.length >= minA) {
+          for (var q = 0; q < comp.length; q++) { var jj = comp[q] * 4; d[jj] = d[jj + 1] = d[jj + 2] = 255; }
+          removed++;
+        }
+      }
+    }
+    if (removed) ctx.putImageData(img, 0, 0);
+    return cv;
+  }
   /* إطار أبيض صريح حوالين الصفحة: صفر سواد على الحواف */
   function bkWhiteFrame(cv, frac) {
     frac = frac || 0.008;
@@ -7953,7 +7986,7 @@ mktbPaintBadge();
   }
   /* قص نهائي على حدود الحبر: يشيل أي شرايط رمادية أو حواف المكتب */
   function bkTrimInk(cv, padFrac) {
-    padFrac = padFrac == null ? 0.015 : padFrac;
+    padFrac = padFrac == null ? 0.035 : padFrac;
     var w = cv.width, h = cv.height, ctx = cv.getContext('2d');
     var d = ctx.getImageData(0, 0, w, h).data, x, y, i, j;
     var rowInk = new Int32Array(h), colInk = new Int32Array(w), any = 0;
@@ -7972,13 +8005,13 @@ mktbPaintBadge();
     while (right > left && colInk[right] < needC) right--;
     if (typeof window !== 'undefined') window.__inkBox = [left, top, right, bot, w, h];
     if (bot - top < h * 0.4 || right - left < w * 0.4) return cv;
-    var ph = Math.max(2, Math.round(h * padFrac)), pw = Math.max(2, Math.round(w * padFrac));
-    top = Math.max(0, top - ph); bot = Math.min(h - 1, bot + ph);
-    left = Math.max(0, left - pw); right = Math.min(w - 1, right + pw);
-    if (top === 0 && left === 0 && bot === h - 1 && right === w - 1) return cv;
+    var ph = Math.max(3, Math.round(h * padFrac)), pw = Math.max(3, Math.round(w * padFrac));
+    var x0 = left - pw, y0 = top - ph, x1 = right + pw, y1 = bot + ph;
     var out = document.createElement('canvas');
-    out.width = right - left + 1; out.height = bot - top + 1;
-    out.getContext('2d').drawImage(cv, -left, -top);
+    out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+    var oc = out.getContext('2d');
+    oc.fillStyle = '#fff'; oc.fillRect(0, 0, out.width, out.height);
+    oc.drawImage(cv, -x0, -y0);
     return out;
   }
   /* تبييض الخلفية الرمادية: أي بكسلة ناعمة (تباين منخفض) وفاتحة تبقى أبيض صريح */
@@ -8037,7 +8070,8 @@ mktbPaintBadge();
       bkFlattenBg(out, 60);
       out = bkTrimInk(out);
       bkFlattenBg(out, 60);
-      bkWhiteFrame(out, (o.mode || 'gray') === 'bw' ? 0.026 : 0.014);
+      bkDropBorderBlobs(out, 0.0015);
+      bkWhiteFrame(out, (o.mode || 'gray') === 'bw' ? 0.014 : 0.011);
       var b64 = out.toDataURL('image/jpeg', 0.9).split(',')[1] || '';
       return b64 ? { w: out.width, h: out.height, b64: b64, quad: !!quad, q: quad, conf: conf, angle: out._angle || 0 } : null;
     });
