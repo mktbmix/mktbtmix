@@ -931,7 +931,7 @@ function cardHTML(f){
     h += '<div class="fr imgadj"><span class="fl">تباين</span><input type="range" class="adj-rng" data-fadj="contrast" min="-40" max="40" step="2" value="' + (c.contrast || 0) + '"><b class="adj-v">' + (c.contrast || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">تبييض الخلفية</span><input type="range" class="adj-rng" data-fadj="whiten" min="0" max="100" step="5" value="' + (c.whiten || 0) + '"><b class="adj-v">' + (c.whiten || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">حرارة اللون</span><input type="range" class="adj-rng adj-temp" data-fadj="temp" min="-100" max="100" step="5" value="' + (c.temp || 0) + '"><b class="adj-v">' + (c.temp || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-auto" data-fauto="1" title="تظبيط تلقائي"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.6l2.2 5.1 5.5.5-4.2 3.7 1.3 5.4L12 14.5 7.2 17.3l1.3-5.4L4.3 8.2l5.5-.5z"/><path d="M19.2 15.4l.9 2.1 2.2.2-1.7 1.5.5 2.2-1.9-1.2-1.9 1.2.5-2.2-1.7-1.5 2.2-.2z"/></svg>AI</button><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset' + (imgHasAdj(f) ? '' : ' off') + '" data-freset="1" ' + (imgHasAdj(f) ? '' : 'disabled ') + 'title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><label class="adj-toggle"><input type="checkbox" data-fapply="1"' + (c.applyAll ? ' checked' : '') + '><span>طبّق على الكل</span></label></div>';
+    h += '<div class="fr imgadj"><button type="button" class="adj-auto" data-fauto="1" title="تظبيط تلقائي"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.6l2.2 5.1 5.5.5-4.2 3.7 1.3 5.4L12 14.5 7.2 17.3l1.3-5.4L4.3 8.2l5.5-.5z"/><path d="M19.2 15.4l.9 2.1 2.2.2-1.7 1.5.5 2.2-1.9-1.2-1.9 1.2.5-2.2-1.7-1.5 2.2-.2z"/></svg>AI</button><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset" data-freset="1" title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><label class="adj-toggle"><input type="checkbox" data-fapply="1"' + (c.applyAll ? ' checked' : '') + '><span>طبّق على الكل</span></label></div>';
   }
   h += '</div></div>';
   h += '<div class="pvbar"><span class="pvcnt"></span><div class="pvnav">'
@@ -2700,9 +2700,8 @@ function imgHasAdj(f){
 function syncResetBtn(card, f){
   var rb = card ? card.querySelector('[data-freset]') : null;
   if (!rb) return;
-  var on = imgHasAdj(f);
-  rb.classList.toggle('off', !on);
-  rb.disabled = !on;
+  rb.classList.remove('off');
+  rb.disabled = false;
 }
 document.addEventListener('change', function(e){
   var t = e.target;
@@ -2722,7 +2721,7 @@ document.addEventListener('change', function(e){
       });
       syncImgCardsAll();
     }
-    imgPrevSoon();
+    invalidate(); refresh(); renderPreview();
     return;
   }
   if (t && t.getAttribute && t.getAttribute('data-fall') !== null) {
@@ -2773,7 +2772,6 @@ document.addEventListener('click', function(e){
     return;
   }
   if (t.getAttribute('data-freset') !== null){
-    if (!imgHasAdj(f)) return;
     f.cfg.bright = 0; f.cfg.contrast = 0; f.cfg.whiten = 0; f.cfg.sharp = 0; f.cfg.temp = 0; f.cfg.rot = 0;
     if (f.cfg.crop) f.cfg.crop = null;
     f.cfg.rotByPage = {};
@@ -2805,7 +2803,7 @@ document.addEventListener('change', function(e){
   var v = t.parentNode.querySelector('.adj-v');
   if (v) v.textContent = f.cfg[key];
   syncResetBtn(card, f);
-  imgPrevSoon();
+  invalidate(); refresh(); renderPreview();
 });
 
 /* ---------- رفع صور دفعة واحدة -> ملف PDF واحد ---------- */
