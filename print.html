@@ -490,7 +490,7 @@ var state = {
 
 /* ---------- settings ---------- */
 // إعدادات كل ملف لوحده
-var DEF = { dir:'rtl', orient:'portrait', pageMode:'all', range:'', curPage:1, sizing:'fit', nup:2, duplex:'duplex', colour:'bw', bright:0, contrast:0, whiten:0, sharp:0, rot:0, temp:0 };
+var DEF = { dir:'rtl', orient:'portrait', pageMode:'all', range:'', curPage:1, sizing:'fit', nup:2, duplex:'duplex', colour:'bw', bright:0, contrast:0, whiten:0, sharp:0, rot:0 };
 function newCfg(){ var c = {}, k; for (k in DEF) c[k] = DEF[k]; return c; }
 function fileById(id){
   id = String(id);
@@ -523,7 +523,6 @@ function F(f){
     bright: (typeof c.bright === 'number') ? c.bright : 0,
     contrast: (typeof c.contrast === 'number') ? c.contrast : 0,
     whiten: (typeof c.whiten === 'number') ? c.whiten : 0,
-    temp: (typeof c.temp === 'number') ? c.temp : 0,
     sharp: (typeof c.sharp === 'number') ? c.sharp : 0,
     rot: (typeof c.rot === 'number') ? (c.rot % 360) : 0,
     imgAdj: !!(f && (f.imgCount > 0 || /^\u0635\u0648\u0631-/.test(String(f.name || ''))))
@@ -707,7 +706,7 @@ function getPageCanvas(fileIdx, pageNo, dpi){
 
 
 /* تبييض الخلفية + وضوح (لصور بس) */
-function adjPixels(ctx, box, whiten, sharp, temp){
+function adjPixels(ctx, box, whiten, sharp){
   var x = Math.max(0, Math.floor(box.x)), y = Math.max(0, Math.floor(box.y));
   var w = Math.floor(box.w), h = Math.floor(box.h);
   if (w < 3 || h < 3) return;
@@ -736,13 +735,6 @@ function adjPixels(ctx, box, whiten, sharp, temp){
           d[i + ch] = c0 + amt * lap;
         }
       }
-    }
-  }
-  if (temp){
-    var tw = temp / 100 * 38;
-    for (i = 0; i < d.length; i += 4){
-      d[i]   = d[i]   + tw;        /* \u0623\u062d\u0645\u0631 \u0644\u0644\u062f\u0627\u0641\u064a */
-      d[i+2] = d[i+2] - tw;        /* \u0623\u0632\u0631\u0642 \u0644\u0644\u0628\u0627\u0631\u062f */
     }
   }
   ctx.putImageData(img, x, y);
@@ -816,7 +808,7 @@ function drawSide(canvas, side, o){
           ctx.drawImage(img, box.x, box.y, box.w, box.h);
         }
         ctx.filter = 'none';
-        if (o.imgAdj && (o.whiten || o.sharp || o.temp)) adjPixels(ctx, box, o.whiten || 0, o.sharp || 0, o.temp || 0);
+        if (o.imgAdj && (o.whiten || o.sharp)) adjPixels(ctx, box, o.whiten || 0, o.sharp || 0);
         if (o.dpi > 40){ img.width = 0; img.height = 0; }
       });
     });
@@ -919,8 +911,7 @@ function cardHTML(f){
     h += '<div class="fr imgadj"><span class="fl">تباين</span><input type="range" class="adj-rng" data-fadj="contrast" min="-40" max="40" step="2" value="' + (c.contrast || 0) + '"><b class="adj-v">' + (c.contrast || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">تبييض الخلفية</span><input type="range" class="adj-rng" data-fadj="whiten" min="0" max="100" step="5" value="' + (c.whiten || 0) + '"><b class="adj-v">' + (c.whiten || 0) + '</b></div>';
     h += '<div class="fr imgadj"><span class="fl">وضوح</span><input type="range" class="adj-rng" data-fadj="sharp" min="0" max="100" step="5" value="' + (c.sharp || 0) + '"><b class="adj-v">' + (c.sharp || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">حرارة اللون</span><input type="range" class="adj-rng adj-temp" data-fadj="temp" min="-100" max="100" step="5" value="' + (c.temp || 0) + '"><b class="adj-v">' + (c.temp || 0) + '</b></div>';
-    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-apply" data-fapply="1">طبّق على كل الصور</button></div>';
+    h += '<div class="fr imgadj"><span class="fl">تدوير</span><button type="button" class="adj-rot" data-frot="' + (c.rot || 0) + '">↻ ' + (c.rot || 0) + '°</button><button type="button" class="adj-reset" data-freset="1" title="استعادة الافتراضي" aria-label="استعادة الافتراضي">↺</button><button type="button" class="adj-apply" data-fapply="1">طبّق على كل الصور</button></div>';
   }
   h += '</div>';
   h += '<div class="pcard"><label class="pcard-h"><span>إعدادات إضافية للمحترفين</span><input type="checkbox" class="padv"></label>';
@@ -1126,7 +1117,7 @@ function renderPreview(){
 
       chain = chain.then(function(){
         if (token !== state.token) return;
-        var o = { dpi:(g.cfg && g.cfg.imgAdj) ? 150 : PREVIEW_DPI, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:true, logo:g.cfg.logo, colour:g.cfg.colour, bright:g.cfg.bright, contrast:g.cfg.contrast, whiten:g.cfg.whiten, sharp:g.cfg.sharp, rot:g.cfg.rot, temp:g.cfg.temp, imgAdj:g.cfg.imgAdj };
+        var o = { dpi:PREVIEW_DPI, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:true, logo:g.cfg.logo, colour:g.cfg.colour, bright:g.cfg.bright, contrast:g.cfg.contrast, whiten:g.cfg.whiten, sharp:g.cfg.sharp, rot:g.cfg.rot, imgAdj:g.cfg.imgAdj };
         return drawSide(cv, side, o).then(function(info){
           if (token !== state.token) return;
           if (loadEl && loadEl.parentNode){
@@ -1317,7 +1308,7 @@ function buildPdf(onlyIds){
           inner = inner.then(function(){
             setStatus('info', 'الملف ' + (gi+1) + ' من ' + groups.length + ' — الصفحة ' + (i+1) + ' من ' + g.sides.length + ' <div style="font-size:12px;opacity:.8;margin-top:3px;">' + esc(g.name) + '</div>');
             var canvas = document.createElement('canvas');
-            var o = { dpi:g.cfg.dpi, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:false, logo:g.cfg.logo, colour:g.cfg.colour, bright:g.cfg.bright, contrast:g.cfg.contrast, whiten:g.cfg.whiten, sharp:g.cfg.sharp, rot:g.cfg.rot, temp:g.cfg.temp, imgAdj:g.cfg.imgAdj };
+            var o = { dpi:g.cfg.dpi, sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple, paper:g.cfg.paper, orient:g.cfg.orient, blankMark:false, logo:g.cfg.logo, colour:g.cfg.colour, bright:g.cfg.bright, contrast:g.cfg.contrast, whiten:g.cfg.whiten, sharp:g.cfg.sharp, rot:g.cfg.rot, imgAdj:g.cfg.imgAdj };
             return drawSide(canvas, side, o).then(function(){
               return new Promise(function(res){ canvas.toBlob(res, 'image/jpeg', 0.93); });
             }).then(function(blob){
@@ -2450,7 +2441,7 @@ function pseqPrintOne(g){
       chain = chain.then(function(){
         var canvas = document.createElement('canvas');
         var o = { dpi:Math.min(g.cfg.dpi || 300, 200), sizing:g.cfg.sizing, dir:g.dir, staple:g.cfg.staple,
-                  paper:g.cfg.paper, orient:g.cfg.orient, blankMark:false, logo:g.cfg.logo, colour:g.cfg.colour, bright:g.cfg.bright, contrast:g.cfg.contrast, whiten:g.cfg.whiten, sharp:g.cfg.sharp, rot:g.cfg.rot, temp:g.cfg.temp, imgAdj:g.cfg.imgAdj };
+                  paper:g.cfg.paper, orient:g.cfg.orient, blankMark:false, logo:g.cfg.logo, colour:g.cfg.colour, bright:g.cfg.bright, contrast:g.cfg.contrast, whiten:g.cfg.whiten, sharp:g.cfg.sharp, rot:g.cfg.rot, imgAdj:g.cfg.imgAdj };
         return drawSide(canvas, side, o).then(function(){
           var url = canvas.toDataURL('image/jpeg', 0.92);
           canvas.width = 0; canvas.height = 0;
@@ -2637,6 +2628,20 @@ document.addEventListener('change', function(e){
 });
 
 /* ---------- تفتيح وتباين للملفات اللي أصلها صور ---------- */
+var IMG_ADJ_KEYS = ['bright','contrast','whiten','sharp','temp','rot'];
+function imgHasAdj(f){
+  if (!f || !f.cfg) return false;
+  for (var i = 0; i < IMG_ADJ_KEYS.length; i++){ if (Number(f.cfg[IMG_ADJ_KEYS[i]]) ) return true; }
+  if (f.cfg.crop) return true;
+  return false;
+}
+function syncResetBtn(card, f){
+  var rb = card ? card.querySelector('[data-freset]') : null;
+  if (!rb) return;
+  var on = imgHasAdj(f);
+  rb.classList.toggle('off', !on);
+  rb.disabled = !on;
+}
 document.addEventListener('click', function(e){
   var t = e.target;
   if (!t || !t.getAttribute) return;
@@ -2653,9 +2658,18 @@ document.addEventListener('click', function(e){
     invalidate(); refresh(); renderPreview();
     return;
   }
+  if (t.getAttribute('data-freset') !== null){
+    if (!imgHasAdj(f)) return;
+    f.cfg.bright = 0; f.cfg.contrast = 0; f.cfg.whiten = 0; f.cfg.sharp = 0; f.cfg.temp = 0; f.cfg.rot = 0;
+    if (f.cfg.crop) f.cfg.crop = null;
+    invalidate(); refresh();
+    if (typeof renderCards === 'function') renderCards();
+    renderPreview();
+    return;
+  }
   if (t.getAttribute('data-fapply') !== null){
     var src = f.cfg;
-    var keys = ['bright','contrast','whiten','sharp','temp','rot'];
+    var keys = ['bright','contrast','whiten','sharp','rot'];
     state.files.forEach(function(o){
       if (o === f || !isImgFile(o)) return;
       keys.forEach(function(k){ o.cfg[k] = (typeof src[k] === 'number') ? src[k] : 0; });
@@ -2673,7 +2687,7 @@ document.addEventListener('change', function(e){
   var t = e.target;
   if (!t || !t.classList || !t.classList.contains('adj-rng')) return;
   var key = t.getAttribute('data-fadj');
-  if (['bright','contrast','whiten','sharp','temp'].indexOf(key) < 0) return;
+  if (key !== 'bright' && key !== 'contrast' && key !== 'whiten' && key !== 'sharp') return;
   var card = t.closest ? t.closest('li[id^="card-"]') : null;
   if (!card) return;
   var f = fileById(card.id.slice(5));
@@ -2681,6 +2695,7 @@ document.addEventListener('change', function(e){
   f.cfg[key] = Number(t.value) || 0;
   var v = t.parentNode.querySelector('.adj-v');
   if (v) v.textContent = f.cfg[key];
+  syncResetBtn(card, f);
   invalidate(); refresh(); renderPreview();
 });
 
@@ -3221,9 +3236,8 @@ function officeOne(file, kind){
 
 
 
-input.adj-temp{-webkit-appearance:none;appearance:none;height:16px;border-radius:99px;border:1px solid #cbd5e1;background:linear-gradient(90deg,#ffd479 0%,#e2e8f0 50%,#7fb3ff 100%);padding:0;}
-input.adj-temp::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:2.5px solid #334155;box-shadow:0 1px 4px rgba(15,23,42,.3);}
-input.adj-temp::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2.5px solid #334155;}
+.adj-reset{flex:0 0 40px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:16px;padding:6px 0;cursor:pointer;line-height:1;}
+.adj-reset.off{opacity:.38;color:#94a3b8;border-color:#e2e8f0;cursor:default;}
 .adj-rot{flex:0 0 74px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;cursor:pointer;}
 .adj-apply{flex:1 1 auto;border:1.5px solid #0f766e;border-radius:10px;background:#ecfdf5;color:#0f766e;font-family:inherit;font-weight:900;font-size:12px;padding:8px 6px;cursor:pointer;}
 .adj-rng{flex:1 1 auto;min-width:0;accent-color:#0f766e;height:26px;}
