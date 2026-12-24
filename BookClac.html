@@ -8785,6 +8785,12 @@ mktbPaintBadge();
         '<div style="font-size:11px;font-weight:900;color:#334155;margin-top:7px">اسم الفاتورة (بيتولّد لوحده — تقدر تعدّله)</div>' +
         '<input id="bkUpName" type="text" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:8px;font-family:inherit;font-size:12.5px;font-weight:900;margin-top:4px;direction:ltr;text-align:left">' +
         '<div id="bkUpStatus" style="font-size:12px;font-weight:900;margin-top:9px;color:#334155;line-height:1.8"></div>' +
+        '<div id="bkUpBarWrap" style="display:none;margin-top:8px">' +
+          '<div style="height:13px;background:#e2e8f0;border-radius:8px;overflow:hidden">' +
+            '<div id="bkUpBarFill" style="height:100%;width:0%;background:linear-gradient(90deg,#0f766e,#14b8a6);transition:width .3s ease"></div>' +
+          '</div>' +
+          '<div id="bkUpPct" style="font-size:11px;font-weight:900;color:#0f766e;margin-top:4px;text-align:center"></div>' +
+        '</div>' +
         '<div style="display:flex;gap:7px;margin-top:9px">' +
         '<button type="button" id="bkUpGo" style="flex:1;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">ارفع</button>' +
         '<button type="button" id="bkUpCfg" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:12px;padding:11px 10px">⚙️ إعداد</button>' +
@@ -8842,12 +8848,23 @@ mktbPaintBadge();
       });
     });
   }
+  function bkUpProg(pct, label) {
+    var w = document.getElementById('bkUpBarWrap');
+    if (!w) return;
+    if (pct == null) { w.style.display = 'none'; return; }
+    w.style.display = 'block';
+    var f = document.getElementById('bkUpBarFill'), t = document.getElementById('bkUpPct');
+    var v = Math.max(0, Math.min(100, Math.round(pct)));
+    if (f) f.style.width = v + '%';
+    if (t) t.textContent = (label ? label + ' — ' : '') + v + '%';
+  }
   function bkUpStatus(html) { var el = document.getElementById('bkUpStatus'); if (el) el.innerHTML = html; var e2 = document.getElementById('bkPhStatus'); if (e2) e2.innerHTML = html; }
   function doUpload() {
     var f = (document.getElementById('bkUpFile') || {}).files;
     var file = f && f[0];
     if (!file) { bkUpStatus('اختار ملف الأول.'); return; }
     bkUpStatus('⏳ برفع ' + esc(file.name) + ' (' + Math.round(file.size / 1024) + ' ك.ب)…');
+    bkUpProg(8, 'بحمّل الملف');
     var ext2 = /\.pdf$/i.test(file.name) ? '.pdf' : (/\.(jpe?g|png)$/i.test(file.name) ? file.name.replace(/.*(\.[a-z]+)$/i, '$1').toLowerCase() : '.bin');
     var typed = String((document.getElementById('bkUpName') || {}).value || '').trim();
     typed = typed.replace(/\.(pdf|jpe?g|png)$/i, '').replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
@@ -8855,7 +8872,8 @@ mktbPaintBadge();
     file.arrayBuffer().then(function (buf) {
       return bkGhPut('invoices/' + name, b64bytes(new Uint8Array(buf)), 'invoice upload ' + name);
     }).then(function (r) {
-      if (!r.ok) { bkUpStatus('❌ مش اترفع: ' + esc(r.message || '') + '<br>راجع الإعداد (مفتاح/مستودع).'); return; }
+      if (!r.ok) { bkUpStatus('❌ مش اترفع: ' + esc(r.message || '') + '<br>راجع الإعداد (مفتاح/مستودع).'); bkUpProg(null); return; }
+      bkUpProg(45, 'اترفع — بستنى قراءة الفاتورة');
       /* نفس الفاتورة اترفعت قبل كده؟ */
       bkGhList('invoices').then(function (L) {
         if (!L.ok || !r.sha) { afterUploadNew(name); return; }
@@ -8887,13 +8905,19 @@ mktbPaintBadge();
         if (r.ok) {
           clearInterval(BK_POLL.iv); BK_POLL.iv = null;
           if (BK_POLL.vis) { document.removeEventListener('visibilitychange', BK_POLL.vis); window.removeEventListener('focus', BK_POLL.vis); BK_POLL.vis = null; }
-          bkUpStatus('✅ وصلت السطور — بفتح المراجعة…');
+          bkUpStatus('✅ تم — وصلت السطور');
+          bkUpProg(100, 'تم');
+          setTimeout(function () {
+            var uo2 = document.getElementById('bkUpOv'); if (uo2) uo2.style.display = 'none';
+            bkUpProg(null);
+          }, 1100);
           var _po = document.getElementById('bkPhOv'); if (_po) _po.remove();
           applyRowsJson(r.text);
           return;
         }
         if (r.missing) {
           bkUpStatus('⏳ مستني القراءة… (' + mins + ' د)' + (mins >= 10 ? '<br><span style="color:#b45309">لسه مستنية — هيوصل قريب</span>' : ''));
+          bkUpProg(Math.min(90, 55 + mins * 3), 'بستنى القراءة');
           if (mins > 60) { clearInterval(BK_POLL.iv); BK_POLL.iv = null; bkUpStatus('⏱️ عدّت ساعة ومفيش نتيجة — ممكن ترفع تاني أو تستخدم اللصق.'); }
           return;
         }
