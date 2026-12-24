@@ -9928,44 +9928,35 @@ mktbPaintBadge();
 
 </script>
 <script id="bk-camera-js">
-/* ===== كاميرا: تصوير صفحات الفاتورة → ملف PDF واحد → رفع → قراءة → مراجعة ===== */
+/* كاميرا تصوير صفحات الفاتورة — نفس شكل نافذة الرفع بالظبط */
 (function () {
-  if (window.__BK_CAM_ON) return;
-  window.__BK_CAM_ON = 1;
-  var shots = [];      /* {dataUrl, blob} */
+  if (window.__bkCamInit) return;
+  window.__bkCamInit = 1;
+
+  var shots = [];        /* dataURL لكل صفحة */
   var stream = null;
-  var ov = null, videoEl = null, thumbWrap = null;
+  var videoEl = null;
+  var panel = null;
+  var origGo = null;
+  var filling = false;
 
-  function el(tag, css, html) {
-    var e = document.createElement(tag);
-    if (css) e.style.cssText = css;
-    if (html != null) e.innerHTML = html;
-    return e;
-  }
-
-  /* ---- كاتب PDF بسيط: كل صورة JPEG صفحة A4 ---- */
+  /* ---------- بناء PDF ---------- */
   function buildPdf(jpegs) {
     var enc = new TextEncoder();
     var parts = [], offsets = [], len = 0;
     function push(x) { var b = (typeof x === 'string') ? enc.encode(x) : x; parts.push(b); len += b.length; }
     function obj(n, body) { offsets[n] = len; push(n + ' 0 obj\n' + body + '\nendobj\n'); }
-
     push('%PDF-1.4\n');
     var nObj = 2 + jpegs.length * 3;
     obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
     var kids = [];
     for (var i = 0; i < jpegs.length; i++) kids.push((3 + i * 3) + ' 0 R');
     obj(2, '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + jpegs.length + ' >>');
-
     for (var k = 0; k < jpegs.length; k++) {
-      var img = jpegs[k];
-      var w = img.w, h = img.h;
-      /* A4 = 595x842، الصورة تتظبط جوه الصفحة مع هامش */
-      var maxW = 555, maxH = 802;
-      var sc = Math.min(maxW / w, maxH / h);
+      var img = jpegs[k], w = img.w, h = img.h;
+      var sc = Math.min(555 / w, 802 / h);
       var dw = Math.round(w * sc), dh = Math.round(h * sc);
       var px = Math.round((595 - dw) / 2), py = Math.round((842 - dh) / 2);
-
       var pageNo = 3 + k * 3, contNo = pageNo + 1, imgNo = pageNo + 2;
       obj(pageNo, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im' + k + ' ' + imgNo + ' 0 R >> >> /Contents ' + contNo + ' 0 R >>');
       var content = 'q\n' + dw + ' 0 0 ' + dh + ' ' + px + ' ' + py + ' cm\n/Im' + k + ' Do\nQ\n';
@@ -9981,85 +9972,101 @@ mktbPaintBadge();
     for (var o = 1; o <= nObj; o++) s += ('0000000000' + offsets[o]).slice(-10) + ' 00000 n \n';
     push(s);
     push('trailer\n<< /Size ' + (nObj + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
-
     var out = new Uint8Array(len), pos = 0;
     for (var p = 0; p < parts.length; p++) { out.set(parts[p], pos); pos += parts[p].length; }
     return new Blob([out], { type: 'application/pdf' });
   }
 
-  function shotFromVideo() {
-    var w = videoEl.videoWidth, h = videoEl.videoHeight;
-    if (!w || !h) return null;
-    var maxSide = 1600;
-    var sc = Math.min(1, maxSide / Math.max(w, h));
-    var cw = Math.round(w * sc), ch = Math.round(h * sc);
-    var cv = document.createElement('canvas');
-    cv.width = cw; cv.height = ch;
-    var ctx = cv.getContext('2d');
-    ctx.drawImage(videoEl, 0, 0, cw, ch);
-    return cv.toDataURL('image/jpeg', 0.88);
+  function duToBytes(du) {
+    var b = atob(du.split(',')[1]);
+    var a = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return a;
   }
 
-  function dataUrlToBytes(du) {
-    var bin = atob(du.split(',')[1]), u = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    return u;
+  /* ---------- أدوات النافذة (نفس عناصر نافذة الرفع) ---------- */
+  function status(html) {
+    var el = document.getElementById('bkUpStatus');
+    if (el) el.innerHTML = html;
   }
-
-  function refreshThumbs() {
-    if (!thumbWrap) return;
-    thumbWrap.innerHTML = '';
-    shots.forEach(function (s, i) {
-      var box = el('div', 'position:relative;flex:0 0 auto;width:64px;height:84px;border-radius:8px;overflow:hidden;border:1.5px solid #0f766e;background:#fff');
-      var im = el('img', 'width:100%;height:100%;object-fit:cover');
-      im.src = s;
-      box.appendChild(im);
-      var x = el('button', 'position:absolute;top:2px;left:2px;width:20px;height:20px;border:0;border-radius:50%;background:rgba(185,28,28,.9);color:#fff;font-size:12px;line-height:1;cursor:pointer', '✕');
-      x.onclick = function () { shots.splice(i, 1); refreshThumbs(); updateCount(); };
-      box.appendChild(x);
-      thumbWrap.appendChild(box);
-    });
-  }
-
-  function updateCount() {
-    var c = document.getElementById('bkCamCount');
-    if (c) c.textContent = shots.length ? (shots.length + ' صفحة مصوّرة') : 'صوّر الصفحة الأولى';
-    var go = document.getElementById('bkCamDone');
-    if (go) { go.disabled = !shots.length; go.style.opacity = shots.length ? '1' : '.5'; }
-  }
-
   function stopCam() {
     try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
     stream = null;
   }
+  function camMode() { return panel && panel.style.display !== 'none'; }
 
-  function closeCam() {
-    stopCam();
-    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
-    ov = null;
+  function refreshThumbs() {
+    var box = document.getElementById('bkCamThumbs');
+    if (!box) return;
+    box.innerHTML = '';
+    shots.forEach(function (du, i) {
+      var d = document.createElement('div');
+      d.style.cssText = 'position:relative;width:48px;height:62px;border:1.5px solid #cbd5e1;border-radius:7px;overflow:hidden;background:#fff';
+      d.innerHTML = '<img src="' + du + '" style="width:100%;height:100%;object-fit:cover">' +
+        '<span style="position:absolute;top:0;inset-inline-end:0;background:#b91c1c;color:#fff;font-size:10px;font-weight:900;padding:0 4px;border-bottom-left-radius:6px">' + (i + 1) + '</span>' +
+        '<button type="button" style="position:absolute;bottom:0;inset-inline-start:0;border:0;background:rgba(15,23,42,.82);color:#fff;font-size:10px;font-weight:900;padding:1px 4px;cursor:pointer">✕</button>';
+      d.querySelector('button').onclick = function (e) {
+        e.stopPropagation();
+        shots.splice(i, 1);
+        refreshThumbs();
+        status(shots.length ? ('📄 اتصوّرت <b>' + shots.length + '</b> صفحة — صوّر اللي بعدها أو دوس <b>ارفع</b>.') : 'صوّر الصفحة الأولى.');
+      };
+      box.appendChild(d);
+    });
   }
 
+  /* ---------- التقاط ---------- */
+  function capture() {
+    if (!videoEl || !videoEl.videoWidth) { status('⚠️ الكاميرا لسه بتفتح — استنى ثانية وجرّب تاني.'); return; }
+    var vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+    var cv = document.createElement('canvas');
+    var maxW = 1600;
+    var sc = Math.min(1, maxW / vw);
+    cv.width = Math.round(vw * sc);
+    cv.height = Math.round(vh * sc);
+    var cx = cv.getContext('2d');
+    cx.drawImage(videoEl, 0, 0, cv.width, cv.height);
+    shots.push(cv.toDataURL('image/jpeg', 0.86));
+    refreshThumbs();
+    status('✅ اتصوّرت <b>' + shots.length + '</b> صفحة — صوّر اللي بعدها أو دوس <b>ارفع</b>.');
+    var btn = document.getElementById('bkCamShot');
+    if (btn) {
+      var old = btn.style.background;
+      btn.style.background = '#065f46';
+      setTimeout(function () { btn.style.background = old; }, 200);
+    }
+  }
+
+  /* ---------- خلّص: يبني الـPDF ويدخل في نفس مسار الرفع ---------- */
   function finish() {
     if (!shots.length) return;
+    filling = true;
     var imgs = [], left = shots.length;
-    var done = function () {
-      var blob = buildPdf(imgs);
+    function done() {
+      var ok = imgs.filter(function (x) { return x && x.bytes; });
+      if (!ok.length) { filling = false; status('❌ الصور مش اتقرت — جرّب تصوّر تاني.'); return; }
+      var blob;
+      try { blob = buildPdf(ok); } catch (e) { filling = false; status('❌ مش عارف أبني الـPDF: ' + (e.message || e)); return; }
       var f = new File([blob], 'فاتورة-مصورة-' + Date.now() + '.pdf', { type: 'application/pdf' });
-      closeCam();
       var inp = document.getElementById('bkUpFile');
-      if (!inp) { alert('افتح «رفع فاتورة» الأول'); return; }
-      try {
-        var dt = new DataTransfer();
-        dt.items.add(f);
-        inp.files = dt.files;
-      } catch (e) {}
+      if (inp) {
+        try {
+          var dt = new DataTransfer();
+          dt.items.add(f);
+          inp.files = dt.files;
+        } catch (e) {
+          try { Object.defineProperty(inp, 'files', { value: dt.files, configurable: true }); } catch (e2) {}
+        }
+      }
+      stopCam();
       var go = document.getElementById('bkUpGo');
-      if (go) go.click();
-    };
+      if (origGo) { try { origGo.call(go); } catch (e) {} }
+      filling = false;
+    }
     shots.forEach(function (du, i) {
       var im = new Image();
       im.onload = function () {
-        imgs[i] = { w: im.naturalWidth, h: im.naturalHeight, bytes: dataUrlToBytes(du) };
+        imgs[i] = { w: im.naturalWidth, h: im.naturalHeight, bytes: duToBytes(du) };
         if (--left === 0) done();
       };
       im.onerror = function () { if (--left === 0) done(); };
@@ -10067,74 +10074,121 @@ mktbPaintBadge();
     });
   }
 
+  /* ---------- فتح النافذة (نفس نافذة الرفع) ---------- */
   function openCam() {
-    if (ov) return;
-    ov = el('div', 'position:fixed;inset:0;background:#0b1220;z-index:99999;display:flex;flex-direction:column;direction:rtl;font-family:Cairo,sans-serif');
-    var top = el('div', 'display:flex;align-items:center;gap:8px;padding:10px;background:#0f172a;color:#fff');
-    top.innerHTML = '<b style="flex:1;font-size:14px">📷 صوّر الفاتورة</b>' +
-      '<span id="bkCamCount" style="font-size:11px;font-weight:900;color:#94a3b8">صوّر الصفحة الأولى</span>' +
-      '<button type="button" id="bkCamX" style="border:0;background:#1e293b;color:#fff;border-radius:9px;width:34px;height:34px;font-size:15px;cursor:pointer">✕</button>';
-    ov.appendChild(top);
+    var up = document.getElementById('bkUpBtn');
+    if (!up) { alert('شاشة الرفع مش ظاهرة دلوقتي — افتح «رفع فاتورة» الأول.'); return; }
+    up.click();
+    setTimeout(function () {
+      var ov = document.getElementById('bkUpOv');
+      if (!ov) { alert('مش عارف أفتح نافذة الرفع.'); return; }
+      var inp = document.getElementById('bkUpFile');
+      if (!inp) return;
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'bkCamPanel';
+        panel.style.cssText = 'display:none;margin-top:2px';
+        panel.innerHTML =
+          '<div style="position:relative;height:200px;border:1.5px dashed #94a3b8;border-radius:10px;background:#f8fafc;overflow:hidden">' +
+            '<video id="bkCamVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:block"></video>' +
+            '<div id="bkCamMsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:11.5px;font-weight:900;color:#64748b;line-height:1.8;background:#f8fafc">بفتح الكاميرا…</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:7px;margin-top:7px">' +
+            '<button type="button" id="bkCamShot" style="flex:1;height:44px;border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-size:14px;font-weight:900;padding:11px">📸 التقط</button>' +
+            '<button type="button" id="bkCamFile" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:11px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:12px;padding:11px 10px">📤 ملف بدل التصوير</button>' +
+          '</div>' +
+          '<div id="bkCamThumbs" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px"></div>';
+        inp.parentNode.insertBefore(panel, inp);
+        document.getElementById('bkCamShot').onclick = capture;
+        document.getElementById('bkCamFile').onclick = function () {
+          panel.style.display = 'none';
+          inp.style.display = '';
+          stopCam();
+          status('');
+        };
+      }
+      panel.style.display = '';
+      inp.style.display = 'none';
+      refreshThumbs();
+      status(shots.length ? ('📄 عندك <b>' + shots.length + '</b> صفحة مصورة — كمّل أو دوس <b>ارفع</b>.') : 'صوّر الصفحة الأولى.');
 
-    var stage = el('div', 'flex:1;position:relative;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center');
-    videoEl = el('video', 'width:100%;height:100%;object-fit:contain');
-    videoEl.setAttribute('playsinline', '');
-    videoEl.muted = true;
-    stage.appendChild(videoEl);
-    ov.appendChild(stage);
+      /* استبدال سلوك «ارفع» مؤقتًا */
+      var go = document.getElementById('bkUpGo');
+      if (go && !go.__bkCamHooked) {
+        origGo = go.onclick;
+        go.__bkCamHooked = 1;
+        go.onclick = function (ev) {
+          if (camMode() && shots.length && !filling) { ev.preventDefault(); finish(); return false; }
+          if (origGo) return origGo.call(this, ev);
+        };
+      }
+      /* الإغلاق يوقف الكاميرا */
+      var x = document.getElementById('bkUpX');
+      if (x && !x.__bkCamHooked) {
+        x.__bkCamHooked = 1;
+        var ox = x.onclick;
+        x.addEventListener('click', function () { stopCam(); });
+        if (ox) x.onclick = ox;
+      }
+      startCam();
+    }, 60);
+  }
 
-    thumbWrap = el('div', 'display:flex;gap:6px;padding:8px;overflow-x:auto;background:#0f172a;min-height:100px');
-    ov.appendChild(thumbWrap);
-
-    var bar = el('div', 'display:flex;gap:8px;padding:10px;background:#0f172a');
-    bar.innerHTML = '<button type="button" id="bkCamShot" style="flex:1;height:52px;border:0;border-radius:14px;background:#0f766e;color:#fff;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer">📸 التقط</button>' +
-      '<button type="button" id="bkCamDone" style="flex:0 0 120px;height:52px;border:1.5px solid #94a3b8;border-radius:14px;background:#fff;color:#0f172a;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer">خلّص</button>';
-    ov.appendChild(bar);
-    document.body.appendChild(ov);
-
-    document.getElementById('bkCamX').onclick = closeCam;
-    document.getElementById('bkCamShot').onclick = function () {
-      var du = shotFromVideo();
-      if (!du) return;
-      shots.push(du); refreshThumbs(); updateCount();
-      var st = document.getElementById('bkCamShot');
-      st.style.background = '#16a34a';
-      setTimeout(function () { st.style.background = '#0f766e'; }, 220);
-    };
-    document.getElementById('bkCamDone').onclick = finish;
-    updateCount();
-
+  function startCam() {
+    videoEl = document.getElementById('bkCamVideo');
+    var msg = document.getElementById('bkCamMsg');
+    function fail(txt) {
+      if (msg) { msg.style.display = 'flex'; msg.innerHTML = txt; }
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      stage.innerHTML = '<div style="padding:20px;color:#fff;text-align:center;font-size:13px;font-weight:900;line-height:1.9">المتصفح ده مش بيدعم الكاميرا من الصفحة.<br>استخدم «اختار ملف» من نافذة الرفع.</div>';
+      fail('⚠️ المتصفح ده مش بيدعم الكاميرا من الصفحة.<br>استخدم «📤 ملف بدل التصوير» — هتختار صور الفاتورة وتتجمع في PDF واحد.');
       return;
     }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
-      .then(function (s) {
-        stream = s;
-        videoEl.srcObject = s;
-        videoEl.play();
-      })
-      .catch(function (e) {
-        stage.innerHTML = '<div style="padding:20px;color:#fff;text-align:center;font-size:13px;font-weight:900;line-height:1.9">' +
-          'مش قادر أفتح الكاميرا.<br><span style="color:#fca5a5">' + (e && e.name === 'NotAllowedError' ? 'الإذن مرفوض — اسمح بالكاميرا من إعدادات المتصفح' : (e && e.message ? e.message : 'خطأ')) + '</span><br>أو استخدم «اختار ملف» من نافذة الرفع.</div>';
-      });
+    if (msg) { msg.style.display = 'flex'; msg.innerHTML = 'بفتح الكاميرا…'; }
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    }).then(function (s) {
+      stream = s;
+      if (videoEl) { videoEl.srcObject = s; videoEl.play(); }
+      if (msg) msg.style.display = 'none';
+    }).catch(function (e) {
+      var n = (e && (e.name || e.message)) || '';
+      if (/NotAllowed|Permission/i.test(n)) {
+        fail('🚫 الكاميرا مرفوضة.<br>افتح إعدادات المتصفح → الموقع ده → الكاميرا → <b>سماح</b>، وبعدين افتح النافذة تاني.<br>أو استخدم «📤 ملف بدل التصوير».');
+      } else if (/NotFound|Devices/i.test(n)) {
+        fail('⚠️ مفيش كاميرا متاحة.<br>استخدم «📤 ملف بدل التصوير».');
+      } else if (/NotReadable|Track/i.test(n)) {
+        fail('⚠️ الكاميرا مشغولة بتطبيق تاني.<br>اقفل التطبيق وجرّب، أو استخدم «📤 ملف بدل التصوير».');
+      } else {
+        fail('⚠️ مش عارف أفتح الكاميرا (' + n + ').<br>استخدم «📤 ملف بدل التصوير».');
+      }
+    });
   }
 
-  window.__bkOpenCamera = openCam;
-
-  /* زر الكاميرا جنب زر رفع الفاتورة */
+  /* ---------- الزر ---------- */
   function addBtn() {
-    if (document.getElementById('bkCamBtn')) return;
+    if (document.getElementById('bkCamBtn')) return true;
     var up = document.getElementById('bkUpBtn');
-    if (!up || !up.parentNode) return;
+    if (!up || !up.parentNode) return false;
     var b = document.createElement('button');
-    b.type = 'button'; b.id = 'bkCamBtn'; b.textContent = '📷 صوّر الفاتورة';
-    b.style.cssText = 'border:1.5px solid #0f766e;border-radius:10px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:12px;padding:8px 12px;margin-inline-start:6px;cursor:pointer';
-    b.onclick = function () { openCam(); };
+    b.type = 'button';
+    b.id = 'bkCamBtn';
+    b.textContent = '📷 صوّر الفاتورة';
+    b.title = 'صوّر صفحات الفاتورة — بتتجمع في PDF واحد ويتقرا لوحده';
+    b.style.cssText = 'border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #ccfbf1';
+    b.addEventListener('click', openCam);
     up.parentNode.insertBefore(b, up.nextSibling);
+    return true;
   }
-  setInterval(addBtn, 1500);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addBtn); else addBtn();
+
+  var tries = 0;
+  function boot() {
+    if (addBtn() || ++tries > 120) return;
+    setTimeout(boot, 500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 
 </script>
