@@ -7349,7 +7349,7 @@ mktbPaintBadge();
         var bytes = g.bytes;
         imgFoot(path.split('/').pop());
         if (/\.pdf$/i.test(path)) {
-          ensurePdf().then(function (pdfjs) { return pdfjs.getDocument({ data: bytes }).promise; })
+          (window.__bkEnsurePdf || function () { return Promise.reject(new Error('pdf.js مش متاح')); })().then(function (pdfjs) { return pdfjs.getDocument({ data: bytes }).promise; })
             .then(function (doc) {
               IMG.doc = doc; IMG.pages = doc.numPages; IMG.page = 1; IMG.ready = true;
               imgProgDone();
@@ -9960,6 +9960,7 @@ mktbPaintBadge();
       });
     });
   }
+  window.__bkEnsurePdf = ensurePdf;
   window.__bkGhBytes = ghBytes;
   window.__bkLinkAtt = function (nm, path) {
     if (!nm || !path) return Promise.resolve(false);
