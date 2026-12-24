@@ -8763,9 +8763,12 @@ mktbPaintBadge();
         var m = String(nm).match(/(?:فاتورة شراء|شراء)\s*-?\s*(\d+)/);
         if (m) { var v = parseInt(m[1], 10); if (v >= maxNum) { maxNum = v; last = nm; } }
       });
+      var nextNo = maxNum + 1;
       el.textContent = names.length
-        ? ('آخر فاتورة كانت: ' + last + ' — اللي جاية هتبقى شراء' + (maxNum + 1))
+        ? ('آخر فاتورة كانت: ' + last + ' — اللي جاية هتبقى شراء' + nextNo)
         : 'مفيش فواتير لسه — دي هتبقى شراء1';
+      var nmEl = document.getElementById('bkUpName');
+      if (nmEl) nmEl.value = 'شراء' + nextNo + '-' + bkInvStamp();
     } catch (e) { el.textContent = ''; }
   }
   function openUpload(force) {
@@ -8779,6 +8782,8 @@ mktbPaintBadge();
         '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:8px">اختار ملف الفاتورة (PDF أو صورة). بيتحفظ في المستودع، وأنا بقراه وأرجّع السطور هنا لوحدها.</div>' +
         '<input type="file" id="bkUpFile" accept="application/pdf,image/*" style="width:100%;font-family:inherit;font-size:12px;font-weight:800;padding:8px;border:1.5px dashed #94a3b8;border-radius:10px;background:#f8fafc">' +
         '<div id="bkUpSeq" style="font-size:10.5px;color:#64748b;font-weight:800;margin-top:5px;line-height:1.7"></div>' +
+        '<div style="font-size:11px;font-weight:900;color:#334155;margin-top:7px">اسم الفاتورة (بيتولّد لوحده — تقدر تعدّله)</div>' +
+        '<input id="bkUpName" type="text" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:8px;font-family:inherit;font-size:12.5px;font-weight:900;margin-top:4px;direction:ltr;text-align:left">' +
         '<div id="bkUpStatus" style="font-size:12px;font-weight:900;margin-top:9px;color:#334155;line-height:1.8"></div>' +
         '<div style="display:flex;gap:7px;margin-top:9px">' +
         '<button type="button" id="bkUpGo" style="flex:1;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">ارفع</button>' +
@@ -8843,7 +8848,10 @@ mktbPaintBadge();
     var file = f && f[0];
     if (!file) { bkUpStatus('اختار ملف الأول.'); return; }
     bkUpStatus('⏳ برفع ' + esc(file.name) + ' (' + Math.round(file.size / 1024) + ' ك.ب)…');
-    var name = 'inv-' + bkuStamp() + (/\.pdf$/i.test(file.name) ? '.pdf' : (/\.(jpe?g|png)$/i.test(file.name) ? file.name.replace(/.*(\.[a-z]+)$/i, '$1').toLowerCase() : '.bin'));
+    var ext2 = /\.pdf$/i.test(file.name) ? '.pdf' : (/\.(jpe?g|png)$/i.test(file.name) ? file.name.replace(/.*(\.[a-z]+)$/i, '$1').toLowerCase() : '.bin');
+    var typed = String((document.getElementById('bkUpName') || {}).value || '').trim();
+    typed = typed.replace(/\.(pdf|jpe?g|png)$/i, '').replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+    var name = (typed || ('شراء' + bkuStamp())) + ext2;
     file.arrayBuffer().then(function (buf) {
       return bkGhPut('invoices/' + name, b64bytes(new Uint8Array(buf)), 'invoice upload ' + name);
     }).then(function (r) {
