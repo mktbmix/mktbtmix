@@ -9237,6 +9237,479 @@ mktbPaintBadge();
 })();
 
 </script>
+<script>
+/* ===== معاينة: زر «👁 الصورة» في نافذة مراجعة الفاتورة ===== */
+(function () {
+  if (window.__INVIMG_ON) return 'already';
+  window.__INVIMG_ON = 1;
+
+  var REPO = (function () { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } })();
+  var TOK = (function () { try { return localStorage.getItem('bkInboxToken') || localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } })();
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + TOK, 'Accept': 'application/vnd.github+json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
+
+  /* ---------- pdf.js ---------- */
+  var pdfP = null;
+  function ensurePdf() {
+    if (pdfP) return pdfP;
+    pdfP = new Promise(function (res, rej) {
+      if (window.pdfjsLib) {
+        try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
+        res(window.pdfjsLib); return;
+      }
+      var s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload = function () {
+        try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
+        res(window.pdfjsLib);
+      };
+      s.onerror = function () { rej(new Error('مش عارف أحمّل عارض الـPDF')); };
+      document.head.appendChild(s);
+    });
+    return pdfP;
+  }
+
+  /* ---------- GitHub (نفس المستودع اللي الصفحة بترفع عليه) ---------- */
+  function ghList(path) {
+    if (!TOK) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    return fetch('https://api.github.com/repos/' + REPO + '/contents/' + path + '?ref=main&t=' + Date.now(), { headers: hdrs() })
+      .then(function (r) {
+        if (r.status === 404) return { ok: true, items: [] };
+        if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
+        return r.json().then(function (j) { return { ok: true, items: Array.isArray(j) ? j : [] }; });
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  function ghContent(path) {
+    if (!TOK) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    return fetch('https://api.github.com/repos/' + REPO + '/contents/' + path + '?ref=main&t=' + Date.now(), { headers: hdrs() })
+      .then(function (r) {
+        if (r.status === 404) return { ok: false, missing: true };
+        if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
+        return r.json().then(function (j) { return { ok: true, b64: String(j.content || '').replace(/\s/g, ''), size: j.size || 0 }; });
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  function b64ToBytes(b64) {
+    var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+
+  /* ---------- حفظ صورة من الجهاز في المستودع الخاص ---------- */
+  var ATT_DIR = 'invoices/att';
+  var LINKS = null;
+  function b64FromBytes(u8) {
+    var s = '', CH = 0x8000;
+    for (var i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+    return btoa(s);
+  }
+  function ghPut(path, b64, msg) {
+    if (!TOK) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    var api = 'https://api.github.com/repos/' + REPO + '/contents/' + path;
+    return fetch(api + '?ref=main&t=' + Date.now(), { headers: hdrs() })
+      .then(function (g) {
+        var body = { message: msg || ('add ' + path), content: b64, branch: 'main' };
+        return g.ok ? g.json().then(function (j) { body.sha = j.sha; return body; }, function () { return body; }) : body;
+      })
+      .then(function (body) {
+        return fetch(api, { method: 'PUT', headers: hdrs({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+      })
+      .then(function (r) {
+        if (r.ok) return { ok: true };
+        return r.text().then(function (t) { return { ok: false, message: 'HTTP ' + r.status + ' ' + String(t).slice(0, 120) }; });
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  function readLinks() {
+    if (LINKS) return Promise.resolve(LINKS);
+    return ghContent(ATT_DIR + '/_links.json').then(function (g) {
+      if (g.ok) { try { LINKS = JSON.parse(decodeURIComponent(escape(atob(g.b64)))) || {}; } catch (e) { LINKS = {}; } }
+      else LINKS = {};
+      return LINKS;
+    }, function () { LINKS = {}; return LINKS; });
+  }
+  function writeLinks(obj) {
+    LINKS = obj;
+    var txt = JSON.stringify(obj, null, 1);
+    return ghPut(ATT_DIR + '/_links.json', btoa(unescape(encodeURIComponent(txt))), 'ربط صورة فاتورة');
+  }
+  function codeOf(name) {
+    var k = sheetKey(name);
+    var c = String(k.code || '').replace(/[^\w\u0600-\u06FF]+/g, '-').replace(/^-+|-+$/g, '');
+    return c || 'inv';
+  }
+  function attPath(name, ext) {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+    return ATT_DIR + '/invoice-' + codeOf(name) + '-' + stamp + (ext || '.pdf');
+  }
+  function footMsg(t) { var el = document.getElementById('invImgFoot'); if (el) el.textContent = t; }
+  function saveAtt(u8, fileName, sheetName) {
+    var ext = /\.pdf$/i.test(fileName) ? '.pdf' : (/\.(jpe?g|png)$/i.test(fileName) ? fileName.replace(/.*(\.[a-z]+)$/i, '$1').toLowerCase() : '.bin');
+    var path = attPath(sheetName, ext);
+    footMsg('⏳ بحفظ الصورة مع الفاتورة…');
+    return ghPut(path, b64FromBytes(u8), 'صورة فاتورة: ' + sheetName).then(function (r) {
+      if (!r.ok) { footMsg('⚠️ الصورة اتعرضت بس ماتحفظتش — ' + (r.message || '')); return; }
+      return readLinks().then(function (L) {
+        var o = {}; for (var k in L) o[k] = L[k];
+        o[sheetName] = path;
+        return writeLinks(o);
+      }).then(function (w) {
+        if (w && w.ok === false) { footMsg('⚠️ الصورة اتحفظت بس الربط ماحصلش — ' + (w.message || '')); return; }
+        S.src = path;
+        var el = document.getElementById('invImgSrc'); if (el) el.textContent = path.split('/').pop();
+        footMsg('✅ اتحفظت مع الفاتورة — هتفتح لوحدها المرة الجاية');
+      });
+    });
+  }
+
+  /* ---------- مطابقة اسم الشيت بملف الفاتورة المرفوع ---------- */
+  var idxCache = null;
+  function sheetKey(name) {
+    var t = String(name || '').replace(/^فاتورة شراء\s*-\s*/, '').trim();
+    var dm = t.match(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})/);
+    var code = t.replace(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})(?:\s*[\/\-]\s*\d{2,4})?/, ' ').replace(/\d{1,2}:\d{2}/, '').replace(/\s+/g, ' ').trim();
+    return { code: code, d: dm ? Number(dm[1]) : 0, m: dm ? Number(dm[2]) : 0 };
+  }
+  function buildIndex() {
+    if (idxCache) return Promise.resolve(idxCache);
+    return ghList('invoices').then(function (r) {
+      if (!r.ok) throw new Error(r.message || 'قائمة الفواتير مش متاحة');
+      var js = (r.items || []).filter(function (f) { return /\.rows\.json$/i.test(f.name); });
+      var out = [];
+      var chain = Promise.resolve();
+      js.forEach(function (f) {
+        chain = chain.then(function () {
+          return ghContent('invoices/' + f.name).then(function (g) {
+            if (!g.ok) return;
+            try {
+              var j = JSON.parse(decodeURIComponent(escape(atob(g.b64))));
+              out.push({ pdf: f.name.replace(/\.rows\.json$/i, ''), code: String(j.code || ''), date: String(j.date || '') });
+            } catch (e) {}
+          }, function () {});
+        });
+      });
+      return chain.then(function () { idxCache = out; return out; });
+    });
+  }
+  function findPdf(name) {
+    return readLinks().then(function (L) {
+      if (L && L[name]) return L[name];
+      return findPdf2(name);
+    });
+  }
+  function findPdf2(name) {
+    return buildIndex().then(function (list) {
+      var k = sheetKey(name), hit = null, code = k.code.replace(/\s+/g, '').toLowerCase();
+      if (code) {
+        hit = list.filter(function (x) { return String(x.code).replace(/\s+/g, '').toLowerCase() === code; })[0] || null;
+      }
+      if (!hit && k.d && k.m) {
+        hit = list.filter(function (x) {
+          var m = String(x.date).match(/(\d{1,2})\D+(\d{1,2})/);
+          return m && Number(m[1]) === k.d && Number(m[2]) === k.m;
+        })[0] || null;
+      }
+      return hit ? ('invoices/' + hit.pdf) : null;
+    });
+  }
+
+  /* ---------- الحالة ---------- */
+  var S = { name: '', buf: null, img: null, doc: null, page: 1, pages: 0, zoom: 1, split: false, src: '' };
+
+  /* ---------- الواجهة ---------- */
+  function build() {
+    if (document.getElementById('invImgOv')) return;
+    var ov = document.createElement('div');
+    ov.id = 'invImgOv';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99996;display:none;direction:rtl;font-family:Cairo,sans-serif;padding:8px;box-sizing:border-box';
+    ov.innerHTML =
+      '<div id="invImgCard" style="background:#fff;border-radius:16px;width:100%;max-width:760px;height:100%;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 40px rgba(15,23,42,.35)">' +
+        '<div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #e2e8f0;flex:0 0 auto">' +
+          '<b id="invImgTitle" style="flex:1;font-size:13px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">صورة الفاتورة</b>' +
+          '<button type="button" id="invImgSplit" title="جنب السطور" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:10px;min-width:44px;height:40px;font-size:15px;font-family:inherit;font-weight:900;cursor:pointer">⫲</button>' +
+          '<button type="button" id="invImgOut" title="تصغير" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:10px;min-width:44px;height:40px;font-size:16px;font-family:inherit;font-weight:900;cursor:pointer">−</button>' +
+          '<button type="button" id="invImgIn" title="تكبير" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:10px;min-width:44px;height:40px;font-size:16px;font-family:inherit;font-weight:900;cursor:pointer">+</button>' +
+          '<button type="button" id="invImgX" style="border:0;background:#f1f5f9;color:#475569;border-radius:10px;min-width:44px;height:40px;font-size:16px;cursor:pointer">✕</button>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;padding:5px 10px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex:0 0 auto">' +
+          '<button type="button" id="invImgPrev" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:40px;height:34px;font-size:14px;cursor:pointer">‹</button>' +
+          '<span id="invImgPage" style="font-size:12px;font-weight:900;color:#475569;min-width:88px;text-align:center">—</span>' +
+          '<button type="button" id="invImgNext" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:40px;height:34px;font-size:14px;cursor:pointer">›</button>' +
+          '<span id="invImgSrc" style="flex:1;font-size:10.5px;font-weight:800;color:#94a3b8;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
+        '</div>' +
+        '<div id="invImgBody" style="flex:1;overflow:auto;background:#eef2f6;padding:8px;box-sizing:border-box;-webkit-overflow-scrolling:touch"></div>' +
+        '<div id="invImgFoot" style="flex:0 0 auto;padding:6px 10px;border-top:1px solid #e2e8f0;font-size:10.5px;font-weight:800;color:#64748b">دوس مرتين على الصورة تكبّر — ولسه بتقدر تسحبها.</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+
+    ov.querySelector('#invImgX').onclick = close;
+    ov.querySelector('#invImgIn').onclick = function () { zoomBy(1.35); };
+    ov.querySelector('#invImgOut').onclick = function () { zoomBy(1 / 1.35); };
+    ov.querySelector('#invImgSplit').onclick = function () { setSplit(!S.split); };
+    ov.querySelector('#invImgPrev').onclick = function () { goPage(-1); };
+    ov.querySelector('#invImgNext').onclick = function () { goPage(1); };
+
+    var body = ov.querySelector('#invImgBody');
+    var dblT = 0;
+    body.addEventListener('click', function () {
+      var now = Date.now();
+      if (now - dblT < 320) { S.zoom = S.zoom > 1.2 ? 1 : 2.2; applyZoom(); }
+      dblT = now;
+    });
+    var p0 = 0, z0 = 1;
+    function dist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
+    body.addEventListener('touchstart', function (e) { if (e.touches.length === 2) { p0 = dist(e.touches); z0 = S.zoom; } }, { passive: true });
+    body.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 2 && p0) { e.preventDefault(); S.zoom = Math.max(0.6, Math.min(5, z0 * dist(e.touches) / p0)); applyZoom(); }
+    }, { passive: false });
+    body.addEventListener('touchend', function () { p0 = 0; }, { passive: true });
+  }
+
+  function open(name) {
+    build();
+    S.name = name; S.buf = null; S.img = null; S.doc = null; S.page = 1; S.pages = 0; S.zoom = 1; S.split = false;
+    var ov = document.getElementById('invImgOv');
+    ov.style.display = 'block';
+    document.getElementById('invImgTitle').textContent = 'صورة ' + name;
+    document.getElementById('invImgSrc').textContent = '';
+    setSplit(false);
+    bodyMsg('<div style="padding:26px;text-align:center;font-weight:900;color:#475569">بجيب صورة الفاتورة…</div>');
+    findPdf(name).then(function (pdfPath) {
+      if (!pdfPath) { missing(); return; }
+      return ghContent(pdfPath).then(function (g) {
+        if (!g.ok) { missing(g.missing ? '' : (g.message || '')); return; }
+        S.src = pdfPath;
+        document.getElementById('invImgSrc').textContent = pdfPath.split('/').pop();
+        loadBytes(b64ToBytes(g.b64), 'pdf');
+      });
+    }).catch(function (e) { missing(String(e && e.message || e)); });
+  }
+
+  function bodyMsg(html) {
+    var b = document.getElementById('invImgBody');
+    b.innerHTML = html;
+  }
+
+  function missing(extra) {
+    document.getElementById('invImgFoot').textContent = 'الصورة مش محفوظة — اختار الملف من جهازك وهيعرض هنا فورًا.';
+    bodyMsg('<div style="max-width:380px;margin:26px auto;background:#fff;border:1.5px dashed #cbd5e1;border-radius:14px;padding:16px;text-align:center">' +
+      '<div style="font-size:32px;line-height:1">🖼️</div>' +
+      '<div style="font-weight:900;color:#0f172a;font-size:13.5px;margin-top:6px">مفيش صورة أصلية محفوظة للفاتورة دي</div>' +
+      '<div style="font-size:11.5px;color:#64748b;font-weight:800;line-height:1.8;margin-top:4px">ارفع صورة الفاتورة مرة واحدة وهتتحفظ في المستودع الخاص وربطها بالفاتورة دي، وهتفتح لوحدها كل مرة من غير ما تختارها تاني.</div>' +
+      (extra ? '<div style="font-size:10.5px;color:#b45309;font-weight:800;margin-top:4px">' + esc(extra) + '</div>' : '') +
+      '<button type="button" id="invImgPick" style="width:100%;margin-top:11px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13.5px;padding:12px;cursor:pointer">📂 ارفع صورة الفاتورة من جهازك</button>' +
+      '<input type="file" id="invImgFile" accept="application/pdf,image/*" style="display:none">' +
+      '</div>');
+    var pick = document.getElementById('invImgPick'), inp = document.getElementById('invImgFile');
+    pick.onclick = function () { inp.click(); };
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      f.arrayBuffer().then(function (buf) {
+        var u8 = new Uint8Array(buf);
+        S.src = f.name;
+        document.getElementById('invImgSrc').textContent = f.name;
+        loadBytes(u8, /\.pdf$/i.test(f.name) ? 'pdf' : 'img');
+        saveAtt(u8, f.name, S.name);
+      });
+    };
+  }
+
+  function loadBytes(u8, kind) {
+    S.buf = u8; S.page = 1;
+    document.getElementById('invImgFoot').textContent = 'دوس مرتين على الصورة تكبّر — ولسه بتقدر تسحبها.';
+
+    if (kind === 'img') {
+      var blob = new Blob([u8]);
+      S.img = URL.createObjectURL(blob);
+      S.pages = 1;
+      drawImg();
+      return;
+    }
+    bodyMsg('<div style="padding:26px;text-align:center;font-weight:900;color:#475569">بجهّز الصورة…</div>');
+    ensurePdf().then(function (lib) {
+      return lib.getDocument({ data: u8.slice(0) }).promise;
+    }).then(function (doc) {
+      S.doc = doc; S.pages = doc.numPages; S.page = 1;
+      drawPage();
+    }).catch(function (e) {
+      bodyMsg('<div style="padding:20px;text-align:center;font-weight:900;color:#b91c1c">مش عارف أفتح الملف: ' + esc(e.message) + '</div>');
+    });
+  }
+
+  function drawImg() {
+    bodyMsg('');
+    var b = document.getElementById('invImgBody');
+    var im = new Image();
+    im.onload = function () {
+      im.style.cssText = 'display:block;margin:0 auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);width:' + Math.round((b.clientWidth - 16) * S.zoom) + 'px;height:auto';
+      b.appendChild(im);
+      paintPage();
+    };
+    im.src = S.img;
+    S.imgEl = im;
+  }
+
+  function drawPage() {
+    var b = document.getElementById('invImgBody');
+    var avail = Math.max(240, b.clientWidth - 24);
+    S.doc.getPage(S.page).then(function (p) {
+      var v1 = p.getViewport({ scale: 1 });
+      var fit = avail / v1.width;
+      var vp = p.getViewport({ scale: fit * 2 });
+      var c = document.createElement('canvas');
+      c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      c.style.cssText = 'display:block;margin:0 auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15)';
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      b.innerHTML = '';
+      b.appendChild(c);
+      S.canvas = c; S.baseW = avail;
+      paintPage();
+      return p.render({ canvasContext: ctx, viewport: vp }).promise;
+    }).catch(function (e) {
+      bodyMsg('<div style="padding:20px;text-align:center;font-weight:900;color:#b91c1c">مش عارف أعرض الصفحة: ' + esc(e.message) + '</div>');
+    });
+  }
+
+  function paintPage() {
+    var el = S.imgEl || S.canvas;
+    if (el && S.baseW) {
+      el.style.width = Math.round(S.baseW * S.zoom) + 'px';
+      el.style.height = 'auto';
+    }
+    var pg = document.getElementById('invImgPage');
+    if (pg) pg.textContent = S.pages > 1 ? ('صفحة ' + S.page + ' من ' + S.pages) : (S.pages ? 'صفحة واحدة' : '—');
+    var pv = document.getElementById('invImgPrev'), nx = document.getElementById('invImgNext');
+    if (pv) { pv.disabled = S.page <= 1; pv.style.opacity = S.page <= 1 ? '.4' : '1'; }
+    if (nx) { nx.disabled = S.page >= S.pages; nx.style.opacity = S.page >= S.pages ? '.4' : '1'; }
+  }
+
+  function applyZoom() {
+    if (S.img) { S.imgEl.style.width = Math.round((document.getElementById('invImgBody').clientWidth - 16) * S.zoom) + 'px'; return; }
+    paintPage();
+  }
+  function zoomBy(k) { S.zoom = Math.max(0.6, Math.min(5, S.zoom * k)); applyZoom(); }
+  function goPage(d) {
+    var p = S.page + d;
+    if (p < 1 || p > S.pages) return;
+    S.page = p; S.zoom = 1; drawPage();
+  }
+
+  function setSplit(on) {
+    S.split = !!on;
+    var ov = document.getElementById('invImgOv');
+    var card = document.getElementById('invImgCard');
+    var rev = document.getElementById('invRevOv');
+    var revCard = rev ? rev.querySelector(':scope > div') : null;
+    var wide = window.innerWidth >= 900;
+    if (on) {
+      ov.style.background = 'rgba(15,23,42,.28)';
+      ov.style.padding = '8px';
+      if (wide) {
+        card.style.maxWidth = 'none';
+        card.style.width = 'calc(48% - 12px)';
+        card.style.margin = '0';
+        card.style.height = '100%';
+        ov.style.display = 'flex';
+        ov.style.justifyContent = 'flex-end';
+        ov.style.alignItems = 'stretch';
+        if (revCard) { revCard.style.maxWidth = 'calc(52% - 12px)'; revCard.style.margin = '0 0 0 auto'; }
+      } else {
+        card.style.width = '100%';
+        card.style.maxWidth = 'none';
+        card.style.height = '44vh';
+        card.style.margin = '0';
+        ov.style.display = 'flex';
+        ov.style.alignItems = 'flex-end';
+        if (rev) rev.style.paddingBottom = '45vh';
+      }
+    } else {
+      ov.style.background = 'rgba(15,23,42,.72)';
+      card.style.width = '100%';
+      card.style.maxWidth = '760px';
+      card.style.height = '100%';
+      card.style.margin = '0 auto';
+      ov.style.display = 'block';
+      ov.style.justifyContent = '';
+      ov.style.alignItems = '';
+      if (revCard) { revCard.style.maxWidth = '720px'; revCard.style.margin = '0 auto'; }
+      if (rev) rev.style.paddingBottom = '10px';
+    }
+    var b = document.getElementById('invImgSplit');
+    if (b) { b.style.background = on ? '#0f766e' : '#fff'; b.style.color = on ? '#fff' : '#334155'; b.style.borderColor = on ? '#0f766e' : '#cbd5e1'; }
+    setTimeout(function () {
+      if (S.img) drawImg(); else if (S.doc) drawPage();
+      if (on && rev) {
+        var det = document.getElementById('invRevDetail');
+        if (det) { try { rev.scrollTop = Math.max(0, det.offsetTop - 10); } catch (e) {} }
+      }
+    }, 60);
+  }
+
+  function close() {
+    setSplit(false);
+    document.getElementById('invImgOv').style.display = 'none';
+    var rev = document.getElementById('invRevOv');
+    if (rev) rev.style.paddingBottom = '10px';
+  }
+
+  /* ---------- الزر جوه تفاصيل الفاتورة ---------- */
+  var lastInv = '';
+  function addBtn() {
+    var d = document.getElementById('invRevDetail');
+    if (!d || !String(d.textContent || '').trim()) return;
+    if (d.querySelector('#invImgBtn')) return;
+    var name = lastInv;
+    if (!name) {
+      name = String((d.querySelector('div') || {}).textContent || '').replace(/^أصناف\s*/, '').trim();
+    }
+    if (!name) return;
+    var bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;align-items:center;gap:7px;margin-bottom:6px';
+    var b = document.createElement('button');
+    b.id = 'invImgBtn';
+    b.type = 'button';
+    b.innerHTML = '👁 الصورة';
+    b.style.cssText = 'border:1.5px solid #0f766e;background:#ecfdf5;color:#0f766e;border-radius:10px;height:36px;padding:0 12px;font-family:inherit;font-weight:900;font-size:12.5px;cursor:pointer';
+    b.setAttribute('data-for', name);
+    b.onclick = function () { open(b.getAttribute('data-for')); };
+    bar.appendChild(b);
+    var hint = document.createElement('span');
+    hint.style.cssText = 'font-size:10.5px;font-weight:800;color:#94a3b8';
+    hint.textContent = 'قارن السطور بالصورة الأصلية';
+    bar.appendChild(hint);
+    d.insertBefore(bar, d.firstChild);
+  }
+
+  window.__INVIMG_OPEN = open;
+
+  var obs = new MutationObserver(function () { addBtn(); });
+  var watching = {};
+  var bootTries = 0;
+  function boot() {
+    var det = document.getElementById('invRevDetail');
+    var rev = document.getElementById('invRevOv');
+    var list = document.getElementById('invRevList');
+    if (det && !watching.det) { watching.det = 1; obs.observe(det, { childList: true }); }
+    if (rev && !watching.rev) { watching.rev = 1; obs.observe(rev, { childList: true }); }
+    if (list && !watching.list) {
+      watching.list = 1;
+      list.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target.closest('[data-inv]') : null;
+        if (t) { lastInv = t.getAttribute('data-inv'); setTimeout(addBtn, 0); }
+      }, true);
+    }
+    addBtn();
+    if ((!det || !rev || !list) && bootTries < 60) { bootTries++; setTimeout(boot, 500); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  return { ok: true, repo: REPO, hasTok: !!TOK };
+})();
+
+</script>
 </body>
 
 </html>
