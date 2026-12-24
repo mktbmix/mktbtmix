@@ -8925,9 +8925,9 @@ mktbPaintBadge();
           return;
         }
         if (r.missing) {
-          bkUpStatus('⏳ مستني القراءة… (' + mins + ' د)' + (mins >= 10 ? '<br><span style="color:#b45309">لسه مستنية — هيوصل قريب</span>' : ''));
-          bkUpProg(Math.min(90, 55 + mins * 3), 'بستنى القراءة');
-          if (mins > 60) { clearInterval(BK_POLL.iv); BK_POLL.iv = null; bkUpStatus('⏱️ عدّت ساعة ومفيش نتيجة — ممكن ترفع تاني أو تستخدم اللصق.'); }
+          bkUpStatus('📄 جاري قراءة الفاتورة…');
+          bkUpProg(60 + Math.min(25, Math.floor(mins / 2)), 'بستنى القراءة');
+          if (mins > 60) { clearInterval(BK_POLL.iv); BK_POLL.iv = null; bkUpStatus('⏱️ عدّت ساعة ومفيش قراءة — ارفع تاني أو استخدم اللصق.'); bkUpProg(null); }
           return;
         }
         bkUpStatus('⚠️ مش عارف أقرا النتيجة: ' + esc(r.message || '') + ' (' + mins + ' د)');
