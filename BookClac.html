@@ -4638,10 +4638,11 @@ function bkHBarBind() {
                     let noDiscPub = publisherDiscountPct(item) === null;
                     let pubTxt = (!noDiscPub && pv.purchase !== null) ? 'سعر الناشر ' + formatPriceShort(pv.purchase) + 'ج' : '';
                     let coverVal = String(item.coverPriceInput == null ? '' : item.coverPriceInput);
-                    let coverField = `<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="cv-${item.id}" class="cover-inline-input" size="${Math.max(3, coverVal.length + 1)}" placeholder="سعر الغلاف" value="${escapeHtml(coverVal)}" oninput="setCoverPrice(${item.id}, this.value)">`;
+                    /* عمود «سعر الغلاف» اتشال من الأكسيل — الخانة اتشالت من الكروت */
+                    let coverField = '';
                     let afterRowTxt = (pv.after !== null) ? formatPriceShort(pv.after) + 'ج' : '';
                     let adminPriceRow = adminMode
-                        ? (`<span class="cover-edit">${coverField}ج</span>` +
+                        ? (`` +
                            (isSoldOut
                                ? `<span class="separator-symbol">|</span><span class="discount-price" style="color:#dc2626;">بالحجز</span>`
                                : `<span class="separator-symbol" id="pas-${item.id}" style="display:${afterRowTxt ? '' : 'none'}">|</span><span class="discount-price" id="pa-${item.id}" style="display:${afterRowTxt ? '' : 'none'}">${afterRowTxt}</span>`))
