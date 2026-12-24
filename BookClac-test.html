@@ -9423,9 +9423,10 @@ mktbPaintBadge();
       var m = cellRe('A' + rn).exec(rows[i]);
       if (!m) continue;
       var inner = m[3] || '';
-      var txt = '';
-      if (/t="s"/.test(m[1] || '')){ var vi = (inner.match(/<v>([^<]*)<\/v>/) || [])[1]; txt = shared[Number(vi)] || ''; }
-      else if (/inlineStr/.test(inner)){ txt = ((inner.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1] || '').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>'); }
+      var txt = '', attrs = m[1] || '';
+      if (/t="s"/.test(attrs)){ var vi = (inner.match(/<v>([^<]*)<\/v>/) || [])[1]; txt = shared[Number(vi)] || ''; }
+      else if (/inlineStr/.test(attrs) || /<is>/.test(inner)){ txt = ((inner.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1] || '').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>'); }
+      else { txt = ((inner.match(/<v>([^<]*)<\/v>/) || [])[1] || ''); }
       if (txt.trim() === name) return Number(rn);
     }
     return null;
