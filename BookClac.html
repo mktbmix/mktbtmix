@@ -7151,10 +7151,26 @@ mktbPaintBadge();
         } catch (eD) {}
         var put = function (b, t) { if (!b) return; if (t) { b.style.display = 'block'; b.textContent = '⚠ ' + t; } else { b.style.display = 'none'; b.textContent = ''; } };
         var area = el.querySelector('.bkLinkArea');
-        var unknown = false;
-        try { unknown = !findItem(r) && (String(r.name || '').trim() || String(r.code || '').trim()); } catch (eU) {}
-        if (unknown) {
-          if (!nT) nT = 'ممكن يكون موجود';
+        var needPick = false, dupFlag = false;
+        try {
+          var itNow = findItem(r);
+          var nmChanged = !!(itNow && String(itNow.rawName || itNow.title || '').trim() && nvNorm(String(itNow.rawName || itNow.title || '')) !== nvNorm(String(r.name || '')));
+          /* صنف مكرر: الـ3 كومبو مطابقين لصنف مسجّل تاني */
+          if (r.pubName && r.subjName && r.gradeName) {
+            var lst = (typeof data === 'function') ? data() : [];
+            var p0 = nvNorm(r.pubName), s0 = nvNorm(r.subjName), g0 = nvNorm(r.gradeName);
+            for (var z = 0; z < lst.length; z++) {
+              var iz = lst[z]; if (!iz) continue;
+              var codeZ = String(iz.itemCode == null ? '' : iz.itemCode).trim();
+              if (codeZ && codeZ === String(r.code || '').trim()) continue;
+              if (nvNorm(iz.publisher || iz.pub || '') === p0 && nvNorm(iz.subject || iz.subj || '') === s0 &&
+                  (nvNorm(iz.grade || iz.grade2 || '') === g0 || !nvNorm(iz.grade || iz.grade2 || ''))) { dupFlag = true; break; }
+            }
+          }
+          needPick = nmChanged || dupFlag;
+        } catch (eU) {}
+        if (dupFlag) nT = (nT ? nT + ' • ' : '') + '⚠ صنف مكرر';
+        if (needPick) {
           if (area && !area.getAttribute('data-built')) {
             area.style.display = 'block';
             area.innerHTML = '<button type="button" data-pick="' + idx + '">🔍 اربط بصنف مسجّل</button>';
