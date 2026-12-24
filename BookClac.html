@@ -7017,6 +7017,11 @@ mktbPaintBadge();
 
   function renderPanel() {
     styleOnce();
+    var prevScroll = 0, prevImgOpen = false;
+    try {
+      var ob0 = document.querySelector('#bkNiOv .bkNiBody'); if (ob0) prevScroll = ob0.scrollTop || 0;
+      var op0 = document.getElementById('bkNiImgPane'); prevImgOpen = !!(op0 && op0.style.display !== 'none');
+    } catch (ePS) {}
     var old = document.getElementById('bkNiOv'); if (old) old.remove();
     var list = data();
     var pubs = uniq(list.map(function (i) { return i && i.publisher; }));
@@ -7155,6 +7160,17 @@ mktbPaintBadge();
       '<button type="button" class="bkNiCancel" id="bkNiCancel">إلغاء</button></div></div></div>';
     document.body.appendChild(ov);
     NV.dom = ov;
+    try {
+      if (prevScroll) { var nb2 = document.querySelector('#bkNiOv .bkNiBody'); if (nb2) nb2.scrollTop = prevScroll; }
+      if (prevImgOpen) setTimeout(function () {
+        var p0 = imgPane(); if (!p0) return;
+        p0.style.display = '';
+        var r1 = imgRows(); if (r1) r1.style.maxHeight = '30vh';
+        imgBtn('\u2b06\ufe0f \u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u0635\u0648\u0631\u0629');
+        bindPan();
+        if (IMG.ready && IMG.doc) { renderImgPage(); } else { loadImg(imgName()); }
+      }, 0);
+    } catch (ePR) {}
 
     function bkRowsTotals() {
       var rows = ov.querySelectorAll('.bkNiRow');
@@ -7321,7 +7337,14 @@ mktbPaintBadge();
       var r2 = NV.rows[idx2]; if (!r2) return;
       var disc2 = bkNum2(r2.discPct) || 18;
       var cover2 = bkNum2(cv.value);
-      if (cover2 > 0) { r2.cov = bkF2(cover2); r2.pub = bkF2(cover2 * (1 - disc2 / 100)); renderPanel(); }
+      if (cover2 > 0) {
+        r2.cov = bkF2(cover2); r2.pub = bkF2(cover2 * (1 - disc2 / 100));
+        /* مفيش إعادة بناء للنافذة — بنحدّث الخانات المتأثرة بس (الصورة والـscroll بيفضلوا زي ما هما) */
+        var rowC = cv.closest('.bkNiRow');
+        if (rowC) { var piC = rowC.querySelector('[data-k="pubPrice"]'); if (piC && document.activeElement !== piC) piC.value = r2.pub; }
+        bkRowsTotals();
+        setTimeout(bkDiffNotes, 0);
+      }
     }, true);
     setTimeout(bkDiffNotes, 0);
     setTimeout(bkSyncCombos, 0);
@@ -7715,7 +7738,12 @@ mktbPaintBadge();
     imgBtn('\u2b06\ufe0f \u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u0635\u0648\u0631\u0629');
     bindPan();
     var nm = imgName();
-    if (IMG.ready && IMG.name === nm) { IMG.z = fitZ(); IMG.tx = 0; IMG.ty = 0; applyT(); return; }
+    if (IMG.ready && IMG.name === nm) {
+      var wrapEl = imgWrap();
+      var hasPaint = !!(wrapEl && wrapEl.querySelector('canvas, img'));
+      if (!hasPaint) { if (IMG.doc) { renderImgPage(); } else { loadImg(nm); } return; }
+      IMG.z = fitZ(); IMG.tx = 0; IMG.ty = 0; applyT(); return;
+    }
     loadImg(nm);
   }
   function hideImg() {
