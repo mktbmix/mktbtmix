@@ -2273,7 +2273,7 @@ function bkHBarBind() {
                     tot = Math.round((Number(fzRow.value) || 0) * 100) / 100;
                     disc = Math.round(tot * pctS) / 100;
                 }
-                var net = netVals[ic.col] || (tot - disc);
+                var net = Math.round((tot - disc) * 100) / 100;   /* الصافي محسوب دايماً — مش من قيمة محفوظة */
                 var rest = Math.max(0, net - paid);
                 gTot += tot; gDisc += disc; gNet += net; gPaid += paid; gRest += rest;
                 BK_INV_SUMMARY[ic.name] = { total: tot, disc: disc, net: net, paid: paid };
