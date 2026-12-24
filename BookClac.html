@@ -7149,7 +7149,7 @@ mktbPaintBadge();
           if (r.origPub && String(r.origPub) !== String(r.pub || '')) pT = (pT ? pT + ' • ' : '') + 'الأصل ' + r.origPub;
           if (r.origQty && String(r.origQty) !== String(r.qty || '')) qT = 'كانت ' + r.origQty;
         } catch (eD) {}
-        var put = function (b, t) { if (!b) return; if (t) { b.style.display = 'block'; b.textContent = '⚠ ' + t; } else { b.style.display = 'none'; b.textContent = ''; } };
+        var put = function (b, t) { if (!b) return; if (t) { b.style.display = 'block'; b.textContent = (/^⚠/.test(t) ? t : '⚠ ' + t); } else { b.style.display = 'none'; b.textContent = ''; } };
         var area = el.querySelector('.bkLinkArea');
         var needPick = false;
         try {
