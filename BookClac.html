@@ -6971,6 +6971,14 @@ mktbPaintBadge();
     }
     var nm = String(row.name || '').trim();
     if (!nm) return null;
+    /* 1) مطابقة الاسم زي ما هو مكتوب في الفاتورة بالحرف (مسافات بس) */
+    var nmFlat = nm.replace(/\s+/g, ' ');
+    for (var e = 0; e < list.length; e++) {
+      var ex = list[e]; if (!ex) continue;
+      var exRaw = String(ex.rawName == null ? '' : ex.rawName).replace(/\s+/g, ' ').trim();
+      var exTtl = String(ex.title == null ? '' : ex.title).replace(/\s+/g, ' ').trim();
+      if (exRaw === nmFlat || exTtl === nmFlat) return ex;
+    }
     var n = nvNorm(nm);
     var cands = list.filter(function (it) {
       if (!it) return false;
@@ -7280,6 +7288,57 @@ mktbPaintBadge();
       }, 0);
     } catch (ePR) {}
 
+    /* تحديث سطر واحد في مكانه من غير إعادة رسم اللوحة كلها */
+    function bkRowEl(idx) { return ov.querySelector('.bkNiRow[data-i="' + idx + '"]'); }
+    function bkFillSelect(sel, options, val) {
+      if (!sel) return;
+      var want = String(val == null ? '' : val);
+      var html = '<option value="">—</option>';
+      (options || []).forEach(function (o) {
+        var v = String(o == null ? '' : o);
+        html += '<option value="' + esc(v) + '"' + (v === want ? ' selected' : '') + '>' + esc(v) + '</option>';
+      });
+      if (want && (options || []).indexOf(want) === -1) html += '<option value="' + esc(want) + '" selected>' + esc(want) + '</option>';
+      html += '<option value="__new">＋ جديد…</option>';
+      sel.innerHTML = html;
+      if (sel.value !== want && want) sel.value = want;
+    }
+    function bkRebuildRowCombos(el, r) {
+      if (!el || !r) return;
+      var list = (typeof data === 'function') ? data() : [];
+      var pubs = uniq(list.map(function (i) { return i && i.publisher; }));
+      var subsAll = uniq(list.map(function (i) { return i && i.subject; }));
+      var grsAll = uniq(list.map(function (i) { return i && (i.grade || i.grade2); }));
+      var subsR = r.pubName ? uniq(list.filter(function (i) { return i && i.publisher === r.pubName; }).map(function (i) { return i.subject; })) : subsAll;
+      if (!subsR.length) subsR = subsAll;
+      var grsR = uniq(list.filter(function (i) {
+        return i && (!r.pubName || i.publisher === r.pubName) && (!r.subjName || i.subject === r.subjName);
+      }).map(function (i) { return i.grade || i.grade2; }));
+      if (!grsR.length) grsR = grsAll;
+      bkFillSelect(el.querySelector('select[data-k="pub"]'), pubs, r.pubName);
+      bkFillSelect(el.querySelector('select[data-k="subj"]'), subsR, r.subjName);
+      bkFillSelect(el.querySelector('select[data-k="grade"]'), grsR, r.gradeName);
+    }
+    function bkRefreshRowInPlace(idx, opts) {
+      var el = bkRowEl(idx), r = NV.rows[idx];
+      if (!el || !r) return;
+      opts = opts || {};
+      var nameInp = el.querySelector('input[data-k="name"]');
+      if (nameInp && document.activeElement !== nameInp) nameInp.value = r.name == null ? '' : r.name;
+      var pi = el.querySelector('input[data-k="pubPrice"]');
+      if (pi && document.activeElement !== pi) pi.value = r.pub == null ? '' : r.pub;
+      var ci = el.querySelector('input[data-k="covPrice"]');
+      if (ci && document.activeElement !== ci) ci.value = r.cov == null ? '' : r.cov;
+      var qv = el.querySelector('input[data-k="qty"]');
+      if (qv && document.activeElement !== qv) qv.value = r.qty == null ? '' : r.qty;
+      var dv = el.querySelector('input[data-k="discPct"]');
+      if (dv && document.activeElement !== dv && r.disc != null && String(dv.value) !== String(r.disc)) dv.value = r.disc;
+      if (opts.rebuildCombos) bkRebuildRowCombos(el, r);
+      bkSyncCombos();
+      bkRowsTotals();
+      bkDiffNotes();
+      try { bkTotRecalc(); } catch (e0) {}
+    }
     function bkRowsTotals() {
       var rows = ov.querySelectorAll('.bkNiRow');
       for (var i = 0; i < rows.length; i++) {
@@ -7594,8 +7653,9 @@ mktbPaintBadge();
         else r.gradeName = vsel;
         r.manualName = true;
         var parts = [r.pubName, r.subjName, r.gradeName].filter(function (x) { return String(x || '').trim(); });
-        if (parts.length) r.name = parts.join(' ');
-        renderPanel();
+        /* الاسم اللي جاي من الفاتورة مايتغيّرش من الكومبو — بيتخزن زي ما هو عشان يطابق الفواتير الجاية */
+        if (parts.length && !r.fromInvoice) r.name = parts.join(' ');
+        bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true });
         return;
       }
       else if (k === 'code') {
@@ -7609,7 +7669,7 @@ mktbPaintBadge();
           if (!r.pub) { var ep = it2.purchasePrice || it2.priceBefore || it2.priceAfter || ''; if (ep !== '' && isFinite(Number(ep))) r.pub = fmt2(ep); }
           if (!r.cov) { var ec = it2.priceAfter || it2.coverPriceInput || ''; if (ec !== '' && isFinite(Number(ec))) r.cov = fmt2(ec); }
         }
-        renderPanel();
+        bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true });
         return;
       }
       else if (k === 'newName') {
@@ -7631,7 +7691,7 @@ mktbPaintBadge();
         } else if (isFinite(pBase) && pBase > 0) {
           r.cov = fmt2(Math.floor((pBase / (1 - dd / 100)) * 100) / 100);
         }
-        renderPanel();
+        bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')));
         return;
       }
       else if (k === 'qty') { r.qty = el.value; }
@@ -7704,9 +7764,9 @@ mktbPaintBadge();
           var known2 = bkPubDiscOf(r.pubName);
           if (known2 != null) r.disc = known2;
         }
-        renderPanel(); return;
+        bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true }); return;
       }
-      if (k === 'subjName') { r.subjName = el.value; renderPanel(); return; }
+      if (k === 'subjName') { r.subjName = el.value; bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true }); return; }
       if (k === 'gradeName') r.gradeName = el.value;
     });
     ov.addEventListener('keydown', function (ev) {
@@ -9316,6 +9376,8 @@ mktbPaintBadge();
     (orows || []).forEach(function (r) {
       var it = findItem(r);
       r.match = it;
+      /* اسم السطر جاي من الفاتورة: يتخزن بالحرف ومايتغيّرش من الكومبو */
+      if (String(r.name || '').trim()) r.fromInvoice = true;
       if (it) {
         if (!r.name) r.name = String(it.rawName || it.title || '');
         r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
