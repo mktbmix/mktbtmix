@@ -4554,6 +4554,9 @@ function bkHBarBind() {
             x = x.replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A').replace(/\u0624/g, '\u0648').replace(/\u0621/g, '');
             x = x.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
             x = x.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+            /* قاموس المرادفات (على مستوى الكلمة) */
+            x = x.replace(/(^|\s)(القمه|قمه)(?=\s|$)/g, '$1توب');
+            x = x.replace(/(^|\s)(بلاس|بلص)(?=\s|$)/g, '$1بلس');
             return x.toLowerCase().replace(/\s+/g, ' ').trim();
         }
         function bkKey(t) { var k = bkNorm(t); if (k.length > 3 && k.indexOf('ال') === 0) k = k.slice(2); return k; }
@@ -4853,6 +4856,9 @@ mktbPaintBadge();
     s = s.replace(/\u0624/g, '\u0648');
     s = s.replace(/\u0621/g, '');
     s = s.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+    /* قاموس المرادفات (على مستوى الكلمة) */
+    s = s.replace(/(^|\s)(القمه|قمه)(?=\s|$)/g, '$1توب');
+    s = s.replace(/(^|\s)(بلاس|بلص)(?=\s|$)/g, '$1بلس');
     return s.toLowerCase().replace(/\s+/g, ' ').trim();
   }
 
@@ -4960,7 +4966,8 @@ mktbPaintBadge();
    ['علوم', ['علوم', 'ساينس', 'science']],
    ['دراسات', ['دراسات', 'سوشيال', 'اجتماعيات', 'social', 'مواد', 'المواد']],
    ['دين', ['دين', 'تربيه دينيه', 'religion']],
-   ['بلس', ['بلس', 'بلاس', 'plus']],
+   ['بلس', ['بلس', 'بلاس', 'بلص', 'plus']],
+   ['توب', ['توب', 'القمه', 'قمه', 'top']],
    ['ستيب اهيد', ['ستيب اهيد', 'ستيب أهيد', 'استب هيد', 'استبهد', 'استب', 'ستيب', 'ستب', 'step ahead', 'stepahead', 'step', 'ahead']]].forEach(function (g) {
     var all = g[1].map(norm);
     all.forEach(function (v) { SUBJ_SYN[v] = all; });
@@ -6586,6 +6593,9 @@ mktbPaintBadge();
 
   function bkSyn(x) {
     var s = String(x == null ? '' : x);
+    /* قاموس المرادفات (على مستوى الكلمة) */
+    s = s.replace(/(^|\s)(القمه|قمه)(?=\s|$)/g, '$1توب');
+    s = s.replace(/(^|\s)(بلاس|بلص)(?=\s|$)/g, '$1بلس');
     s = s.replace(/رياضيات|رياضه|رياضة|ماث|ماس/g, 'حساب');
     s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
     s = s.replace(/لافي\s*الكتب\s*رو[ويى]/g, 'لافي').replace(/لافى\s*الكتب\s*رو[ويى]/g, 'لافي');
