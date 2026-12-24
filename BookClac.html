@@ -8737,6 +8737,37 @@ mktbPaintBadge();
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
   }
+  /* آخر فاتورة كانت إيه واللي جاية هتبقى رقم كام */
+  function bkSeqNote() {
+    var el = document.getElementById('bkUpSeq');
+    if (!el) return;
+    try {
+      if (typeof originalExcelData === 'undefined' || !originalExcelData) { el.textContent = ''; return; }
+      var wb = XLSX.read(new Uint8Array(originalExcelData), { type: 'array' });
+      var names = [];
+      var sum = wb.Sheets['ملخص الفواتير'];
+      if (sum) {
+        var a = XLSX.utils.sheet_to_json(sum, { header: 1, raw: true });
+        for (var i = 1; i < a.length; i++) {
+          var n = String((a[i] || [])[0] || '').trim();
+          if (n && bkIsInvName(n) && names.indexOf(n) === -1) names.push(n);
+        }
+      }
+      var main = wb.Sheets[wb.SheetNames[0]];
+      if (main) {
+        var hd = (XLSX.utils.sheet_to_json(main, { header: 1, raw: true })[0]) || [];
+        hd.forEach(function (x) { x = String(x || '').trim(); if (bkIsInvName(x) && names.indexOf(x) === -1) names.push(x); });
+      }
+      var maxNum = 0, last = '';
+      names.forEach(function (nm) {
+        var m = String(nm).match(/(?:فاتورة شراء|شراء)\s*-?\s*(\d+)/);
+        if (m) { var v = parseInt(m[1], 10); if (v >= maxNum) { maxNum = v; last = nm; } }
+      });
+      el.textContent = names.length
+        ? ('آخر فاتورة كانت: ' + last + ' — اللي جاية هتبقى شراء' + (maxNum + 1))
+        : 'مفيش فواتير لسه — دي هتبقى شراء1';
+    } catch (e) { el.textContent = ''; }
+  }
   function openUpload(force) {
     var ov = document.getElementById('bkUpOv');
     if (!ov) {
@@ -8747,6 +8778,7 @@ mktbPaintBadge();
         '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">📤 ارفع الفاتورة للمراجعة</div>' +
         '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:8px">اختار ملف الفاتورة (PDF أو صورة). بيتحفظ في المستودع، وأنا بقراه وأرجّع السطور هنا لوحدها.</div>' +
         '<input type="file" id="bkUpFile" accept="application/pdf,image/*" style="width:100%;font-family:inherit;font-size:12px;font-weight:800;padding:8px;border:1.5px dashed #94a3b8;border-radius:10px;background:#f8fafc">' +
+        '<div id="bkUpSeq" style="font-size:10.5px;color:#64748b;font-weight:800;margin-top:5px;line-height:1.7"></div>' +
         '<div id="bkUpStatus" style="font-size:12px;font-weight:900;margin-top:9px;color:#334155;line-height:1.8"></div>' +
         '<div style="display:flex;gap:7px;margin-top:9px">' +
         '<button type="button" id="bkUpGo" style="flex:1;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">ارفع</button>' +
@@ -8780,6 +8812,7 @@ mktbPaintBadge();
     }
     ov.style.display = 'flex';
     document.getElementById('bkUpStatus').innerHTML = '';
+    try { bkSeqNote(); } catch (eSeq) {}
     if (!force) openUploadCheck();
     else bkUpStatus('ارفع الفاتورة الجديدة من تحت.');
   }
