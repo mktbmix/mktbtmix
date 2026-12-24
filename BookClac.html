@@ -6971,6 +6971,24 @@ mktbPaintBadge();
           if (!r.gradeName && gAuto.grade) r.gradeName = gAuto.grade;
         } catch (eG) {}
       }
+      /* مطابقة بالاسم من قوائم الدار/المادة/الصف لو لسه فاضية (سطور قراءة الفاتورة) */
+      if (!r.pubName || !r.subjName || !r.gradeName) {
+        try {
+          var nm2 = nvNorm(r.name || '');
+          var pickFrom = function (list) {
+            var best = '';
+            (list || []).forEach(function (o) {
+              var label = (typeof o === 'string') ? o : (o && (o.name || o.label || o.value)) || '';
+              var t = nvNorm(label);
+              if (t && t.length > 1 && nm2.indexOf(t) > -1 && t.length > best.length) best = label;
+            });
+            return best;
+          };
+          if (!r.pubName) r.pubName = pickFrom(pubs);
+          if (!r.subjName) r.subjName = pickFrom(subsR && subsR.length ? subsR : subs);
+          if (!r.gradeName) r.gradeName = pickFrom(grsR && grsR.length ? grsR : grs);
+        } catch (eP) {}
+      }
       if (it) {
         if (!r.pubName && it.pub) r.pubName = it.pub;
         if (!r.subjName && (it.subj || it.subject)) r.subjName = it.subj || it.subject;
