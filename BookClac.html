@@ -7165,6 +7165,16 @@ mktbPaintBadge();
           }
         } catch (eU) {}
         if (needPick) {
+          if (area && !area.getAttribute('data-built')) {
+            area.style.display = 'block';
+            area.innerHTML = '<button type="button" data-pick="' + idx + '">🔍 اربط بصنف مسجل</button>';
+            area.setAttribute('data-built', '1');
+          }
+        } else if (area) {
+          area.style.display = 'none';
+          area.removeAttribute('data-built');
+          area.innerHTML = '';
+        }
         put(bN, nT); put(bP, pT); put(bQ, qT);
         if (nT && nT.indexOf('كان «') === 0) { var mOld = nT.match(/كان «([^»]+)»/); if (mOld) oldNames.push('الاسم كان: ' + mOld[1]); }
         if (pT) { var mP = pT.match(/كان ([0-9.]+)/); if (mP) oldNames.push('السعر كان: ' + mP[1]); }
