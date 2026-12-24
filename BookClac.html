@@ -929,7 +929,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 /* «لقب الصف الدراسي» = عمود B (للعرض)، و«الصف الدراسي» = عمود G (رمز للمقارنات) */
                 let gradeNameRaw = String((row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف']) == null ? '' : (row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف'])).trim();
                 let gradeCodeVal = String(row['الصف الدراسي'] == null ? '' : row['الصف الدراسي']).trim();
-                let gradeVal = gradeCodeVal || gradeNameRaw || 'أخرى';
+                let gradeVal = gradeNameRaw || gradeCodeVal || 'أخرى';   /* العرض من B («لقب الصف الدراسي»)، والمفتاح/المقارنة من gradeCode (G) */
                 let publisherVal = row['دار نشر'] || row['دار النشر'] || 'غير محدد';
                 let subjectVal = row['مادة'] || row['المادة'] || 'عام';
                 let titleVal = row['اسم الكتاب'] || row['الكتاب'] || `${publisherVal} ${subjectVal} ${gradeVal}`.trim();
