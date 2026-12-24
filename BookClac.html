@@ -3955,7 +3955,7 @@ function bkHBarBind() {
         }
         function bkTripleKey(it) {
             if (!it) return '';
-            return bkKey(it.publisher) + '|' + bkKey(it.subject) + '|' + bkGradeKey(it.grade2 || it.grade);
+            return bkKey(it.publisher) + '|' + bkKey(it.subject) + '|' + bkGradeKey(it.gradeCode || it.grade || it.grade2);
         }
         function bkAllItemsPool() {
             var pool = (BK_NEW_ITEMS || []).slice();
