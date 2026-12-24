@@ -9379,23 +9379,98 @@ mktbPaintBadge();
     return ATT_DIR + '/invoice-' + codeOf(name) + '-' + stamp + (ext || '.pdf');
   }
   function footMsg(t) { var el = document.getElementById('invImgFoot'); if (el) el.textContent = t; }
-  function saveAtt(u8, fileName, sheetName) {
-    var ext = /\.pdf$/i.test(fileName) ? '.pdf' : (/\.(jpe?g|png)$/i.test(fileName) ? fileName.replace(/.*(\.[a-z]+)$/i, '$1').toLowerCase() : '.bin');
-    var path = attPath(sheetName, ext);
-    footMsg('⏳ بحفظ الصورة مع الفاتورة…');
-    return ghPut(path, b64FromBytes(u8), 'صورة فاتورة: ' + sheetName).then(function (r) {
-      if (!r.ok) { footMsg('⚠️ الصورة اتعرضت بس ماتحفظتش — ' + (r.message || '')); return; }
-      return readLinks().then(function (L) {
-        var o = {}; for (var k in L) o[k] = L[k];
-        o[sheetName] = path;
-        return writeLinks(o);
-      }).then(function (w) {
-        if (w && w.ok === false) { footMsg('⚠️ الصورة اتحفظت بس الربط ماحصلش — ' + (w.message || '')); return; }
-        S.src = path;
-        var el = document.getElementById('invImgSrc'); if (el) el.textContent = path.split('/').pop();
-        footMsg('✅ اتحفظت مع الفاتورة — هتفتح لوحدها المرة الجاية');
+  /* اسم ملف آمن من اسم الفاتورة: fatoura-1-18-12-2026-08-39.pdf */
+  function safeFileName(sheetName, ext) {
+    var t = String(sheetName || '').replace(/^فاتورة شراء\s*-\s*/, '').trim();
+    t = t.replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+    return 'fatoura-' + (t || 'invoice') + (ext || '.pdf');
+  }
+  /* بصمة الملف زي ما GitHub بيحسبها — للمقارنة من غير تحميل */
+  function gitBlobSha(u8) {
+    try {
+      var head = new TextEncoder().encode('blob ' + u8.length + '\u0000');
+      var all = new Uint8Array(head.length + u8.length);
+      all.set(head, 0); all.set(u8, head.length);
+      return crypto.subtle.digest('SHA-1', all).then(function (d) {
+        return [].slice.call(new Uint8Array(d)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      });
+    } catch (e) { return Promise.resolve(''); }
+  }
+  function listImages() {
+    var imgs = function (items, dir) {
+      return (items || []).filter(function (f) { return /\.(pdf|jpe?g|png)$/i.test(f.name); })
+        .map(function (f) { return { name: f.name, sha: f.sha, path: dir + '/' + f.name, size: f.size }; });
+    };
+    return ghList('invoices').then(function (r1) {
+      return ghList('invoices/att').then(function (r2) {
+        return imgs(r1.ok ? r1.items : [], 'invoices').concat(imgs(r2.ok ? r2.items : [], 'invoices/att'));
       });
     });
+  }
+  function saveAtt(u8, fileName, sheetName) {
+    var ext = /\.pdf$/i.test(fileName) ? '.pdf' : (/\.(jpe?g|png)$/i.test(fileName) ? fileName.replace(/.*(\.[a-z]+)$/i, '$1').toLowerCase() : '.bin');
+    footMsg('⏳ بشوف الصورة دي مرفوعة قبل كده…');
+    return gitBlobSha(u8).then(function (sha) {
+      return listImages().then(function (list) {
+        var dup = sha ? list.filter(function (f) { return f.sha === sha; })[0] : null;
+        return readLinks().then(function (L) {
+          if (dup) {
+            if (L[sheetName] === dup.path) {
+              footMsg('⚠️ الصورة دي هي نفسها المربوطة بالفاتورة — مش هترفع تاني');
+              return { ok: false, dup: true };
+            }
+            var o1 = {}; for (var k in L) o1[k] = L[k];
+            o1[sheetName] = dup.path;
+            return writeLinks(o1).then(function (w) {
+              if (w && w.ok === false) { footMsg('⚠️ الصورة موجودة بس الربط ماحصلش — ' + (w.message || '')); return { ok: false }; }
+              S.src = dup.path;
+              var el = document.getElementById('invImgSrc'); if (el) el.textContent = dup.path.split('/').pop();
+              var rp = document.getElementById('invImgReplace'); if (rp) rp.style.display = 'inline-block';
+              footMsg('✅ الصورة دي كانت محفوظة أصلاً — اتربطت من مكانها من غير ما ترفع نسخة جديدة');
+              return { ok: true, linked: true };
+            });
+          }
+          var path = 'invoices/att/' + safeFileName(sheetName, ext);
+          var existing = list.filter(function (f) { return f.path === path; })[0];
+          footMsg('⏳ بحفظ الصورة مع الفاتورة…');
+          return ghPut(path, b64FromBytes(u8), 'صورة فاتورة: ' + sheetName).then(function (r) {
+            if (!r.ok) { footMsg('⚠️ الصورة اتعرضت بس ماتحفظتش — ' + (r.message || '')); return { ok: false }; }
+            return readLinks().then(function (L2) {
+              var o = {}; for (var k2 in L2) o[k2] = L2[k2];
+              o[sheetName] = path;
+              return writeLinks(o);
+            }).then(function (w) {
+              if (w && w.ok === false) { footMsg('⚠️ الصورة اتحفظت بس الربط ماحصلش — ' + (w.message || '')); return { ok: false }; }
+              S.src = path;
+              var el2 = document.getElementById('invImgSrc'); if (el2) el2.textContent = path.split('/').pop();
+              var rp2 = document.getElementById('invImgReplace'); if (rp2) rp2.style.display = 'inline-block';
+              footMsg('✅ اتحفظت مع الفاتورة — هتفتح لوحدها المرة الجاية');
+              return { ok: true, uploaded: true };
+            });
+          });
+        });
+      });
+    });
+  }
+  /* اختيار صورة من الجهاز (زرار ظاهر — من غير popup) */
+  function pickImage() {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'application/pdf,image/*';
+    inp.style.display = 'none';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      f.arrayBuffer().then(function (buf) {
+        var u8 = new Uint8Array(buf);
+        document.getElementById('invImgSrc').textContent = f.name;
+        loadBytes(u8, /\.pdf$/i.test(f.name) ? 'pdf' : 'img');
+        saveAtt(u8, f.name, S.name);
+      });
+    };
+    document.body.appendChild(inp);
+    inp.click();
+    setTimeout(function () { if (inp.parentNode) inp.parentNode.removeChild(inp); }, 60000);
   }
 
   /* ---------- مطابقة اسم الشيت بملف الفاتورة المرفوع ---------- */
@@ -9471,6 +9546,7 @@ mktbPaintBadge();
           '<button type="button" id="invImgPrev" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:40px;height:34px;font-size:14px;cursor:pointer">‹</button>' +
           '<span id="invImgPage" style="font-size:12px;font-weight:900;color:#475569;min-width:88px;text-align:center">—</span>' +
           '<button type="button" id="invImgNext" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:40px;height:34px;font-size:14px;cursor:pointer">›</button>' +
+          '<button type="button" id="invImgReplace" style="display:none;border:1.5px solid #cbd5e1;background:#fff;color:#0f766e;border-radius:9px;height:34px;padding:0 9px;font-family:inherit;font-size:11.5px;font-weight:900;cursor:pointer">🔄 استبدال الصورة</button>' +
           '<span id="invImgSrc" style="flex:1;font-size:10.5px;font-weight:800;color:#94a3b8;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
         '</div>' +
         '<div id="invImgBody" style="flex:1;overflow:auto;background:#eef2f6;padding:8px;box-sizing:border-box;-webkit-overflow-scrolling:touch"></div>' +
@@ -9483,6 +9559,7 @@ mktbPaintBadge();
     ov.querySelector('#invImgOut').onclick = function () { zoomBy(1 / 1.35); };
     ov.querySelector('#invImgSplit').onclick = function () { setSplit(!S.split); };
     ov.querySelector('#invImgPrev').onclick = function () { goPage(-1); };
+    ov.querySelector('#invImgReplace').onclick = function () { pickImage(); };
     ov.querySelector('#invImgNext').onclick = function () { goPage(1); };
 
     var body = ov.querySelector('#invImgBody');
@@ -9527,6 +9604,7 @@ mktbPaintBadge();
   }
 
   function missing(extra) {
+    var rp0 = document.getElementById('invImgReplace'); if (rp0) rp0.style.display = 'none';
     document.getElementById('invImgFoot').textContent = 'الصورة مش محفوظة — اختار الملف من جهازك وهيعرض هنا فورًا.';
     bodyMsg('<div style="max-width:380px;margin:26px auto;background:#fff;border:1.5px dashed #cbd5e1;border-radius:14px;padding:16px;text-align:center">' +
       '<div style="font-size:32px;line-height:1">🖼️</div>' +
@@ -9536,19 +9614,8 @@ mktbPaintBadge();
       '<button type="button" id="invImgPick" style="width:100%;margin-top:11px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13.5px;padding:12px;cursor:pointer">📂 ارفع صورة الفاتورة من جهازك</button>' +
       '<input type="file" id="invImgFile" accept="application/pdf,image/*" style="display:none">' +
       '</div>');
-    var pick = document.getElementById('invImgPick'), inp = document.getElementById('invImgFile');
-    pick.onclick = function () { inp.click(); };
-    inp.onchange = function () {
-      var f = inp.files && inp.files[0];
-      if (!f) return;
-      f.arrayBuffer().then(function (buf) {
-        var u8 = new Uint8Array(buf);
-        S.src = f.name;
-        document.getElementById('invImgSrc').textContent = f.name;
-        loadBytes(u8, /\.pdf$/i.test(f.name) ? 'pdf' : 'img');
-        saveAtt(u8, f.name, S.name);
-      });
-    };
+    var pick = document.getElementById('invImgPick');
+    pick.onclick = function () { pickImage(); };
   }
 
   function loadBytes(u8, kind) {
