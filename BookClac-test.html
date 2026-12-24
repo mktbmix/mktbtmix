@@ -8781,6 +8781,7 @@ mktbPaintBadge();
       if (nmEl && !window.__bkNameEdited) nmEl.value = 'شراء' + nextNo + '-' + bkInvStamp();
     } catch (e) { el.textContent = ''; }
   }
+  window.__bkOpenUpload = function (f) { return openUpload(f); };
   function openUpload(force) {
     var ov = document.getElementById('bkUpOv');
     if (!ov) {
@@ -10076,9 +10077,18 @@ mktbPaintBadge();
 
   /* ---------- فتح النافذة (نفس نافذة الرفع) ---------- */
   function openCam() {
-    var up = document.getElementById('bkUpBtn');
-    if (!up) { alert('شاشة الرفع مش ظاهرة دلوقتي — افتح «رفع فاتورة» الأول.'); return; }
-    up.click();
+    window.__camDbg = [];
+    var tries = 0;
+    (function open() {
+      tries++;
+      window.__camDbg.push('try' + tries);
+      if (window.__bkOpenUpload) { try { window.__bkOpenUpload(false); } catch (e) { window.__camDbg.push('err:' + e.message); } }
+      else { var up = document.getElementById('bkUpBtn'); if (up) up.click(); }
+      if (document.getElementById('bkUpOv') || tries >= 6) return inject();
+      setTimeout(open, 180);
+    })();
+  }
+  function inject() {
     setTimeout(function () {
       var ov = document.getElementById('bkUpOv');
       if (!ov) { alert('مش عارف أفتح نافذة الرفع.'); return; }
