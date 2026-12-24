@@ -7167,6 +7167,9 @@ mktbPaintBadge();
         p0.style.display = '';
         var r1 = imgRows(); if (r1) r1.style.maxHeight = '30vh';
         imgBtn('\u2b06\ufe0f \u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u0635\u0648\u0631\u0629');
+        if (IMG.timer) { clearInterval(IMG.timer); IMG.timer = null; }
+        IMG.bound = false;
+        wireImg();
         bindPan();
         if (IMG.ready && IMG.doc) { renderImgPage(); } else { loadImg(imgName()); }
       }, 0);
@@ -7700,8 +7703,9 @@ mktbPaintBadge();
     setTimeout(function () { IMG.z = fitZ(); IMG.tx = 0; IMG.ty = 0; applyT(); }, 60);
   }
   function bindPan() {
-    if (IMG.bound) return;
     var b = imgBody(); if (!b) return;
+    if (b.getAttribute('data-panb') === '1') return;
+    b.setAttribute('data-panb', '1');
     IMG.bound = true;
     var start = null, pinch = null;
     function dist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
@@ -7723,9 +7727,12 @@ mktbPaintBadge();
     }, { passive: false });
     b.addEventListener('touchend', function () { start = null; pinch = null; }, { passive: true });
     /* ماوس للكمبيوتر */
-    b.addEventListener('mousedown', function (e) { start = { x: e.clientX - IMG.tx, y: e.clientY - IMG.ty }; e.preventDefault(); });
-    window.addEventListener('mousemove', function (e) { if (!start) return; IMG.tx = e.clientX - start.x; IMG.ty = e.clientY - start.y; applyT(); });
-    window.addEventListener('mouseup', function () { start = null; });
+    b.addEventListener('mousedown', function (e) { IMG._drag = { x: e.clientX - IMG.tx, y: e.clientY - IMG.ty }; start = { x: IMG._drag.x, y: IMG._drag.y }; e.preventDefault(); });
+    if (!window.__bkPanWin) {
+      window.__bkPanWin = true;
+      window.addEventListener('mousemove', function (e) { if (!IMG._drag) return; IMG.tx = e.clientX - IMG._drag.x; IMG.ty = e.clientY - IMG._drag.y; applyT(); });
+      window.addEventListener('mouseup', function () { IMG._drag = null; });
+    }
     b.addEventListener('wheel', function (e) { e.preventDefault(); IMG.z = Math.max(0.15, Math.min(6, IMG.z * (e.deltaY < 0 ? 1.12 : 0.9))); applyT(); }, { passive: false });
   }
   function imgName() {
