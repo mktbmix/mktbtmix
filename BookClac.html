@@ -926,9 +926,10 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             excelJSWorksheet = excelJSWorkbook.worksheets[0];
             
             globalExcelData = globalExcelData.map((row, index) => {
-                /* الصف بقى جاي من عمود «الصف» (B) بالاسم الكامل زي ما هو في الشيت */
-                let gradeNameRaw = String(row['الصف'] == null ? '' : row['الصف']).trim();
-                let gradeVal = gradeNameRaw || String(row['الصف الدراسي'] == null ? '' : row['الصف الدراسي']).trim() || 'أخرى';
+                /* «لقب الصف الدراسي» = عمود B (للعرض)، و«الصف الدراسي» = عمود G (رمز للمقارنات) */
+                let gradeNameRaw = String((row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف']) == null ? '' : (row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف'])).trim();
+                let gradeCodeVal = String(row['الصف الدراسي'] == null ? '' : row['الصف الدراسي']).trim();
+                let gradeVal = gradeCodeVal || gradeNameRaw || 'أخرى';
                 let publisherVal = row['دار نشر'] || row['دار النشر'] || 'غير محدد';
                 let subjectVal = row['مادة'] || row['المادة'] || 'عام';
                 let titleVal = row['اسم الكتاب'] || row['الكتاب'] || `${publisherVal} ${subjectVal} ${gradeVal}`.trim();
@@ -943,7 +944,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 let priceAfterNum;
                 if (isFinite(rawAfterNum)) {
                     priceAfterNum = rawAfterNum;
-                } else if (String(row['الصف'] || '').trim() === 'كتب التأسيس') {
+                } else if (String((row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف']) || '').trim() === 'كتب التأسيس') {
                     priceAfterNum = priceBeforeNum;
                 } else {
                     priceAfterNum = priceBeforeNum * 0.85;
@@ -964,7 +965,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                     originalGrade: gradeVal,
                     grade: gradeVal,
                     grade2: gradeNameRaw || 'أخرى',
-                    gradeCode: String(row['الصف الدراسي'] == null ? '' : row['الصف الدراسي']).trim(),
+                    gradeCode: gradeCodeVal,
                     publisher: publisherVal,
                     subject: subjectVal,
                     title: titleVal,
@@ -979,7 +980,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                     purchasePrice: purchasePriceNum,
                     itemCode: String(row['كود الصنف'] == null ? '' : row['كود الصنف']).trim(),
                     publisherDiscount: (function () { let d = parseFloat(row['خصم الناشر']); return isFinite(d) ? d : null; })(),
-                    isFoundation: String(row['الصف'] || '').trim() === 'كتب التأسيس',
+                    isFoundation: String((row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف']) || '').trim() === 'كتب التأسيس',
                     purchasePriceInput: purchaseStartText,
                     purchasePriceStart: purchaseStartText,
                     coverPriceInput: coverStartText,
@@ -2716,7 +2717,7 @@ function bkHBarBind() {
                         let styleRow = existingRow || (insertAt - 1);  /* مصدر التنسيق */
                         let styleRowXml = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + styleRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
                         let stOf = function (col) { return getCellStyle(getCellXml(styleRowXml, col + styleRow)); };
-                        let cGrade2 = bkCol('الصف', 'A'), cName = bkCol('بيان الأصناف', 'B'), cCover = bkCol('سعر الغلاف', 'C');
+                        let cGrade2 = bkCol('لقب الصف الدراسي', '') || bkCol('الصف', 'B'), cName = bkCol('بيان الأصناف', 'B'), cCover = bkCol('سعر الغلاف', 'C');
                         let cAfter = bkCol('بعد الخصم', 'D'), cPpub = bkCol('دار نشر', 'E'), cSubj = bkCol('مادة', 'F');
                         let cGrade = bkCol('الصف الدراسي', 'G'), cDisc = bkCol('خصم الناشر', 'H'), cPur = bkCol('سعر الشراء', 'I');
                         let cSerial = bkCol('م', ''), cCode = bkCol('كود الصنف', '');
@@ -2741,7 +2742,7 @@ function bkHBarBind() {
                         }
                         cellsXml += buildInlineStringCell(cPpub + insertAt, stOf(cPpub), newIt.publisher || '');
                         cellsXml += buildInlineStringCell(cSubj + insertAt, stOf(cSubj), newIt.subject || '');
-                        cellsXml += buildInlineStringCell(cGrade + insertAt, stOf(cGrade), (newIt.gradeCode || bkGradeCodeFor(newIt.grade2 || newIt.grade) || ''));
+                        cellsXml += buildInlineStringCell(cGrade + insertAt, stOf(cGrade), (newIt.gradeCode || newIt.grade || bkGradeCodeFor(newIt.grade2) || ''));
                         if (newIt.publisherDiscount != null && isFinite(newIt.publisherDiscount)) {
                             cellsXml += buildNumberCell(cDisc + insertAt, stOf(cDisc), newIt.publisherDiscount);
                             var purVal = Math.round((coverVal - coverVal * Number(newIt.publisherDiscount) / 100) * 100) / 100;
@@ -3720,7 +3721,7 @@ function bkHBarBind() {
         }
         function bkIsRealItemRow(row) {
             if (!row) return false;
-            var grade = String(row['الصف'] == null ? '' : row['الصف']).trim();
+            var grade = String((row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف']) == null ? '' : (row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف'])).trim();
             var code = String(row['كود الصنف'] == null ? '' : row['كود الصنف']).trim();
             var name = String(row['بيان الأصناف'] || row['اسم الكتاب'] || '').trim();
             if (bkIsSummaryLabel(grade) || bkIsSummaryLabel(code)) return false;
@@ -3850,7 +3851,7 @@ function bkHBarBind() {
         }
         function bkItemKey(it) {
             if (!it) return '';
-            return bkNorm(bkItemNameForKey(it)) + '|' + bkGradeKey2(it.grade2) + '|' + bkGradeKey2(it.grade);
+            return bkNorm(bkItemNameForKey(it)) + '|' + bkNorm(it.grade2) + '|' + bkNorm(it.grade);
         }
         function bkFindSameItem(key, exceptItem) {
             if (!key) return null;
@@ -3892,7 +3893,7 @@ function bkHBarBind() {
             if (!item) return null;
             var myWords = bkNameWords(bkItemNameForKey(item));
             if (myWords.length < 2) return null;
-            var g2k = bkGradeKey2(item.grade2), gk = bkGradeKey2(item.grade);
+            var g2k = bkNorm(item.grade2), gk = bkNorm(item.grade);
             var pool = (BK_NEW_ITEMS || []).slice();
             (typeof globalExcelData !== 'undefined' && globalExcelData ? globalExcelData : []).forEach(function (it) {
                 if (it && pool.indexOf(it) === -1) pool.push(it);
@@ -3900,7 +3901,7 @@ function bkHBarBind() {
             var best = null, bestScore = 0;
             pool.forEach(function (it) {
                 if (!it || it === item) return;
-                if (bkGradeKey2(it.grade2) !== g2k || bkGradeKey2(it.grade) !== gk) return;   /* نفس الصف الدراسي */
+                if (bkNorm(it.grade2) !== g2k || bkNorm(it.grade) !== gk) return;   /* نفس الصف الدراسي */
                 var sc = bkNameSimilarity(myWords, bkNameWords(bkItemNameForKey(it)));
                 if (sc > bestScore) { bestScore = sc; best = it; }
             });
@@ -3954,7 +3955,7 @@ function bkHBarBind() {
         }
         function bkTripleKey(it) {
             if (!it) return '';
-            return bkKey(it.publisher) + '|' + bkKey(it.subject) + '|' + bkGradeKey2(it.grade2 || it.grade);
+            return bkKey(it.publisher) + '|' + bkKey(it.subject) + '|' + bkGradeKey(it.grade2 || it.grade);
         }
         function bkAllItemsPool() {
             var pool = (BK_NEW_ITEMS || []).slice();
@@ -7342,11 +7343,11 @@ mktbPaintBadge();
         }
         /* 6) مسجّل مرتين في الشيت بنفس الناشر/المادة/الصف */
         if (r.pubName && r.subjName && r.gradeName) {
-          var p0 = nvNorm(r.pubName), s0 = nvNorm(r.subjName), g0 = nvGKey(r.gradeName), dup2 = 0;
+          var p0 = nvNorm(r.pubName), s0 = nvNorm(r.subjName), g0 = nvNorm(r.gradeName), dup2 = 0;
           for (var z = 0; z < lstAll.length; z++) {
             var iz = lstAll[z]; if (!iz) continue;
             /* القاعدة المعتمدة: ناشر + مادة + صف (من غير شرط الاسم) */
-            if (nvNorm(iz.publisher || iz.pub || '') === p0 && nvNorm(iz.subject || iz.subj || '') === s0 && nvGKey(iz.grade2 || iz.grade || '') === g0) dup2++;
+            if (nvNorm(iz.publisher || iz.pub || '') === p0 && nvNorm(iz.subject || iz.subj || '') === s0 && nvNorm(iz.grade || iz.grade2 || '') === g0) dup2++;
           }
           if (dup2 > 1) { msgs.push('⚠ الصنف مسجّل مرتين في الشيت بنفس الناشر والمادة والصف'); needPick = true; }
         }
