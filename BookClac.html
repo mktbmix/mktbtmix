@@ -7183,6 +7183,30 @@ mktbPaintBadge();
           var totRow = bkNum2(r.total), q2 = bkNum2(r.qty || 1), calc = q2 * nowPrice * (1 - dv / 100);
           if (Math.abs(totRow - calc) > 0.02) { msgs.push('⚠ الإجمالي مش مطابق للسعر × الكمية (فرق حسابي)'); needCover = true; }
         }
+        /* دمج التنبيهات المتقاربة في تنبيه واحد بأقوى صياغة */
+        try {
+          var sug = '';
+          try { var fbn = findItemByName(nm); if (fbn) sug = String(fbn.rawName || fbn.title || '').trim(); } catch (eS) {}
+          var hasNameChg = msgs.indexOf('⚠ الاسم اتغير') > -1;
+          var hasPrice = false, hasDisc = false;
+          msgs = msgs.filter(function (m) {
+            if (m.indexOf('⚠ سعر الناشر مختلف') === 0) { hasPrice = true; return false; }
+            if (m.indexOf('⚠ الخصم مش 18%') === 0) { hasDisc = true; return false; }
+            return true;
+          });
+          if (hasPrice) {
+            var dd = bkNum2(r.discPct);
+            var mtxt = '⚠ سعر الناشر مختلف عن المسجّل' + (hasDisc ? ' — الخصم المحسوب ' + bkF2(dd) + '% مش 18%' : '');
+            msgs.unshift(mtxt);
+            needCover = true;
+          } else if (hasDisc) {
+            msgs.unshift('⚠ الخصم مش 18% (المحسوب ' + bkF2(bkNum2(r.discPct)) + '%)');
+          }
+          if (hasNameChg && sug) {
+            msgs = msgs.filter(function (m) { return m !== '⚠ الاسم اتغير'; });
+            msgs.unshift('⚠ الاسم اتغير — يمكن تقصد «' + sug + '»');
+          }
+        } catch (eM) {}
         var bN = el.querySelector('.bkDN'), bP = el.querySelector('.bkDP'), bQ = el.querySelector('.bkDQ');
         if (bN) { if (msgs.length) { bN.style.display = 'block'; bN.textContent = msgs.join(' • '); } else { bN.style.display = 'none'; bN.textContent = ''; } }
         if (bP) { bP.style.display = 'none'; bP.textContent = ''; }
