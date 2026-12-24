@@ -6962,6 +6962,20 @@ mktbPaintBadge();
         return i && (!r.pubName || i.publisher === r.pubName) && (!r.subjName || i.subject === r.subjName);
       }).map(function (i) { return i.grade || i.grade2; }));
       if (!grsR.length) grsR = grs;
+      /* تعبئة الكومبو بوكس تلقائيًا من اسم الصنف لو فاضية */
+      if (!r.pubName || !r.subjName || !r.gradeName) {
+        try {
+          var gAuto = guessCombo(r.name || '');
+          if (!r.pubName && gAuto.pub) r.pubName = gAuto.pub;
+          if (!r.subjName && gAuto.subj) r.subjName = gAuto.subj;
+          if (!r.gradeName && gAuto.grade) r.gradeName = gAuto.grade;
+        } catch (eG) {}
+      }
+      if (it) {
+        if (!r.pubName && it.pub) r.pubName = it.pub;
+        if (!r.subjName && (it.subj || it.subject)) r.subjName = it.subj || it.subject;
+        if (!r.gradeName && (it.grade || it.grade2)) r.gradeName = it.grade || it.grade2;
+      }
       var tag = !it ? '<span class="bkNiTag new">صنف جديد</span>'
         : (it.rawName && nvNorm(it.rawName) !== nvNorm(r.name)
           ? '<span class="bkNiTag upd">موجود — الاسم هيتحدّث</span>'
