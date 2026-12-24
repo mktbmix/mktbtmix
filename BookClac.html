@@ -7167,7 +7167,7 @@ mktbPaintBadge();
                   (nvNorm(iz.grade || iz.grade2 || '') === g0 || !nvNorm(iz.grade || iz.grade2 || ''))) { dupFlag = true; break; }
             }
           }
-          needPick = nmChanged || dupFlag;
+          needPick = dupFlag;
         } catch (eU) {}
         if (dupFlag) nT = (nT ? nT + ' • ' : '') + '⚠ صنف مكرر';
         if (needPick) {
