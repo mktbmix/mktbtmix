@@ -9254,6 +9254,7 @@ mktbPaintBadge();
 <script>
 /* ===== معاينة: زر «👁 الصورة» في نافذة مراجعة الفاتورة ===== */
 /* ===== معاينة: زر «👁 الصورة» في نافذة مراجعة الفاتورة ===== */
+/* ===== معاينة: زر «👁 الصورة» في نافذة مراجعة الفاتورة ===== */
 (function () {
   if (window.__INVIMG_ON) return 'already';
   window.__INVIMG_ON = 1;
@@ -9276,8 +9277,16 @@ mktbPaintBadge();
       var s = document.createElement('script');
       s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
       s.onload = function () {
-        try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
-        res(window.pdfjsLib);
+        var tries = 0;
+        (function waitLib() {
+          if (window.pdfjsLib && window.pdfjsLib.getDocument) {
+            try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
+            res(window.pdfjsLib);
+            return;
+          }
+          if (++tries > 60) { rej(new Error('مش عارف أحمّل عارض الـPDF')); return; }
+          setTimeout(waitLib, 150);
+        })();
       };
       s.onerror = function () { rej(new Error('مش عارف أحمّل عارض الـPDF')); };
       document.head.appendChild(s);
@@ -9543,6 +9552,7 @@ mktbPaintBadge();
     }
     bodyMsg('<div style="padding:26px;text-align:center;font-weight:900;color:#475569">بجهّز الصورة…</div>');
     ensurePdf().then(function (lib) {
+      if (!lib || !lib.getDocument) throw new Error('عارض الـPDF مش جاهز');
       return lib.getDocument({ data: u8.slice(0) }).promise;
     }).then(function (doc) {
       S.doc = doc; S.pages = doc.numPages; S.page = 1;
