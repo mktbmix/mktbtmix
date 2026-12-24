@@ -6850,7 +6850,18 @@ mktbPaintBadge();
     '.bkNiX{margin-inline-start:auto;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #cbd5e1;color:#64748b;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
     '.bkNiSub{font-size:12px;color:#475569;font-weight:700;margin-top:5px;line-height:1.7}' +
     '.bkNiBody{padding:12px 11px;max-height:58vh;overflow:auto;background:#dde3eb}' +
-    '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:14px;padding:12px;margin-bottom:14px;transition:all .25s ease;cursor:pointer}.bkNiRow:hover{border-color:#10b981;box-shadow:0 2px 4px rgba(16,185,129,.1)}' +
+    '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:9px;padding:4px 7px;margin-bottom:6px;transition:all .15s ease;display:grid;grid-auto-flow:column;grid-auto-columns:max-content;align-items:center;gap:6px;font-size:10.5px}' +
+    '.bkNiRow:hover{border-color:#10b981}' +
+    '.bkNiRow .bkNiHead,.bkNiRow .bkNiCombos,.bkNiRow .bkNiPrices{display:contents}' +
+    '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
+    '.bkNiRow .bkNiName{min-width:150px;max-width:190px;padding:5px 6px;font-size:11px;margin:0}' +
+    '.bkNiRow .bkNiCodeIn{width:52px;padding:4px 5px;font-size:11px}' +
+    '.bkNiRow .bkNiP{display:flex;flex-direction:column;gap:1px;margin:0}' +
+    '.bkNiRow .bkNiP b{font-size:8.5px;line-height:1.2;white-space:nowrap}' +
+    '.bkNiRow .bkNiIn{width:62px;padding:4px 5px;font-size:11px}' +
+    '.bkNiRow .bkNiDel{padding:2px 6px;font-size:11px}' +
+    '.bkNiRow .bkNiCodeWrap{display:flex;align-items:center;gap:3px}' +
+    '.bkNiRow .bkNiCodeLbl{font-size:9px}' +
     '.bkNiHead{display:flex;align-items:center;gap:7px;margin-bottom:10px}' +
     '.bkNiNum{width:21px;height:21px;border-radius:50%;background:#0f172a;color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
     '.bkNiCode{font-size:10.5px;font-weight:900;color:#0891b2;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
@@ -6949,6 +6960,7 @@ mktbPaintBadge();
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
         '<span class="bkNiCodeWrap" title="اضغط على الكود لتعديله"><span class="bkNiCodeLbl">كود</span><input class="bkNiCodeIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric"></span>' +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') + tag +
+        '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button></div>' +
         oldLine + '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subsR, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grsR, idx) + '</div>' +
@@ -7021,6 +7033,22 @@ mktbPaintBadge();
       '<button type="button" class="bkNiCancel" id="bkNiCancel">إلغاء</button></div></div></div>';
     document.body.appendChild(ov);
     NV.dom = ov;
+
+    function bkRowsTotals() {
+      var rows = ov.querySelectorAll('.bkNiRow');
+      for (var i = 0; i < rows.length; i++) {
+        var el = rows[i];
+        var q = parseFloat(String((el.querySelector('[data-k="qty"]') || {}).value || '1').replace(/[^0-9.\-]/g, '')) || 0;
+        var p = parseFloat(String((el.querySelector('[data-k="pubPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+        var dv = parseFloat(String((el.querySelector('[data-k="discPct"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+        var tot = q * p * (1 - dv / 100);
+        var cell = el.querySelector('.bkNiTot');
+        if (cell) cell.textContent = (Math.round(tot * 100) / 100).toFixed(2);
+      }
+    }
+    ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); });
+    ov.addEventListener('change', function () { setTimeout(bkRowsTotals, 0); });
+    setTimeout(bkRowsTotals, 0);
 
     function rowOf(el) { var r = el.closest('.bkNiRow'); return r ? NV.rows[Number(r.getAttribute('data-i'))] : null; }
 
