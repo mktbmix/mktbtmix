@@ -7110,6 +7110,19 @@ mktbPaintBadge();
           if (!r.gradeName && g2.grade) r.gradeName = g2.grade;
         }
       }
+      else if (k === 'pub' || k === 'subj' || k === 'grade') {
+        /* تغيير الكومبو يحدّث اسم الصنف فورًا عشان مايتخالفوش */
+        var vsel = String(el.value || '').trim();
+        if (vsel === '__new') { NV.editingNew = { idx: Number(el.closest('.bkNiRow').getAttribute('data-i')), key: k }; renderPanel(); return; }
+        if (k === 'pub') r.pubName = vsel;
+        else if (k === 'subj') r.subjName = vsel;
+        else r.gradeName = vsel;
+        r.manualName = true;
+        var parts = [r.pubName, r.subjName, r.gradeName].filter(function (x) { return String(x || '').trim(); });
+        if (parts.length) r.name = parts.join(' ');
+        renderPanel();
+        return;
+      }
       else if (k === 'code') {
         r.code = String(el.value || '').trim();
         var it2 = findItem(r);
