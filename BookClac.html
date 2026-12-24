@@ -6850,18 +6850,22 @@ mktbPaintBadge();
     '.bkNiX{margin-inline-start:auto;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #cbd5e1;color:#64748b;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
     '.bkNiSub{font-size:12px;color:#475569;font-weight:700;margin-top:5px;line-height:1.7}' +
     '.bkNiBody{padding:12px 11px;max-height:58vh;overflow:auto;background:#dde3eb}' +
-    '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:9px;padding:4px 7px;margin-bottom:6px;transition:all .15s ease;display:grid;grid-auto-flow:column;grid-auto-columns:max-content;align-items:center;gap:6px;font-size:10.5px}' +
+    '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:9px;padding:5px 7px;margin-bottom:7px;display:grid;grid-template-columns:auto 1fr auto auto;grid-auto-rows:min-content;gap:4px 6px;align-items:center;font-size:10.5px;max-width:100%;overflow:hidden}' +
     '.bkNiRow:hover{border-color:#10b981}' +
-    '.bkNiRow .bkNiHead,.bkNiRow .bkNiCombos,.bkNiRow .bkNiPrices{display:contents}' +
+    '.bkNiRow .bkNiHead{display:contents}' +
     '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
-    '.bkNiRow .bkNiName{min-width:150px;max-width:190px;padding:5px 6px;font-size:11px;margin:0}' +
-    '.bkNiRow .bkNiCodeIn{width:52px;padding:4px 5px;font-size:11px}' +
-    '.bkNiRow .bkNiP{display:flex;flex-direction:column;gap:1px;margin:0}' +
-    '.bkNiRow .bkNiP b{font-size:8.5px;line-height:1.2;white-space:nowrap}' +
-    '.bkNiRow .bkNiIn{width:62px;padding:4px 5px;font-size:11px}' +
-    '.bkNiRow .bkNiDel{padding:2px 6px;font-size:11px}' +
-    '.bkNiRow .bkNiCodeWrap{display:flex;align-items:center;gap:3px}' +
-    '.bkNiRow .bkNiCodeLbl{font-size:9px}' +
+    '.bkNiRow .bkNiCodeWrap{grid-column:1;grid-row:1;display:flex;align-items:center;gap:2px}' +
+    '.bkNiRow .bkNiCodeLbl{font-size:8.5px}' +
+    '.bkNiRow .bkNiCodeIn{width:46px;padding:3px 4px;font-size:10.5px}' +
+    '.bkNiRow .bkNiName{grid-column:2;grid-row:1;min-width:0;width:100%;box-sizing:border-box;padding:4px 6px;font-size:11px;margin:0}' +
+    '.bkNiRow .bkNiTot{grid-column:3;grid-row:1;font-weight:900;color:#065f46;font-size:11px;white-space:nowrap}' +
+    '.bkNiRow .bkNiDel{grid-column:4;grid-row:1;padding:2px 6px;font-size:11px}' +
+    '.bkNiRow .bkNiCombos{grid-column:1/5;grid-row:2;display:flex;gap:5px;min-width:0}' +
+    '.bkNiRow .bkNiCombos>*{flex:1 1 0;min-width:0}' +
+    '.bkNiRow .bkNiPrices{grid-column:1/5;grid-row:3;display:flex;gap:5px;min-width:0}' +
+    '.bkNiRow .bkNiP{display:flex;flex-direction:column;gap:1px;margin:0;flex:1 1 0;min-width:0}' +
+    '.bkNiRow .bkNiP b{font-size:8.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.bkNiRow .bkNiIn{width:100%;box-sizing:border-box;padding:4px 5px;font-size:11px}' +
     '.bkNiHead{display:flex;align-items:center;gap:7px;margin-bottom:10px}' +
     '.bkNiNum{width:21px;height:21px;border-radius:50%;background:#0f172a;color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
     '.bkNiCode{font-size:10.5px;font-weight:900;color:#0891b2;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
@@ -7023,9 +7027,10 @@ mktbPaintBadge();
           '<div style="display:flex;gap:6px;margin-bottom:6px">' +
             '<label style="flex:1;font-size:11px;font-weight:900;color:#065f46">الصافي<input id="bkTotNet" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #99f6e4;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left;background:#ecfdf5;color:#065f46"></label>' +
             '<label style="flex:1;font-size:11px;font-weight:900;color:#334155">المدفوع<input id="bkTotPaid" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left"></label>' +
+            '<label style="flex:1;font-size:11px;font-weight:900;color:#334155">رصيد سابق<input id="bkTotPrev" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left"></label>' +
           '</div>' +
           '<label style="display:block;font-size:11px;font-weight:900;color:#b91c1c">المتبقي<input id="bkTotRest" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #fecaca;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left;background:#fef2f2;color:#b91c1c"></label>' +
-          '<div style="font-size:10px;font-weight:800;color:#64748b;margin-top:5px">الصافي = الإجمالي − الخصم، والمتبقي = الصافي − المدفوع. المدفوع يشمل أي رصيد سابق.</div>' +
+          '<div style="font-size:10px;font-weight:800;color:#64748b;margin-top:5px">الصافي = الإجمالي − الخصم، والمتبقي = الصافي − المدفوع. المتبقي = الصافي − المدفوع − رصيد سابق.</div>' +
         '</div>' +
       '</div>' +
       '<div class="bkNiFoot"><div class="bkNiNote">🔒 خصم الناشر ثابت لكل دار — بيتحدد مرة واحدة وبيتخزن، وتعديل أي سعر مش بيغيّره.</div>' +
@@ -7210,10 +7215,11 @@ mktbPaintBadge();
       var T = document.getElementById('bkTotTotal'), D = document.getElementById('bkTotDisc'),
           N = document.getElementById('bkTotNet'), P = document.getElementById('bkTotPaid'), R = document.getElementById('bkTotRest');
       if (!T || !D || !N || !P || !R) return;
-      var tot = bkNum(T.value), disc = bkNum(D.value), paid = bkNum(P.value);
-      var net = tot - disc, rest = net - paid;
+      var PV = document.getElementById('bkTotPrev');
+      var tot = bkNum(T.value), disc = bkNum(D.value), paid = bkNum(P.value), prev = bkNum(PV ? PV.value : 0);
+      var net = tot - disc, rest = net - paid - prev;
       N.value = bkFmt(net); R.value = bkFmt(rest);
-      NV.totals = { total: bkFmt(tot), disc: bkFmt(disc), net: bkFmt(net), paid: bkFmt(paid), rest: bkFmt(rest) };
+      NV.totals = { total: bkFmt(tot), disc: bkFmt(disc), net: bkFmt(net), paid: bkFmt(paid), prev: bkFmt(prev), rest: bkFmt(rest) };
     }
     (function () {
       var t = document.getElementById('bkTotTotal'), d = document.getElementById('bkTotDisc'), p = document.getElementById('bkTotPaid');
@@ -7231,8 +7237,9 @@ mktbPaintBadge();
         d.value = bkFmt(bkNum(document.getElementById('bkTotTotal') ? document.getElementById('bkTotTotal').value : 0) * dv / 100);
       }
       if (p && !p.value) p.value = '0.00';
+      var pvEl = document.getElementById('bkTotPrev'); if (pvEl && !pvEl.value) pvEl.value = '0.00';
       bkTotRecalc();
-      [t, d, p].forEach(function (el) { if (el) { el.addEventListener('input', bkTotRecalc); el.addEventListener('change', bkTotRecalc); } });
+      [t, d, p, document.getElementById('bkTotPrev')].forEach(function (el) { if (el) { el.addEventListener('input', bkTotRecalc); el.addEventListener('change', bkTotRecalc); } });
     })();
     document.getElementById('bkNiSave').onclick = function (ev) {
       try { if (NV && NV.colName) localStorage.setItem('bkLastInvName', String(NV.colName)); } catch (e) {}
