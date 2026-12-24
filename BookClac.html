@@ -6650,8 +6650,16 @@ mktbPaintBadge();
     var code = NV.invCode || invCodeFromLines(lines || NV.lines || []);
     var d = new Date();
     var when = NV.invWhen || (pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()));
-    var stamp = NV.invStamp || bkInvStamp(d);
-    return 'شراء' + (code || '') + '-' + String(stamp).replace(/[^0-9-]/g, '');
+    /* الوقت: وقت الفاتورة نفسها لو الصفحة قرأته، وإلا وقت الرفع — قاعدة ثابتة */
+    var stamp = bkInvStamp(d);
+    if (NV.invWhen) {
+      var mw = String(NV.invWhen).match(/(\d{1,2})\/\s*(\d{1,2})\s+(\d{1,2}):(\d{2})/);
+      if (mw) {
+        var yy = d.getFullYear();
+        stamp = pad2(Number(mw[1])) + pad2(Number(mw[2])) + yy + '-' + pad2(Number(mw[3])) + mw[4];
+      }
+    }
+    return 'شراء' + (NV.invNo || code || '') + '-' + String(stamp).replace(/[^0-9-]/g, '');
   }
 
   /* ---------- قراءة الـPDF ---------- */
