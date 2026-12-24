@@ -7092,8 +7092,31 @@ mktbPaintBadge();
         if (cell) cell.textContent = (Math.round(tot * 100) / 100).toFixed(2);
       }
     }
-    ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); });
-    ov.addEventListener('change', function () { setTimeout(bkRowsTotals, 0); });
+    function bkSyncCombos() {
+      var rows = ov.querySelectorAll('.bkNiRow');
+      for (var i = 0; i < rows.length; i++) {
+        var el = rows[i];
+        var idx = Number(el.getAttribute('data-i'));
+        var r = NV.rows[idx]; if (!r) continue;
+        var map = { pub: r.pubName, subj: r.subjName, grade: r.gradeName };
+        ['pub', 'subj', 'grade'].forEach(function (k) {
+          var sel = el.querySelector('select[data-k="' + k + '"]');
+          var want = String(map[k] == null ? '' : map[k]);
+          if (!sel || !want) return;
+          var found = false;
+          for (var o = 0; o < sel.options.length; o++) { if (sel.options[o].value === want) { found = true; break; } }
+          if (!found) {
+            var op = document.createElement('option');
+            op.value = want; op.textContent = want;
+            sel.appendChild(op);
+          }
+          if (sel.value !== want) sel.value = want;
+        });
+      }
+    }
+    setTimeout(bkSyncCombos, 0);
+    ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); });
+    ov.addEventListener('change', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); });
     setTimeout(bkRowsTotals, 0);
 
     function rowOf(el) { var r = el.closest('.bkNiRow'); return r ? NV.rows[Number(r.getAttribute('data-i'))] : null; }
