@@ -926,8 +926,8 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             excelJSWorksheet = excelJSWorkbook.worksheets[0];
             
             globalExcelData = globalExcelData.map((row, index) => {
-                /* «لقب الصف الدراسي» = عمود B (للعرض)، و«الصف الدراسي» = عمود G (رمز للمقارنات) */
-                let gradeNameRaw = String((row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف']) == null ? '' : (row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف'])).trim();
+                /* «لقب العمود» (كان «لقب الصف الدراسي») = عمود B، و«الصف الدراسي» = عمود G (رمز للمقارنات) */
+                let gradeNameRaw = bkLabelCell(row).trim();
                 let gradeCodeVal = String(row['الصف الدراسي'] == null ? '' : row['الصف الدراسي']).trim();
                 let gradeVal = gradeCodeVal || gradeNameRaw || 'أخرى';
                 let publisherVal = row['دار نشر'] || row['دار النشر'] || 'غير محدد';
@@ -944,7 +944,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 let priceAfterNum;
                 if (isFinite(rawAfterNum)) {
                     priceAfterNum = rawAfterNum;
-                } else if (String((row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف']) || '').trim() === 'كتب التأسيس') {
+                } else if (bkLabelCell(row).trim() === 'كتب التأسيس') {
                     priceAfterNum = priceBeforeNum;
                 } else {
                     priceAfterNum = priceBeforeNum * 0.85;
@@ -980,7 +980,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                     purchasePrice: purchasePriceNum,
                     itemCode: String(row['كود الصنف'] == null ? '' : row['كود الصنف']).trim(),
                     publisherDiscount: (function () { let d = parseFloat(row['خصم الناشر']); return isFinite(d) ? d : null; })(),
-                    isFoundation: String((row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف']) || '').trim() === 'كتب التأسيس',
+                    isFoundation: bkLabelCell(row).trim() === 'كتب التأسيس',
                     purchasePriceInput: purchaseStartText,
                     purchasePriceStart: purchaseStartText,
                     coverPriceInput: coverStartText,
@@ -2717,7 +2717,7 @@ function bkHBarBind() {
                         let styleRow = existingRow || (insertAt - 1);  /* مصدر التنسيق */
                         let styleRowXml = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + styleRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
                         let stOf = function (col) { return getCellStyle(getCellXml(styleRowXml, col + styleRow)); };
-                        let cGrade2 = bkCol('لقب الصف الدراسي', '') || bkCol('الصف', 'B'), cName = bkCol('بيان الأصناف', 'B'), cCover = bkCol('سعر الغلاف', 'C');
+                        let cGrade2 = bkCol('لقب العمود', '') || bkCol('لقب الصف الدراسي', '') || bkCol('الصف', 'B'), cName = bkCol('بيان الأصناف', 'B'), cCover = bkCol('سعر الغلاف', 'C');
                         let cAfter = bkCol('بعد الخصم', 'D'), cPpub = bkCol('دار نشر', 'E'), cSubj = bkCol('مادة', 'F');
                         let cGrade = bkCol('الصف الدراسي', 'G'), cDisc = bkCol('خصم الناشر', 'H'), cPur = bkCol('سعر الشراء', 'I');
                         let cSerial = bkCol('م', ''), cCode = bkCol('كود الصنف', '');
@@ -3719,9 +3719,17 @@ function bkHBarBind() {
             if (/^مدفوع/.test(t)) return true;                                 /* صف المدفوعات */
             return false;
         }
+        /* اسم عمود اللقب في الشيت: «لقب العمود» (الجديد) وبعده القديم لو الملف قديم */
+        function bkLabelCell(row) {
+            if (!row) return '';
+            var v = row['لقب العمود'];
+            if (v == null || String(v).trim() === '') v = row['لقب الصف الدراسي'];
+            if (v == null || String(v).trim() === '') v = row['الصف'];
+            return v == null ? '' : String(v);
+        }
         function bkIsRealItemRow(row) {
             if (!row) return false;
-            var grade = String((row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف']) == null ? '' : (row['لقب الصف الدراسي'] != null ? row['لقب الصف الدراسي'] : row['الصف'])).trim();
+            var grade = bkLabelCell(row).trim();
             var code = String(row['كود الصنف'] == null ? '' : row['كود الصنف']).trim();
             var name = String(row['بيان الأصناف'] || row['اسم الكتاب'] || '').trim();
             if (bkIsSummaryLabel(grade) || bkIsSummaryLabel(code)) return false;
