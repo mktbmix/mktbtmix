@@ -8916,10 +8916,9 @@ mktbPaintBadge();
           if (BK_POLL.vis) { document.removeEventListener('visibilitychange', BK_POLL.vis); window.removeEventListener('focus', BK_POLL.vis); BK_POLL.vis = null; }
           bkUpStatus('✅ تم — وصلت السطور');
           bkUpProg(100, 'تم');
-          setTimeout(function () {
-            var uo2 = document.getElementById('bkUpOv'); if (uo2) uo2.style.display = 'none';
-            bkUpProg(null);
-          }, 1100);
+          /* نقفل نافذة الرفع فورًا عشان نافذة السطور تبان */
+          var uo2 = document.getElementById('bkUpOv'); if (uo2) uo2.style.display = 'none';
+          setTimeout(function () { bkUpProg(null); }, 900);
           var _po = document.getElementById('bkPhOv'); if (_po) _po.remove();
           applyRowsJson(r.text);
           return;
