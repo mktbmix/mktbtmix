@@ -9231,23 +9231,18 @@ mktbPaintBadge();
     var its = itemsOf(name);
     var d = document.getElementById('invRevDetail');
     if (!its.length){ d.innerHTML = '<div style="font-size:12px;color:#b45309;font-weight:800">مفيش شيت أصناف لهذه الفاتورة.</div>'; return; }
-    var rows = its.map(function(it, i){
-      return '<tr>' +
-        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px">' + esc(it.code) + '</td>' +
-        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px">' + esc(it.name) + '</td>' +
-        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px;text-align:center">' + it.qty + '</td>' +
-        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px;text-align:center">' + money(it.price) + '</td>' +
-        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px;text-align:center">' + money(it.total) + '</td>' +
-        '</tr>';
+    var cards = its.map(function(it, i){
+      return '<div style="border:1.5px solid #e2e8f0;border-radius:12px;padding:8px 10px;margin-bottom:7px;background:#fff">' +
+        '<div style="display:flex;gap:8px;align-items:baseline">' +
+        '<b style="flex:1;font-size:12.5px;color:#0f172a;line-height:1.6">' + (i + 1) + '. ' + esc(it.name) + '</b>' +
+        '<span style="font-size:11px;color:#64748b;font-weight:800;white-space:nowrap">كود ' + esc(it.code || '—') + '</span></div>' +
+        '<div style="display:flex;gap:12px;margin-top:5px;font-size:11.5px;font-weight:800;color:#334155">' +
+        '<span>كمية: <b>' + it.qty + '</b></span>' +
+        '<span>سعر: <b>' + money(it.price) + '</b></span>' +
+        '<span style="margin-inline-start:auto;color:#0f766e">إجمالي: <b>' + money(it.total) + '</b></span></div></div>';
     }).join('');
     d.innerHTML = '<div style="font-weight:900;font-size:13px;color:#0f172a;margin-bottom:6px">أصناف ' + esc(name) + '</div>' +
-      '<div style="max-height:40vh;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>' +
-      '<th style="font-size:11px;color:#64748b;text-align:right;padding:4px 6px">كود</th>' +
-      '<th style="font-size:11px;color:#64748b;text-align:right;padding:4px 6px">الصنف</th>' +
-      '<th style="font-size:11px;color:#64748b;padding:4px 6px">كمية</th>' +
-      '<th style="font-size:11px;color:#64748b;padding:4px 6px">سعر</th>' +
-      '<th style="font-size:11px;color:#64748b;padding:4px 6px">إجمالي</th>' +
-      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div style="max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch">' + cards + '</div>' +
       '<div style="margin-top:8px;font-size:12px;font-weight:900;color:#0f766e">إجمالي الشيت: ' + money(its.reduce(function(s,x){ return s + num(x.total); }, 0)) + ' ج</div>';
   }
 
@@ -9257,6 +9252,7 @@ mktbPaintBadge();
 
 </script>
 <script>
+/* ===== معاينة: زر «👁 الصورة» في نافذة مراجعة الفاتورة ===== */
 /* ===== معاينة: زر «👁 الصورة» في نافذة مراجعة الفاتورة ===== */
 (function () {
   if (window.__INVIMG_ON) return 'already';
@@ -9640,8 +9636,8 @@ mktbPaintBadge();
         card.style.height = '44vh';
         card.style.margin = '0';
         ov.style.display = 'flex';
-        ov.style.alignItems = 'flex-end';
-        if (rev) rev.style.paddingBottom = '45vh';
+        ov.style.alignItems = 'flex-start';
+        if (rev) { rev.style.paddingTop = '45vh'; rev.style.paddingBottom = '10px'; }
       }
     } else {
       ov.style.background = 'rgba(15,23,42,.72)';
@@ -9653,7 +9649,7 @@ mktbPaintBadge();
       ov.style.justifyContent = '';
       ov.style.alignItems = '';
       if (revCard) { revCard.style.maxWidth = '720px'; revCard.style.margin = '0 auto'; }
-      if (rev) rev.style.paddingBottom = '10px';
+      if (rev) { rev.style.paddingBottom = '10px'; rev.style.paddingTop = '10px'; }
     }
     var b = document.getElementById('invImgSplit');
     if (b) { b.style.background = on ? '#0f766e' : '#fff'; b.style.color = on ? '#fff' : '#334155'; b.style.borderColor = on ? '#0f766e' : '#cbd5e1'; }
