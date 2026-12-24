@@ -7148,11 +7148,13 @@ mktbPaintBadge();
         } catch (eD) {}
         var put = function (b, t) { if (!b) return; if (t) { b.style.display = 'block'; b.textContent = '⚠ ' + t; } else { b.style.display = 'none'; b.textContent = ''; } };
         put(bN, nT); put(bP, pT); put(bQ, qT);
-        if (nT && nT.indexOf('كان «') === 0) { var mOld = nT.match(/كان «([^»]+)»/); if (mOld) oldNames.push(mOld[1]); }
+        if (nT && nT.indexOf('كان «') === 0) { var mOld = nT.match(/كان «([^»]+)»/); if (mOld) oldNames.push('الاسم كان: ' + mOld[1]); }
+        if (pT) { var mP = pT.match(/كان ([0-9.]+)/); if (mP) oldNames.push('السعر كان: ' + mP[1]); }
+        if (qT) { var mQ = qT.match(/كانت ([0-9.]+)/); if (mQ) oldNames.push('الكمية كانت: ' + mQ[1]); }
       }
       var nn = document.getElementById('bkNameNote');
       if (nn) {
-        if (oldNames.length) { nn.style.display = 'block'; nn.textContent = '📝 ملاحظات — الاسم كان: ' + oldNames.join(' • '); }
+        if (oldNames.length) { nn.style.display = 'block'; nn.textContent = '📝 ملاحظات — ' + oldNames.join(' • '); }
         else { nn.style.display = 'none'; nn.textContent = ''; }
       }
     }
