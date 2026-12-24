@@ -3034,6 +3034,8 @@ function bkHBarBind() {
                         // آخر خانة اتكتب فيها هي الغلاف → سعر الشراء يتحسب منها
                         finalCover = Math.round(typedCoverNum * 100) / 100;
                         finalPurchase = computedPurchaseFromCover(coverItem, finalCover);
+                        /* دار مش مسجّلة بنسبة خصم؟ نستخدم سعر الشراء اللي الصفحة حسبته من الغلاف */
+                        if (finalPurchase === null && hasPurchase) finalPurchase = Math.round(typedPurchaseNum * 100) / 100;
                     } else if (hasPurchase) {
                         // آخر خانة اتكتب فيها هي سعر الشراء (أو مفيش غلاف) → الغلاف يتحسب منه
                         finalCover = computedCoverFromPurchase(coverItem, typedPurchaseNum);
@@ -3043,6 +3045,7 @@ function bkHBarBind() {
                     } else {
                         finalCover = Math.round(typedCoverNum * 100) / 100;
                         finalPurchase = computedPurchaseFromCover(coverItem, finalCover);
+                        if (finalPurchase === null && hasPurchase) finalPurchase = Math.round(typedPurchaseNum * 100) / 100;
                     }
 
                     if (finalCover === null || !isFinite(finalCover) || finalCover <= 0) { invalidPrices++; continue; }
