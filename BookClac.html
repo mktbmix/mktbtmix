@@ -7373,13 +7373,23 @@ mktbPaintBadge();
         var key = nm + '|' + String(it.itemCode == null ? '' : it.itemCode);
         if (seen[key]) continue;
         seen[key] = 1;
-        out.push({ idx: i, name: nm, code: String(it.itemCode == null ? '' : it.itemCode), pub: String(it.publisher || it.pub || ''), grade: String(it.grade || it.grade2 || '') });
+        out.push({ idx: i, name: nm, code: String(it.itemCode == null ? '' : it.itemCode), pub: String(it.publisher || it.pub || ''), subj: String(it.subject || it.subj || ''), grade: String(it.grade || it.grade2 || '') });
       }
       return out;
     }
     function bkPickOpen(rowIdx) {
       var oldP = document.getElementById('bkPickOv'); if (oldP) oldP.remove();
       var items = bkPickItems();
+      var fPubs = {}, fSubs = {}, fGrs = {};
+      items.forEach(function (x) {
+        if (x.pub) fPubs[x.pub] = 1;
+        if (x.subj) fSubs[x.subj] = 1;
+        if (x.grade) fGrs[x.grade] = 1;
+      });
+      function bkOpts(o) {
+        return Object.keys(o).sort(function (a, b) { return String(a).localeCompare(String(b), 'ar'); })
+          .map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('');
+      }
       var box = document.createElement('div');
       box.id = 'bkPickOv';
       box.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding:12px;direction:rtl;font-family:Cairo,sans-serif';
@@ -7391,17 +7401,28 @@ mktbPaintBadge();
         '<div style="padding:8px 10px;border-bottom:1px solid #e2e8f0">' +
           '<input id="bkPickQ" placeholder="\u0627\u0643\u062a\u0628 \u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641 \u0623\u0648 \u0627\u0644\u0643\u0648\u062f\u2026" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;font-size:13px">' +
         '</div>' +
+        '<div style="display:flex;gap:5px;padding:7px 10px;border-bottom:1px solid #e2e8f0">' +
+          '<select id="bkPickPub" style="flex:1;min-width:0;font-family:inherit;font-weight:900;font-size:11px;padding:7px 3px;border:1.5px solid #cbd5e1;border-radius:9px;color:#0f172a;background:#fff"><option value="">كل دور النشر</option>' + bkOpts(fPubs) + '</select>' +
+          '<select id="bkPickSubj" style="flex:1;min-width:0;font-family:inherit;font-weight:900;font-size:11px;padding:7px 3px;border:1.5px solid #cbd5e1;border-radius:9px;color:#0f172a;background:#fff"><option value="">كل المواد</option>' + bkOpts(fSubs) + '</select>' +
+          '<select id="bkPickGrade" style="flex:1;min-width:0;font-family:inherit;font-weight:900;font-size:11px;padding:7px 3px;border:1.5px solid #cbd5e1;border-radius:9px;color:#0f172a;background:#fff"><option value="">كل الصفوف</option>' + bkOpts(fGrs) + '</select>' +
+        '</div>' +
         '<div id="bkPickList" style="overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 8px 10px"></div>' +
         '</div>';
       document.body.appendChild(box);
       function draw() {
         var qEl0 = document.getElementById('bkPickQ');
         var q = nvNorm(String(qEl0 ? qEl0.value : ''));
+        var fp = String((document.getElementById('bkPickPub') || {}).value || '');
+        var fs = String((document.getElementById('bkPickSubj') || {}).value || '');
+        var fg = String((document.getElementById('bkPickGrade') || {}).value || '');
         var host = document.getElementById('bkPickList'); if (!host) return;
         var shown = 0, html = '';
         for (var i = 0; i < items.length && shown < 400; i++) {
           var it = items[i];
-          if (q && nvNorm(it.name + ' ' + it.code + ' ' + it.pub).indexOf(q) === -1) continue;
+          if (fp && it.pub !== fp) continue;
+          if (fs && it.subj !== fs) continue;
+          if (fg && it.grade !== fg) continue;
+          if (q && nvNorm(it.name + ' ' + it.code + ' ' + it.pub + ' ' + it.subj + ' ' + it.grade).indexOf(q) === -1) continue;
           shown++;
           html += '<div data-pickrow="' + it.idx + '" style="padding:9px;border-bottom:1px solid #f1f5f9;cursor:pointer">' +
             '<div style="font-size:12.5px;font-weight:900;color:#0f172a">' + esc(it.name) + '</div>' +
@@ -7416,6 +7437,10 @@ mktbPaintBadge();
       box.addEventListener('click', function (ev) { if (ev.target === box) box.remove(); });
       var qEl = document.getElementById('bkPickQ');
       if (qEl) { qEl.addEventListener('input', draw); setTimeout(function () { try { qEl.focus(); } catch (e) {} }, 60); }
+      ['bkPickPub', 'bkPickSubj', 'bkPickGrade'].forEach(function (idf) {
+        var el = document.getElementById(idf);
+        if (el) { el.addEventListener('change', draw); el.addEventListener('input', draw); }
+      });
       document.getElementById('bkPickList').addEventListener('click', function (ev) {
         var row = ev.target.closest && ev.target.closest('[data-pickrow]');
         if (!row) return;
