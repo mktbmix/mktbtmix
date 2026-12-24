@@ -7291,6 +7291,8 @@ mktbPaintBadge();
         if (bN) { if (msgs.length) { bN.style.display = 'block'; bN.textContent = msgs.join(' • '); } else { bN.style.display = 'none'; bN.textContent = ''; } }
         if (bP) { bP.style.display = 'none'; bP.textContent = ''; }
         if (bQ) { bQ.style.display = 'none'; bQ.textContent = ''; }
+        /* مربع سعر الغلاف يفضل ظاهر وبيعته محفوظة للسطر — حتى لو راح لصنف تاني أو التنبيه اتغيّر */
+        if (needCover) { r.covSticky = true; } else if (r.covSticky) { needCover = true; }
         var area = el.querySelector('.bkLinkArea');
         if (area) {
           var want = (needPick ? 'p' : '') + (needCover ? 'c' : '');
@@ -7300,7 +7302,7 @@ mktbPaintBadge();
             if (needPick) html += '<button type="button" data-pick="' + idx + '">🔍 اربط بصنف مسجل</button>';
             if (needCover) {
               var disc = dv || 18;
-              var cover = nowPrice > 0 ? nowPrice / (1 - disc / 100) : 0;
+              var cover = (r.covEdited && bkNum2(r.cov) > 0) ? bkNum2(r.cov) : (nowPrice > 0 ? nowPrice / (1 - disc / 100) : 0);
               html += '<span style="font-size:9px;font-weight:900;color:#7f1d1d;margin-inline-start:0">سعر الغلاف: <input data-cover="' + idx + '" value="' + bkF2(cover) + '" inputmode="decimal" style="width:64px;font-family:inherit;font-weight:900;font-size:9.5px;border:1.5px solid #7f1d1d;border-radius:6px;padding:1px 3px;color:#7f1d1d"></span>';
             }
             area.style.display = 'flex';
@@ -7322,6 +7324,7 @@ mktbPaintBadge();
       var coverL = bkNum2(cv.value);
       if (!(coverL > 0)) return;
       rL.cov = bkF2(coverL);
+      rL.covEdited = true;
       rL.pub = bkF2(coverL * (1 - discL / 100));
       var rowL = cv.closest('.bkNiRow');
       if (rowL) {
@@ -7338,7 +7341,7 @@ mktbPaintBadge();
       var disc2 = bkNum2(r2.discPct) || 18;
       var cover2 = bkNum2(cv.value);
       if (cover2 > 0) {
-        r2.cov = bkF2(cover2); r2.pub = bkF2(cover2 * (1 - disc2 / 100));
+        r2.cov = bkF2(cover2); r2.covEdited = true; r2.pub = bkF2(cover2 * (1 - disc2 / 100));
         /* مفيش إعادة بناء للنافذة — بنحدّث الخانات المتأثرة بس (الصورة والـscroll بيفضلوا زي ما هما) */
         var rowC = cv.closest('.bkNiRow');
         if (rowC) { var piC = rowC.querySelector('[data-k="pubPrice"]'); if (piC && document.activeElement !== piC) piC.value = r2.pub; }
