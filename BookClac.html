@@ -6991,8 +6991,9 @@ mktbPaintBadge();
           '<button type="button" id="bkNiImgOut" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">−</button>' +
           '<button type="button" id="bkNiImgIn" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">+</button>' +
           '<span id="bkNiImgFoot" style="flex:1;font-size:10px;font-weight:800;color:#94a3b8;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
-          '<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
-        '</div>' +
+'<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
+          '<button type="button" id="bkNiImgClose" title="إغلاق الصورة" style="border:0;background:#f1f5f9;color:#475569;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">✕</button>' +
+                  '</div>' +
         '<div id="bkNiImgBody" style="height:40vh;overflow:hidden;background:#eef2f6;touch-action:none;-webkit-overflow-scrolling:touch">' +
           '<div id="bkNiImgWrap" style="transform-origin:0 0;will-change:transform"></div>' +
         '</div>' +
@@ -7171,7 +7172,7 @@ mktbPaintBadge();
     } catch (e) {}
   }
   /* ---------- صورة الفاتورة جوه نفس النافذة: نص فوق / تكبير زي ويندوز ---------- */
-  var IMG = { name: '', pages: 0, page: 1, z: 1, tx: 0, ty: 0, doc: null, ready: false, big: false, bound: false };
+  var IMG = { name: '', pages: 0, page: 1, z: 1, tx: 0, ty: 0, doc: null, ready: false, big: false, bound: false, pathCache: {}, bufCache: {} };
   function imgPane() { return document.getElementById('bkNiImgPane'); }
   function imgBody() { return document.getElementById('bkNiImgBody'); }
   function imgWrap() { return document.getElementById('bkNiImgWrap'); }
@@ -7198,7 +7199,7 @@ mktbPaintBadge();
     IMG.doc.getPage(IMG.page).then(function (p) {
       var base = p.getViewport({ scale: 1 });
       var bw = (imgBody() || {}).clientWidth || 340;
-      var sc = Math.min(3, (bw / base.width) * 1.6);
+      var sc = Math.min(2.2, (bw / base.width) * 1.15);
       var vp = p.getViewport({ scale: sc });
       cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
       p.render({ canvasContext: cv.getContext('2d'), viewport: vp });
@@ -7254,10 +7255,84 @@ mktbPaintBadge();
     try { nm = localStorage.getItem('bkLastInvName') || ''; } catch (e) {}
     return nm || (NV && NV.colName) || '';
   }
+  function imgBarFill() { return document.getElementById('bkImgBarFill'); }
+  function imgPctEl() { return document.getElementById('bkImgPct'); }
+  function imgProgStart() {
+    imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#475569">\u062c\u0627\u0631\u064a \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629\u2026</div>' +
+      '<div style="margin:10px auto 0;max-width:230px">' +
+        '<div style="height:9px;background:#e2e8f0;border-radius:6px;overflow:hidden"><div id="bkImgBarFill" style="height:100%;width:4%;background:linear-gradient(90deg,#0f766e,#14b8a6);border-radius:6px;transition:width .25s ease"></div></div>' +
+        '<div id="bkImgPct" style="font-size:11px;font-weight:900;color:#0f766e;margin-top:5px">0%</div>' +
+      '</div>');
+    var pct = 4;
+    if (IMG.timer) clearInterval(IMG.timer);
+    IMG.timer = setInterval(function () {
+      pct = Math.min(90, pct + Math.max(0.6, (90 - pct) * 0.07));
+      var f = imgBarFill(), t = imgPctEl();
+      if (f) f.style.width = pct + '%';
+      if (t) t.textContent = Math.round(pct) + '%';
+    }, 140);
+  }
+  function imgProgDone() {
+    if (IMG.timer) { clearInterval(IMG.timer); IMG.timer = null; }
+    var f = imgBarFill(), t = imgPctEl();
+    if (f) f.style.width = '100%';
+    if (t) t.textContent = '100%';
+  }
+  function imgFail(msg) {
+    if (IMG.timer) { clearInterval(IMG.timer); IMG.timer = null; }
+    imgStatus('<div style="padding:16px;text-align:center;font-weight:900;color:#b91c1c;line-height:1.9">\u274c ' + esc(msg || '\u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u062c\u064a\u0628 \u0627\u0644\u0635\u0648\u0631\u0629') + '</div>' +
+      '<div style="text-align:center;margin-top:8px"><button type="button" id="bkImgRetry" style="border:1.5px solid #0f766e;background:#fff;color:#0f766e;border-radius:11px;font-family:inherit;font-weight:900;font-size:13px;padding:10px 18px;cursor:pointer">\u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a</button></div>');
+    var rb = document.getElementById('bkImgRetry');
+    if (rb) rb.onclick = function () { IMG.ready = false; IMG.name = ''; IMG.doc = null; toggleImg(); };
+  }
+  function loadImg(nm) {
+    IMG.name = nm; IMG.pages = 0; IMG.page = 1; IMG.doc = null; IMG.ready = false;
+    imgFoot('');
+    if (!nm) { imgFail('\u0645\u0641\u064a\u0634 \u0627\u0633\u0645 \u0641\u0627\u062a\u0648\u0631\u0629 \u0645\u0639\u0631\u0648\u0641 \u0644\u0633\u0647'); return; }
+    imgProgStart();
+    var t0 = Date.now();
+    var cachedPath = IMG.pathCache[nm];
+    (cachedPath ? Promise.resolve(cachedPath) : findPdf(nm).then(function (pp) { if (pp) IMG.pathCache[nm] = pp; return pp; })).then(function (path) {
+      if (!path) { imgFail('\u0645\u0641\u064a\u0634 \u0635\u0648\u0631\u0629 \u0645\u062d\u0641\u0648\u0638\u0629 \u0644\u0644\u0641\u0627\u062a\u0648\u0631\u0629: ' + nm); return; }
+      window.__bkImgT = { find: Date.now() - t0 };
+      var t1 = Date.now();
+      var cached = IMG.bufCache[path];
+      return (cached ? Promise.resolve({ ok: true, bytes: cached }) : ghBytes(path).then(function (gg) { if (gg.ok) IMG.bufCache[path] = gg.bytes; return gg; })).then(function (g) {
+        window.__bkImgT.fetch = Date.now() - t1;
+        if (!g.ok) { imgFail(g.message || '\u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u062d\u0645\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629'); return; }
+        var bytes = g.bytes;
+        imgFoot(path.split('/').pop());
+        if (/\.pdf$/i.test(path)) {
+          ensurePdf().then(function (pdfjs) { return pdfjs.getDocument({ data: bytes }).promise; })
+            .then(function (doc) {
+              IMG.doc = doc; IMG.pages = doc.numPages; IMG.page = 1; IMG.ready = true;
+              imgProgDone();
+              window.__bkImgT.parse = Date.now() - t0;
+              renderImgPage();
+            })
+            .catch(function (e) { imgFail('\u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u0639\u0631\u0636 \u0627\u0644\u0640PDF: ' + (e && e.message || e)); });
+        } else {
+          var mime = /\.png$/i.test(path) ? 'image/png' : 'image/jpeg';
+          var w = imgWrap();
+          if (w) w.innerHTML = '<img src="data:' + mime + ';base64,' + b64FromBytes(bytes) + '" style="display:block;width:100%;height:auto;background:#fff">';
+          IMG.ready = true; IMG.z = 1; IMG.tx = 0; IMG.ty = 0; applyT();
+          imgProgDone();
+          var pg2 = document.getElementById('bkNiImgPage'); if (pg2) pg2.textContent = '1 / 1';
+        }
+        window.__bkImgT.total = Date.now() - t0;
+      });
+    }).catch(function (e) { imgFail(e && e.message || e); });
+  }
   function toggleImg() {
     var p = imgPane(); if (!p) return;
+    if (!document.getElementById('bkImgAnim')) {
+      var stA = document.createElement('style'); stA.id = 'bkImgAnim';
+      stA.textContent = '@keyframes bkImgBar{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}';
+      document.head.appendChild(stA);
+    }
     if (p.style.display !== 'none') {
       p.style.display = 'none';
+      if (IMG.timer) { clearInterval(IMG.timer); IMG.timer = null; }
       var rows0 = imgRows(); if (rows0) { rows0.style.display = ''; rows0.style.maxHeight = ''; }
       imgBtn('\ud83d\udc41 \u0627\u0644\u0635\u0648\u0631\u0629');
       return;
@@ -7268,35 +7343,21 @@ mktbPaintBadge();
     bindPan();
     var nm = imgName();
     if (IMG.ready && IMG.name === nm) { IMG.z = fitZ(); IMG.tx = 0; IMG.ty = 0; applyT(); return; }
-    IMG.name = nm; IMG.pages = 0; IMG.page = 1; IMG.doc = null; IMG.ready = false;
-    imgFoot('');
-    if (!nm) { imgStatus('<div style="padding:20px;text-align:center;font-weight:900;color:#475569">\u0645\u0641\u064a\u0634 \u0627\u0633\u0645 \u0641\u0627\u062a\u0648\u0631\u0629 \u0645\u0639\u0631\u0648\u0641 \u0644\u0633\u0647.</div>'); return; }
-    imgStatus('<div style="padding:20px;text-align:center;font-weight:900;color:#475569">\u0628\u062c\u064a\u0628 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629\u2026</div>');
-    findPdf(nm).then(function (path) {
-      if (!path) {
-        imgStatus('<div style="padding:16px;text-align:center;font-weight:900;color:#475569;line-height:1.9">\u0645\u0641\u064a\u0634 \u0635\u0648\u0631\u0629 \u0645\u062d\u0641\u0648\u0638\u0629 \u0644\u0644\u0641\u0627\u062a\u0648\u0631\u0629: <b>' + esc(nm) + '</b></div>');
-        return;
-      }
-      return ghContent(path).then(function (g) {
-        if (!g.ok) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">\u274c ' + esc(g.message || '') + '</div>'); return; }
-        var bytes = b64ToBytes(g.b64);
-        imgFoot(path.split('/').pop());
-        if (/\.pdf$/i.test(path)) {
-          ensurePdf().then(function (pdfjs) { return pdfjs.getDocument({ data: bytes }).promise; })
-            .then(function (doc) { IMG.doc = doc; IMG.pages = doc.numPages; IMG.page = 1; IMG.ready = true; renderImgPage(); })
-            .catch(function (e) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">\u274c ' + esc(e && e.message || e) + '</div>'); });
-        } else {
-          var mime = /\.png$/i.test(path) ? 'image/png' : 'image/jpeg';
-          var w = imgWrap();
-          if (w) w.innerHTML = '<img src="data:' + mime + ';base64,' + b64FromBytes(bytes) + '" style="display:block;width:100%;height:auto;background:#fff">';
-          IMG.ready = true; IMG.z = 1; IMG.tx = 0; IMG.ty = 0; applyT();
-          var pg2 = document.getElementById('bkNiImgPage'); if (pg2) pg2.textContent = '1 / 1';
-        }
-      });
-    }).catch(function (e) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">\u274c ' + esc(e && e.message || e) + '</div>'); });
+    loadImg(nm);
+  }
+  function hideImg() {
+    var p = imgPane(); if (p) p.style.display = 'none';
+    if (IMG.timer) { clearInterval(IMG.timer); IMG.timer = null; }
+    var rows = imgRows();
+    if (rows) { rows.style.display = ''; rows.style.maxHeight = ''; }
+    IMG.big = false;
+    var mb = document.getElementById('bkNiImgMax'); if (mb) { mb.textContent = '\u26f6'; mb.title = 'تكبير الصورة'; }
+    var b = imgBody(); if (b) b.style.height = '40vh';
+    imgBtn('👁 الصورة');
   }
   function wireImg() {
     var g = function (id, fn) { var el = document.getElementById(id); if (el) el.onclick = fn; };
+    g('bkNiImgClose', hideImg);
     g('bkNiImgPrev', function () { if (IMG.doc && IMG.page > 1) { IMG.page--; renderImgPage(); } });
     g('bkNiImgNext', function () { if (IMG.doc && IMG.page < IMG.pages) { IMG.page++; renderImgPage(); } });
     g('bkNiImgIn', function () { IMG.z = Math.min(6, IMG.z * 1.3); applyT(); });
@@ -9578,6 +9639,25 @@ mktbPaintBadge();
         if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
         return r.json().then(function (j) { return { ok: true, items: Array.isArray(j) ? j : [] }; });
       }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  /* تحميل مباشر للبايتس من raw (أسرع من contents API لأنه مش base64) */
+  function ghRaw(path) {
+    var url = 'https://raw.githubusercontent.com/' + REPO + '/main/' + encodeURI(path).replace(/#/g, '%23');
+    return fetch(url + '?t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + TOK } })
+      .then(function (r) {
+        if (r.status === 404) return { ok: false, missing: true };
+        if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
+        return r.arrayBuffer().then(function (b) { return { ok: true, bytes: new Uint8Array(b) }; });
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  function ghBytes(path) {
+    return ghRaw(path).then(function (g) {
+      if (g.ok) return g;
+      return ghContent(path).then(function (g2) {
+        if (!g2.ok) return g2;
+        return { ok: true, bytes: b64ToBytes(g2.b64) };
+      });
+    });
   }
   function ghContent(path) {
     if (!TOK) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
