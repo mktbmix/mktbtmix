@@ -8767,8 +8767,9 @@ mktbPaintBadge();
       el.textContent = names.length
         ? ('آخر فاتورة كانت: ' + last + ' — اللي جاية هتبقى شراء' + nextNo)
         : 'مفيش فواتير لسه — دي هتبقى شراء1';
+      window.__bkNextNo = nextNo;
       var nmEl = document.getElementById('bkUpName');
-      if (nmEl) nmEl.value = 'شراء' + nextNo + '-' + bkInvStamp();
+      if (nmEl && !window.__bkNameEdited) nmEl.value = 'شراء' + nextNo + '-' + bkInvStamp();
     } catch (e) { el.textContent = ''; }
   }
   function openUpload(force) {
@@ -8823,7 +8824,15 @@ mktbPaintBadge();
     }
     ov.style.display = 'flex';
     document.getElementById('bkUpStatus').innerHTML = '';
-    try { bkSeqNote(); } catch (eSeq) {}
+    try {
+      window.__bkNameEdited = false;
+      var nmInp = document.getElementById('bkUpName');
+      if (nmInp && !nmInp.__bkBound) {
+        nmInp.__bkBound = 1;
+        nmInp.addEventListener('input', function () { window.__bkNameEdited = true; });
+      }
+      bkSeqNote();
+    } catch (eSeq) {}
     if (!force) openUploadCheck();
     else bkUpStatus('ارفع الفاتورة الجديدة من تحت.');
   }
@@ -8944,6 +8953,18 @@ mktbPaintBadge();
         pub: r.pub == null ? '' : fmt2(r.pub), cov: r.cov == null ? '' : fmt2(r.cov),
         pubName: r.pubName || '', subjName: r.subjName || '', gradeName: r.gradeName || '', disc: 18, match: null, flag: 'ok' };
     });
+    try {
+      if (j.date && !window.__bkNameEdited) {
+        var dpart = String(j.date).match(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})\s*[\/\-]?\s*(\d{2,4})?/);
+        var tpart = String(j.time || '').match(/(\d{1,2}):(\d{2})/);
+        if (dpart) {
+          var yy2 = dpart[3] ? (String(dpart[3]).length === 2 ? '20' + dpart[3] : dpart[3]) : String(new Date().getFullYear());
+          var stamp2 = pad2(Number(dpart[1])) + pad2(Number(dpart[2])) + yy2 + '-' + (tpart ? pad2(Number(tpart[1])) + tpart[2] : '0000');
+          var nm2 = document.getElementById('bkUpName');
+          if (nm2) nm2.value = 'شراء' + (window.__bkNextNo || 1) + '-' + stamp2;
+        }
+      }
+    } catch (eNm) {}
     if (j.code) NV.invCode = String(j.code);
     if (j.date) {
       var dm = String(j.date).match(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})/);
