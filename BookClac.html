@@ -2498,6 +2498,8 @@ function bkHBarBind() {
                 });
                 function bkCol(name, fallback) {
                     let k = String(name || '').trim();
+                    /* عمود «سعر الغلاف» اتشال من الأكسيل — نرجّع فاضي بدل ما نكتب في عمود غلط */
+                    if (!colOf[k] && k === 'سعر الغلاف') return '';
                     return colOf[k] || fallback;
                 }
 
@@ -2681,20 +2683,28 @@ function bkHBarBind() {
                         }
                         cellsXml += buildInlineStringCell(cGrade2 + insertAt, stOf(cGrade2), newIt.grade2 || '');
                         cellsXml += buildInlineStringCell(cName + insertAt, stOf(cName), newIt.rawName || '');
-                        if (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) {
+                        if (cCover && isFinite(newIt.originalPrice) && newIt.originalPrice > 0) {
                             cellsXml += buildNumberCell(cCover + insertAt, stOf(cCover), newIt.originalPrice);
                         }
                         var coverVal = (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) ? Number(newIt.originalPrice) : 0;
                         var afterVal = Math.round((coverVal - coverVal * 15 / 100) * 100) / 100;
-                        cellsXml += buildFormulaCellV(cAfter + insertAt, stOf(cAfter), cCover + insertAt + '-' + cCover + insertAt + '*15/100', afterVal);
+                        if (cCover) {
+                            cellsXml += buildFormulaCellV(cAfter + insertAt, stOf(cAfter), cCover + insertAt + '-' + cCover + insertAt + '*15/100', afterVal);
+                        } else if (afterVal > 0) {
+                            cellsXml += buildNumberCell(cAfter + insertAt, stOf(cAfter), afterVal);
+                        }
                         cellsXml += buildInlineStringCell(cPpub + insertAt, stOf(cPpub), newIt.publisher || '');
                         cellsXml += buildInlineStringCell(cSubj + insertAt, stOf(cSubj), newIt.subject || '');
                         cellsXml += buildInlineStringCell(cGrade + insertAt, stOf(cGrade), newIt.grade || '');
                         if (newIt.publisherDiscount != null && isFinite(newIt.publisherDiscount)) {
                             cellsXml += buildNumberCell(cDisc + insertAt, stOf(cDisc), newIt.publisherDiscount);
                             var purVal = Math.round((coverVal - coverVal * Number(newIt.publisherDiscount) / 100) * 100) / 100;
-                            cellsXml += buildFormulaCellV(cPur + insertAt, stOf(cPur),
-                                'الجدول1[[#This Row],[سعر الغلاف]]-الجدول1[[#This Row],[سعر الغلاف]]*الجدول1[[#This Row],[خصم الناشر]]%', purVal);
+                            if (cCover) {
+                                cellsXml += buildFormulaCellV(cPur + insertAt, stOf(cPur),
+                                    'الجدول1[[#This Row],[سعر الغلاف]]-الجدول1[[#This Row],[سعر الغلاف]]*الجدول1[[#This Row],[خصم الناشر]]%', purVal);
+                            } else {
+                                cellsXml += buildNumberCell(cPur + insertAt, stOf(cPur), purVal);
+                            }
                         }
                         if (existingRow) {
                             /* الصف موجود بالفعل في الأكسيل: نحدّث خاناته بدل ما نضيف صف مكرر */
@@ -3046,6 +3056,7 @@ function bkHBarBind() {
                     let coverRowXml = coverRowMatch[0];
 
                     let cvCol = bkCol('سعر الغلاف', 'C'), afCol = bkCol('بعد الخصم', 'D'), puCol = bkCol('سعر الشراء', 'I');
+                    if (!cvCol) continue;   /* عمود الغلاف اتشال من الأكسيل */
                     let oldCCell = getCellXmlExact(coverRowXml, cvCol + rowNumber);
                     let newCCell = buildNumberCell(cvCol + rowNumber, getCellStyle(oldCCell), finalCover);
                     coverRowXml = oldCCell ? coverRowXml.replace(oldCCell, newCCell) : coverRowXml.replace('</row>', newCCell + '</row>');
@@ -6395,7 +6406,8 @@ mktbPaintBadge();
       if (sf) shared = bkSharedStrings(await sf.async('string'));
       var map = bkHeaderMap(xml, shared);
       var nameCol = map['بيان الأصناف'] || 'C';
-      var col = field === 'cover' ? (map['سعر الغلاف'] || 'D') : (map['سعر الشراء'] || 'J');
+      var col = field === 'cover' ? (map['سعر الغلاف'] || '') : (map['سعر الشراء'] || 'J');
+      if (!col) { toast('عمود «سعر الغلاف» مش موجود في الأكسيل — التعديل ده مش هيتحفظ', 'warn', 0); return; }
       var invName = (typeof BK_CUR_INV !== 'undefined' && BK_CUR_INV) ? BK_CUR_INV : '';
       if (field === 'qty') {
         col = map[invName] || '';
