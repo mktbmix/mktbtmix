@@ -6876,6 +6876,11 @@ mktbPaintBadge();
     '.bkNiRow .bkDN{grid-column:1/53}' +
     '.bkNiRow .bkDP{grid-column:53/72}' +
     '.bkNiRow .bkDQ{grid-column:72/86}' +
+    '.bkNiRow .bkNoteRow{grid-row:4;grid-column:1/101;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0}' +
+    '.bkNiRow .bkNoteRow .bkNiDiff{grid-row:auto;grid-column:auto;flex:0 1 auto;min-width:0}' +
+    '.bkNiRow .bkNoteRow .bkDN{white-space:normal}' +
+    '.bkNiRow .bkLinkArea{display:flex;align-items:center;gap:4px;flex:0 0 auto}' +
+    '.bkNiRow .bkSep{font-weight:900;color:#7f1d1d;font-size:10px;line-height:1}' +
     '.bkNiRow .bkLinkArea button{border:1px solid #7f1d1d;background:#fff;color:#7f1d1d;border-radius:7px;font-family:inherit;font-weight:900;font-size:9px;padding:2px 7px;cursor:pointer}' +
     '.bkNiRow .bkLinkArea select{width:100%;box-sizing:border-box;font-family:inherit;font-weight:900;font-size:9.5px;padding:2px;border:1.5px solid #7f1d1d;border-radius:7px;color:#7f1d1d}' +
     '.bkNiRow b{font-size:7.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:400;color:#64748b;display:block}' +
@@ -7026,10 +7031,12 @@ mktbPaintBadge();
         '</div>' +
         '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button>' +
+        '<div class="bkNoteRow">' +
         '<div class="bkNiDiff bkDN" data-diff="n' + idx + '"></div>' +
         '<div class="bkNiDiff bkDP" data-diff="p' + idx + '"></div>' +
         '<div class="bkNiDiff bkDQ" data-diff="q' + idx + '"></div>' +
-        '<div class="bkLinkArea" data-linkarea="' + idx + '" style="grid-column:1/101;grid-row:5;display:none"></div>' +
+        '<div class="bkLinkArea" data-linkarea="' + idx + '" style="display:none"></div>' +
+        '</div>' +
         '</div>';
     }).join('');
 
@@ -7216,14 +7223,14 @@ mktbPaintBadge();
           var want = (needPick ? 'p' : '') + (needCover ? 'c' : '');
           if (!want) { area.style.display = 'none'; area.innerHTML = ''; area.removeAttribute('data-built'); }
           else if (area.getAttribute('data-built') !== want) {
-            var html = '';
+            var html = msgs.length ? '<span class="bkSep">•</span>' : '';
             if (needPick) html += '<button type="button" data-pick="' + idx + '">🔍 اربط بصنف مسجل</button>';
             if (needCover) {
               var disc = dv || 18;
               var cover = nowPrice > 0 ? nowPrice / (1 - disc / 100) : 0;
-              html += '<span style="font-size:9px;font-weight:900;color:#7f1d1d;margin-inline-start:6px">سعر الغلاف المتوقع: <input data-cover="' + idx + '" value="' + bkF2(cover) + '" inputmode="decimal" style="width:64px;font-family:inherit;font-weight:900;font-size:9.5px;border:1.5px solid #7f1d1d;border-radius:6px;padding:1px 3px;color:#7f1d1d"></span>';
+              html += '<span style="font-size:9px;font-weight:900;color:#7f1d1d;margin-inline-start:0">سعر الغلاف: <input data-cover="' + idx + '" value="' + bkF2(cover) + '" inputmode="decimal" style="width:64px;font-family:inherit;font-weight:900;font-size:9.5px;border:1.5px solid #7f1d1d;border-radius:6px;padding:1px 3px;color:#7f1d1d"></span>';
             }
-            area.style.display = 'block';
+            area.style.display = 'flex';
             area.innerHTML = html;
             area.setAttribute('data-built', want);
           }
