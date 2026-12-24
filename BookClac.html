@@ -3064,11 +3064,14 @@ function bkHBarBind() {
                     if (!coverRowMatch) continue;
                     let coverRowXml = coverRowMatch[0];
 
-                    let cvCol = bkCol('سعر الغلاف', 'C'), afCol = bkCol('بعد الخصم', 'D'), puCol = bkCol('سعر الشراء', 'I');
-                    if (!cvCol) continue;   /* عمود الغلاف اتشال من الأكسيل */
-                    let oldCCell = getCellXmlExact(coverRowXml, cvCol + rowNumber);
-                    let newCCell = buildNumberCell(cvCol + rowNumber, getCellStyle(oldCCell), finalCover);
-                    coverRowXml = oldCCell ? coverRowXml.replace(oldCCell, newCCell) : coverRowXml.replace('</row>', newCCell + '</row>');
+                    let cvCol = bkCol('سعر الغلاف', ''), afCol = bkCol('بعد الخصم', 'D'), puCol = bkCol('سعر الشراء', 'I');
+                    /* عمود «سعر الغلاف» مش موجود في الأكسيل (اتشال) — الغلاف مش بيتخزن كعمود،
+                       فبنكتب اللي بيتحسب منه: «بعد الخصم» و«سعر الشراء» */
+                    if (cvCol) {
+                        let oldCCell = getCellXmlExact(coverRowXml, cvCol + rowNumber);
+                        let newCCell = buildNumberCell(cvCol + rowNumber, getCellStyle(oldCCell), finalCover);
+                        coverRowXml = oldCCell ? coverRowXml.replace(oldCCell, newCCell) : coverRowXml.replace('</row>', newCCell + '</row>');
+                    }
 
                     // «بعد الخصم»: الغلاف ناقص 15% (وكتب التأسيس زي الغلاف) — نفس قاعدة الصفحة
                     let afterDiscountValue = afterDiscountForCover(coverItem, finalCover);
@@ -6416,24 +6419,41 @@ mktbPaintBadge();
       if (sf) shared = bkSharedStrings(await sf.async('string'));
       var map = bkHeaderMap(xml, shared);
       var nameCol = map['بيان الأصناف'] || 'C';
-      var col = field === 'cover' ? (map['سعر الغلاف'] || '') : (map['سعر الشراء'] || 'J');
-      if (!col) { toast('عمود «سعر الغلاف» مش موجود في الأكسيل — التعديل ده مش هيتحفظ', 'warn', 0); return; }
       var invName = (typeof BK_CUR_INV !== 'undefined' && BK_CUR_INV) ? BK_CUR_INV : '';
-      if (field === 'qty') {
-        col = map[invName] || '';
-        if (!col) { toast('عمود الفاتورة الحالية لسه مش في الأكسيل — العدد هيتحفظ مع «حفظ على الموقع»', 'warn', 12000); return; }
+      var writes = [];
+      if (field === 'cover') {
+        /* عمود «سعر الغلاف» مش موجود في الأكسيل (اتشال) — بنكتب اللي بيتحسب منه:
+           «سعر الشراء» = الغلاف × (1 − خصم الدار)، و«بعد الخصم» = الغلاف − 15% */
+        var cvv = Number(String(v == null ? '' : v).replace(/[^\d.]/g, ''));
+        if (!isFinite(cvv) || cvv <= 0) { toast('اكتب سعر غلاف صحيح', 'warn', 8000); return; }
+        var dcp = (typeof bkPubDiscOf === 'function') ? bkPubDiscOf(it.publisher || '') : null;
+        if (dcp == null || !isFinite(dcp)) dcp = Number(it.publisherDiscount);
+        if (!isFinite(dcp) || dcp <= 0 || dcp >= 100) dcp = 18;
+        var puColW = map['سعر الشراء'] || 'I';
+        var afColW = map['بعد الخصم'] || 'D';
+        writes.push({ col: puColW, val: Math.round(cvv * (1 - dcp / 100) * 100) / 100 });
+        if (afColW) writes.push({ col: afColW, val: Math.round(cvv * 85) / 100 });
+      } else {
+        var col = (field === 'qty') ? (map[invName] || '') : (map['سعر الشراء'] || 'I');
+        if (!col) { toast(field === 'qty' ? 'عمود الفاتورة الحالية لسه مش في الأكسيل — العدد هيتحفظ مع «حفظ على الموقع»' : 'عمود «سعر الشراء» مش موجود في الأكسيل — التعديل ده مش هيتحفظ', 'warn', 12000); return; }
+        writes.push({ col: col, val: v });
       }
       var codeCol = map['كود الصنف'] || 'A';
       var row = bkFindRowByName(xml, shared, nameCol, it.rawName || it.title, codeCol, it.itemCode || '');
       if (!row) { toast('مالقيتش صف الصنف في الأكسيل — ماحفظتش', 'warn', 12000); return; }
-      var out = bkPatchCell(xml, col + row, v);
-      if (!out) { toast('خلية ' + col + row + ' مش موجودة في الأكسيل — ماحفظتش', 'warn', 12000); return; }
+      var out = xml, allOk = true;
+      for (var wi = 0; wi < writes.length; wi++) {
+        var one = bkPatchCell(out, writes[wi].col + row, writes[wi].val);
+        if (!one) { allOk = false; break; }
+        out = one;
+      }
+      if (!allOk) { toast('خلية السعر مش موجودة في الأكسيل — ماحفظتش', 'warn', 12000); return; }
       zip.file('xl/worksheets/sheet1.xml', out);
       var buf = await zip.generateAsync({ type: 'arraybuffer' });
       var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_XLSX_PATH;
       var headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
       var meta = await (await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers, cache: 'no-store' })).json();
-      var label = field === 'cover' ? 'سعر الغلاف' : (field === 'pub' ? 'سعر الناشر' : 'العدد');
+      var label = field === 'cover' ? 'سعر الغلاف وسعر الشراء المحسوب منه' : (field === 'pub' ? 'سعر الناشر' : 'العدد');
       var body = { message: 'صفحة الكتب: تعديل ' + label + ' — ' + (it.rawName || it.title), content: b64bytes(new Uint8Array(buf)), branch: GH_BRANCH };
       if (meta && meta.sha) body.sha = meta.sha;
       var pr = await fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
