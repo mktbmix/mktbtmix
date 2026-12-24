@@ -9437,7 +9437,7 @@ mktbPaintBadge();
     var changed = its.filter(function(it){ return edits[it.row]; });
     if (!changed.length){ msg('مفيش تعديلات', 'warn'); return; }
     var token = (typeof ghToken === 'function') ? ghToken() : '';
-    if (!token){ msg('مفتاح الحفظ مش متسجل على الجهاز ده — التعديل باين بس مش هيتحفظ.', 'warn'); return; }
+    if (!token && !window.__BK_DRY){ msg('مفتاح الحفظ مش متسجل على الجهاز ده — التعديل باين بس مش هيتحفظ.', 'warn'); return; }
     saving = true;
     var saveBtn = document.getElementById('invRevSave');
     if (saveBtn){ saveBtn.disabled = true; saveBtn.textContent = 'بحفظ…'; }
@@ -9533,6 +9533,7 @@ mktbPaintBadge();
       if (window.__BK_DRY){
         var info = { sheet: name, path: sPath, total: total, disc: disc, net: net, changed: changed.length };
         window.__BK_DRY_RESULT = info;
+        try { window.__BK_DRY_B64 = b64u8(newBuf); } catch(e){ window.__BK_DRY_B64 = 'ERR'; }
         msg('تجربة (من غير رفع): الإجمالي بقى ' + money(total) + ' ج', 'ok');
         saving = false; if (saveBtn){ saveBtn.disabled = false; saveBtn.textContent = '💾 حفظ في الأكسيل'; }
         return info;
