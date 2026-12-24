@@ -7239,6 +7239,24 @@ mktbPaintBadge();
       var nn = document.getElementById('bkNameNote');
       if (nn) { nn.style.display = 'none'; nn.textContent = ''; }
     }
+    ov.addEventListener('input', function (ev) {
+      var cv = ev.target.closest && ev.target.closest('[data-cover]');
+      if (!cv) return;
+      var idxL = Number(cv.getAttribute('data-cover'));
+      var rL = NV.rows[idxL]; if (!rL) return;
+      var discL = bkNum2(rL.discPct);
+      if (!(discL > 0) || !(discL < 100)) discL = 18;
+      var coverL = bkNum2(cv.value);
+      if (!(coverL > 0)) return;
+      rL.cov = bkF2(coverL);
+      rL.pub = bkF2(coverL * (1 - discL / 100));
+      var rowL = cv.closest('.bkNiRow');
+      if (rowL) {
+        var piL = rowL.querySelector('[data-k="pubPrice"]');
+        if (piL && document.activeElement !== piL) piL.value = rL.pub;
+      }
+      bkRowsTotals();
+    }, true);
     ov.addEventListener('change', function (ev) {
       var cv = ev.target.closest && ev.target.closest('[data-cover]');
       if (!cv) return;
@@ -7327,10 +7345,15 @@ mktbPaintBadge();
         /* الغلاف = الناشر ÷ (1 − النسبة الثابتة) */
         var pv = parseFloat(arDigits(el.value));
         var dv1 = bkPubDiscOf(r.pubName);
-        if (isFinite(pv) && pv > 0 && dv1 != null && dv1 > 0 && dv1 < 100) {
+        if (dv1 == null || !(dv1 > 0) || !(dv1 < 100)) dv1 = bkNum2(r.discPct);
+        if (!(dv1 > 0) || !(dv1 < 100)) dv1 = 18;
+        if (isFinite(pv) && pv > 0) {
           r.cov = fmt2(Math.floor((pv / (1 - dv1 / 100)) * 100) / 100);
           var ci1 = el.closest('.bkNiPrices').querySelector('input[data-k="covPrice"]');
           if (ci1) ci1.value = r.cov;
+          /* تفاعل لحظي: مربع سعر الغلاف يتحدّث وهو بيكتب سعر الناشر */
+          var cvL = el.closest('.bkNiRow').querySelector('[data-cover]');
+          if (cvL && document.activeElement !== cvL) cvL.value = r.cov;
         }
       } else if (k === 'covPrice') {
         r.cov = el.value;
