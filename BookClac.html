@@ -9775,6 +9775,14 @@ mktbPaintBadge();
       .trim();
   }
   function bkDigits(s) { return String(s == null ? '' : s).replace(/[^0-9]/g, ''); }
+  function bkDatesIn(s) {
+    var dg = bkDigits(s), out = [];
+    for (var i = 0; i + 8 <= dg.length; i++) {
+      var w = dg.substr(i, 8), dd = Number(w.substr(0, 2)), mm = Number(w.substr(2, 2)), yy = Number(w.substr(4, 4));
+      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12 && yy >= 2020 && yy <= 2100) out.push(w);
+    }
+    return out;
+  }
   function findPdf(name) {
     return readLinks().then(function (L) {
       L = L || {};
@@ -9798,12 +9806,11 @@ mktbPaintBadge();
             if (String(keys[a]).replace(/\s+/g, '').indexOf(code) > -1) return L[keys[a]];
           }
         }
-        var dg = bkDigits(name);
-        if (dg.length >= 8) {
-          var dmy = dg.slice(-8);
-          for (var b = 0; b < keys.length; b++) {
-            if (bkDigits(keys[b]).indexOf(dmy) > -1) return L[keys[b]];
-          }
+        /* آخر حل: نفس تاريخ الفاتورة (ddmmyyyy) — بس لو مفيش غير رابط واحد بالتاريخ ده */
+        var dts = bkDatesIn(name);
+        if (dts.length) {
+          var hits = keys.filter(function (k) { return bkDatesIn(k).some(function (d) { return dts.indexOf(d) > -1; }); });
+          if (hits.length === 1) return L[hits[0]];
         }
         return null;
       });
