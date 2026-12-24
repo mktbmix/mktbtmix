@@ -9642,8 +9642,9 @@ mktbPaintBadge();
   }
   /* تحميل مباشر للبايتس من raw (أسرع من contents API لأنه مش base64) */
   function ghRaw(path) {
-    var url = 'https://raw.githubusercontent.com/' + REPO + '/main/' + encodeURI(path).replace(/#/g, '%23');
-    return fetch(url + '?t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + TOK } })
+    var T = bkTok();
+    var url = 'https://raw.githubusercontent.com/' + bkRepo() + '/main/' + encodeURI(path).replace(/#/g, '%23');
+    return fetch(url + '?t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + T } })
       .then(function (r) {
         if (r.status === 404) return { ok: false, missing: true };
         if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
@@ -9659,9 +9660,12 @@ mktbPaintBadge();
       });
     });
   }
+  function bkTok() { try { return localStorage.getItem('bkInboxToken') || localStorage.getItem('offersGhToken') || TOK || ''; } catch (e) { return TOK || ''; } }
+  function bkRepo() { try { return localStorage.getItem('bkInboxRepo') || REPO; } catch (e) { return REPO; } }
   function ghContent(path) {
-    if (!TOK) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
-    return fetch('https://api.github.com/repos/' + REPO + '/contents/' + path + '?ref=main&t=' + Date.now(), { headers: hdrs() })
+    var T = bkTok();
+    if (!T) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    return fetch('https://api.github.com/repos/' + bkRepo() + '/contents/' + path + '?ref=main&t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + T, 'Accept': 'application/vnd.github+json' } })
       .then(function (r) {
         if (r.status === 404) return { ok: false, missing: true };
         if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
