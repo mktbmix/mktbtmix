@@ -6984,15 +6984,18 @@ mktbPaintBadge();
       })() +
       '<div class="bkNiSub">' + (NV.ocrMode ? '<b style="color:#b45309">⚠️ القراءة البصرية لسه تحت التجربة — راجع كل رقم وكل اسم قبل الحفظ.</b><br>' : '') + (NV.rows.length ? (NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + esc(NV.colName) + '»') : 'الفاتورة دي صورة مش نص — ضيف الأسطر يدوي') + '</div></div>' +
       '<div id="bkNiImgPane" style="display:none;margin-bottom:8px;border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#eef2f6">' +
-        '<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:#f8fafc;border-bottom:1px solid #e2e8f0">' +
-          '<button type="button" id="bkNiImgPrev" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:38px;height:32px;font-size:14px;cursor:pointer">‹</button>' +
-          '<span id="bkNiImgPage" style="font-size:11.5px;font-weight:900;color:#475569;min-width:56px;text-align:center">—</span>' +
-          '<button type="button" id="bkNiImgNext" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:38px;height:32px;font-size:14px;cursor:pointer">›</button>' +
-          '<button type="button" id="bkNiImgOut" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:38px;height:32px;font-size:14px;cursor:pointer">−</button>' +
-          '<button type="button" id="bkNiImgIn" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:38px;height:32px;font-size:14px;cursor:pointer">+</button>' +
+        '<div style="display:flex;align-items:center;gap:5px;padding:6px 8px;background:#f8fafc;border-bottom:1px solid #e2e8f0">' +
+          '<button type="button" id="bkNiImgPrev" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:14px;cursor:pointer">‹</button>' +
+          '<span id="bkNiImgPage" style="font-size:11.5px;font-weight:900;color:#475569;min-width:48px;text-align:center">—</span>' +
+          '<button type="button" id="bkNiImgNext" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:14px;cursor:pointer">›</button>' +
+          '<button type="button" id="bkNiImgOut" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">−</button>' +
+          '<button type="button" id="bkNiImgIn" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">+</button>' +
           '<span id="bkNiImgFoot" style="flex:1;font-size:10px;font-weight:800;color:#94a3b8;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
+          '<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
         '</div>' +
-        '<div id="bkNiImgBody" style="height:40vh;overflow:auto;padding:8px;box-sizing:border-box;-webkit-overflow-scrolling:touch"></div>' +
+        '<div id="bkNiImgBody" style="height:40vh;overflow:hidden;background:#eef2f6;touch-action:none;-webkit-overflow-scrolling:touch">' +
+          '<div id="bkNiImgWrap" style="transform-origin:0 0;will-change:transform"></div>' +
+        '</div>' +
       '</div>' +
       '<div class="bkNiBody">' + (rowsHtml || '<div style="padding:14px;text-align:center;font-weight:800;color:#64748b;font-size:12.5px;">مفيش أسطر — اضغط «إضافة سطر» واكتب الصنف</div>') + '</div>' +
       '<div class="bkNiFoot"><div class="bkNiNote">🔒 خصم الناشر ثابت لكل دار — بيتحدد مرة واحدة وبيتخزن، وتعديل أي سعر مش بيغيّره.</div>' +
@@ -7167,27 +7170,84 @@ mktbPaintBadge();
       if (d) d.value = discPct(r.pub, r.cov);
     } catch (e) {}
   }
-  /* ---------- صورة الفاتورة جوه نفس النافذة: فوق صورة / تحت سطور ---------- */
-  var IMG = { name: '', pages: 0, page: 1, zoom: 1, doc: null, ready: false };
+  /* ---------- صورة الفاتورة جوه نفس النافذة: نص فوق / تكبير زي ويندوز ---------- */
+  var IMG = { name: '', pages: 0, page: 1, z: 1, tx: 0, ty: 0, doc: null, ready: false, big: false, bound: false };
   function imgPane() { return document.getElementById('bkNiImgPane'); }
   function imgBody() { return document.getElementById('bkNiImgBody'); }
-  function imgStatus(h) { var b = imgBody(); if (b) b.innerHTML = h; }
+  function imgWrap() { return document.getElementById('bkNiImgWrap'); }
+  function imgStatus(h) { var w = imgWrap(); if (w) w.innerHTML = h; }
   function imgFoot(t) { var e = document.getElementById('bkNiImgFoot'); if (e) e.textContent = t; }
   function imgBtn(t) { var b = document.getElementById('bkNiImg'); if (b) b.textContent = t; }
+  function imgRows() { return document.querySelector('#bkNiOv .bkNiBody'); }
+  function applyT() {
+    var w = imgWrap(); if (!w) return;
+    w.style.transform = 'translate(' + IMG.tx + 'px,' + IMG.ty + 'px) scale(' + IMG.z + ')';
+  }
+  function fitZ() {
+    var w = imgWrap(), b = imgBody();
+    if (!w || !b) return 1;
+    var cv = w.querySelector('canvas');
+    if (!cv || !cv.width) return 1;
+    return Math.max(0.05, (b.clientWidth || 340) / cv.width);
+  }
   function renderImgPage() {
     if (!IMG.doc) return;
-    var b = imgBody(); if (!b) return;
-    b.innerHTML = '<canvas id="bkNiImgCv" style="display:block;margin:0 auto;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.18);border-radius:6px"></canvas>';
+    var w = imgWrap(); if (!w) return;
+    w.innerHTML = '<canvas id="bkNiImgCv" style="display:block;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.18)"></canvas>';
     var cv = document.getElementById('bkNiImgCv');
     IMG.doc.getPage(IMG.page).then(function (p) {
       var base = p.getViewport({ scale: 1 });
-      var avail = Math.max(200, (b.clientWidth || 360) - 16);
-      var sc = (avail / base.width) * IMG.zoom;
+      var bw = (imgBody() || {}).clientWidth || 340;
+      var sc = Math.min(3, (bw / base.width) * 1.6);
       var vp = p.getViewport({ scale: sc });
       cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
       p.render({ canvasContext: cv.getContext('2d'), viewport: vp });
+      IMG.z = fitZ(); IMG.tx = 0; IMG.ty = 0; applyT();
       var pg = document.getElementById('bkNiImgPage'); if (pg) pg.textContent = IMG.page + ' / ' + IMG.pages;
     });
+  }
+  function toggleMax() {
+    IMG.big = !IMG.big;
+    var b = imgBody(), rows = imgRows(), mb = document.getElementById('bkNiImgMax');
+    if (IMG.big) {
+      if (b) b.style.height = 'calc(100vh - 230px)';
+      if (rows) rows.style.display = 'none';
+      if (mb) { mb.textContent = '\u2750'; mb.title = 'رجّع لنص النافذة'; }
+    } else {
+      if (b) b.style.height = '40vh';
+      if (rows) rows.style.display = '';
+      if (mb) { mb.textContent = '\u26f6'; mb.title = 'تكبير الصورة'; }
+    }
+    setTimeout(function () { IMG.z = fitZ(); IMG.tx = 0; IMG.ty = 0; applyT(); }, 60);
+  }
+  function bindPan() {
+    if (IMG.bound) return;
+    var b = imgBody(); if (!b) return;
+    IMG.bound = true;
+    var start = null, pinch = null;
+    function dist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
+    b.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 1) { start = { x: e.touches[0].clientX - IMG.tx, y: e.touches[0].clientY - IMG.ty }; pinch = null; }
+      else if (e.touches.length === 2) { pinch = { d: dist(e.touches), z: IMG.z }; start = null; }
+    }, { passive: true });
+    b.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 2 && pinch) {
+        e.preventDefault();
+        var r = dist(e.touches) / (pinch.d || 1);
+        IMG.z = Math.max(0.15, Math.min(6, pinch.z * r)); applyT();
+      } else if (e.touches.length === 1 && start) {
+        e.preventDefault();
+        IMG.tx = e.touches[0].clientX - start.x;
+        IMG.ty = e.touches[0].clientY - start.y;
+        applyT();
+      }
+    }, { passive: false });
+    b.addEventListener('touchend', function () { start = null; pinch = null; }, { passive: true });
+    /* ماوس للكمبيوتر */
+    b.addEventListener('mousedown', function (e) { start = { x: e.clientX - IMG.tx, y: e.clientY - IMG.ty }; e.preventDefault(); });
+    window.addEventListener('mousemove', function (e) { if (!start) return; IMG.tx = e.clientX - start.x; IMG.ty = e.clientY - start.y; applyT(); });
+    window.addEventListener('mouseup', function () { start = null; });
+    b.addEventListener('wheel', function (e) { e.preventDefault(); IMG.z = Math.max(0.15, Math.min(6, IMG.z * (e.deltaY < 0 ? 1.12 : 0.9))); applyT(); }, { passive: false });
   }
   function imgName() {
     var nm = '';
@@ -7196,54 +7256,52 @@ mktbPaintBadge();
   }
   function toggleImg() {
     var p = imgPane(); if (!p) return;
-    var body = document.querySelector('#bkNiOv .bkNiBody');
     if (p.style.display !== 'none') {
       p.style.display = 'none';
-      if (body) body.style.maxHeight = '';
-      imgBtn('👁 الصورة');
+      var rows0 = imgRows(); if (rows0) { rows0.style.display = ''; rows0.style.maxHeight = ''; }
+      imgBtn('\ud83d\udc41 \u0627\u0644\u0635\u0648\u0631\u0629');
       return;
     }
     p.style.display = '';
-    if (body) body.style.maxHeight = '30vh';
-    imgBtn('⬆️ إخفاء الصورة');
+    var rows1 = imgRows(); if (rows1) rows1.style.maxHeight = '30vh';
+    imgBtn('\u2b06\ufe0f \u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u0635\u0648\u0631\u0629');
+    bindPan();
     var nm = imgName();
-    if (IMG.ready && IMG.name === nm) return;
-    IMG = { name: nm, pages: 0, page: 1, zoom: 1, doc: null, ready: false };
+    if (IMG.ready && IMG.name === nm) { IMG.z = fitZ(); IMG.tx = 0; IMG.ty = 0; applyT(); return; }
+    IMG.name = nm; IMG.pages = 0; IMG.page = 1; IMG.doc = null; IMG.ready = false;
     imgFoot('');
-    if (!nm) { imgStatus('<div style="padding:20px;text-align:center;font-weight:900;color:#475569">مفيش اسم فاتورة معروف لسه.</div>'); return; }
-    imgStatus('<div style="padding:20px;text-align:center;font-weight:900;color:#475569">بجيب صورة الفاتورة…</div>');
+    if (!nm) { imgStatus('<div style="padding:20px;text-align:center;font-weight:900;color:#475569">\u0645\u0641\u064a\u0634 \u0627\u0633\u0645 \u0641\u0627\u062a\u0648\u0631\u0629 \u0645\u0639\u0631\u0648\u0641 \u0644\u0633\u0647.</div>'); return; }
+    imgStatus('<div style="padding:20px;text-align:center;font-weight:900;color:#475569">\u0628\u062c\u064a\u0628 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629\u2026</div>');
     findPdf(nm).then(function (path) {
       if (!path) {
-        imgStatus('<div style="padding:16px;text-align:center;font-weight:900;color:#475569;line-height:1.9">مفيش صورة محفوظة للفاتورة: <b>' + esc(nm) + '</b><br>' +
-          '<span style="font-size:11px;color:#94a3b8">ارفع صورة/PDF من نافذة الرفع وهو يتربط بالاسم ده.</span></div>');
+        imgStatus('<div style="padding:16px;text-align:center;font-weight:900;color:#475569;line-height:1.9">\u0645\u0641\u064a\u0634 \u0635\u0648\u0631\u0629 \u0645\u062d\u0641\u0648\u0638\u0629 \u0644\u0644\u0641\u0627\u062a\u0648\u0631\u0629: <b>' + esc(nm) + '</b></div>');
         return;
       }
       return ghContent(path).then(function (g) {
-        if (!g.ok) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">❌ ' + esc(g.message || 'مش عارف أحمّل الصورة') + '</div>'); return; }
+        if (!g.ok) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">\u274c ' + esc(g.message || '') + '</div>'); return; }
         var bytes = b64ToBytes(g.b64);
         imgFoot(path.split('/').pop());
         if (/\.pdf$/i.test(path)) {
-          ensurePdf().then(function (pdfjs) {
-            return pdfjs.getDocument({ data: bytes }).promise;
-          }).then(function (doc) {
-            IMG.doc = doc; IMG.pages = doc.numPages; IMG.page = 1; IMG.ready = true;
-            renderImgPage();
-          }).catch(function (e) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">❌ مش عارف أعرض الـPDF: ' + esc(e && e.message || e) + '</div>'); });
+          ensurePdf().then(function (pdfjs) { return pdfjs.getDocument({ data: bytes }).promise; })
+            .then(function (doc) { IMG.doc = doc; IMG.pages = doc.numPages; IMG.page = 1; IMG.ready = true; renderImgPage(); })
+            .catch(function (e) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">\u274c ' + esc(e && e.message || e) + '</div>'); });
         } else {
           var mime = /\.png$/i.test(path) ? 'image/png' : 'image/jpeg';
-          imgBody().innerHTML = '<img src="data:' + mime + ';base64,' + b64FromBytes(bytes) + '" style="display:block;width:100%;height:auto;background:#fff;border-radius:6px">';
-          IMG.ready = true;
+          var w = imgWrap();
+          if (w) w.innerHTML = '<img src="data:' + mime + ';base64,' + b64FromBytes(bytes) + '" style="display:block;width:100%;height:auto;background:#fff">';
+          IMG.ready = true; IMG.z = 1; IMG.tx = 0; IMG.ty = 0; applyT();
           var pg2 = document.getElementById('bkNiImgPage'); if (pg2) pg2.textContent = '1 / 1';
         }
       });
-    }).catch(function (e) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">❌ ' + esc(e && e.message || e) + '</div>'); });
+    }).catch(function (e) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">\u274c ' + esc(e && e.message || e) + '</div>'); });
   }
   function wireImg() {
     var g = function (id, fn) { var el = document.getElementById(id); if (el) el.onclick = fn; };
     g('bkNiImgPrev', function () { if (IMG.doc && IMG.page > 1) { IMG.page--; renderImgPage(); } });
     g('bkNiImgNext', function () { if (IMG.doc && IMG.page < IMG.pages) { IMG.page++; renderImgPage(); } });
-    g('bkNiImgIn', function () { IMG.zoom = Math.min(4, IMG.zoom * 1.3); renderImgPage(); });
-    g('bkNiImgOut', function () { IMG.zoom = Math.max(0.4, IMG.zoom / 1.3); renderImgPage(); });
+    g('bkNiImgIn', function () { IMG.z = Math.min(6, IMG.z * 1.3); applyT(); });
+    g('bkNiImgOut', function () { IMG.z = Math.max(0.15, IMG.z / 1.3); applyT(); });
+    g('bkNiImgMax', toggleMax);
   }
 
   function closePanel() { var ov = document.getElementById('bkNiOv'); if (ov) ov.remove(); NV.dom = null; }
