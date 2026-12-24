@@ -6969,10 +6969,11 @@ mktbPaintBadge();
     ov.id = 'bkNiOv';
     ov.innerHTML = '<div id="bkNiBox">' +
       '<div class="bkNiTop"><div class="bkNiTtl">📄 الفاتورة الجديدة <span class="bkNiX" id="bkNiX">✕</span></div>' +
-      '<div style="margin:6px 0 0"><button type="button" id="bkNiImg" style="border:1.5px solid #0f766e;border-radius:9px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 11px">👁 الصورة</button></div>' +
-      '<div style="display:flex;gap:6px;align-items:center;margin:6px 0 2px"><b style="font-size:12px;color:#334155">كود الفاتورة</b>' +
-      '<input id="bkNiCode" value="' + esc(NV.invCode || invCodeFromLines(NV.lines || []) || '') + '" placeholder="S148" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;direction:ltr;text-align:left">' +
-      '<span style="font-size:10px;font-weight:800;color:#64748b">هيظهر في اسم العمود</span></div>' +
+      '<div style="display:flex;gap:6px;align-items:center;margin:6px 0 2px">' +
+      '<button type="button" id="bkNiImg" style="flex:0 0 auto;border:1.5px solid #0f766e;border-radius:9px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 11px">👁 الصورة</button>' +
+      '<b style="font-size:12px;color:#334155">كود الفاتورة</b>' +
+      '<input id="bkNiCode" value="' + esc(NV.invCode || invCodeFromLines(NV.lines || []) || '') + '" placeholder="S148" style="flex:1;min-width:70px;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;direction:ltr;text-align:left">' +
+      '</div>' +
       '' +
       (function () {
         var tot = NV.rows.length, okN = NV.rows.filter(function (r) { return r.flag === 'ok' || r.flag == null; }).length;
@@ -6999,6 +7000,21 @@ mktbPaintBadge();
         '</div>' +
       '</div>' +
       '<div class="bkNiBody">' + (rowsHtml || '<div style="padding:14px;text-align:center;font-weight:800;color:#64748b;font-size:12.5px;">مفيش أسطر — اضغط «إضافة سطر» واكتب الصنف</div>') + '</div>' +
+      '<div id="bkTotCard" style="margin:8px 11px 0;border-radius:12px;overflow:hidden;border:1.5px solid #0f766e">' +
+        '<div style="background:#0f766e;color:#fff;font-weight:900;font-size:12.5px;padding:7px 10px">💰 إجماليات الفاتورة</div>' +
+        '<div style="background:#f0fdfa;padding:8px 10px">' +
+          '<div style="display:flex;gap:6px;margin-bottom:6px">' +
+            '<label style="flex:1;font-size:11px;font-weight:900;color:#334155">الإجمالي<input id="bkTotTotal" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left"></label>' +
+            '<label style="flex:1;font-size:11px;font-weight:900;color:#334155">الخصم<input id="bkTotDisc" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left"></label>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;margin-bottom:6px">' +
+            '<label style="flex:1;font-size:11px;font-weight:900;color:#065f46">الصافي<input id="bkTotNet" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #99f6e4;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left;background:#ecfdf5;color:#065f46"></label>' +
+            '<label style="flex:1;font-size:11px;font-weight:900;color:#334155">المدفوع<input id="bkTotPaid" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left"></label>' +
+          '</div>' +
+          '<label style="display:block;font-size:11px;font-weight:900;color:#b91c1c">المتبقي<input id="bkTotRest" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #fecaca;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left;background:#fef2f2;color:#b91c1c"></label>' +
+          '<div style="font-size:10px;font-weight:800;color:#64748b;margin-top:5px">الصافي = الإجمالي − الخصم، والمتبقي = الصافي − المدفوع. المدفوع يشمل أي رصيد سابق.</div>' +
+        '</div>' +
+      '</div>' +
       '<div class="bkNiFoot"><div class="bkNiNote">🔒 خصم الناشر ثابت لكل دار — بيتحدد مرة واحدة وبيتخزن، وتعديل أي سعر مش بيغيّره.</div>' +
       '<div class="bkNiBtns"><button type="button" class="bkNiSave" id="bkNiSave">💾 حفظ في الأكسيل</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiAdd">＋ سطر</button>' +
@@ -7159,6 +7175,36 @@ mktbPaintBadge();
       NV.rows.push({ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null });
       renderPanel();
     };
+    function bkNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
+    function bkFmt(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+    function bkTotRecalc() {
+      var T = document.getElementById('bkTotTotal'), D = document.getElementById('bkTotDisc'),
+          N = document.getElementById('bkTotNet'), P = document.getElementById('bkTotPaid'), R = document.getElementById('bkTotRest');
+      if (!T || !D || !N || !P || !R) return;
+      var tot = bkNum(T.value), disc = bkNum(D.value), paid = bkNum(P.value);
+      var net = tot - disc, rest = net - paid;
+      N.value = bkFmt(net); R.value = bkFmt(rest);
+      NV.totals = { total: bkFmt(tot), disc: bkFmt(disc), net: bkFmt(net), paid: bkFmt(paid), rest: bkFmt(rest) };
+    }
+    (function () {
+      var t = document.getElementById('bkTotTotal'), d = document.getElementById('bkTotDisc'), p = document.getElementById('bkTotPaid');
+      if (t && !t.value) {
+        var sum = 0;
+        (NV.rows || []).forEach(function (r) {
+          var q = bkNum(r.qty || 1), pr = bkNum(r.pub);
+          sum += q * pr;
+        });
+        t.value = bkFmt(sum);
+      }
+      if (d && !d.value) {
+        var dv = 0;
+        try { dv = bkNum(localStorage.getItem('bkAdminDisc') || '2'); } catch (e) { dv = 2; }
+        d.value = bkFmt(bkNum(document.getElementById('bkTotTotal') ? document.getElementById('bkTotTotal').value : 0) * dv / 100);
+      }
+      if (p && !p.value) p.value = '0.00';
+      bkTotRecalc();
+      [t, d, p].forEach(function (el) { if (el) { el.addEventListener('input', bkTotRecalc); el.addEventListener('change', bkTotRecalc); } });
+    })();
     document.getElementById('bkNiSave').onclick = function (ev) {
       try { if (NV && NV.colName) localStorage.setItem('bkLastInvName', String(NV.colName)); } catch (e) {}
       return applyInvoice.call(this, ev);
