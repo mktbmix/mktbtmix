@@ -9597,6 +9597,7 @@ mktbPaintBadge();
         if (!g.ok) { missing(g.missing ? '' : (g.message || '')); return; }
         S.src = pdfPath;
         document.getElementById('invImgSrc').textContent = pdfPath.split('/').pop();
+        var rpS = document.getElementById('invImgReplace'); if (rpS) rpS.style.display = 'inline-block';
         loadBytes(b64ToBytes(g.b64), 'pdf');
       });
     }).catch(function (e) { missing(String(e && e.message || e)); });
