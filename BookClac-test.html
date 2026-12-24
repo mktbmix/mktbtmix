@@ -9525,6 +9525,21 @@ mktbPaintBadge();
           sumXml = setCached(sumXml, 'D' + sr, sDisc);
           sumXml = setCached(sumXml, 'E' + sr, sNet);
           if (fG) sumXml = setCached(sumXml, 'G' + sr, Math.max(0, sNet - paid));
+          /* إجمالي الملخص (صفوف SUM) */
+          var srows = sumXml.match(/<row\b[^>]*>[\s\S]*?<\/row>/g) || [];
+          srows.forEach(function(rw){
+            var rn = (rw.match(/<row\b[^>]*\br="(\d+)"/) || [])[1];
+            if (!rn) return;
+            ['C', 'D', 'E', 'F', 'G'].forEach(function(col){
+              var f = getFormula(sumXml, col + rn);
+              var mm = /^SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)$/.exec(f);
+              if (!mm) return;
+              var sm = 0;
+              for (var k = Number(mm[2]); k <= Number(mm[4]); k++) sm += (getCached(sumXml, mm[1] + k) || 0);
+              var o2 = setCached(sumXml, col + rn, sm);
+              if (o2) sumXml = o2;
+            });
+          });
           zip.file(sumPath, sumXml);
         }
       }
