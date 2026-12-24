@@ -7172,7 +7172,7 @@ mktbPaintBadge();
     } catch (e) {}
   }
   /* ---------- صورة الفاتورة جوه نفس النافذة: نص فوق / تكبير زي ويندوز ---------- */
-  var IMG = { name: '', pages: 0, page: 1, z: 1, tx: 0, ty: 0, doc: null, ready: false, big: false, bound: false };
+  var IMG = { name: '', pages: 0, page: 1, z: 1, tx: 0, ty: 0, doc: null, ready: false, big: false, bound: false, pathCache: {}, bufCache: {} };
   function imgPane() { return document.getElementById('bkNiImgPane'); }
   function imgBody() { return document.getElementById('bkNiImgBody'); }
   function imgWrap() { return document.getElementById('bkNiImgWrap'); }
@@ -7199,7 +7199,7 @@ mktbPaintBadge();
     IMG.doc.getPage(IMG.page).then(function (p) {
       var base = p.getViewport({ scale: 1 });
       var bw = (imgBody() || {}).clientWidth || 340;
-      var sc = Math.min(3, (bw / base.width) * 1.6);
+      var sc = Math.min(2.2, (bw / base.width) * 1.15);
       var vp = p.getViewport({ scale: sc });
       cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
       p.render({ canvasContext: cv.getContext('2d'), viewport: vp });
@@ -7290,17 +7290,24 @@ mktbPaintBadge();
     imgFoot('');
     if (!nm) { imgFail('\u0645\u0641\u064a\u0634 \u0627\u0633\u0645 \u0641\u0627\u062a\u0648\u0631\u0629 \u0645\u0639\u0631\u0648\u0641 \u0644\u0633\u0647'); return; }
     imgProgStart();
-    findPdf(nm).then(function (path) {
+    var t0 = Date.now();
+    var cachedPath = IMG.pathCache[nm];
+    (cachedPath ? Promise.resolve(cachedPath) : findPdf(nm).then(function (pp) { if (pp) IMG.pathCache[nm] = pp; return pp; })).then(function (path) {
       if (!path) { imgFail('\u0645\u0641\u064a\u0634 \u0635\u0648\u0631\u0629 \u0645\u062d\u0641\u0648\u0638\u0629 \u0644\u0644\u0641\u0627\u062a\u0648\u0631\u0629: ' + nm); return; }
-      return ghContent(path).then(function (g) {
+      window.__bkImgT = { find: Date.now() - t0 };
+      var t1 = Date.now();
+      var cached = IMG.bufCache[path];
+      return (cached ? Promise.resolve({ ok: true, bytes: cached }) : ghBytes(path).then(function (gg) { if (gg.ok) IMG.bufCache[path] = gg.bytes; return gg; })).then(function (g) {
+        window.__bkImgT.fetch = Date.now() - t1;
         if (!g.ok) { imgFail(g.message || '\u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u062d\u0645\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629'); return; }
-        var bytes = b64ToBytes(g.b64);
+        var bytes = g.bytes;
         imgFoot(path.split('/').pop());
         if (/\.pdf$/i.test(path)) {
           ensurePdf().then(function (pdfjs) { return pdfjs.getDocument({ data: bytes }).promise; })
             .then(function (doc) {
               IMG.doc = doc; IMG.pages = doc.numPages; IMG.page = 1; IMG.ready = true;
               imgProgDone();
+              window.__bkImgT.parse = Date.now() - t0;
               renderImgPage();
             })
             .catch(function (e) { imgFail('\u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u0639\u0631\u0636 \u0627\u0644\u0640PDF: ' + (e && e.message || e)); });
@@ -7312,6 +7319,7 @@ mktbPaintBadge();
           imgProgDone();
           var pg2 = document.getElementById('bkNiImgPage'); if (pg2) pg2.textContent = '1 / 1';
         }
+        window.__bkImgT.total = Date.now() - t0;
       });
     }).catch(function (e) { imgFail(e && e.message || e); });
   }
@@ -9621,6 +9629,25 @@ mktbPaintBadge();
         if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
         return r.json().then(function (j) { return { ok: true, items: Array.isArray(j) ? j : [] }; });
       }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  /* تحميل مباشر للبايتس من raw (أسرع من contents API لأنه مش base64) */
+  function ghRaw(path) {
+    var url = 'https://raw.githubusercontent.com/' + REPO + '/main/' + encodeURI(path).replace(/#/g, '%23');
+    return fetch(url + '?t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + TOK } })
+      .then(function (r) {
+        if (r.status === 404) return { ok: false, missing: true };
+        if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
+        return r.arrayBuffer().then(function (b) { return { ok: true, bytes: new Uint8Array(b) }; });
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  function ghBytes(path) {
+    return ghRaw(path).then(function (g) {
+      if (g.ok) return g;
+      return ghContent(path).then(function (g2) {
+        if (!g2.ok) return g2;
+        return { ok: true, bytes: b64ToBytes(g2.b64) };
+      });
+    });
   }
   function ghContent(path) {
     if (!TOK) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
