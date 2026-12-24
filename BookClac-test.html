@@ -9512,10 +9512,18 @@ mktbPaintBadge();
         var sr = findSummaryRow(sumXml, shared, name);
         if (sr){
           var paid = getCached(sumXml, 'F' + sr) || 0;
+          var fD = getFormula(sumXml, 'D' + sr), fE = getFormula(sumXml, 'E' + sr), fG = getFormula(sumXml, 'G' + sr);
+          var sDisc = disc, sNet = net;
+          if (/\*/.test(fD)){
+            var spct = Number((fD.match(/\*\s*([\d.]+)\s*%/) || [])[1] || 0);
+            var smul = Number((fD.match(/\*\s*([\d.]+)\s*$/) || [])[1] || 0);
+            sDisc = spct ? total * spct / 100 : total * smul;
+            sNet = total - sDisc;
+          }
           sumXml = setCached(sumXml, 'C' + sr, total);
-          sumXml = setCached(sumXml, 'D' + sr, disc);
-          sumXml = setCached(sumXml, 'E' + sr, net);
-          sumXml = setCached(sumXml, 'G' + sr, Math.max(0, net - paid));
+          sumXml = setCached(sumXml, 'D' + sr, sDisc);
+          sumXml = setCached(sumXml, 'E' + sr, sNet);
+          if (fG) sumXml = setCached(sumXml, 'G' + sr, Math.max(0, sNet - paid));
           zip.file(sumPath, sumXml);
         }
       }
