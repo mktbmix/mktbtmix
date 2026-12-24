@@ -7126,97 +7126,96 @@ mktbPaintBadge();
         });
       }
     }
+    function bkNum2(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
+    function bkF2(n) { return (Math.round(n * 100) / 100).toFixed(2); }
     function bkDiffNotes() {
-      var oldNames = [];
       var rows = ov.querySelectorAll('.bkNiRow');
+      var counts = {};
+      NV.rows.forEach(function (r) { var c = String(r.code || '').trim(); if (c) counts[c] = (counts[c] || 0) + 1; });
+      var lstAll = (typeof data === 'function') ? data() : [];
       for (var i = 0; i < rows.length; i++) {
         var el = rows[i], idx = Number(el.getAttribute('data-i')), r = NV.rows[idx];
-        var bN = el.querySelector('.bkDN'), bP = el.querySelector('.bkDP'), bQ = el.querySelector('.bkDQ');
         if (!r) continue;
-        var nT = '', pT = '', qT = '';
-        try {
-          var it3 = findItem(r) || null;
-          if (it3) {
-            var oldName = String(it3.rawName || it3.name || '').trim();
-            if (oldName && nvNorm(oldName) !== nvNorm(r.name || '')) nT = 'كان «' + oldName + '»';
-            var oldPrice = it3.purchasePrice != null ? Number(it3.purchasePrice) : (it3.priceBefore != null ? Number(it3.priceBefore) : null);
-            var nowPrice = Number(String(r.pub || '').replace(/[^0-9.\-]/g, ''));
-            if (oldPrice && isFinite(oldPrice) && isFinite(nowPrice) && Math.abs(oldPrice - nowPrice) > 0.009) {
-              pT = 'كان ' + oldPrice.toFixed(2);
-            }
-          }
-          if (r.origName && nvNorm(r.origName) !== nvNorm(r.name || '')) nT = (nT ? nT + ' • ' : '') + 'الأصل «' + r.origName + '»';
-          if (r.origPub && String(r.origPub) !== String(r.pub || '')) pT = (pT ? pT + ' • ' : '') + 'الأصل ' + r.origPub;
-          if (r.origQty && String(r.origQty) !== String(r.qty || '')) qT = 'كانت ' + r.origQty;
-        } catch (eD) {}
-        var put = function (b, t) { if (!b) return; if (t) { b.style.display = 'block'; b.textContent = (/^⚠/.test(t) ? t : '⚠ ' + t); } else { b.style.display = 'none'; b.textContent = ''; } };
-        var area = el.querySelector('.bkLinkArea');
-        var needPick = false;
-        try {
-          var itNow = findItem(r);
-          var stored = itNow ? String(itNow.rawName || itNow.title || '').trim() : '';
-          var nmChanged = !!(stored && nvNorm(stored) !== nvNorm(String(r.name || '')));
-          if (!itNow && (String(r.name || '').trim() || String(r.code || '').trim())) {
-            nT = '⚠ صنف جديد';
-            needPick = true;
-          } else if (nmChanged) {
-            nT = '⚠ الاسم اتغير';
-            needPick = true;
-          }
-        } catch (eU) {}
-        if (needPick) {
-          if (area && !area.getAttribute('data-built')) {
-            area.style.display = 'block';
-            area.innerHTML = '<button type="button" data-pick="' + idx + '">🔍 اربط بصنف مسجل</button>';
-            area.setAttribute('data-built', '1');
-          }
-        } else if (area) {
-          area.style.display = 'none';
-          area.removeAttribute('data-built');
-          area.innerHTML = '';
+        var msgs = [], needPick = false, needCover = false;
+        var code = String(r.code || '').trim(), nm = String(r.name || '').trim();
+        var it = null; try { it = findItem(r); } catch (e1) {}
+        var stored = it ? String(it.rawName || it.title || '').trim() : '';
+        /* 1) صنف جديد */
+        if (!it && (nm || code)) { msgs.push('⚠ صنف جديد'); needPick = true; }
+        /* 2) الاسم اتغير */
+        else if (stored && nvNorm(stored) !== nvNorm(nm)) { msgs.push('⚠ الاسم اتغير'); needPick = true; }
+        /* 3) سعر الناشر مختلف */
+        var oldPrice = it ? Number(it.purchasePrice != null ? it.purchasePrice : (it.priceBefore != null ? it.priceBefore : 0)) : 0;
+        var nowPrice = bkNum2(r.pub);
+        if (oldPrice > 0 && nowPrice > 0 && Math.abs(oldPrice - nowPrice) > 0.009) {
+          msgs.push('⚠ سعر الناشر مختلف عن السعر المسجّل لنفس الصنف');
+          needCover = true;
         }
-        put(bN, nT); put(bP, pT); put(bQ, qT);
-        if (nT && nT.indexOf('كان «') === 0) { var mOld = nT.match(/كان «([^»]+)»/); if (mOld) oldNames.push('الاسم كان: ' + mOld[1]); }
-        if (pT) { var mP = pT.match(/كان ([0-9.]+)/); if (mP) oldNames.push('السعر كان: ' + mP[1]); }
-        if (qT) { var mQ = qT.match(/كانت ([0-9.]+)/); if (mQ) oldNames.push('الكمية كانت: ' + mQ[1]); }
+        /* 4) الخصم مش 18% */
+        var dv = bkNum2(r.discPct);
+        if (dv && Math.abs(dv - 18) > 0.01) msgs.push('⚠ الخصم مش 18% (المحسوب ' + bkF2(dv) + '%)');
+        /* 5) نفس الصنف في سطرين */
+        if (code && counts[code] > 1) {
+          var where = [];
+          NV.rows.forEach(function (rr, k) { if (String(rr.code || '').trim() === code) where.push('سطر ' + (k + 1) + ' — كود ' + code); });
+          msgs.push('⚠ نفس الصنف في سطرين (' + where.slice(0, 2).join(' • ') + ')');
+          needPick = true;
+        }
+        /* 6) مسجّل مرتين في الشيت بنفس الناشر/المادة/الصف */
+        if (r.pubName && r.subjName && r.gradeName) {
+          var p0 = nvNorm(r.pubName), s0 = nvNorm(r.subjName), g0 = nvNorm(r.gradeName), dup2 = 0;
+          for (var z = 0; z < lstAll.length; z++) {
+            var iz = lstAll[z]; if (!iz) continue;
+            if (nvNorm(iz.publisher || iz.pub || '') === p0 && nvNorm(iz.subject || iz.subj || '') === s0 && nvNorm(iz.grade || iz.grade2 || '') === g0) dup2++;
+          }
+          if (dup2 > 1) { msgs.push('⚠ الصنف مسجّل مرتين في الشيت بنفس الناشر والمادة والصف'); needPick = true; }
+        }
+        /* 7) الكومبو مش متوافق مع الاسم */
+        try {
+          var gA = guessCombo(nm);
+          var badPub = gA && gA.pub && r.pubName && nvNorm(gA.pub) !== nvNorm(r.pubName);
+          var badSubj = gA && gA.subj && r.subjName && nvNorm(gA.subj) !== nvNorm(r.subjName);
+          var badGrade = gA && gA.grade && r.gradeName && nvNorm(gA.grade) !== nvNorm(r.gradeName);
+          if (badPub || badSubj || badGrade) { msgs.push('⚠ دار النشر أو المادة أو الصف مش متوافقة مع اسم الصنف'); needPick = true; }
+        } catch (e7) {}
+        /* 8) فرق حسابي */
+        if (r.total != null && String(r.total).trim() !== '') {
+          var totRow = bkNum2(r.total), q2 = bkNum2(r.qty || 1), calc = q2 * nowPrice * (1 - dv / 100);
+          if (Math.abs(totRow - calc) > 0.02) { msgs.push('⚠ الإجمالي مش مطابق للسعر × الكمية (فرق حسابي)'); needCover = true; }
+        }
+        var bN = el.querySelector('.bkDN'), bP = el.querySelector('.bkDP'), bQ = el.querySelector('.bkDQ');
+        if (bN) { if (msgs.length) { bN.style.display = 'block'; bN.textContent = msgs.join(' • '); } else { bN.style.display = 'none'; bN.textContent = ''; } }
+        if (bP) { bP.style.display = 'none'; bP.textContent = ''; }
+        if (bQ) { bQ.style.display = 'none'; bQ.textContent = ''; }
+        var area = el.querySelector('.bkLinkArea');
+        if (area) {
+          var want = (needPick ? 'p' : '') + (needCover ? 'c' : '');
+          if (!want) { area.style.display = 'none'; area.innerHTML = ''; area.removeAttribute('data-built'); }
+          else if (area.getAttribute('data-built') !== want) {
+            var html = '';
+            if (needPick) html += '<button type="button" data-pick="' + idx + '">🔍 اربط بصنف مسجل</button>';
+            if (needCover) {
+              var disc = dv || 18;
+              var cover = nowPrice > 0 ? nowPrice / (1 - disc / 100) : 0;
+              html += '<span style="font-size:9px;font-weight:900;color:#7f1d1d;margin-inline-start:6px">سعر الغلاف المتوقع: <input data-cover="' + idx + '" value="' + bkF2(cover) + '" inputmode="decimal" style="width:64px;font-family:inherit;font-weight:900;font-size:9.5px;border:1.5px solid #7f1d1d;border-radius:6px;padding:1px 3px;color:#7f1d1d"></span>';
+            }
+            area.style.display = 'block';
+            area.innerHTML = html;
+            area.setAttribute('data-built', want);
+          }
+        }
       }
       var nn = document.getElementById('bkNameNote');
-      if (nn) {
-        if (oldNames.length) { nn.style.display = 'block'; nn.textContent = '📝 ملاحظات — ' + oldNames.join(' • '); }
-        else { nn.style.display = 'none'; nn.textContent = ''; }
-      }
+      if (nn) { nn.style.display = 'none'; nn.textContent = ''; }
     }
-    ov.addEventListener('click', function (ev) {
-      var b = ev.target.closest && ev.target.closest('[data-pick]');
-      if (!b) return;
-      ev.preventDefault(); ev.stopPropagation();
-      var idx = Number(b.getAttribute('data-pick'));
-      var area = ov.querySelector('[data-linkarea="' + idx + '"]');
-      if (!area) return;
-      var list = (typeof data === 'function') ? data() : [];
-      var opts = '<option value="">— اختار صنف مسجّل —</option>';
-      var seen = {};
-      list.forEach(function (it, k) {
-        var nm = String((it && (it.rawName || it.title)) || '').trim();
-        if (!nm || seen[nm]) return;
-        seen[nm] = 1;
-        opts += '<option value="' + k + '">' + nm.replace(/[&<>"]/g, '') + ' — ' + String(it.itemCode || '') + '</option>';
-      });
-      area.innerHTML = '<select data-linkpick="' + idx + '">' + opts + '</select>';
-      var sel = area.querySelector('select');
-      sel.onchange = function () {
-        var k = sel.value;
-        if (k === '') return;
-        var it = list[Number(k)]; if (!it) return;
-        var r = NV.rows[idx]; if (!r) return;
-        r.code = String(it.itemCode || r.code || '');
-        r.name = String(it.rawName || it.title || r.name || '');
-        r.pubName = String(it.publisher || it.pub || r.pubName || '');
-        r.subjName = String(it.subject || it.subj || r.subjName || '');
-        r.gradeName = String(it.grade || it.grade2 || r.gradeName || '');
-        if (it.purchasePrice != null) r.pub = fmt2(it.purchasePrice);
-        renderPanel();
-      };
+    ov.addEventListener('change', function (ev) {
+      var cv = ev.target.closest && ev.target.closest('[data-cover]');
+      if (!cv) return;
+      var idx2 = Number(cv.getAttribute('data-cover'));
+      var r2 = NV.rows[idx2]; if (!r2) return;
+      var disc2 = bkNum2(r2.discPct) || 18;
+      var cover2 = bkNum2(cv.value);
+      if (cover2 > 0) { r2.cov = bkF2(cover2); r2.pub = bkF2(cover2 * (1 - disc2 / 100)); renderPanel(); }
     }, true);
     setTimeout(bkDiffNotes, 0);
     setTimeout(bkSyncCombos, 0);
