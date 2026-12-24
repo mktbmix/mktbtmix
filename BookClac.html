@@ -9121,7 +9121,8 @@ mktbPaintBadge();
     });
   }
   function afterUploadNew(name) {
-    try { if (name) localStorage.setItem('bkLastInvName', String(name)); } catch (e) {}
+    try { if (name) localStorage.setItem('bkLastInvName', String(name).replace(/\.pdf$/i, '')); } catch (e) {}
+    try { if (name && window.__bkLinkAtt) window.__bkLinkAtt(String(name), 'invoices/' + name); } catch (e) {}
     bkUpStatus('✅ اترفع: <b>' + esc(name) + '</b><br>⏳ مستني القراءة…');
     startPoll(name);
   }
@@ -9900,6 +9901,15 @@ mktbPaintBadge();
       });
     });
   }
+  window.__bkLinkAtt = function (nm, path) {
+    if (!nm || !path) return Promise.resolve(false);
+    return readLinks().then(function (L) {
+      var o = {}; for (var k in (L || {})) o[k] = L[k];
+      o[nm] = path;
+      o[String(nm).replace(/\.pdf$/i, '')] = path;
+      return writeLinks(o).then(function (w) { return !(w && w.ok === false); });
+    }).catch(function () { return false; });
+  };
   window.__bkFindPdf = findPdf;
   function findPdf2(name) {
     return buildIndex().then(function (list) {
