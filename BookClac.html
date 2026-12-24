@@ -6960,8 +6960,7 @@ mktbPaintBadge();
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
         '<span class="bkNiCodeWrap" title="اضغط على الكود لتعديله"><span class="bkNiCodeLbl">كود</span><input class="bkNiCodeIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric"></span>' +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') + tag +
-        '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
-        '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button></div>' +
+        '</div>' +
         oldLine + '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subsR, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grsR, idx) + '</div>' +
         '<div class="bkNiPrices">' +
@@ -6974,6 +6973,8 @@ mktbPaintBadge();
           return '<label class="bkNiP" style="flex:0 0 88px"><b>خصم الناشر %' + (pd == null ? ' (جديدة)' : '') + '</b><input class="bkNiIn" data-k="discPct" value="' + esc(shown) + '" inputmode="decimal" placeholder="اكتب %" style="' + (pd == null ? 'border-color:#10b981' : '') + '"></label>';
         })() +
         '</div>' +
+        '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
+        '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button>' +
         '</div>';
     }).join('');
 
