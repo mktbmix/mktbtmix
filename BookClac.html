@@ -7257,11 +7257,9 @@ mktbPaintBadge();
         /* 6) مسجّل مرتين في الشيت بنفس الناشر/المادة/الصف */
         if (r.pubName && r.subjName && r.gradeName) {
           var p0 = nvNorm(r.pubName), s0 = nvNorm(r.subjName), g0 = nvNorm(r.gradeName), dup2 = 0;
-          var nm0 = nvNorm(nm);
           for (var z = 0; z < lstAll.length; z++) {
             var iz = lstAll[z]; if (!iz) continue;
-            /* لازم نفس الاسم كمان — مش ناشر+مادة+صف بس (عشان أصناف مختلفة بتشترك في المادة والصف) */
-            if (nvNorm(iz.rawName || iz.title || '') !== nm0) continue;
+            /* القاعدة المعتمدة: ناشر + مادة + صف (من غير شرط الاسم) */
             if (nvNorm(iz.publisher || iz.pub || '') === p0 && nvNorm(iz.subject || iz.subj || '') === s0 && nvNorm(iz.grade || iz.grade2 || '') === g0) dup2++;
           }
           if (dup2 > 1) { msgs.push('⚠ الصنف مسجّل مرتين في الشيت بنفس الناشر والمادة والصف'); needPick = true; }
