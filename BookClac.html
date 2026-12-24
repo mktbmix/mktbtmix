@@ -987,7 +987,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                     invQty: (function () {
                         var m = {};
                         Object.keys(row).forEach(function (k) {
-                            if (String(k).indexOf('فاتورة شراء') !== 0) return;
+                            if (!bkIsInvName(k)) return;
                             var v = parseFloat(row[k]);
                             if (isFinite(v) && v) m[k] = v;
                         });
@@ -1064,6 +1064,10 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
         }
 
 /* ===== سحب أفقي بين الأعمدة: نقل عمود عمود + شريط سكرول ===== */
+function bkIsInvName(nm) {
+  var s = String(nm == null ? '' : nm).trim();
+  return s.indexOf('فاتورة شراء') === 0 || s.indexOf('شراء') === 0;
+}
 function bkColsList() {
   var w = document.getElementById('sectionsWrapper');
   if (!w) return [];
@@ -1773,7 +1777,7 @@ function bkHBarBind() {
                 (txml.match(/<tableColumn\b[^>]*name="([^"]*)"/g) || []).forEach(function (c) {
                     var nm = ((c.match(/name="([^"]*)"/) || [])[1] || '')
                         .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-                    if (nm.indexOf('فاتورة شراء') !== -1 && out.indexOf(nm) === -1) out.push(nm);
+                    if (bkIsInvName(nm) && out.indexOf(nm) === -1) out.push(nm);
                 });
             } catch (e) { console.warn('names', e); }
             return out;
@@ -1797,7 +1801,7 @@ function bkHBarBind() {
                 if (priceIdx < 0) return out;
                 var sheetXml = await zip.file('xl/worksheets/sheet1.xml').async('string');
                 names.forEach(function (nm, idx) {
-                    if (nm.indexOf('فاتورة شراء') === -1) return;
+                    if (!bkIsInvName(nm)) return;
                     var L = bkColLetter(idx + 1), P = bkColLetter(priceIdx + 1), sum = 0;
                     var re = new RegExp('<c r="' + L + '(\\d+)"[^>]*>(?:<f>[\\s\\S]*?</f>)?<v>([^<]*)</v>', 'g'), mm;
                     while ((mm = re.exec(sheetXml)) !== null) {
@@ -1812,7 +1816,7 @@ function bkHBarBind() {
                 });
                 /* لو فيه تاب فاتورة، إجماليه المثبّت هو الأصل مش سعر الشراء الحالي */
                 for (var i2 = 0; i2 < names.length; i2++) {
-                    if (String(names[i2]).indexOf('فاتورة شراء') === -1) continue;
+                    if (!bkIsInvName(names[i2])) continue;
                     var fz2 = await bkInvoiceTotalRef(zip, names[i2]);
                     if (fz2 && fz2.value != null) out[names[i2]] = Math.round(fz2.value * 100) / 100;
                 }
@@ -1832,10 +1836,10 @@ function bkHBarBind() {
             }
             var maxNum = 0;
             names.forEach(function (nm) {
-                var mm = String(nm).match(/فاتورة شراء\s*-\s*(\d+)/);   /* الرقم بعد «فاتورة شراء -» مش آخر رقم في الاسم */
+                var mm = String(nm).match(/(?:فاتورة شراء|شراء)\s*-?\s*(\d+)/);   /* الرقم بعد «شراء» مش آخر رقم في الاسم */
                 if (mm) maxNum = Math.max(maxNum, parseInt(mm[1], 10));
             });
-            var nextName = 'فاتورة شراء - ' + (maxNum + 1);
+            var nextName = 'شراء' + (maxNum + 1);
             BK_CUR_INV = nextName;
             names.concat([nextName]).forEach(function (nm) {
                 if (BK_INV_SUMMARY[nm]) { BK_INV_SUMMARY[nm].paid = Number(BK_PAYMENTS[nm]) || 0; return; }
@@ -2327,7 +2331,7 @@ function bkHBarBind() {
         }
         var bkPayUserPicked = false;   /* المستخدم غيّر الفاتورة بنفسه: منرجّعهاش للأحدث */
         function bkInvoiceNumber(name) {
-            var m = String(name == null ? '' : name).match(/فاتورة شراء\s*-\s*(\d+)/);
+            var m = String(name == null ? '' : name).match(/(?:فاتورة شراء|شراء)\s*-?\s*(\d+)/);
             return m ? parseInt(m[1], 10) : -1;
         }
         function bkNewestInvoiceName(keys) {
@@ -2506,7 +2510,7 @@ function bkHBarBind() {
                 let maxNum = 0;
                 tableColumnNames.forEach(columnName => {
                     if (columnName.includes('فاتورة شراء')) {
-                        let matches = columnName.match(/فاتورة شراء\s*-\s*(\d+)/);
+                        let matches = columnName.match(/(?:فاتورة شراء|شراء)\s*-?\s*(\d+)/);
                         let num = matches ? parseInt(matches[1], 10) : 0;
                         if (num > maxNum) maxNum = num;
                     }
@@ -2523,7 +2527,7 @@ function bkHBarBind() {
                     }
                     newColumnName = requestedColumnName;
                 } else {
-                    newColumnName = `فاتورة شراء - ${maxNum + 1}`;
+                    newColumnName = `شراء${maxNum + 1}`;
                 }
                 let newCol = endCol + 1;
                 let newColLetters = excelColumnLetters(newCol);
@@ -2738,7 +2742,7 @@ function bkHBarBind() {
                 let invoiceCols = [];
                 for (let ic = 0; ic < tableColumnNames.length; ic++) {
                     let nm = String(tableColumnNames[ic]);
-                    if (nm.indexOf('فاتورة شراء') !== -1) invoiceCols.push({ name: nm, col: excelColumnLetters(startCol + ic) });
+                    if (bkIsInvName(nm)) invoiceCols.push({ name: nm, col: excelColumnLetters(startCol + ic) });
                 }
                 invoiceCols.push({ name: newColumnName, col: newColLetters });
                 BK_CUR_INV = newColumnName;
@@ -2961,7 +2965,7 @@ function bkHBarBind() {
                 /* أول عمود فاتورة شراء موجود في الملف (اسمه الفعلي مش مفترض) — بيستخدم في معادلة الرصيد */
                 let firstInvoiceColName = '';
                 for (let ci = 0; ci < tableColumnNames.length; ci++) {
-                    if (String(tableColumnNames[ci]).indexOf('فاتورة شراء') !== -1) { firstInvoiceColName = tableColumnNames[ci]; break; }
+                    if (bkIsInvName(tableColumnNames[ci])) { firstInvoiceColName = tableColumnNames[ci]; break; }
                 }
                 if (!firstInvoiceColName) firstInvoiceColName = newColumnName;
 
@@ -6642,7 +6646,7 @@ mktbPaintBadge();
     var d = new Date();
     var when = NV.invWhen || (pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()));
     var tail = (code ? code + ' ' : '') + when;
-    return 'فاتورة شراء - ' + tail;
+    return 'شراء' + String(tail).replace(/[\/\s:]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
   }
 
   /* ---------- قراءة الـPDF ---------- */
@@ -9381,9 +9385,9 @@ mktbPaintBadge();
   function footMsg(t) { var el = document.getElementById('invImgFoot'); if (el) el.textContent = t; }
   /* اسم ملف آمن من اسم الفاتورة: fatoura-1-18-12-2026-08-39.pdf */
   function safeFileName(sheetName, ext) {
-    var t = String(sheetName || '').replace(/^فاتورة شراء\s*-\s*/, '').trim();
+    var t = String(sheetName || '').replace(/^(?:فاتورة شراء|شراء)\s*-?\s*/, '').trim();
     t = t.replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
-    return 'fatoura-' + (t || 'invoice') + (ext || '.pdf');
+    return (t ? 'شراء' + t : 'فاتورة') + (ext || '.pdf');
   }
   /* بصمة الملف زي ما GitHub بيحسبها — للمقارنة من غير تحميل */
   function gitBlobSha(u8) {
@@ -9476,7 +9480,7 @@ mktbPaintBadge();
   /* ---------- مطابقة اسم الشيت بملف الفاتورة المرفوع ---------- */
   var idxCache = null;
   function sheetKey(name) {
-    var t = String(name || '').replace(/^فاتورة شراء\s*-\s*/, '').trim();
+    var t = String(name || '').replace(/^(?:فاتورة شراء|شراء)\s*-?\s*/, '').trim();
     var dm = t.match(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})/);
     var code = t.replace(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})(?:\s*[\/\-]\s*\d{2,4})?/, ' ').replace(/\d{1,2}:\d{2}/, '').replace(/\s+/g, ' ').trim();
     return { code: code, d: dm ? Number(dm[1]) : 0, m: dm ? Number(dm[2]) : 0 };
