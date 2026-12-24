@@ -932,7 +932,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 let gradeVal = gradeCodeVal || gradeNameRaw || 'أخرى';
                 let publisherVal = row['دار نشر'] || row['دار النشر'] || 'غير محدد';
                 let subjectVal = row['مادة'] || row['المادة'] || 'عام';
-                let titleVal = row['اسم الكتاب'] || row['الكتاب'] || `${publisherVal} ${subjectVal} ${gradeNameRaw || gradeVal}`.trim();   /* اسم الكارت باللقب (B) */
+                let titleVal = row['اسم الكتاب'] || row['الكتاب'] || `${publisherVal} ${subjectVal} ${gradeVal}`.trim();   /* اسم الكارت = دار النشر + المادة + رمز الصف (G) */
 
                 let rawBefore = row['سعر الغلاف'];
                 let rawAfter = row['بعد الخصم'];
