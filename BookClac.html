@@ -8886,7 +8886,7 @@ mktbPaintBadge();
       var it = findItem(r);
       r.match = it;
       if (it) {
-        if (!r.name || !nameSane(r.name) || !r.code) r.name = String(it.rawName || it.title || r.name);
+        if (!r.name) r.name = String(it.rawName || it.title || '');
         r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
         if (/لافي|لافى/.test(r.pubName)) r.subjName = '';
         r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : 18;
@@ -8950,7 +8950,7 @@ mktbPaintBadge();
         var it = findItem(r);
         r.match = it;
         r.pdfName = r.name;
-        if (it && !nameSane(r.name)) r.name = String(it.rawName || it.title || r.name);
+        if (it && !r.name) r.name = String(it.rawName || it.title || '');
         if (it) {
           /* الاسم اللي طلع من الـPDF ممكن يكون معكوس الترتيب — نختار الأقرب لاسم الأكسيل */
           var a = nvNorm(r.name), b = nvNorm(it.rawName || '');
