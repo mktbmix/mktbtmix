@@ -9109,14 +9109,31 @@ mktbPaintBadge();
   function num(v){ var n = Number(v); return isFinite(n) ? n : 0; }
   function money(n){ return (Math.round(num(n)*100)/100).toLocaleString('en-US'); }
 
-  function buildUI(){
-    if (document.getElementById('invRevOv')) return;
+  /* زر 🧾 في وضع الأدمن بس */
+  function isAdminMode(){
+    var c = document.getElementById('priceTypeCheckbox');
+    return !!(c && c.checked);
+  }
+  function createBtn(){
+    if (document.getElementById('invRevBtn')) return;
     var b = document.createElement('button');
     b.id = 'invRevBtn';
     b.title = 'الفواتير المسجلة';
     b.textContent = '🧾';
     b.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9990;width:46px;height:46px;border-radius:50%;border:0;background:#0f172a;color:#fff;font-size:20px;line-height:1;box-shadow:0 6px 18px rgba(15,23,42,.35);cursor:pointer';
+    b.onclick = open;
     document.body.appendChild(b);
+  }
+  function syncAdmin(){
+    if (isAdminMode()) { createBtn(); return; }
+    var b = document.getElementById('invRevBtn');
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+    var o = document.getElementById('invRevOv');
+    if (o) o.style.display = 'none';
+  }
+
+  function buildUI(){
+    if (document.getElementById('invRevOv')) return;
     var ov = document.createElement('div');
     ov.id = 'invRevOv';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:99995;display:none;padding:10px;direction:rtl;font-family:Cairo,sans-serif;overflow:auto';
@@ -9129,9 +9146,10 @@ mktbPaintBadge();
       '<div id="invRevNote" style="font-size:11px;color:#b45309;font-weight:800;margin-top:8px;line-height:1.7">قراءة فقط — التعديل والمسح مستنيين موافقتك على طريقة الحفظ في الأكسيل.</div>' +
       '</div>';
     document.body.appendChild(ov);
-    b.onclick = open;
     ov.querySelector('#invRevX').onclick = function(){ ov.style.display = 'none'; };
     ov.querySelector('#invRevQ').oninput = renderList;
+    syncAdmin();
+    setInterval(syncAdmin, 1200);
   }
 
   function open(){
