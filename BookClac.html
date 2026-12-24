@@ -1064,6 +1064,11 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
         }
 
 /* ===== سحب أفقي بين الأعمدة: نقل عمود عمود + شريط سكرول ===== */
+function bkInvStamp(d) {
+  var x = d || new Date();
+  var p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return p(x.getDate()) + p(x.getMonth() + 1) + x.getFullYear() + '-' + p(x.getHours()) + p(x.getMinutes());
+}
 function bkIsInvName(nm) {
   var s = String(nm == null ? '' : nm).trim();
   return s.indexOf('فاتورة شراء') === 0 || s.indexOf('شراء') === 0;
@@ -1839,7 +1844,7 @@ function bkHBarBind() {
                 var mm = String(nm).match(/(?:فاتورة شراء|شراء)\s*-?\s*(\d+)/);   /* الرقم بعد «شراء» مش آخر رقم في الاسم */
                 if (mm) maxNum = Math.max(maxNum, parseInt(mm[1], 10));
             });
-            var nextName = 'شراء' + (maxNum + 1);
+            var nextName = 'شراء' + (maxNum + 1) + '-' + bkInvStamp();
             BK_CUR_INV = nextName;
             names.concat([nextName]).forEach(function (nm) {
                 if (BK_INV_SUMMARY[nm]) { BK_INV_SUMMARY[nm].paid = Number(BK_PAYMENTS[nm]) || 0; return; }
@@ -2527,7 +2532,7 @@ function bkHBarBind() {
                     }
                     newColumnName = requestedColumnName;
                 } else {
-                    newColumnName = `شراء${maxNum + 1}`;
+                    newColumnName = `شراء${maxNum + 1}-${bkInvStamp()}`;
                 }
                 let newCol = endCol + 1;
                 let newColLetters = excelColumnLetters(newCol);
@@ -6645,8 +6650,8 @@ mktbPaintBadge();
     var code = NV.invCode || invCodeFromLines(lines || NV.lines || []);
     var d = new Date();
     var when = NV.invWhen || (pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()));
-    var tail = (code ? code + ' ' : '') + when;
-    return 'شراء' + String(tail).replace(/[\/\s:]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    var stamp = NV.invStamp || bkInvStamp(d);
+    return 'شراء' + (code || '') + '-' + String(stamp).replace(/[^0-9-]/g, '');
   }
 
   /* ---------- قراءة الـPDF ---------- */
