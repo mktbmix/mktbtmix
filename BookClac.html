@@ -8383,17 +8383,9 @@ mktbPaintBadge();
         '<button type="button" id="bkPhSend" style="width:100%;margin-top:10px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:15px;padding:14px">📤 ابعتها لانستنكت</button>' +
         '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">بتترفع على المستودع، أنا أقراها وأرجّع السطور لوحدها.</div>' +
         '<div id="bkPhStatus" style="font-size:11.5px;font-weight:900;color:#334155;line-height:1.8;margin-top:7px"></div>' +
-        (function(){
-          var ua = navigator.userAgent || '';
-          var isMob = /Android|iPhone|iPad|iPod|SamsungBrowser|Mobile/i.test(ua);
-          if (isMob) {
-            return '<div style="border-top:1px dashed #cbd5e1;margin-top:9px;padding-top:8px">' +
-              '<div style="font-size:11.5px;font-weight:900;color:#b45309;line-height:1.8;text-align:center">القراءة المحلية على الكمبيوتر بس — على الموبايل استخدم «📤 ابعتها لانستنكت» فوق.</div></div>';
-          }
-          return '<div style="border-top:1px dashed #cbd5e1;margin-top:9px;padding-top:8px">' +
-            '<button type="button" id="bkPhHere" style="width:100%;border:1.5px solid #94a3b8;border-radius:12px;background:#fff;color:#0f172a;font-family:inherit;font-weight:900;font-size:13px;padding:11px">اقراها هنا (كمبيوتر)</button>' +
-            '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">قراءة على الجهاز — تقيلة، أول مرة بتنزّل ~٢٥ ميجا.</div></div>';
-        })() +
+        '<div style="border-top:1px dashed #cbd5e1;margin-top:9px;padding-top:8px">' +
+        '<button type="button" id="bkPhHere" style="width:100%;border:1.5px solid #94a3b8;border-radius:12px;background:#fff;color:#0f172a;font-family:inherit;font-weight:900;font-size:13px;padding:11px">اقراها هنا</button>' +
+        '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">قراءة على تليفونك — بتاخد وقت، وأول مرة بتنزّل ٢٥ ميجا.</div></div>' +
         '<button type="button" id="bkPhX" style="width:100%;margin-top:9px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:10px">إلغاء</button></div>';
       bind();
       preview();
@@ -8431,8 +8423,7 @@ mktbPaintBadge();
       ov.querySelector('#bkPhCt').oninput = function () { S.o.contrast = Number(this.value); saveOpts(); later(); };
       ov.querySelector('#bkPhRot').onclick = function () { S.o.rot = (S.o.rot + 90) % 360; preview(); };
       ov.querySelector('#bkPhSend').onclick = function () { bkCamUpload(S.files, S.o, S.card, S.quads); };
-      var hb = ov.querySelector('#bkPhHere');
-      if (hb) hb.onclick = function () { bkCamReadLocal(S.files, S.o, S.quads); };
+      ov.querySelector('#bkPhHere').onclick = function () { bkCamReadLocal(S.files, S.o, S.quads); };
     }
     draw();
     document.body.appendChild(ov);
@@ -9108,6 +9099,144 @@ mktbPaintBadge();
 
 </script>
 
+<script id="invrev-js">
+/* ===== مراجعة الفواتير المسجلة (قراءة فقط دلوقتي) ===== */
+(function(){
+  var XLSX_URL = 'BookClac.xlsx';
+  var wb = null, inv = [], rowsCache = {}, cur = null;
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function num(v){ var n = Number(v); return isFinite(n) ? n : 0; }
+  function money(n){ return (Math.round(num(n)*100)/100).toLocaleString('en-US'); }
+
+  function buildUI(){
+    if (document.getElementById('invRevOv')) return;
+    var b = document.createElement('button');
+    b.id = 'invRevBtn';
+    b.title = 'الفواتير المسجلة';
+    b.textContent = '🧾';
+    b.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9990;width:46px;height:46px;border-radius:50%;border:0;background:#0f172a;color:#fff;font-size:20px;line-height:1;box-shadow:0 6px 18px rgba(15,23,42,.35);cursor:pointer';
+    document.body.appendChild(b);
+    var ov = document.createElement('div');
+    ov.id = 'invRevOv';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:99995;display:none;padding:10px;direction:rtl;font-family:Cairo,sans-serif;overflow:auto';
+    ov.innerHTML = '<div style="max-width:720px;margin:0 auto;background:#fff;border-radius:16px;padding:12px">' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1;font-size:15px;color:#0f172a">🧾 الفواتير المسجلة</b>' +
+      '<button type="button" id="invRevX" style="border:0;background:#f1f5f9;color:#475569;border-radius:10px;width:34px;height:34px;font-size:16px;cursor:pointer">✕</button></div>' +
+      '<input type="text" id="invRevQ" placeholder="ابحث بالكود أو الدار أو التاريخ" style="width:100%;padding:9px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font-family:inherit;font-size:13px;margin-bottom:8px">' +
+      '<div id="invRevList" style="max-height:46vh;overflow:auto"></div>' +
+      '<div id="invRevDetail" style="margin-top:10px"></div>' +
+      '<div id="invRevNote" style="font-size:11px;color:#b45309;font-weight:800;margin-top:8px;line-height:1.7">قراءة فقط — التعديل والمسح مستنيين موافقتك على طريقة الحفظ في الأكسيل.</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    b.onclick = open;
+    ov.querySelector('#invRevX').onclick = function(){ ov.style.display = 'none'; };
+    ov.querySelector('#invRevQ').oninput = renderList;
+  }
+
+  function open(){
+    var ov = document.getElementById('invRevOv');
+    ov.style.display = 'block';
+    if (wb) { renderList(); return; }
+    ov.querySelector('#invRevList').innerHTML = '<div style="padding:14px;text-align:center;color:#64748b;font-weight:800">بحمّل الفواتير…</div>';
+    fetch(XLSX_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(function(buf){ wb = XLSX.read(new Uint8Array(buf), { type: 'array' }); parse(); renderList(); })
+      .catch(function(e){
+        ov.querySelector('#invRevList').innerHTML = '<div style="padding:14px;color:#b91c1c;font-weight:800">مش عارف أحمّل الفواتير: ' + esc(e.message) + '</div>';
+      });
+  }
+
+  function parse(){
+    inv = [];
+    var sum = wb.Sheets['ملخص الفواتير'];
+    if (sum){
+      var a = XLSX.utils.sheet_to_json(sum, { header: 1, raw: true });
+      for (var i = 1; i < a.length; i++){
+        var r = a[i] || [];
+        var name = String(r[0] || '').trim();
+        if (!name || name.indexOf('الإجمالي') >= 0) continue;
+        inv.push({ name: name, dar: r[1] || '', total: num(r[2]), disc: num(r[3]), net: num(r[4]), paid: num(r[5]), rest: num(r[6]), note: r[7] || '', items: null, count: null });
+      }
+    }
+    inv.forEach(function(o){ if (!o.name) return; });
+    inv.sort(function(a, b){ return dateKey(b.name) - dateKey(a.name); });
+  }
+
+  function dateKey(name){
+    var m = String(name).match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-\s](\d{2,4}))?/);
+    if (!m) return 0;
+    var y = m[3] ? Number(m[3].length === 2 ? '20' + m[3] : m[3]) : 0;
+    return y * 10000 + Number(m[2]) * 100 + Number(m[1]);
+  }
+
+  function itemsOf(name){
+    if (rowsCache[name]) return rowsCache[name];
+    var sh = wb.Sheets[name];
+    if (!sh) return (rowsCache[name] = []);
+    var a = XLSX.utils.sheet_to_json(sh, { header: 1, raw: true });
+    var out = [];
+    for (var i = 1; i < a.length; i++){
+      var r = a[i] || [];
+      if (!r.length || (r[0] == null && r[1] == null)) continue;
+      out.push({ n: r[0], code: r[1], name: r[2], qty: num(r[3]), price: num(r[4]), total: num(r[5]) });
+    }
+    return (rowsCache[name] = out);
+  }
+
+  function renderList(){
+    var q = (document.getElementById('invRevQ').value || '').trim().toLowerCase();
+    var box = document.getElementById('invRevList');
+    var list = inv.filter(function(o){
+      if (!q) return true;
+      return (o.name + ' ' + o.dar + ' ' + o.note).toLowerCase().indexOf(q) >= 0;
+    });
+    if (!list.length){ box.innerHTML = '<div style="padding:12px;color:#64748b;font-weight:800">مفيش فواتير مطابقة.</div>'; return; }
+    box.innerHTML = list.map(function(o, i){
+      var its = itemsOf(o.name);
+      return '<div data-inv="' + esc(o.name) + '" style="border:1.5px solid #e2e8f0;border-radius:12px;padding:9px 10px;margin-bottom:7px;cursor:pointer;background:#f8fafc">' +
+        '<div style="display:flex;gap:8px;align-items:center"><b style="flex:1;font-size:13px;color:#0f172a">' + esc(o.name) + '</b>' +
+        '<span style="font-size:12px;font-weight:900;color:#0f766e">' + money(o.total) + ' ج</span></div>' +
+        '<div style="font-size:11.5px;color:#64748b;font-weight:700;margin-top:3px">' + (its.length || '—') + ' صنف · خصم 2% ' + money(o.disc) + ' · الصافي ' + money(o.net) + ' · متبقي ' + money(o.rest) + '</div>' +
+        (o.note ? '<div style="font-size:11px;color:#94a3b8;font-weight:700;margin-top:2px">' + esc(o.note) + '</div>' : '') +
+        '</div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-inv]'), function(el){
+      el.onclick = function(){ showDetail(el.getAttribute('data-inv')); };
+    });
+  }
+
+  function showDetail(name){
+    cur = name;
+    var o = inv.filter(function(x){ return x.name === name; })[0] || { name: name };
+    var its = itemsOf(name);
+    var d = document.getElementById('invRevDetail');
+    if (!its.length){ d.innerHTML = '<div style="font-size:12px;color:#b45309;font-weight:800">مفيش شيت أصناف لهذه الفاتورة.</div>'; return; }
+    var rows = its.map(function(it, i){
+      return '<tr>' +
+        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px">' + esc(it.code) + '</td>' +
+        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px">' + esc(it.name) + '</td>' +
+        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px;text-align:center">' + it.qty + '</td>' +
+        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px;text-align:center">' + money(it.price) + '</td>' +
+        '<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;font-size:11.5px;text-align:center">' + money(it.total) + '</td>' +
+        '</tr>';
+    }).join('');
+    d.innerHTML = '<div style="font-weight:900;font-size:13px;color:#0f172a;margin-bottom:6px">أصناف ' + esc(name) + '</div>' +
+      '<div style="max-height:40vh;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>' +
+      '<th style="font-size:11px;color:#64748b;text-align:right;padding:4px 6px">كود</th>' +
+      '<th style="font-size:11px;color:#64748b;text-align:right;padding:4px 6px">الصنف</th>' +
+      '<th style="font-size:11px;color:#64748b;padding:4px 6px">كمية</th>' +
+      '<th style="font-size:11px;color:#64748b;padding:4px 6px">سعر</th>' +
+      '<th style="font-size:11px;color:#64748b;padding:4px 6px">إجمالي</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div style="margin-top:8px;font-size:12px;font-weight:900;color:#0f766e">إجمالي الشيت: ' + money(its.reduce(function(s,x){ return s + num(x.total); }, 0)) + ' ج</div>';
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildUI);
+  else buildUI();
+})();
+
+</script>
 </body>
 
 </html>
