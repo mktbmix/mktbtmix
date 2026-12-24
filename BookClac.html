@@ -1832,7 +1832,7 @@ function bkHBarBind() {
             }
             var maxNum = 0;
             names.forEach(function (nm) {
-                var mm = String(nm).match(/(\d+)\s*$/);
+                var mm = String(nm).match(/فاتورة شراء\s*-\s*(\d+)/);   /* الرقم بعد «فاتورة شراء -» مش آخر رقم في الاسم */
                 if (mm) maxNum = Math.max(maxNum, parseInt(mm[1], 10));
             });
             var nextName = 'فاتورة شراء - ' + (maxNum + 1);
@@ -2327,7 +2327,7 @@ function bkHBarBind() {
         }
         var bkPayUserPicked = false;   /* المستخدم غيّر الفاتورة بنفسه: منرجّعهاش للأحدث */
         function bkInvoiceNumber(name) {
-            var m = String(name == null ? '' : name).match(/(\d+)\s*$/);
+            var m = String(name == null ? '' : name).match(/فاتورة شراء\s*-\s*(\d+)/);
             return m ? parseInt(m[1], 10) : -1;
         }
         function bkNewestInvoiceName(keys) {
@@ -2504,7 +2504,7 @@ function bkHBarBind() {
                 let maxNum = 0;
                 tableColumnNames.forEach(columnName => {
                     if (columnName.includes('فاتورة شراء')) {
-                        let matches = columnName.match(/(\d+)\s*$/);
+                        let matches = columnName.match(/فاتورة شراء\s*-\s*(\d+)/);
                         let num = matches ? parseInt(matches[1], 10) : 0;
                         if (num > maxNum) maxNum = num;
                     }
