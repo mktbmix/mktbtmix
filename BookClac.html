@@ -6985,14 +6985,15 @@ mktbPaintBadge();
       '<div class="bkNiSub">' + (NV.ocrMode ? '<b style="color:#b45309">⚠️ القراءة البصرية لسه تحت التجربة — راجع كل رقم وكل اسم قبل الحفظ.</b><br>' : '') + (NV.rows.length ? (NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + esc(NV.colName) + '»') : 'الفاتورة دي صورة مش نص — ضيف الأسطر يدوي') + '</div></div>' +
       '<div id="bkNiImgPane" style="display:none;margin-bottom:8px;border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#eef2f6">' +
         '<div style="display:flex;align-items:center;gap:5px;padding:6px 8px;background:#f8fafc;border-bottom:1px solid #e2e8f0">' +
+'<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
+          '<button type="button" id="bkNiImgClose" title="إغلاق الصورة" style="border:0;background:#f1f5f9;color:#475569;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">✕</button>' +
           '<button type="button" id="bkNiImgPrev" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:14px;cursor:pointer">‹</button>' +
           '<span id="bkNiImgPage" style="font-size:11.5px;font-weight:900;color:#475569;min-width:48px;text-align:center">—</span>' +
           '<button type="button" id="bkNiImgNext" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:14px;cursor:pointer">›</button>' +
           '<button type="button" id="bkNiImgOut" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">−</button>' +
           '<button type="button" id="bkNiImgIn" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">+</button>' +
           '<span id="bkNiImgFoot" style="flex:1;font-size:10px;font-weight:800;color:#94a3b8;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
-          '<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
-        '</div>' +
+                  '</div>' +
         '<div id="bkNiImgBody" style="height:40vh;overflow:hidden;background:#eef2f6;touch-action:none;-webkit-overflow-scrolling:touch">' +
           '<div id="bkNiImgWrap" style="transform-origin:0 0;will-change:transform"></div>' +
         '</div>' +
@@ -7295,8 +7296,18 @@ mktbPaintBadge();
       });
     }).catch(function (e) { imgStatus('<div style="padding:18px;text-align:center;font-weight:900;color:#b91c1c">\u274c ' + esc(e && e.message || e) + '</div>'); });
   }
+  function hideImg() {
+    var p = imgPane(); if (p) p.style.display = 'none';
+    var rows = imgRows();
+    if (rows) { rows.style.display = ''; rows.style.maxHeight = ''; }
+    IMG.big = false;
+    var mb = document.getElementById('bkNiImgMax'); if (mb) { mb.textContent = '⛶'; mb.title = 'تكبير الصورة'; }
+    var b = imgBody(); if (b) b.style.height = '40vh';
+    imgBtn('👁 الصورة');
+  }
   function wireImg() {
     var g = function (id, fn) { var el = document.getElementById(id); if (el) el.onclick = fn; };
+    g('bkNiImgClose', hideImg);
     g('bkNiImgPrev', function () { if (IMG.doc && IMG.page > 1) { IMG.page--; renderImgPage(); } });
     g('bkNiImgNext', function () { if (IMG.doc && IMG.page < IMG.pages) { IMG.page++; renderImgPage(); } });
     g('bkNiImgIn', function () { IMG.z = Math.min(6, IMG.z * 1.3); applyT(); });
