@@ -7297,7 +7297,7 @@ mktbPaintBadge();
       window.__bkImgT = { find: Date.now() - t0 };
       var t1 = Date.now();
       var cached = IMG.bufCache[path];
-      return (cached ? Promise.resolve({ ok: true, bytes: cached }) : ghBytes(path).then(function (gg) { if (gg.ok) IMG.bufCache[path] = gg.bytes; return gg; })).then(function (g) {
+      return (cached ? Promise.resolve({ ok: true, bytes: cached }) : (window.__bkGhBytes || function () { return Promise.resolve({ ok: false, message: '\u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u062d\u0645\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629' }); })(path).then(function (gg) { if (gg.ok) IMG.bufCache[path] = gg.bytes; return gg; })).then(function (g) {
         window.__bkImgT.fetch = Date.now() - t1;
         if (!g.ok) { imgFail(g.message || '\u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u062d\u0645\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629'); return; }
         var bytes = g.bytes;
@@ -9901,6 +9901,7 @@ mktbPaintBadge();
       });
     });
   }
+  window.__bkGhBytes = ghBytes;
   window.__bkLinkAtt = function (nm, path) {
     if (!nm || !path) return Promise.resolve(false);
     return readLinks().then(function (L) {
