@@ -9653,13 +9653,26 @@ mktbPaintBadge();
       }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
   }
   function ghBytes(path) {
-    return ghRaw(path).then(function (g) {
-      if (g.ok) return g;
-      return ghContent(path).then(function (g2) {
-        if (!g2.ok) return g2;
-        return { ok: true, bytes: b64ToBytes(g2.b64) };
+    /* الأسرع والمضمون للريبو الخاص: contents API بيرجّع البايتس مباشرة */
+    var T = bkTok();
+    if (!T) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    var url = 'https://api.github.com/repos/' + bkRepo() + '/contents/' + path + '?ref=main&t=' + Date.now();
+    return fetch(url, { headers: { 'Authorization': 'Bearer ' + T, 'Accept': 'application/vnd.github.raw' } })
+      .then(function (r) {
+        if (r.status === 404) return { ok: false, missing: true, message: 'الملف مش موجود في المستودع' };
+        if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
+        return r.arrayBuffer().then(function (b) { return { ok: true, bytes: new Uint8Array(b) }; });
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; })
+      .then(function (g) {
+        if (g.ok || g.missing) return g;
+        return ghRaw(path).then(function (g2) {
+          if (g2.ok) return g2;
+          return ghContent(path).then(function (g3) {
+            if (!g3.ok) return g3;
+            return { ok: true, bytes: b64ToBytes(g3.b64) };
+          });
+        });
       });
-    });
   }
   function bkTok() { try { return localStorage.getItem('bkInboxToken') || localStorage.getItem('offersGhToken') || TOK || ''; } catch (e) { return TOK || ''; } }
   function bkRepo() { try { return localStorage.getItem('bkInboxRepo') || REPO; } catch (e) { return REPO; } }
