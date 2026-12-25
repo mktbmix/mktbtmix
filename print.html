@@ -1794,6 +1794,29 @@ function shareNow(built){
     });
 }
 
+function waAfterShareFail(built, file, grp){
+  var g = grp || built.grp;
+  if (WA_UPLOAD){
+    setStatus('info', 'جاري رفع الملف وتجهيز رابط التحميل…');
+    return waUploadFile(file, g).then(function(link){
+      setStatus(null);
+      waOpenChat(built.caption + '\nرابط تحميل الملف: ' + link);
+      waNoteLink(g, file, link);
+      return 'upload';
+    }).catch(function(){
+      setStatus(null);
+      waSaveFile(file);
+      waOpenChat(built.captionFallback);
+      waNoteFallback(g, file, 'الرفع مش شغال دلوقتي، فالملف اتحمّل على جهازك — ابعته من 📎.', true);
+      return 'fallback';
+    });
+  }
+  setStatus(null);
+  waSaveFile(file);
+  waOpenChat(built.captionFallback);
+  waNoteFallback(g, file, 'المتصفح مش عارف يبعت الملف نفسه، فالرسالة بس اللي بتوصل.', !!(navigator.share && navigator.canShare));
+  return Promise.resolve('fallback');
+}
 function waShare(grp){
   if (!state.files.length) return Promise.reject(new Error('لسه مفيش ملفات.'));
   waNoteClear();
@@ -1808,29 +1831,7 @@ function waShare(grp){
     var canFiles = false;
     try { canFiles = !!(navigator.share && navigator.canShare && navigator.canShare({ files:[file] })); } catch(e){ canFiles = false; }
     if (!canFiles){
-      if (WA_UPLOAD){
-        setStatus('info', 'جاري رفع الملف وتجهيز رابط التحميل…');
-        return waUploadFile(file, grp).then(function(link){
-          setStatus(null);
-          waOpenChat(built.caption + '\nرابط تحميل الملف: ' + link);
-          waNoteLink(grp, file, link);
-          return 'upload';
-        }).catch(function(){
-          setStatus(null);
-          waSaveFile(file);
-          waOpenChat(built.captionFallback);
-          waNoteFallback(grp, file, 'الرفع مش شغال دلوقتي، فالملف اتحمّل على جهازك — ابعته من 📎.', !!(navigator.share && navigator.canShare));
-          return 'fallback';
-        });
-      }
-      waSaveFile(file);
-      waOpenChat(built.captionFallback);
-      setStatus(null);
-      waNoteFallback(grp, file,
-        waNeedsChrome() ? 'إرسال الملف نفسه بيشتغل على كروم بس. المتصفح ده بيبعت الرسالة لوحدها من غير الملف.'
-                        : 'المتصفح ده مش بيبعت الملف نفسه، فالرسالة بس اللي بتوصل.',
-        !waNeedsChrome() && !!(navigator.share && navigator.canShare));
-      return 'fallback';
+      return waAfterShareFail(built, file, grp);
     }
     setStatus('info', 'اختار واتساب المكتبة من قائمة المشاركة.');
     return navigator.share({ files:[file], text:built.caption, title:'طلب طباعة — مكتبة مكس' })
@@ -1841,11 +1842,7 @@ function waShare(grp){
       })
       .catch(function(err){
         if (err && err.name === 'AbortError'){ setStatus(null); return 'cancelled'; }
-        waSaveFile(file);
-        waOpenChat(built.captionFallback);
-        setStatus(null);
-        waNoteFallback(grp, file, 'المتصفح مش عارف يبعت الملف نفسه، فالرسالة بس اللي بتوصل.', true);
-        return 'fallback';
+        return waAfterShareFail(built, file, grp);
       });
   }).catch(function(err){
     setProgress(null);

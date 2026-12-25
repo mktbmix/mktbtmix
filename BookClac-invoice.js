@@ -750,13 +750,13 @@
           '<div style="font-size:10px;font-weight:800;color:#64748b;margin-top:5px">الصافي = الإجمالي − الخصم، والمتبقي = الصافي − المدفوع. المتبقي = الصافي − المدفوع (رصيد سابق للعرض فقط).</div>' +
         '</div>' +
       '</div>' +
-      '</div>' +
       '<div id="bkNameNote" style="display:none;margin:6px 11px 0;font-size:10px;font-weight:900;color:#7f1d1d;line-height:1.7"></div>' +
       '<div class="bkNiFoot"><div class="bkNiNote">🔒 خصم الناشر ثابت لكل دار — بيتحدد مرة واحدة وبيتخزن، وتعديل أي سعر مش بيغيّره.</div>' +
       '<div class="bkNiBtns" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:stretch;width:100%;box-sizing:border-box">' +
       '<button type="button" class="bkNiSave" id="bkNiSave" style="display:block;flex:1.6 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">💾 حفظ في الأكسيل</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiCancel" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">إلغاء</button>' +
-      '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button></div></div></div>';
+      '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button></div></div></div>' +
+      '</div>';
     document.body.appendChild(ov);
     NV.dom = ov;
     try { bindComboLP(ov); } catch (eLP) {}
