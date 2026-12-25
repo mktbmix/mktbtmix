@@ -210,17 +210,23 @@
         .book-admin-gate label{display:flex;align-items:center;gap:6px;cursor:pointer;background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:6px 10px;font-weight:bold;color:#333;}
         .book-admin-gate input{width:16px;height:16px;cursor:pointer;}
         .btn-action{padding:10px 18px;border-radius:10px;font-weight:bold;font-size:15px;border:none;cursor:pointer;color:white;display:flex;align-items:center;gap:6px;box-shadow:0 2px 4px rgba(0,0,0,0.1);transition:0.2s;}
-        /* ===== شريط علوي واحد: اختيار التصنيف للجميع + زراير الإدارة للأدمن ===== */
-        #bkTopBar{position:fixed;top:0;left:0;right:0;height:52px;z-index:9994;background:#f8fafc;border-bottom:1.5px solid #cbd5e1;box-shadow:0 2px 8px rgba(15,23,42,.10);}
-        #bkTopBarIn{height:52px;display:flex;align-items:center;gap:7px;padding:0 9px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;white-space:nowrap;direction:rtl;scrollbar-width:none;}
-        #bkTopBarIn::-webkit-scrollbar{height:0;display:none;}
-        #bkTopBar .combo-box{flex:0 0 auto;height:38px;min-height:38px;padding:0 10px;font-size:13.5px;border-radius:11px;margin:0;border:1.5px solid #16a34a;background:#fff;color:#166534;font-weight:900;}
-        #bkTopBar .btn-action{flex:0 0 auto;height:38px;padding:0 12px;font-size:13px;border-radius:11px;white-space:nowrap;box-shadow:none;}
-        #bkTopBar .bkadm-circ{position:static !important;flex:0 0 auto;width:38px !important;height:38px !important;min-width:38px;border-radius:50%;line-height:38px !important;font-size:17px !important;padding:0 !important;box-shadow:none !important;margin:0 !important;}
-        body.bk-topbar{padding-top:52px !important;}
-        body.bk-topbar:not(.vertical-header-mode) .top-header{top:52px !important;}
-        body.bk-editing #bkTopBar{display:none !important;}
-        @media print{ #bkTopBar{display:none !important;} body.bk-topbar{padding-top:0 !important;} }
+        /* ===== شريط علوي واحد: خانات متساوية في صفوف مرتّبة ===== */
+        #bkTopBar{max-width:1400px;margin:10px auto 2px auto;padding:0 12px;font-family:'Cairo',sans-serif;box-sizing:border-box;}
+        #bkTopBarIn{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;align-items:stretch;}
+        #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{
+          width:100% !important;height:46px !important;min-height:46px;max-width:none !important;
+          border-radius:11px;font-size:12.5px;font-weight:900;line-height:1.2;
+          display:flex !important;align-items:center;justify-content:center;text-align:center;
+          white-space:normal;overflow-wrap:anywhere;padding:2px 6px;margin:0 !important;box-shadow:none;
+          box-sizing:border-box;
+        }
+        #bkTopBar .combo-box{border:1.5px solid #16a34a;background:#fff;color:#166534;-webkit-appearance:none;appearance:none;}
+        #bkTopBar .bkadm-circ{position:static !important;font-size:17px !important;line-height:1 !important;background:#0f172a;color:#fff;}
+        #bkTopBar #bkKeysBtn{background:#0f766e;}
+        #bkTopBar #bkFactBtn{background:#b91c1c;}
+        #bkTopBar #bkBkBtn{background:#7c3aed;}
+        #bkTopBar #invRevBtn{background:#0f172a;}
+        @media print{ #bkTopBar{display:none !important;} }
         .btn-print{background:#059669;}
         .btn-print:hover{background:#047857;}
         .btn-save-excel{background:#d97706;}
@@ -8057,46 +8063,31 @@ mktbPaintBadge();
 
 
 <script id="bktopbar-js">
-/* ===== الشريط العلوي الواحد: اختيار الصف الدراسي للجميع + زراير الإدارة للأدمن ===== */
+/* ===== الشريط العلوي: خانات متساوية؛ التصنيف والطباعة للجميع، والباقي للأدمن ===== */
 (function () {
-  var SEL = 'comboBox_1';
   var ALWAYS = ['comboBox_1', 'PrntBtn'];
   var ACTIONS = ['saveExcelBtn', 'saveSiteBtn', 'editItemBtn', 'addItemBtn', 'clearPendingBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
   function inn() { return document.getElementById('bkTopBarIn'); }
+  function move(el, box) { if (el && el.parentNode !== box) box.appendChild(el); }
 
   function place() {
     var box = inn();
     if (!box) return;
-    document.body.classList.add('bk-topbar');
-    var i, el;
-    for (i = 0; i < ALWAYS.length; i++) {
-      el = document.getElementById(ALWAYS[i]);
-      if (el && el.parentNode !== box) box.appendChild(el);
-    }
-    if (!admin()) {
-      var order0 = ALWAYS.slice();
-      for (i = 0; i < order0.length; i++) {
-        el = document.getElementById(order0[i]);
-        if (el && el.parentNode === box) box.appendChild(el);
-      }
-      return;
-    }
-    for (i = 0; i < ACTIONS.length; i++) {
-      el = document.getElementById(ACTIONS[i]);
+    var i, el, order;
+    order = admin() ? ALWAYS.concat(ACTIONS, CIRCLES) : ALWAYS;
+    for (i = 0; i < order.length; i++) {
+      el = document.getElementById(order[i]);
       if (!el) continue;
-      if (el.parentNode !== box) box.appendChild(el);
       if (el.style.position === 'fixed') el.style.position = 'static';
+      move(el, box);
     }
     for (i = 0; i < CIRCLES.length; i++) {
       el = document.getElementById(CIRCLES[i]);
-      if (!el) continue;
-      if (el.parentNode !== box) box.appendChild(el);
-      el.classList.add('bkadm-circ');
+      if (el) el.classList.add('bkadm-circ');
     }
-    /* الترتيب: التصنيف، زراير الشغل، دواير الأدمن */
-    var order = ALWAYS.concat(ACTIONS, CIRCLES);
+    /* الترتيب الثابت */
     for (i = 0; i < order.length; i++) {
       el = document.getElementById(order[i]);
       if (el && el.parentNode === box) box.appendChild(el);
