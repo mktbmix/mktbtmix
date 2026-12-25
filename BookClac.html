@@ -211,8 +211,13 @@
         .book-admin-gate input{width:16px;height:16px;cursor:pointer;}
         .btn-action{padding:10px 18px;border-radius:10px;font-weight:bold;font-size:15px;border:none;cursor:pointer;color:white;display:flex;align-items:center;gap:6px;box-shadow:0 2px 4px rgba(0,0,0,0.1);transition:0.2s;}
         /* ===== شريط علوي واحد: خانات متساوية في صفوف مرتّبة ===== */
-        #bkTopBar{max-width:1400px;margin:10px auto 2px auto;padding:0 12px;font-family:'Cairo',sans-serif;box-sizing:border-box;}
-        #bkTopBarIn{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;align-items:stretch;}
+        #bkTopBar{max-width:1400px;margin:10px auto 4px auto;padding:0 12px;font-family:'Cairo',sans-serif;box-sizing:border-box;}
+        #bkTopBarCard{background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;box-shadow:0 2px 10px rgba(15,23,42,.07);overflow:hidden;}
+        #bkTopBarHead{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f1f5f9;border-bottom:1.5px solid #e2e8f0;}
+        #bkTopBarHead .t{flex:1;font-size:13.5px;font-weight:900;color:#0f172a;}
+        #bkTopBarTgl{border:0;background:#e2e8f0;color:#0f172a;border-radius:9px;width:34px;height:34px;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;}
+        #bkTopBarIn{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;align-items:stretch;padding:10px 12px 12px 12px;}
+        #bkTopBarCard.folded #bkTopBarIn{display:none;}
         #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{
           width:100% !important;height:46px !important;min-height:46px;max-width:none !important;
           border-radius:11px;font-size:12.5px;font-weight:900;line-height:1.2;
@@ -604,7 +609,7 @@ body .category-body{touch-action:auto !important;}
         </div>
     </div>
 
-    <div id="bkTopBar"><div id="bkTopBarIn"></div></div>
+    <div id="bkTopBar"><div id="bkTopBarCard"><div id="bkTopBarHead"><span class="t">🧰 أدوات التعديل</span><button type="button" id="bkTopBarTgl" title="اطوي أو افتح">▾</button></div><div id="bkTopBarIn"></div></div></div>
 
     <div class="sub-bar">
         <button class="scroll-arrow-btn" onclick="scrollColumns('right')">&lt;</button>
@@ -8093,8 +8098,27 @@ mktbPaintBadge();
       if (el && el.parentNode === box) box.appendChild(el);
     }
   }
+  function initFold() {
+    var card = document.getElementById('bkTopBarCard');
+    var tgl = document.getElementById('bkTopBarTgl');
+    if (!card || !tgl) return;
+    var closed = false;
+    try { closed = localStorage.getItem('bkToolsFolded') === '1'; } catch (e) {}
+    function paint() {
+      card.classList.toggle('folded', closed);
+      tgl.textContent = closed ? '▸' : '▾';
+    }
+    paint();
+    tgl.onclick = function () {
+      closed = !closed;
+      try { localStorage.setItem('bkToolsFolded', closed ? '1' : '0'); } catch (e) {}
+      paint();
+    };
+  }
+
   setInterval(place, 900);
-  document.addEventListener('DOMContentLoaded', place);
+  document.addEventListener('DOMContentLoaded', function () { place(); initFold(); });
+  setTimeout(initFold, 1200);
   window.__bkPlaceTopBar = place;
 })();
 </script>
