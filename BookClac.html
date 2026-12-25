@@ -3085,6 +3085,11 @@ function bkHBarBind() {
                 for (let rowNumber = dataRowStart; rowNumber <= dataRowEnd; rowNumber++) {
                     let coverItem = globalExcelData[rowNumber - dataRowStart];
                     if (!coverItem) continue;
+                    /* عمود «سعر الغلاف» بيتعمر مع الفواتير بس: الصنف لازم يكون في الفاتورة الحالية
+                       (كمية > 0) أو سعره اتعدّل بإيد/اتعتمد — ممنوع نستنتج غلاف لباقي الأصناف */
+                    let __inInvoice = Number(coverItem.qty) > 0;
+                    let __priceTouched = !!coverItem.lastPriceEdit || !!coverItem._approvedPrice;
+                    if (!__inInvoice && !__priceTouched) continue;
 
                     let typedCover = String(coverItem.coverPriceInput == null ? '' : coverItem.coverPriceInput).trim();
                     let typedPurchase = String(coverItem.purchasePriceInput == null ? '' : coverItem.purchasePriceInput).trim();
@@ -8267,6 +8272,7 @@ mktbPaintBadge();
         it.qty = qty; it.selected = qty > 0;
         /* اسم الصنف في الشيت ما يتغيّرش غير لو المستخدم عدّله بإيده في خانة الاسم */
         if (r.name && r.nameEdited && nvNorm(it.rawName || '') !== nvNorm(r.name)) { it.rawName = r.name; it.title = r.name; it._editedName = true; renamed++; }
+        if (r.priceApproved) it._approvedPrice = true;
         if (isFinite(cov) && cov > 0) {
           it.coverPriceInput = fmt2(cov); it.originalPrice = cov; it.priceBefore = cov; it.rawPriceBefore = String(cov);
           var after = Math.round(cov * 85) / 100; it.priceAfter = after; it.discountPrice = after; it.rawPriceAfter = String(after);
