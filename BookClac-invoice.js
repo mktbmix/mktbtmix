@@ -604,7 +604,8 @@
       /* سعر معتمد محفوظ لنفس الصنف؟ يغلب قراءة الصورة */
       try {
         var ap = bkApprovedGet(r);
-        if (ap) { r.cov = ap.cov; r.pub = ap.pub; r.invoicePub = (ap.ip != null && String(ap.ip) !== '') ? ap.ip : ap.pub; r.priceApproved = true; }
+        /* السعر المعتمد يغلب القراءة، لكن مرجع الفاتورة (invoicePub) مايتغيّرش لو السطر جاي من فاتورة */
+        if (ap) { r.cov = ap.cov; r.pub = ap.pub; if (r.invoicePub == null || String(r.invoicePub) === '') r.invoicePub = (ap.ip != null && String(ap.ip) !== '') ? ap.ip : ap.pub; r.priceApproved = true; }
       } catch (eAP) {}
       /* مطابقة بالاسم من قوائم الدار/المادة/الصف لو لسه فاضية (سطور قراءة الفاتورة) */
       if (!r.pubName || !r.subjName || !r.gradeName) {
