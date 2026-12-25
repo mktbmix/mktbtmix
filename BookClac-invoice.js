@@ -655,12 +655,9 @@
         })() +
         '</div>' +
         '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
-        '<span class="bkNiDiffChip" style="display:none;font-size:9.5px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1px 6px;direction:ltr;margin-inline-start:3px">0.00</span>' +
+        '<input class="bkNiDiffChip" data-k="diffAdj" value="" inputmode="decimal" title="\u0641\u0631\u0642 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u2014 \u0644\u0648 \u0627\u0644\u0631\u0642\u0645 \u063a\u0644\u0637 \u0627\u0643\u062a\u0628 \u0627\u0644\u0635\u062d \u0648\u0627\u0644\u062d\u0633\u0627\u0628 \u064a\u062a\u0639\u062f\u0644 \u0639\u0644\u064a\u0647" style="display:none;width:56px;font-size:10px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1px 4px;direction:ltr;text-align:center;margin-inline-start:3px;font-family:inherit">' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button>' +
         '<div class="bkNoteRow">' +
-        (String(r.invoicePub == null ? '' : r.invoicePub).trim() === '' ? '' :
-          '<span style="display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:900;color:#475569;white-space:nowrap">\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629' +
-          '<input data-k="invoicePub" value="' + esc(r.invoicePub) + '" inputmode="decimal" title="\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0627\u0644\u0623\u0635\u0644\u064a \u2014 \u0644\u0648 \u0627\u062a\u0642\u0631\u0623 \u063a\u0644\u0637 \u0639\u062f\u0651\u0644\u0647 \u0648\u0627\u0644\u0641\u0631\u0642 \u064a\u062a\u062d\u0633\u0628 \u0641\u0648\u0631\u064b\u0627" style="width:64px;border:1.5px solid #cbd5e1;border-radius:8px;padding:2px 5px;font-family:inherit;font-weight:900;font-size:11px;text-align:center;direction:ltr;background:#fff"></span>') +
         '<div class="bkNiDiff bkDN" data-diff="n' + idx + '"></div>' +
         '<div class="bkNiDiff bkDP" data-diff="p' + idx + '"></div>' +
         '<div class="bkNiDiff bkDQ" data-diff="q' + idx + '"></div>' +
@@ -861,7 +858,11 @@
         var df2 = Math.round((ref2 - comp2) * 100) / 100;
         if (Math.abs(df2) < 0.005) { box2.textContent = '0.00'; hide2(); hideChip2(); }
         else {
-          if (chip2) { chip2.style.display = 'inline-block'; chip2.textContent = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2); }
+          if (chip2) {
+            chip2.style.display = 'inline-block';
+            var txt2 = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2);
+            if (document.activeElement !== chip2 && String(chip2.value) !== txt2) chip2.value = txt2;
+          }
           box2.textContent = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2);
           box2.style.color = '#b91c1c'; box2.style.background = '#fef2f2'; box2.style.borderColor = '#fecaca';
           if (line2) line2.style.display = 'inline-flex';
@@ -1221,9 +1222,17 @@
         /* مش بنعمل حاجة أثناء الكتابة — بنستنى blur/Enter */
         return;
       }
-      else if (k === 'invoicePub') {
-        /* تعديل رقم الفاتورة الأصلي (المرجع) — الفرق يتعاد حسابه فورًا */
-        r.invoicePub = String(el.value == null ? '' : el.value).trim();
+      else if (k === 'diffAdj') {
+        /* تعديل رقم الفرق نفسه: اللي يكتبه هو الصح، والمرجع (رقم الفاتورة) يتحسب منه فورًا */
+        var dTxt = String(el.value == null ? '' : el.value).replace(/[\u0660-\u0669]/g, function (d) { return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)); }).replace(/[\u2212]/g, '-');
+        var dNum = parseFloat(String(dTxt).replace(/[^0-9.\-]/g, ''));
+        var cvH = parseFloat(arDigits(r.cov));
+        var dvH = bkPubDiscOf(r.pubName);
+        if (dvH == null || !(dvH > 0) || !(dvH < 100)) { var dvH2 = parseFloat(arDigits(r.disc)); dvH = (isFinite(dvH2) && dvH2 > 0 && dvH2 < 100) ? dvH2 : 18; }
+        if (isFinite(dNum) && isFinite(cvH) && cvH > 0 && dvH > 0 && dvH < 100) {
+          var compH = Math.round(cvH * (1 - dvH / 100) * 100) / 100;
+          r.invoicePub = String(Math.round((compH + dNum) * 100) / 100);
+        }
         try { bkRowsTotals(); } catch (eRef) {}
         return;
       }
