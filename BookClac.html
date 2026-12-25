@@ -224,7 +224,7 @@
         #bkExtraCell span{font-size:11.5px;font-weight:900;color:#475569;white-space:nowrap;}
         #bkExtraCell #extraDiscountInput{width:62px !important;height:30px !important;min-height:30px !important;padding:0 4px !important;border:1.5px solid #cbd5e1 !important;border-radius:8px !important;background:#fff !important;text-align:center;font-size:13px !important;font-weight:900;display:inline-block !important;}
         @media print{ #bkExtraCell{display:none !important;} }
-        #bkTopBarCircles{flex:1 1 100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;padding-top:4px;}
+        #bkTopBarCircles{display:none !important;}
         #editToolsPanel.folded #bkTopBarIn{display:none;}
         #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{
           flex:1 1 108px;min-width:96px;width:auto !important;height:46px !important;min-height:46px;max-width:none !important;
@@ -234,7 +234,8 @@
           box-sizing:border-box;
         }
         #bkTopBar .combo-box{border:1.5px solid #16a34a;background:#fff;color:#166534;padding:0 10px;cursor:pointer;}
-        #bkTopBar .bkadm-circ{position:static !important;font-size:18px !important;line-height:1 !important;background:#0f172a;color:#fff;flex:0 0 auto !important;width:46px !important;min-width:46px !important;max-width:46px !important;align-self:center;border-radius:50% !important;overflow:hidden;box-shadow:0 2px 6px rgba(15,23,42,.18) !important;}
+        #bkTopBar .bkadm-circ{position:static !important;font-size:18px !important;line-height:1 !important;background:#0f172a;color:#fff;flex:0 0 46px !important;width:46px !important;min-width:46px !important;max-width:46px !important;height:46px !important;align-self:center;border-radius:50% !important;overflow:hidden;box-shadow:0 2px 6px rgba(15,23,42,.18) !important;margin:0 !important;}
+        #bkTopBar .bksegwrap{flex:1 1 210px;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:4px 8px;background:#fff;border:1.5px solid #cbd5e1;border-radius:11px;box-sizing:border-box;font-size:11.5px;font-weight:900;color:#334155;flex-wrap:wrap;text-align:center;}
         #bkTopBar #bkKeysBtn{background:#0f766e;}
         #bkTopBar #bkFactBtn{background:#b91c1c;}
         #bkTopBar #bkBkBtn{background:#7c3aed;}
@@ -8106,7 +8107,8 @@ mktbPaintBadge();
 /* ===== الشريط العلوي: خانات متساوية؛ التصنيف والطباعة للجميع، والباقي للأدمن ===== */
 (function () {
   var ALWAYS = ['comboBox_1', 'PrntBtn', 'bkReloadBtn'];
-  var ACTIONS = ['loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn', 'clearPendingBtn'];
+  var ACTIONS = ['loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn', 'clearPendingBtn',
+                 'bkNewInvBtn', 'bkLastBtn', 'bkUpBtn', 'bkPasteBtn', 'bkCodeBtn', 'bkCardBtn', 'bkCamBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
   function inn() { return document.getElementById('bkTopBarIn'); }
@@ -8135,10 +8137,25 @@ mktbPaintBadge();
     return b;
   }
 
+  function switchCells() {
+    var bar = document.getElementById('bkSwitchBar');
+    if (!bar) return [];
+    var out = [];
+    var kids = [].slice.call(bar.children);
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      if (el.classList && el.classList.contains('bksegwrap')) { out.push(el); continue; }
+      if (el.querySelector && el.querySelector('.bkseg')) {
+        el.classList.add('bksegwrap');
+        out.push(el);
+      }
+    }
+    return out;
+  }
+
   function place() {
     var box = inn();
     if (!box) return;
-    var cb = circBox();
     var i, el;
 
     /* خانة «خصم إضافي %» بتتنقل جوه الفاتورة وقت فتحها بس — مش بنفصلها عن الصفحة هنا */
@@ -8147,12 +8164,9 @@ mktbPaintBadge();
     if (exInp && exCell && exCell.contains(exInp)) {
       exCell.style.display = (exInp.style.display === 'none') ? 'none' : 'flex';
     } else if (exInp && exInp.style.display !== 'none') {
-      /* مكانها الجديد جوه الفاتورة — مش بتظهر في شريط الصفحة */
       exInp.style.display = 'none';
     }
 
-    /* الترتيب المطلوب — وبنلمس الـDOM بس لو الترتيب اتغيّر فعلاً
-       (نقل عنصر بيفلّت القائمة المنسدلة وهي مفتوحة على الموبايل) */
     var order = admin() ? ALWAYS.concat(ACTIONS) : ALWAYS;
     var want = [];
     for (i = 0; i < order.length; i++) {
@@ -8162,13 +8176,9 @@ mktbPaintBadge();
         want.push(el);
       }
     }
-    want.push(cb);
-    var have = [].slice.call(box.children);
-    var same = have.length === want.length;
-    if (same) { for (i = 0; i < want.length; i++) { if (have[i] !== want[i]) { same = false; break; } } }
-    if (!same) { for (i = 0; i < want.length; i++) box.appendChild(want[i]); }
+    var sw = switchCells();
+    for (i = 0; i < sw.length; i++) want.push(sw[i]);
 
-    /* الدواير */
     var cwant = [];
     for (i = 0; i < CIRCLES.length; i++) {
       el = document.getElementById(CIRCLES[i]);
@@ -8178,10 +8188,20 @@ mktbPaintBadge();
       if (el.style.position === 'fixed') el.style.position = 'static';
       cwant.push(el);
     }
-    var chave = [].slice.call(cb.children);
-    var csame = chave.length === cwant.length;
-    if (csame) { for (i = 0; i < cwant.length; i++) { if (chave[i] !== cwant[i]) { csame = false; break; } } }
-    if (!csame) { for (i = 0; i < cwant.length; i++) cb.appendChild(cwant[i]); }
+    for (i = 0; i < cwant.length; i++) want.push(cwant[i]);
+
+    /* بنلمس الـDOM بس لو الترتيب اتغيّر فعلاً */
+    var have = [].slice.call(box.children);
+    var same = have.length === want.length;
+    if (same) { for (i = 0; i < want.length; i++) { if (have[i] !== want[i]) { same = false; break; } } }
+    if (!same) { for (i = 0; i < want.length; i++) box.appendChild(want[i]); }
+
+    /* شريط الإدارة القديم: لو فضل فاضي نخفيه */
+    var old = document.getElementById('bkSwitchBar');
+    if (old) {
+      var left = [].slice.call(old.children).filter(function (c) { return !c.classList.contains('bksegwrap'); });
+      if (!left.length || (left.length === 1 && !left[0].querySelector('button'))) old.style.display = 'none';
+    }
   }
 
   function initFold() {
