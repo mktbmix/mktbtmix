@@ -149,6 +149,13 @@ def apply_card(card, code, fields, kind, log):
             card = card[:im.start(2)] + img + card[im.end(2):]
             log.append('%s: image -> %s' % (code, img))
             touched = True
+            # keep the responsive srcset on the same image (…-200.webp 200w, … 400w)
+            if img.endswith('.webp'):
+                tag = re.search(r'<img[^>]*>', card)
+                if tag and 'srcset=' in tag.group(0):
+                    ss = '%s-200.webp 200w, %s 400w' % (img[:-5], img)
+                    fixed = re.sub(r'(\bsrcset=")[^"]*(")', lambda m: m.group(1) + ss + m.group(2), tag.group(0), count=1)
+                    card = card.replace(tag.group(0), fixed, 1)
 
     if desc is not None:
         d = re.search(r'(<p class="game-desc">)(.*?)(</p>)', card, re.S)
