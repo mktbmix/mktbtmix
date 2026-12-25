@@ -879,7 +879,6 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
 
         function handlePriceTypeChange(checkbox) {
             if (checkbox.checked && !isAuthorizedForPurchase && window.bkAdminAutoUnlock && window.bkAdminAutoUnlock()) {
-                /* الجهاز ده دخل باسورد الأدمن صح قبل كده — بيفتح على طول */
                 isAuthorizedForPurchase = true;
                 try { window.bkApplyAdminUI(true); } catch (eAU) {}
             }
@@ -3767,8 +3766,9 @@ function bkHBarBind() {
                 return;
             }
 
-            var token = ghToken();
-            if (!token) {
+            var useDrive = !!(window.bkDrive && window.bkDrive.ready && window.bkDrive.ready());
+            var token = useDrive ? '' : ghToken();
+            if (!useDrive && !token) {
                 if (auto) {
                     bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «💾 حفظ على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
                     return;
@@ -3787,6 +3787,13 @@ function bkHBarBind() {
                 var built = await buildInvoiceWorkbook();
                 if (!built.ok) { bkToast(built.message, 'warn', 14000); return; }
 
+                if (useDrive) {
+                    var dres = await new Promise(function (res) {
+                        try { window.bkDrive.post('writeSheet', { b64: b64bytes(built.buffer) }, res); }
+                        catch (eD) { res({ ok: false, error: String(eD) }); }
+                    });
+                    if (!dres || !dres.ok) throw new Error('الدرايف: ' + ((dres && dres.error) || 'الحفظ فشل'));
+                } else {
                 var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_XLSX_PATH;
                 var headers = {
                     'Authorization': 'Bearer ' + token,
@@ -3817,6 +3824,7 @@ function bkHBarBind() {
                 if (!putResp.ok) {
                     var errText = await putResp.text();
                     throw new Error('write ' + putResp.status + ' ' + errText.slice(0, 120));
+                }
                 }
 
                 originalExcelData = built.buffer;
@@ -7734,8 +7742,22 @@ mktbPaintBadge();
   function say(m, t) { try { if (typeof bkToast === 'function') bkToast(m, t || 'ok', 9000); } catch (e) { console.log(m); } }
   function isAdmin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
 
+  /* ===== الدرايف (لو متصل) بدل جيت هب ===== */
+  function driveReady() { return !!(window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()); }
+  function dpost(op, params) {
+    return new Promise(function (res) {
+      try { window.bkDrive.post(op, params || {}, res); }
+      catch (e) { res({ ok: false, error: String(e) }); }
+    });
+  }
+
   /* نسخة احتياطية من حالة الملف الحالية قبل أي كتابة */
   window.__bkBackupNow = async function (colName) {
+    if (driveReady()) {
+      try { await dpost('backup', { label: colName || '' }); } catch (e) {}
+      window.__bkLastBackupAt = Date.now();
+      return;
+    }
     if (!tok()) return;
     var raw = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
     if (!raw.ok) return;
@@ -7750,6 +7772,11 @@ mktbPaintBadge();
   };
 
   async function listBackups() {
+    if (driveReady()) {
+      var dr = await dpost('listBackups', {});
+      var items = (dr && dr.items) || [];
+      return items.map(function (it) { return { sha: it.id, date: it.date, msg: it.name }; });
+    }
     var r = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/commits?path=' + encodeURIComponent(BACKUP) + '&per_page=25', { headers: hdrs(), cache: 'no-store' });
     if (!r.ok) return [];
     var arr = await r.json();
@@ -7757,6 +7784,14 @@ mktbPaintBadge();
   }
 
   async function restore(sha, label) {
+    if (driveReady()) {
+      say('⏳ برجّع النسخة…', 'saving');
+      var rr = await dpost('restoreBackup', { id: sha });
+      if (!rr || !rr.ok) { say('الرجوع فشل: ' + ((rr && rr.error) || ''), 'warn'); return; }
+      say('✅ رجعنا النسخة (' + Math.round((rr.size || 0) / 1024) + ' كيلو) — الصفحة هتتحدّث');
+      setTimeout(function () { location.reload(); }, 1200);
+      return;
+    }
     if (!tok()) { say('محتاج مفتاح الحفظ الأول', 'warn'); return; }
     say('⏳ برجّع النسخة…', 'saving');
     var raw = await fetch(api(BACKUP) + '?ref=' + sha, { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
@@ -8052,6 +8087,18 @@ mktbPaintBadge();
       sc.onerror = function () { finish({ ok: false, error: 'مش قادر أوصل للسكريبت' }); };
       document.body.appendChild(sc);
       setTimeout(function () { finish({ ok: false, error: 'السكريبت ماردّش (مهلة ١٥ ثانية)' }); }, 15000);
+    },
+    /* POST للعمليات اللي بتبعت بيانات (المفتاح مش بيظهر في الرابط) */
+    post: function (op, params, cb) {
+      var u = get(DRIVE_URL_K), k = get(DRIVE_KEY_K);
+      if (!u || !k) { cb({ ok: false, error: 'مفيش اتصال متسجل' }); return; }
+      var body = new URLSearchParams();
+      body.set('key', k); body.set('op', op);
+      for (var key in (params || {})) body.set(key, params[key]);
+      fetch(u, { method: 'POST', body: body })
+        .then(function (r) { return r.text(); })
+        .then(function (t) { var o; try { o = JSON.parse(t); } catch (e) { o = { ok: false, error: 'رد غير مفهوم من السكريبت' }; } cb(o); })
+        .catch(function () { cb({ ok: false, error: 'مش قادر أوصل للسكريبت' }); });
     }
   };
   function driveHtml() {
@@ -8075,6 +8122,10 @@ mktbPaintBadge();
         '<button type="button" id="bkDriveTs" style="flex:1;border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;min-height:42px;cursor:pointer">🔌 اختبار الاتصال</button>' +
       '</div>' +
       '<div id="bkDriveMsg" style="font-size:11px;font-weight:900;color:#065f46;min-height:15px;margin-top:6px"></div>' +
+      '<div style="border-top:1px dashed #bfdbfe;margin-top:6px;padding-top:8px">' +
+        '<button type="button" id="bkPubBtn" style="width:100%;border:0;border-radius:11px;background:#7c3aed;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;min-height:44px;cursor:pointer">☁️ نشر على الموقع (الشيت + البيانات)</button>' +
+        '<div id="bkPubMsg" style="font-size:11px;font-weight:900;color:#64748b;min-height:15px;margin-top:6px"></div>' +
+      '</div>' +
     '</div>';
   }
   function wireDrive() {
@@ -8084,6 +8135,28 @@ mktbPaintBadge();
     var cp = document.getElementById('bkDriveCp');
     if (!ui || !sv) return;
     var say = function (t, bad) { msg.textContent = t; msg.style.color = bad ? '#b91c1c' : '#065f46'; };
+    var pub = document.getElementById('bkPubBtn'), pmsg = document.getElementById('bkPubMsg');
+    if (pub) pub.onclick = function () {
+      var psay = function (t, bad) { pmsg.textContent = t; pmsg.style.color = bad ? '#b91c1c' : '#065f46'; };
+      if (!window.bkDrive.ready()) { psay('سجّل الرابط والمفتاح الأول', true); return; }
+      var gh = get('offersGhToken');
+      if (!gh) { psay('⚠️ مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده — سجّله الأول', true); return; }
+      pub.disabled = true; psay('⏳ بجهّز المفتاح…');
+      window.bkDrive.post('setGithubToken', { token: gh }, function (o1) {
+        if (!o1 || !o1.ok) { pub.disabled = false; psay('⚠️ ' + ((o1 && o1.error) || 'المفتاح مش مقبول'), true); return; }
+        psay('⏳ بنشر الشيت وبيانات المتجر…');
+        window.bkDrive.post('publishAll', {}, function (o2) {
+          pub.disabled = false;
+          if (!o2 || !o2.ok) {
+            var why = (o2 && o2.error) || (o2 && o2.sheet && o2.sheet.error) || (o2 && o2.store && o2.store.error) || (o2 && o2.backup && o2.backup.error) || 'النشر فشل';
+            psay('⚠️ ' + why, true);
+            return;
+          }
+          var sh = o2.sheet || {}, st = o2.store || {}, bk = o2.backup || {};
+          psay('✅ الشيت (' + Math.round((sh.size || 0) / 1024) + ' كيلو) + ' + (st.count || 0) + ' ملف بيانات' + (bk.ok ? ' + آخر نسخة احتياطية' : '') + ' — كوميت ' + String(sh.commit || '').slice(0, 7));
+        });
+      });
+    };
     if (cp) cp.onclick = function () {
       var t = String(ui.value || '').trim() || get(DRIVE_URL_K);
       if (!t) { say('مفيش رابط اتسجل لسه', true); return; }
