@@ -3445,7 +3445,28 @@
 
 
   /* ================= آخر الفواتير المقروءة ================= */
+  /* ===== الفواتير على الدرايف بدل مستودع جيت هب (لما الاتصال متسجل) ===== */
+  function bkDriveReady() {
+    try { return !!(window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()); } catch (e) { return false; }
+  }
+  function bkD(op, params) {
+    return new Promise(function (res) {
+      try { window.bkDrive.post(op, params || {}, res); } catch (e) { res({ ok: false, message: String(e) }); }
+    });
+  }
+  function bkDriveFolder(path) { return /^cards/i.test(String(path)) ? '\u0627\u0644\u0628\u0637\u0627\u0642\u0627\u062a' : '\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631'; }
+  function bkBaseName(path) { var s = String(path || ''); return s.split('/').pop(); }
+  function bkUtf8FromB64(b64) {
+    try { var raw = atob(String(b64 || '')); try { return decodeURIComponent(escape(raw)); } catch (e) { return raw; } } catch (e) { return ''; }
+  }
   function bkGhList(path) {
+    if (bkDriveReady()) {
+      return bkD('listFiles', { folder: bkDriveFolder(path) }).then(function (r) {
+        if (!r || !r.ok) return { ok: false, message: (r && (r.error || r.message)) || 'مش عارف أقرا قايمة الفواتير من الدرايف' };
+        var items = (r.items || []).map(function (f) { return { name: f.name, id: f.id, size: f.size, mime: f.mime, updated: f.updated, sha: '' }; });
+        return { ok: true, items: items };
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+    }
     var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
     if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
     return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders() }).then(function (r) {
@@ -3628,6 +3649,21 @@
     return h;
   }
   function bkGhPut(path, b64, msg) {
+    if (bkDriveReady()) {
+      var dName = bkBaseName(path), dFolder = bkDriveFolder(path);
+      if (/\.json$/i.test(dName)) {
+        return bkD('writeRows', { name: dName, json: bkUtf8FromB64(b64) }).then(function (r) {
+          if (!r || !r.ok) return { ok: false, message: (r && (r.error || r.message)) || 'فشل الحفظ على الدرايف' };
+          return { ok: true, sha: '', id: r.id };
+        }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+      }
+      var dOp = (dFolder === '\u0627\u0644\u0628\u0637\u0627\u0642\u0627\u062a') ? 'uploadCard' : 'uploadInvoice';
+      var dMime = /\.pdf$/i.test(dName) ? 'application/pdf' : 'image/jpeg';
+      return bkD(dOp, { name: dName, b64: b64, mime: dMime }).then(function (r) {
+        if (!r || !r.ok) return { ok: false, message: (r && (r.error || r.message)) || 'فشل الرفع على الدرايف' };
+        return { ok: true, sha: '', id: r.id };
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+    }
     var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
     if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح — اضغط إعداد وحدد المفتاح' });
     return fetch(api + '?ref=main', { headers: bkGhHeaders() }).then(function (g) {
@@ -3641,6 +3677,15 @@
     }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
   }
   function bkGhGet(path) {
+    if (bkDriveReady()) {
+      return bkD('getFile', { folder: bkDriveFolder(path), name: bkBaseName(path) }).then(function (r) {
+        if (!r || !r.ok) {
+          var msg = (r && (r.error || r.message)) || 'الملف مش موجود على الدرايف';
+          return { ok: false, missing: /مش موجود/.test(String(msg)), message: msg };
+        }
+        return { ok: true, text: bkUtf8FromB64(r.b64), size: r.size };
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+    }
     var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
     if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
     return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders() }).then(function (r) {
@@ -3653,6 +3698,7 @@
     }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
   }
   function bkGhDelete(path, sha) {
+    if (bkDriveReady()) return Promise.resolve({ ok: false, message: 'الحذف مش متاح على الدرايف — النسخة المكررة بتتساب' });
     var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
     return fetch(api, { method: 'DELETE', headers: bkGhHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ message: 'حذف نسخة مكررة', sha: sha, branch: 'main' }) })
@@ -3765,7 +3811,7 @@
   }
   /* عند فتح النافذة: لو أحدث فاتورة سطورها جاهزة نفتحها على طول، ولو مستنية نتابعها */
   function openUploadCheck() {
-    if (!bkInboxToken()) return;
+    if (!bkDriveReady() && !bkInboxToken()) return;
     bkGhList('invoices').then(function (r) {
       if (!r.ok) return;
       var pdfs = r.items.filter(function (f) { return /\.pdf$/i.test(f.name); })
