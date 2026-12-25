@@ -640,7 +640,7 @@
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
         '<span class="bkNiCodeWrap" title="اضغط على الكود لتعديله"><span class="bkNiCodeLbl">كود</span><input class="bkNiCodeIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric"></span>' +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') +
- tag +
+        '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
         oldLine + '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subsR, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grsR, idx) + '</div>' +
@@ -2822,6 +2822,61 @@
     return cv;
   }
   /* صورة → صفحة ممسوحة */
+  /* ===== كشف حواف عام (بطاقة/ورقة) بتحليل التدرّج — بيرجع null لو مش واثق ===== */
+  function bkEdgeQuad(base) {
+    try {
+      var mw = 420, s = Math.min(1, mw / Math.max(base.width, base.height));
+      var w = Math.max(1, Math.round(base.width * s)), h = Math.max(1, Math.round(base.height * s));
+      if (w < 40 || h < 40) return null;
+      var sm = document.createElement('canvas'); sm.width = w; sm.height = h;
+      sm.getContext('2d').drawImage(base, 0, 0, w, h);
+      var g = bkGrayOf(sm);
+      var b = new Uint8ClampedArray(w * h); b.set(g);          /* الحواف لازم تاخد قيمها من g مش صفر */
+      var x, y, i;
+      for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) {
+        i = y * w + x;
+        b[i] = (g[i - w - 1] + g[i - w] + g[i - w + 1] + g[i - 1] + g[i] + g[i + 1] + g[i + w - 1] + g[i + w] + g[i + w + 1]) / 9 | 0;
+      }
+      var mag = new Float32Array(w * h), mx = 0, m;
+      for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) {
+        i = y * w + x;
+        var gx = -b[i - w - 1] - 2 * b[i - 1] - b[i + w - 1] + b[i - w + 1] + 2 * b[i + 1] + b[i + w + 1];
+        var gy = -b[i - w - 1] - 2 * b[i - w] - b[i - w + 1] + b[i + w - 1] + 2 * b[i + w] + b[i + w + 1];
+        m = Math.abs(gx) + Math.abs(gy); mag[i] = m;
+        if (m > mx) mx = m;
+      }
+      if (mx < 90) return null;                                 /* صورة ناعمة/مظلمة: مفيش حواف واضحة */
+      var thr = Math.max(60, mx * 0.28), k, n = 0;
+      var best = [{ v: 1e9, x: 0, y: 0 }, { v: -1e9, x: 0, y: 0 }, { v: -1e9, x: 0, y: 0 }, { v: 1e9, x: 0, y: 0 }];
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        i = y * w + x; if (mag[i] < thr) continue; n++;
+        var a1 = x + y, a2 = x - y;
+        if (a1 < best[0].v) { best[0] = { v: a1, x: x, y: y }; }
+        if (a2 > best[1].v) { best[1] = { v: a2, x: x, y: y }; }
+        if (a1 > best[2].v) { best[2] = { v: a1, x: x, y: y }; }
+        if (a2 < best[3].v) { best[3] = { v: a2, x: x, y: y }; }
+      }
+      if (n < (w * h) * 0.004) return null;
+      var tl = best[0], tr = best[1], br = best[2], bl = best[3];
+      var d = function (p, q) { return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)); };
+      var W1 = d(tl, tr), W2 = d(bl, br), H1 = d(tl, bl), H2 = d(tr, br);
+      if (Math.min(W1, W2, H1, H2) < 40 * s) return null;
+      if (Math.max(W1, W2) / Math.max(1, Math.min(W1, W2)) > 1.45) return null;
+      if (Math.max(H1, H2) / Math.max(1, Math.min(H1, H2)) > 1.45) return null;
+      var ratio = Math.max(W1, W2) / Math.max(1, Math.max(H1, H2));
+      if (ratio < 0.4 || ratio > 2.6) return null;
+      var area = Math.abs((tr.x - tl.x) * (bl.y - tl.y) - (bl.x - tl.x) * (tr.y - tl.y)) / 2
+               + Math.abs((tr.x - br.x) * (bl.y - br.y) - (bl.x - br.x) * (tr.y - br.y)) / 2;
+      var frac = area / (w * h);
+      if (frac < 0.10 || frac > 0.96) return null;
+      var mm = 0.008 * Math.min(w, h), cs = [tl, tr, br, bl];
+      for (k = 0; k < 4; k++) {
+        if (cs[k].x < mm || cs[k].y < mm || cs[k].x > w - 1 - mm || cs[k].y > h - 1 - mm) return null;
+      }
+      var inv = 1 / s;
+      return cs.map(function (p) { return { x: p.x * inv, y: p.y * inv }; });
+    } catch (e) { return null; }
+  }
   function bkScanFile(file, o) {
     o = o || {};
     return bkLoadBase(file).then(function (loaded) {
@@ -2834,9 +2889,13 @@
         if (o.rot) quad = quad.map(function (p) { return { x: p.x, y: p.y }; });
         conf = 1;
       } else {
-        quad = bkFindQuadBright(base);
-        if (quad) conf = 0.9;
-        else { quad = bkFindQuad(base); conf = bkQuadConfidence(base, quad); }
+        quad = bkEdgeQuad(base);
+        if (quad) conf = 0.95;
+        else {
+          quad = bkFindQuadBright(base);
+          if (quad) conf = 0.9;
+          else { quad = bkFindQuad(base); conf = bkQuadConfidence(base, quad); }
+        }
         if (conf < 0.45) quad = quad && conf >= 0.25 ? quad : null;
       }
       var out = (quad ? bkWarp(base, quad) : null) || base;
