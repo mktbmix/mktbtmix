@@ -226,6 +226,8 @@
         @media print{ #bkExtraCell{display:none !important;} }
         #bkTopBarCircles{display:none !important;}
         #editToolsPanel.folded #bkTopBarIn{display:none;}
+        #bkTopBarIn > *{flex:1 1 92px;min-width:0;height:46px !important;min-height:46px;border-radius:11px !important;font-size:11.5px !important;padding:2px 5px !important;margin:0 !important;box-sizing:border-box;display:flex !important;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.2;box-shadow:none;}
+        #bkTopBarIn > .bksegwrap{flex:1 1 100% !important;min-height:46px;height:auto !important;}
         #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{
           flex:1 1 108px;min-width:96px;width:auto !important;height:46px !important;min-height:46px;max-width:none !important;
           border-radius:11px;font-size:12.5px;font-weight:900;line-height:1.2;
@@ -8156,7 +8158,7 @@ mktbPaintBadge();
   function place() {
     var box = inn();
     if (!box) return;
-    var i, el;
+    var i, el, list = [];
 
     /* خانة «خصم إضافي %» بتتنقل جوه الفاتورة وقت فتحها بس — مش بنفصلها عن الصفحة هنا */
     var exCell = document.getElementById('bkExtraCell');
@@ -8168,33 +8170,29 @@ mktbPaintBadge();
     }
 
     var order = admin() ? ALWAYS.concat(ACTIONS) : ALWAYS;
-    var want = [];
     for (i = 0; i < order.length; i++) {
       el = document.getElementById(order[i]);
-      if (el) {
-        if (el.style.position === 'fixed') el.style.position = 'static';
-        want.push(el);
-      }
+      if (!el) continue;
+      if (el.style.position === 'fixed') el.style.position = 'static';
+      if (el.parentNode !== box) box.appendChild(el);
+      list.push(el);
     }
     var sw = switchCells();
-    for (i = 0; i < sw.length; i++) want.push(sw[i]);
-
-    var cwant = [];
+    for (i = 0; i < sw.length; i++) {
+      if (sw[i].parentNode !== box) box.appendChild(sw[i]);
+      list.push(sw[i]);
+    }
     for (i = 0; i < CIRCLES.length; i++) {
       el = document.getElementById(CIRCLES[i]);
       if (!el) continue;
       el.classList.add('bkadm-circ');
       if (el.id === 'bkKeysBtn' && el.textContent !== '\ud83d\udd11') el.textContent = '\ud83d\udd11';
       if (el.style.position === 'fixed') el.style.position = 'static';
-      cwant.push(el);
+      if (el.parentNode !== box) box.appendChild(el);
+      list.push(el);
     }
-    for (i = 0; i < cwant.length; i++) want.push(cwant[i]);
-
-    /* بنلمس الـDOM بس لو الترتيب اتغيّر فعلاً */
-    var have = [].slice.call(box.children);
-    var same = have.length === want.length;
-    if (same) { for (i = 0; i < want.length; i++) { if (have[i] !== want[i]) { same = false; break; } } }
-    if (!same) { for (i = 0; i < want.length; i++) box.appendChild(want[i]); }
+    /* الترتيب بالـorder — من غير نقل عناصر في الـDOM (النقل بيقفل القوايم المفتوحة) */
+    for (i = 0; i < list.length; i++) list[i].style.order = String(i);
 
     /* شريط الإدارة القديم: لو فضل فاضي نخفيه */
     var old = document.getElementById('bkSwitchBar');
