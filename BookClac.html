@@ -3749,6 +3749,11 @@ function bkHBarBind() {
 
                 originalExcelData = built.buffer;
                 try { if (typeof window.bkInboxSaveSnapshot === 'function') await window.bkInboxSaveSnapshot(built.columnName); } catch (eSnap) { console.warn('snapshot', eSnap); }
+                try {
+                    var curD = Number(NV && NV.invDiff ? NV.invDiff : 0) || 0;
+                    var prevD = parseFloat(localStorage.getItem('bkDiffBalance') || '0') || 0;
+                    localStorage.setItem('bkDiffBalance', String(Math.round((prevD + curD) * 100) / 100));
+                } catch (eBal) {}
                 bkMarkNewItemsSaved();
                 try { bkPendingClear(); } catch (ePC) {}
                 BK_NEW_ITEMS = [];
@@ -7376,21 +7381,20 @@ mktbPaintBadge();
               '<div style="flex:1">' +
                 '<div style="font-size:9.5px;font-weight:900;color:#334155">إجمالي الفاتورة</div>' +
                 '<input id="bkInvTotTotal" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:5px;font-family:inherit;font-weight:900;font-size:11.5px;margin-top:2px;direction:ltr;text-align:left;background:#f1f5f9;color:#0f172a">' +
-                '<div style="font-size:9px;font-weight:900;color:#0f766e;margin-top:3px">الفرق</div>' +
-                '<input id="bkDiffTotal" readonly placeholder="—" style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:5px;font-family:inherit;font-weight:900;font-size:11.5px;margin-top:2px;direction:ltr;text-align:left;background:#f8fafc;color:#475569">' +
               '</div>' +
               '<div style="flex:1">' +
                 '<div style="font-size:9.5px;font-weight:900;color:#334155">خصم الفاتورة</div>' +
                 '<input id="bkInvTotDisc" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:5px;font-family:inherit;font-weight:900;font-size:11.5px;margin-top:2px;direction:ltr;text-align:left;background:#f1f5f9;color:#0f172a">' +
-                '<div style="font-size:9px;font-weight:900;color:#0f766e;margin-top:3px">الفرق</div>' +
-                '<input id="bkDiffDisc" readonly placeholder="—" style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:5px;font-family:inherit;font-weight:900;font-size:11.5px;margin-top:2px;direction:ltr;text-align:left;background:#f8fafc;color:#475569">' +
               '</div>' +
               '<div style="flex:1">' +
                 '<div style="font-size:9.5px;font-weight:900;color:#334155">صافي الفاتورة</div>' +
                 '<input id="bkInvTotNet" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:5px;font-family:inherit;font-weight:900;font-size:11.5px;margin-top:2px;direction:ltr;text-align:left;background:#f1f5f9;color:#0f172a">' +
-                '<div style="font-size:9px;font-weight:900;color:#0f766e;margin-top:3px">الفرق</div>' +
-                '<input id="bkDiffNet" readonly placeholder="—" style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:5px;font-family:inherit;font-weight:900;font-size:11.5px;margin-top:2px;direction:ltr;text-align:left;background:#f8fafc;color:#475569">' +
               '</div>' +
+            '</div>' +
+            '<div style="margin-top:7px">' +
+              '<div style="font-size:10.5px;font-weight:900;color:#0f766e">فرق الرصيد (حسابنا − المورد)</div>' +
+              '<input id="bkBalDiff" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left;background:#f8fafc;color:#0f172a">' +
+              '<div id="bkBalNote" style="font-size:9.5px;font-weight:800;color:#64748b;margin-top:3px">—</div>' +
             '</div>' +
             '<div id="bkInvTotNotes" style="font-size:10.5px;font-weight:900;line-height:1.85;color:#334155;margin-top:5px">—</div>' +
           '</div>' +
@@ -8023,23 +8027,40 @@ mktbPaintBadge();
       var inv = { total: gv('bkInvTotTotal'), disc: gv('bkInvTotDisc'), net: gv('bkInvTotNet') };
       var prg = { total: gv('bkTotTotal'), disc: gv('bkTotDisc'), net: gv('bkTotNet') };
       if (!isFinite(inv.total) && !isFinite(inv.disc) && !isFinite(inv.net)) {
-        ['bkDiffTotal', 'bkDiffDisc', 'bkDiffNet'].forEach(function (id) { var e = document.getElementById(id); if (e) { e.value = ''; e.style.color = '#475569'; e.style.background = '#f8fafc'; e.style.borderColor = '#e2e8f0'; } });
+
         box.innerHTML = '<span style="color:#94a3b8;font-weight:800">اكتب أرقام الفاتورة (الإجمالي/خصم 2%/الصافي) فوق عشان أقارنها بالبرنامج وأملّي مربعات الفرق.</span>';
         return;
       }
       var money = function (n) { return bkFmt(n); };
-      /* مربع الفرق تحت كل بند: موجب = برنامجنا أعلى من الفاتورة، سالب = أقل */
-      var setDiff = function (id, invV, prgV) {
-        var e = document.getElementById(id);
-        if (!e) return;
-        if (!isFinite(invV) || !isFinite(prgV)) { e.value = ''; e.style.color = '#475569'; e.style.background = '#f8fafc'; e.style.borderColor = '#e2e8f0'; return; }
-        var d = Math.round((prgV - invV) * 100) / 100;
-        if (Math.abs(d) < 0.005) { e.value = '0.00 ✔'; e.style.color = '#047857'; e.style.background = '#ecfdf5'; e.style.borderColor = '#99f6e4'; }
-        else { e.value = (d > 0 ? '+' : '−') + money(Math.abs(d)); e.style.color = '#b91c1c'; e.style.background = '#fef2f2'; e.style.borderColor = '#fecaca'; }
-      };
-      setDiff('bkDiffTotal', inv.total, prg.total);
-      setDiff('bkDiffDisc', inv.disc, prg.disc);
-      setDiff('bkDiffNet', inv.net, prg.net);
+      /* فرق الرصيد الواحد: مجموع فروق الأصناف (سعر الفاتورة − حسابنا) + الرصيد المترحّل من الفواتير اللي قبلها */
+      (function () {
+        var cur = 0;
+        try {
+          var rowsX = document.querySelectorAll('#bkNiOv .bkNiRow');
+          for (var i3 = 0; i3 < rowsX.length; i3++) {
+            var pb3 = parseFloat(String((rowsX[i3].querySelector('[data-k="pubPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+            var cb3 = parseFloat(String((rowsX[i3].querySelector('[data-k="covPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+            var db3 = parseFloat(String((rowsX[i3].querySelector('[data-k="discPct"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+            var qb3 = parseFloat(String((rowsX[i3].querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+            if (!(cb3 > 0) || !(pb3 > 0) || !(qb3 > 0)) continue;
+            var comp3 = Math.round(cb3 * (1 - db3 / 100) * 100) / 100;
+            cur += Math.round((pb3 - comp3) * 100) / 100 * qb3;
+          }
+        } catch (eCur) {}
+        cur = Math.round(cur * 100) / 100;
+        NV.invDiff = cur;
+        var prevBal = 0;
+        try { prevBal = parseFloat(localStorage.getItem('bkDiffBalance') || '0') || 0; } catch (ePb) {}
+        var totalBal = Math.round((prevBal + cur) * 100) / 100;
+        var bx = document.getElementById('bkBalDiff');
+        if (bx) {
+          bx.value = (Math.abs(totalBal) < 0.005 ? '0.00' : (totalBal > 0 ? '+' : '−') + money(Math.abs(totalBal)));
+          if (Math.abs(totalBal) < 0.005) { bx.style.color = '#047857'; bx.style.background = '#ecfdf5'; bx.style.borderColor = '#99f6e4'; }
+          else { bx.style.color = '#b91c1c'; bx.style.background = '#fef2f2'; bx.style.borderColor = '#fecaca'; }
+        }
+        var bn = document.getElementById('bkBalNote');
+        if (bn) bn.textContent = 'الرصيد قبل الفاتورة: ' + money(prevBal) + ' — فرق الفاتورة دي: ' + money(cur);
+      })();
       var rows = [['الإجمالي', inv.total, prg.total], ['خصم 2%', inv.disc, prg.disc], ['الصافي', inv.net, prg.net]];
       var out = [], anyDiff = false, anyCmp = false;
       rows.forEach(function (r) {
