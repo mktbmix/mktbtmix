@@ -7393,7 +7393,10 @@ mktbPaintBadge();
             '</div>' +
             '<div style="margin-top:7px">' +
               '<div style="font-size:10.5px;font-weight:900;color:#0f766e">فرق الرصيد (حسابنا − المورد)</div>' +
-              '<input id="bkBalDiff" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left;background:#f8fafc;color:#0f172a">' +
+              '<div style="display:flex;gap:6px;align-items:stretch;margin-top:3px">' +
+                '<input id="bkBalDiff" readonly style="flex:1;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;direction:ltr;text-align:left;background:#f8fafc;color:#0f172a">' +
+                '<button type="button" id="bkDiffBtn" style="flex:0 0 auto;border:0;border-radius:9px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:0 12px;cursor:pointer">📄 عرض الفرق</button>' +
+              '</div>' +
               '<div id="bkBalNote" style="font-size:9.5px;font-weight:800;color:#64748b;margin-top:3px">—</div>' +
             '</div>' +
             '<div id="bkInvTotNotes" style="font-size:10.5px;font-weight:900;line-height:1.85;color:#334155;margin-top:5px">—</div>' +
@@ -8020,6 +8023,107 @@ mktbPaintBadge();
       var set = function (id, v) { var e = document.getElementById(id); if (e && (e.value === '' || e.value == null) && isFinite(v)) e.value = bkFmt(v); };
       set('bkInvTotTotal', it.total); set('bkInvTotDisc', it.disc); set('bkInvTotNet', it.net);
     }
+    function bkBalCalc() {
+      var cur = 0;
+      try {
+        var rowsX = document.querySelectorAll('#bkNiOv .bkNiRow');
+        for (var i3 = 0; i3 < rowsX.length; i3++) {
+          var pb3 = parseFloat(String((rowsX[i3].querySelector('[data-k="pubPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+          var cb3 = parseFloat(String((rowsX[i3].querySelector('[data-k="covPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+          var db3 = parseFloat(String((rowsX[i3].querySelector('[data-k="discPct"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+          var qb3 = parseFloat(String((rowsX[i3].querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+          if (!(cb3 > 0) || !(pb3 > 0) || !(qb3 > 0)) continue;
+          var comp3 = Math.round(cb3 * (1 - db3 / 100) * 100) / 100;
+          cur += Math.round((pb3 - comp3) * 100) / 100 * qb3;
+        }
+      } catch (eCur) {}
+      cur = Math.round(cur * 100) / 100;
+      NV.invDiff = cur;
+      var prevBal = 0;
+      try { prevBal = parseFloat(localStorage.getItem('bkDiffBalance') || '0') || 0; } catch (ePb) {}
+      var totalBal = Math.round((prevBal + cur) * 100) / 100;
+      var bx = document.getElementById('bkBalDiff');
+      if (bx) {
+        bx.value = (Math.abs(totalBal) < 0.005 ? '0.00' : (totalBal > 0 ? '+' : '−') + bkFmt(Math.abs(totalBal)));
+        if (Math.abs(totalBal) < 0.005) { bx.style.color = '#047857'; bx.style.background = '#ecfdf5'; bx.style.borderColor = '#99f6e4'; }
+        else { bx.style.color = '#b91c1c'; bx.style.background = '#fef2f2'; bx.style.borderColor = '#fecaca'; }
+      }
+      var bn = document.getElementById('bkBalNote');
+      if (bn) bn.textContent = 'الرصيد قبل الفاتورة: ' + bkFmt(prevBal) + ' — فرق الفاتورة دي: ' + bkFmt(cur);
+    }
+    /* ===== تقرير الفرق: صورة جدول يتبعت للمورد ===== */
+    function bkDiffReport() {
+      var rows = [], total = 0;
+      var nodes = document.querySelectorAll('#bkNiOv .bkNiRow');
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        var nm = String((el.querySelector('[data-k="name"]') || {}).value || '').trim();
+        var pb = parseFloat(String((el.querySelector('[data-k="pubPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+        var cb = parseFloat(String((el.querySelector('[data-k="covPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+        var db = parseFloat(String((el.querySelector('[data-k="discPct"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+        var qb = parseFloat(String((el.querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+        if (!nm || !(pb > 0) || !(cb > 0)) continue;
+        var comp = Math.round(cb * (1 - db / 100) * 100) / 100;
+        var df = Math.round((pb - comp) * 100) / 100;
+        if (Math.abs(df) < 0.005) continue;
+        var sheetName = '';
+        try { var it = findItem({ name: nm, pubName: (el.querySelector('[data-k="pub"]') || {}).value || '', gradeName: (el.querySelector('[data-k="grade"]') || {}).value || '' }); sheetName = it ? String(it.rawName || '') : ''; } catch (eS) {}
+        rows.push({ inv: nm, sheet: sheetName, price: pb, diff: df, qty: qb });
+        total += df * qb;
+      }
+      if (!rows.length) { bkToast('مفيش فروق في الفاتورة دي — كله مطابق ✔', 'ok', 8000); return; }
+      total = Math.round(total * 100) / 100;
+      var W = 1000, pad = 24, rowH = 54, headH = 90, footH = 70;
+      var H = headH + rowH * (rows.length + 1) + footH;
+      var cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      var g = cv.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+      g.direction = 'rtl'; g.textAlign = 'right'; g.textBaseline = 'middle';
+      g.fillStyle = '#0f766e'; g.fillRect(0, 0, W, headH - 20);
+      g.fillStyle = '#ffffff'; g.font = 'bold 26px Cairo, Tahoma, sans-serif';
+      g.fillText('فرق صورة الفاتورة' + (NV.invCode ? ' — ' + NV.invCode : ''), W - pad, 34);
+      g.font = 'bold 15px Cairo, Tahoma, sans-serif';
+      g.fillText('اسم الصنف في الفاتورة', W - pad, headH + 8);
+      g.fillText('اسم الصنف في الشيت', 760, headH + 8);
+      g.fillText('سعر الشراء', 520, headH + 8);
+      g.fillText('الفرق', 360, headH + 8);
+      g.fillText('الإجمالي', 180, headH + 8);
+      g.strokeStyle = '#0f766e'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(pad, headH + 24); g.lineTo(W - pad, headH + 24); g.stroke();
+      var y = headH + 24 + rowH / 2;
+      rows.forEach(function (r) {
+        g.fillStyle = '#0f172a'; g.font = 'bold 16px Cairo, Tahoma, sans-serif';
+        g.fillText(String(r.inv).slice(0, 34), W - pad, y);
+        g.font = '15px Cairo, Tahoma, sans-serif'; g.fillStyle = '#475569';
+        g.fillText(String(r.sheet || '—').slice(0, 26), 760, y);
+        g.fillStyle = '#0f172a'; g.font = 'bold 16px Cairo, Tahoma, sans-serif';
+        g.fillText(bkFmt(r.price), 520, y);
+        g.fillStyle = r.diff > 0 ? '#b91c1c' : '#1d4ed8';
+        g.fillText((r.diff > 0 ? '+' : '−') + bkFmt(Math.abs(r.diff)), 360, y);
+        g.fillStyle = '#0f172a';
+        g.fillText(bkFmt(r.diff * r.qty), 180, y);
+        g.strokeStyle = '#e2e8f0'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(pad, y + rowH / 2); g.lineTo(W - pad, y + rowH / 2); g.stroke();
+        y += rowH;
+      });
+      g.fillStyle = '#0f766e'; g.font = 'bold 20px Cairo, Tahoma, sans-serif';
+      g.fillText('إجمالي الفرق: ' + (total > 0 ? '+' : '−') + bkFmt(Math.abs(total)), 360, y + 20);
+      var url = cv.toDataURL('image/png');
+      var old = document.getElementById('bkDiffOv'); if (old) old.remove();
+      var ov = document.createElement('div');
+      ov.id = 'bkDiffOv';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
+      ov.innerHTML = '<div style="background:#fff;border-radius:14px;padding:10px;max-width:96vw;max-height:92vh;overflow:auto;text-align:center">' +
+        '<img id="bkDiffImg" src="' + url + '" style="max-width:100%;border-radius:8px;border:1px solid #cbd5e1">' +
+        '<div style="display:flex;gap:8px;margin-top:10px">' +
+        '<a id="bkDiffDl" download="فرق-صورة-الفاتورة.png" href="' + url + '" style="flex:1;text-decoration:none;background:#16a34a;color:#fff;font-weight:900;font-size:14px;padding:11px;border-radius:11px">⬇️ تنزيل الصورة</a>' +
+        '<button type="button" id="bkDiffX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px;border-radius:11px">إغلاق</button>' +
+        '</div></div>';
+      document.body.appendChild(ov);
+      document.getElementById('bkDiffX').onclick = function () { ov.remove(); };
+      window.__bkDiffReport = { rows: rows.length, total: total, w: W, h: H };
+    }
     function bkInvTotNotes() {
       var box = document.getElementById('bkInvTotNotes');
       if (!box) return;
@@ -8032,6 +8136,7 @@ mktbPaintBadge();
         return;
       }
       var money = function (n) { return bkFmt(n); };
+      try { bkBalCalc(); } catch (eBC) {}
       /* فرق الرصيد الواحد: مجموع فروق الأصناف (سعر الفاتورة − حسابنا) + الرصيد المترحّل من الفواتير اللي قبلها */
       (function () {
         var cur = 0;
@@ -8105,6 +8210,8 @@ mktbPaintBadge();
       [t, d, p, document.getElementById('bkTotPrev')].forEach(function (el) { if (el) { el.addEventListener('input', bkTotRecalc); el.addEventListener('change', bkTotRecalc); } });
       if (t) { t.addEventListener('input', function () { NV.totManual = true; }); }
     })();
+    var __dbtn = document.getElementById('bkDiffBtn');
+    if (__dbtn) __dbtn.onclick = function (ev) { if (ev) ev.preventDefault(); try { bkDiffReport(); } catch (eDR) { bkToast('مش قادر أعمل التقرير: ' + (eDR && eDR.message ? eDR.message : ''), 'warn', 9000); } };
     document.getElementById('bkNiSave').onclick = function (ev) {
       try { if (NV && NV.colName) localStorage.setItem('bkLastInvName', String(NV.colName)); } catch (e) {}
       return applyInvoice.call(this, ev);
