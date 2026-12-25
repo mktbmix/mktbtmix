@@ -872,14 +872,14 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
         function handlePriceTypeChange(checkbox) {
             if (checkbox.checked && !isAuthorizedForPurchase) {
                 checkbox.checked = false;
-                document.getElementById('extraDiscountInput').style.display = 'none';
+                var _exD = document.getElementById('extraDiscountInput'); if (_exD) _exD.style.display = 'none';
                 document.getElementById('loginModalOverlay').style.display = 'flex';
                 document.getElementById('loginUsername').value = '';
                 document.getElementById('loginPassword').value = '';
                 document.getElementById('loginUsername').focus();
                 return;
             }
-            document.getElementById('extraDiscountInput').style.display = checkbox.checked ? 'block' : 'none';
+            var _exD = document.getElementById('extraDiscountInput'); if (_exD) _exD.style.display = checkbox.checked ? 'block' : 'none';
             if (!checkbox.checked) {
                 globalExcelData.forEach(item => {
                     if (isItemLocked(item)) {
@@ -905,7 +905,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             if (bkOk) {
                 isAuthorizedForPurchase = true;
                 document.getElementById('priceTypeCheckbox').checked = true;
-                document.getElementById('extraDiscountInput').style.display = 'block';
+                var _exD = document.getElementById('extraDiscountInput'); if (_exD) _exD.style.display = 'block';
                 document.getElementById('loginModalOverlay').style.display = 'none';
                 
                 document.getElementById('loadExcelBtn').style.display = 'flex';
@@ -929,7 +929,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             bkToggleAddItem(false);
             document.getElementById('addItemBtn').style.display = 'none';
             (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='none';})();
-            document.getElementById('extraDiscountInput').style.display = 'none';
+            var _exD = document.getElementById('extraDiscountInput'); if (_exD) _exD.style.display = 'none';
             document.getElementById('invoiceColumnNameInput').style.display = 'none';
             document.getElementById('loginModalOverlay').style.display = 'none';
         }
@@ -8139,12 +8139,11 @@ mktbPaintBadge();
     var cb = circBox();
     var i, el;
 
-    /* خانة «خصم إضافي %»: تفضل جوه الفاتورة تحت الإجماليات */
-    var ex = document.getElementById('extraDiscountInput');
-    if (ex) {
-      var cell = extraCell();
-      if (ex.parentNode !== cell) cell.appendChild(ex);
-      cell.style.display = (ex.style.display === 'none') ? 'none' : 'flex';
+    /* خانة «خصم إضافي %» بتتنقل جوه الفاتورة وقت فتحها بس — مش بنفصلها عن الصفحة هنا */
+    var exCell = document.getElementById('bkExtraCell');
+    var exInp = document.getElementById('extraDiscountInput');
+    if (exCell && exInp && exCell.contains(exInp)) {
+      exCell.style.display = (exInp.style.display === 'none') ? 'none' : 'flex';
     }
 
     /* الترتيب المطلوب — وبنلمس الـDOM بس لو الترتيب اتغيّر فعلاً
