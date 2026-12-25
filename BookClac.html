@@ -220,6 +220,7 @@
         #bkTopBarIn{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;align-items:stretch;padding:10px 12px 12px 12px;}
         #bkTopBarIn > *{transition:transform .08s ease, box-shadow .15s ease;}
         #bkTopBarIn > *:active{transform:scale(.97);}
+        #bkTopBarCircles{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;justify-items:center;align-items:center;padding-top:2px;}
         #editToolsPanel.folded #bkTopBarIn{display:none;}
         #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{
           width:100% !important;height:46px !important;min-height:46px;max-width:none !important;
@@ -8089,11 +8090,22 @@ mktbPaintBadge();
   function inn() { return document.getElementById('bkTopBarIn'); }
   function move(el, box) { if (el && el.parentNode !== box) box.appendChild(el); }
 
+  function circBox() {
+    var b = document.getElementById('bkTopBarCircles');
+    if (b) return b;
+    b = document.createElement('div');
+    b.id = 'bkTopBarCircles';
+    var box = inn();
+    if (box) box.appendChild(b);
+    return b;
+  }
+
   function place() {
     var box = inn();
     if (!box) return;
+    var cb = circBox();
     var i, el, order;
-    order = admin() ? ALWAYS.concat(ACTIONS, CIRCLES) : ALWAYS;
+    order = admin() ? ALWAYS.concat(ACTIONS) : ALWAYS;
     for (i = 0; i < order.length; i++) {
       el = document.getElementById(order[i]);
       if (!el) continue;
@@ -8102,13 +8114,21 @@ mktbPaintBadge();
     }
     for (i = 0; i < CIRCLES.length; i++) {
       el = document.getElementById(CIRCLES[i]);
-      if (el) el.classList.add('bkadm-circ');
+      if (!el) continue;
+      el.classList.add('bkadm-circ');
+      if (el.style.position === 'fixed') el.style.position = 'static';
+      move(el, cb);
     }
     /* الترتيب الثابت */
     for (i = 0; i < order.length; i++) {
       el = document.getElementById(order[i]);
       if (el && el.parentNode === box) box.appendChild(el);
     }
+    for (i = 0; i < CIRCLES.length; i++) {
+      el = document.getElementById(CIRCLES[i]);
+      if (el && el.parentNode === cb) cb.appendChild(el);
+    }
+    if (cb.parentNode === box) box.appendChild(cb);
   }
   function initFold() {
     var card = document.getElementById('editToolsPanel');
