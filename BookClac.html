@@ -228,8 +228,10 @@
         #bkTopBarCircles{display:none !important;}
         #editToolsPanel.folded #bkTopBarIn{display:none;}
         #bkTopBarIn > *{min-width:0;width:auto !important;height:44px !important;min-height:44px;border-radius:11px !important;font-size:11px !important;padding:2px 4px !important;margin:0 !important;box-sizing:border-box;display:flex !important;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.15;box-shadow:none;}
-        #bkTopBarIn > .bksegwrap{grid-column:span 2;flex:none !important;min-height:44px;height:44px !important;font-size:10.5px !important;gap:5px;flex-wrap:nowrap;overflow:hidden;}
+        #bkTopBarIn > .bksegwrap{grid-column:1/-1;min-width:0;flex:none !important;min-height:44px;height:44px !important;font-size:10.5px !important;gap:5px;flex-wrap:nowrap;overflow:hidden;justify-content:center;}
         #bkTopBarIn > .bksegwrap .bkseg button{font-size:10px !important;padding:4px 6px !important;}
+        #bkTopBarIn > .bksegwrap .bkseg{flex:0 0 auto;}
+        #bkTopBarIn{overflow:hidden;}
         #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{
           flex:1 1 108px;min-width:96px;width:auto !important;height:46px !important;min-height:46px;max-width:none !important;
           border-radius:11px;font-size:12.5px;font-weight:900;line-height:1.2;
@@ -8142,16 +8144,16 @@ mktbPaintBadge();
   }
 
   function switchCells() {
+    var out = [].slice.call(document.querySelectorAll('#bkTopBarIn > .bksegwrap'));
     var bar = document.getElementById('bkSwitchBar');
-    if (!bar) return [];
-    var out = [];
-    var kids = [].slice.call(bar.children);
-    for (var i = 0; i < kids.length; i++) {
-      var el = kids[i];
-      if (el.classList && el.classList.contains('bksegwrap')) { out.push(el); continue; }
-      if (el.querySelector && el.querySelector('.bkseg')) {
-        el.classList.add('bksegwrap');
-        out.push(el);
+    if (bar) {
+      var kids = [].slice.call(bar.children);
+      for (var i = 0; i < kids.length; i++) {
+        var el = kids[i];
+        if (el.querySelector && el.querySelector('.bkseg')) {
+          el.classList.add('bksegwrap');
+          if (out.indexOf(el) === -1) out.push(el);
+        }
       }
     }
     return out;
