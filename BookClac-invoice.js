@@ -913,7 +913,11 @@
         /* 3) سعر الناشر مختلف */
         var oldPrice = it ? Number(it.purchasePrice != null ? it.purchasePrice : (it.priceBefore != null ? it.priceBefore : 0)) : 0;
         var nowPrice = bkNum2(r.pub);
-        if (oldPrice > 0 && nowPrice > 0 && Math.abs(oldPrice - nowPrice) > 0.009) {
+        /* المقارنة بالمحسوب (الغلاف × (1 − خصم الناشر)) مش \u0628رقم الفاتورة المرجعي —
+           رقم الفاتورة بيتسجل محسوب + فرق في عمودين منفصلين، فمفيش تحذير لمجرد الفرق الصغير */
+        var nowCmp = nowPrice, cvW = bkNum2(r.cov), dvW = bkNum2(r.discPct);
+        if (cvW > 0 && dvW > 0 && dvW < 100) nowCmp = Math.round(cvW * (1 - dvW / 100) * 100) / 100;
+        if (oldPrice > 0 && nowCmp > 0 && Math.abs(oldPrice - nowCmp) > 0.009) {
           msgs.push('⚠ سعر الناشر مختلف عن السعر المسجّل لنفس الصنف');
           needCover = true;
         }
@@ -1241,19 +1245,10 @@
         }
       } else if (k === 'covPrice') {
         r.cov = el.value;
-        /* الناشر = الغلاف × (1 − خصم الناشر). الخصم: من قاموس الدار، وإلا اللي في الخانة، وإلا 18% */
+        /* قاعدة معتمدة: سعر الناشر اللي في صورة الفاتورة مرجع ثابت — تعديل الغلاف مايكتبش فوقه.
+           بنحسب سعرنا = الغلاف × (1 − خصم الناشر)، والفرق (الفاتورة − المحسوب) يظهر في سطر «فرق صورة الفاتورة» */
         var cv1 = parseFloat(arDigits(el.value));
-        var dv2 = bkPubDiscOf(r.pubName);
-        if (dv2 == null || !(dv2 > 0) || !(dv2 < 100)) {
-          var dEl = el.closest('.bkNiPrices').querySelector('input[data-k="discPct"]');
-          var dvRaw = dEl ? parseFloat(arDigits(dEl.value)) : NaN;
-          if (isFinite(dvRaw) && dvRaw > 0 && dvRaw < 100) dv2 = dvRaw;
-        }
-        if (dv2 == null || !(dv2 > 0) || !(dv2 < 100)) dv2 = 18;
-        if (isFinite(cv1) && cv1 > 0 && dv2 > 0 && dv2 < 100) {
-          r.pub = fmt2(Math.floor((cv1 * (1 - dv2 / 100)) * 100) / 100);
-          var pi1 = el.closest('.bkNiPrices').querySelector('input[data-k="pubPrice"]');
-          if (pi1) pi1.value = r.pub;
+        if (isFinite(cv1) && cv1 > 0) {
           /* تعديل الغلاف بإيد = اعتماد السعر للصنف ده */
           r.priceApproved = true;
           bkApprovedSet(r);
@@ -1850,12 +1845,18 @@
           var after = Math.round(cov * 85) / 100; it.priceAfter = after; it.discountPrice = after; it.rawPriceAfter = String(after);
           it.lastPriceEdit = 'cover';
         }
-        if (isFinite(pub) && pub > 0) { it.purchasePrice = pub; it.purchasePriceInput = fmt2(pub); }
-        /* فرق صورة الفاتورة = سعر الناشر في الفاتورة − (الغلاف × (1 − خصم الناشر)) */
-        if (isFinite(cov) && cov > 0 && isFinite(pub) && pub > 0) {
-          var dPct = bkPubDiscOf(it.publisher || r.pubName);
-          if (dPct == null || !(dPct > 0) || !(dPct < 100)) { var dRaw = parseFloat(arDigits(r.disc)); dPct = (isFinite(dRaw) && dRaw > 0 && dRaw < 100) ? dRaw : 18; }
-          it.coverDiff = Math.round((pub - Math.round(cov * (1 - dPct / 100) * 100) / 100) * 100) / 100;
+        /* قاعدة معتمدة: رقم الفاتورة مرجع ثابت. المحسوب = الغلاف × (1 − خصم الناشر) هو اللي بيتسجل في
+           «سعر الشراء»، والفرق (الفاتورة − المحسوب) بيتسجل في «فرق صورة الفاتورة»، ومجموعهم = رقم الفاتورة */
+        var dPct = bkPubDiscOf(it.publisher || r.pubName);
+        if (dPct == null || !(dPct > 0) || !(dPct < 100)) { var dRaw = parseFloat(arDigits(r.disc)); dPct = (isFinite(dRaw) && dRaw > 0 && dRaw < 100) ? dRaw : 18; }
+        var compP = (isFinite(cov) && cov > 0 && dPct > 0 && dPct < 100) ? (Math.round(cov * (1 - dPct / 100) * 100) / 100) : NaN;
+        if (isFinite(pub) && pub > 0 && isFinite(compP)) {
+          it.invoicePub = pub;                       /* مرجع الفاتورة — مايتغيّرش بتعديل الغلاف */
+          it.purchasePrice = compP; it.purchasePriceInput = fmt2(compP);
+          it.coverDiff = Math.round((pub - compP) * 100) / 100;
+        } else if (isFinite(pub) && pub > 0) {
+          it.purchasePrice = pub; it.purchasePriceInput = fmt2(pub);
+          it.coverDiff = 0;
         }
         var pd2 = bkPubDiscOf(it.publisher || r.pubName);
         if (pd2 != null) it.publisherDiscount = pd2;
@@ -1865,6 +1866,11 @@
         var g1 = String(r.gradeName || '').trim();
         var g2 = g1; try { if (typeof bkGradeNameFor === 'function') g2 = bkGradeNameFor(g1) || g1; } catch (eG) { g2 = g1; }
         var maxId = 0; list.forEach(function (x) { if (x && x.id > maxId) maxId = x.id; });
+        /* نفس القاعدة للصنف الجديد: المحسوب في «سعر الشراء»، والفرق في «فرق صورة الفاتورة» */
+        var dN3 = bkPubDiscOf(String(r.pubName || '').trim());
+        if (dN3 == null || !(dN3 > 0) || !(dN3 < 100)) dN3 = Number(r.disc) || 18;
+        var compN = (isFinite(cov) && cov > 0 && dN3 > 0 && dN3 < 100) ? Math.round(cov * (1 - dN3 / 100) * 100) / 100 : NaN;
+        var diffN = (isFinite(pub) && pub > 0 && isFinite(compN)) ? Math.round((pub - compN) * 100) / 100 : 0;
         var newIt = {
           id: maxId + 1, originalGrade: g1, grade: g1, grade2: g2 || g1,
           publisher: String(r.pubName || '').trim(), subject: String(r.subjName || '').trim(),
@@ -1875,10 +1881,13 @@
           rawPriceAfter: isFinite(cov) && cov > 0 ? String(Math.round(cov * 85) / 100) : '',
           originalPrice: isFinite(cov) ? cov : 0, discountPrice: isFinite(cov) ? Math.round(cov * 85) / 100 : 0,
           priceBefore: isFinite(cov) ? cov : NaN, priceAfter: isFinite(cov) ? Math.round(cov * 85) / 100 : NaN,
-          purchasePrice: isFinite(pub) ? pub : 0, publisherDiscount: (bkPubDiscOf(String(r.pubName || '').trim()) != null ? bkPubDiscOf(String(r.pubName || '').trim()) : (Number(r.disc) || 18)),
-          purchasePriceInput: isFinite(pub) ? fmt2(pub) : '', coverPriceInput: isFinite(cov) ? fmt2(cov) : '',
+          purchasePrice: isFinite(compN) ? compN : (isFinite(pub) ? pub : 0),
+          coverDiff: diffN,
+          invoicePub: isFinite(pub) ? pub : 0,
+          publisherDiscount: (bkPubDiscOf(String(r.pubName || '').trim()) != null ? bkPubDiscOf(String(r.pubName || '').trim()) : (Number(r.disc) || 18)),
+          purchasePriceInput: isFinite(compN) ? fmt2(compN) : (isFinite(pub) ? fmt2(pub) : ''), coverPriceInput: isFinite(cov) ? fmt2(cov) : '',
           purchasePriceStart: '', coverPriceStart: '',
-          lastPriceEdit: 'none', currentStock: 0, qty: qty, selected: qty > 0,
+          lastPriceEdit: (isFinite(compN) ? 'cover' : 'none'), currentStock: 0, qty: qty, selected: qty > 0,
           isFoundation: false, _newItem: true
         };
         if (typeof BK_NEW_ITEMS !== 'undefined') BK_NEW_ITEMS.push(newIt);
