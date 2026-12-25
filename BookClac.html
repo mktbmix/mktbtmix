@@ -6857,7 +6857,10 @@ mktbPaintBadge();
         stamp = pad2(Number(mw[1])) + pad2(Number(mw[2])) + yy + '-' + pad2(Number(mw[3])) + mw[4];
       }
     }
-    return 'شراء' + (NV.invNo || code || '') + '-' + String(stamp).replace(/[^0-9-]/g, '');
+    /* الاسم في كل المسارات: شراء + كود الفاتورة + التاريخ + الوقت.
+       لو الكود فاضي: التاريخ والوقت بس من غير شرطة زيادة */
+    var lead = String(NV.invNo || code || '').trim();
+    return 'شراء' + (lead ? lead + '-' : '') + String(stamp).replace(/[^0-9-]/g, '');
   }
 
   /* ---------- قراءة الـPDF ---------- */
