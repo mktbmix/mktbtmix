@@ -7181,6 +7181,20 @@ mktbPaintBadge();
     return out.sort(function (a, b) { return a.localeCompare(b, 'ar'); });
   }
 
+  /* ===== السعر المعتمد: لما المستخدم يعدّل الغلاف بإيده، القيمتين يتثبتوا ويستخدموا في الفواتير الجاية ===== */
+  function bkApprovedAll() { try { return JSON.parse(localStorage.getItem('bkApprovedPrices') || '{}'); } catch (e) { return {}; } }
+  function bkApprovedKey(r) { return nvNorm(r && r.name || '') + '|' + nvNorm(r && r.gradeName || ''); }
+  function bkApprovedGet(r) {
+    var k = bkApprovedKey(r); if (!k || k === '|') return null;
+    var all = bkApprovedAll();
+    return all[k] || null;
+  }
+  function bkApprovedSet(r) {
+    var k = bkApprovedKey(r); if (!k || k === '|') return;
+    var all = bkApprovedAll();
+    all[k] = { cov: String(r.cov == null ? '' : r.cov), pub: String(r.pub == null ? '' : r.pub), at: Date.now() };
+    try { localStorage.setItem('bkApprovedPrices', JSON.stringify(all)); } catch (e) {}
+  }
   function renderPanel() {
     styleOnce();
     var prevScroll = 0, prevImgOpen = false;
@@ -7211,6 +7225,11 @@ mktbPaintBadge();
           if (!r.gradeName && gAuto.grade) r.gradeName = gAuto.grade;
         } catch (eG) {}
       }
+      /* سعر معتمد محفوظ لنفس الصنف؟ يغلب قراءة الصورة */
+      try {
+        var ap = bkApprovedGet(r);
+        if (ap) { r.cov = ap.cov; r.pub = ap.pub; r.priceApproved = true; }
+      } catch (eAP) {}
       /* مطابقة بالاسم من قوائم الدار/المادة/الصف لو لسه فاضية (سطور قراءة الفاتورة) */
       if (!r.pubName || !r.subjName || !r.gradeName) {
         try {
@@ -7243,7 +7262,8 @@ mktbPaintBadge();
       return '<div class="bkNiRow" data-i="' + idx + '">' +
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
         '<span class="bkNiCodeWrap" title="اضغط على الكود لتعديله"><span class="bkNiCodeLbl">كود</span><input class="bkNiCodeIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric"></span>' +
-        (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') + tag +
+        (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') +
+        '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
         oldLine + '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subsR, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grsR, idx) + '</div>' +
@@ -7802,6 +7822,10 @@ mktbPaintBadge();
           /* تفاعل لحظي: مربع سعر الغلاف يتحدّث وهو بيكتب سعر الناشر */
           var cvL = el.closest('.bkNiRow').querySelector('[data-cover]');
           if (cvL && document.activeElement !== cvL) cvL.value = r.cov;
+          r.priceApproved = true;
+          bkApprovedSet(r);
+          var apb2 = el.closest('.bkNiRow').querySelector('.bkNiAp');
+          if (apb2) apb2.style.display = '';
         }
       } else if (k === 'covPrice') {
         r.cov = el.value;
@@ -7818,6 +7842,12 @@ mktbPaintBadge();
           r.pub = fmt2(Math.floor((cv1 * (1 - dv2 / 100)) * 100) / 100);
           var pi1 = el.closest('.bkNiPrices').querySelector('input[data-k="pubPrice"]');
           if (pi1) pi1.value = r.pub;
+          /* تعديل الغلاف بإيد = اعتماد السعر للصنف ده */
+          r.priceApproved = true;
+          bkApprovedSet(r);
+          var apb = el.closest('.bkNiRow').querySelector('.bkNiAp');
+          if (apb) apb.style.display = '';
+          try { bkRowsTotals(); } catch (eRT) {}
         }
       }
     });
