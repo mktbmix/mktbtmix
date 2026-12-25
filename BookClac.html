@@ -220,9 +220,10 @@
         #bkTopBarIn{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;justify-content:center;padding:10px 12px 12px 12px;}
         #bkTopBarIn > *{transition:transform .08s ease, box-shadow .15s ease;}
         #bkTopBarIn > *:active{transform:scale(.97);}
-        #bkTopBar #bkExtraCell{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:46px;padding:0 8px;background:#fff;border:1.5px solid #cbd5e1;border-radius:11px;box-sizing:border-box;}
-        #bkTopBar #bkExtraCell span{font-size:11px;font-weight:900;color:#475569;white-space:nowrap;}
-        #bkTopBar #extraDiscountInput{width:58px !important;height:32px !important;min-height:32px !important;padding:0 4px !important;border:1.5px solid #cbd5e1 !important;border-radius:8px !important;background:#f8fafc !important;text-align:center;font-size:13px !important;font-weight:900;display:inline-block !important;}
+        #bkExtraCell{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 6px 0;padding:4px 8px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;box-sizing:border-box;font-family:'Cairo',sans-serif;}
+        #bkExtraCell span{font-size:11.5px;font-weight:900;color:#475569;white-space:nowrap;}
+        #bkExtraCell #extraDiscountInput{width:62px !important;height:30px !important;min-height:30px !important;padding:0 4px !important;border:1.5px solid #cbd5e1 !important;border-radius:8px !important;background:#fff !important;text-align:center;font-size:13px !important;font-weight:900;display:inline-block !important;}
+        @media print{ #bkExtraCell{display:none !important;} }
         #bkTopBarCircles{flex:1 1 100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;padding-top:4px;}
         #editToolsPanel.folded #bkTopBarIn{display:none;}
         #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{
@@ -8086,22 +8087,26 @@ mktbPaintBadge();
 /* ===== الشريط العلوي: خانات متساوية؛ التصنيف والطباعة للجميع، والباقي للأدمن ===== */
 (function () {
   var ALWAYS = ['comboBox_1', 'PrntBtn', 'bkReloadBtn'];
-  var ACTIONS = ['loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn', 'extraDiscountInput', 'clearPendingBtn'];
+  var ACTIONS = ['loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn', 'clearPendingBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
   function inn() { return document.getElementById('bkTopBarIn'); }
   function move(el, box) { if (el && el.parentNode !== box) box.appendChild(el); }
 
+  /* خانة «خصم إضافي %» مكانها جوه الفاتورة تحت الإجماليات */
   function extraCell() {
     var c = document.getElementById('bkExtraCell');
-    if (c) return c;
-    c = document.createElement('div');
-    c.id = 'bkExtraCell';
-    var cap = document.createElement('span');
-    cap.textContent = 'خصم إضافي %';
-    c.appendChild(cap);
-    var box = inn();
-    if (box) box.appendChild(c);
+    if (!c) {
+      c = document.createElement('div');
+      c.id = 'bkExtraCell';
+      var cap = document.createElement('span');
+      cap.textContent = 'خصم إضافي %';
+      c.appendChild(cap);
+    }
+    var tot = document.getElementById('invoiceTotals');
+    if (tot && tot.parentNode && c.parentNode !== tot.parentNode) {
+      tot.parentNode.insertBefore(c, tot.nextSibling);
+    }
     return c;
   }
 
@@ -8125,7 +8130,6 @@ mktbPaintBadge();
       el = document.getElementById(order[i]);
       if (!el) continue;
       if (el.style.position === 'fixed') el.style.position = 'static';
-      if (el.id === 'extraDiscountInput') { move(el, extraCell()); continue; }
       move(el, box);
     }
     for (i = 0; i < CIRCLES.length; i++) {
@@ -8139,20 +8143,19 @@ mktbPaintBadge();
     /* الترتيب الثابت */
     for (i = 0; i < order.length; i++) {
       el = document.getElementById(order[i]);
-      if (!el) continue;
-      if (el.id === 'extraDiscountInput') {
-        var cell = extraCell();
-        if (cell.parentNode === box) box.appendChild(cell);
-        cell.style.display = (el.style.display === 'none') ? 'none' : 'flex';
-        continue;
-      }
-      if (el.parentNode === box) box.appendChild(el);
+      if (el && el.parentNode === box) box.appendChild(el);
     }
     for (i = 0; i < CIRCLES.length; i++) {
       el = document.getElementById(CIRCLES[i]);
       if (el && el.parentNode === cb) cb.appendChild(el);
     }
     if (cb.parentNode === box) box.appendChild(cb);
+    var ex = document.getElementById('extraDiscountInput');
+    if (ex) {
+      var cell = extraCell();
+      if (ex.parentNode !== cell) cell.appendChild(ex);
+      cell.style.display = (ex.style.display === 'none') ? 'none' : 'flex';
+    }
   }
   function initFold() {
     var card = document.getElementById('editToolsPanel');
