@@ -8348,6 +8348,8 @@ mktbPaintBadge();
     if (rb) rb.onclick = function () { IMG.ready = false; IMG.name = ''; IMG.doc = null; toggleImg(); };
   }
   function loadImg(nm) {
+    IMG.seq = (IMG.seq || 0) + 1;
+    var SEQ = IMG.seq;
     IMG.name = nm; IMG.pages = 0; IMG.page = 1; IMG.doc = null; IMG.ready = false;
     imgFoot('');
     if (!nm) { imgFail('\u0645\u0641\u064a\u0634 \u0627\u0633\u0645 \u0641\u0627\u062a\u0648\u0631\u0629 \u0645\u0639\u0631\u0648\u0641 \u0644\u0633\u0647'); return; }
@@ -8361,12 +8363,14 @@ mktbPaintBadge();
       var cached = IMG.bufCache[path];
       return (cached ? Promise.resolve({ ok: true, bytes: cached }) : (window.__bkGhBytes || function () { return Promise.resolve({ ok: false, message: '\u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u062d\u0645\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629' }); })(path).then(function (gg) { if (gg.ok) IMG.bufCache[path] = gg.bytes; return gg; })).then(function (g) {
         window.__bkImgT.fetch = Date.now() - t1;
+        if (SEQ !== IMG.seq) return;
         if (!g.ok) {
           if (g.missing && !IMG.healTried) {
             IMG.healTried = true;
             return (window.__bkHealPdf || function () { return Promise.resolve(null); })(nm, path).then(function (np) {
-              if (!np) { imgFail('\u0627\u0644\u0645\u0644\u0641 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f \u0641\u064a \u0627\u0644\u0645\u0633\u062a\u0648\u062f\u0639'); return; }
-              IMG.healTried = false; IMG.name = ''; IMG.ready = false;
+              if (SEQ !== IMG.seq) return;
+              if (!np) { IMG.healTried = false; imgFail('\u0627\u0644\u0645\u0644\u0641 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f \u0641\u064a \u0627\u0644\u0645\u0633\u062a\u0648\u062f\u0639'); return; }
+              IMG.name = ''; IMG.ready = false;
               imgStatus('<div style="padding:14px;text-align:center;font-weight:900;color:#0f766e">\u0627\u0644\u0645\u0644\u0641 \u0627\u062a\u063a\u064a\u0631 \u0627\u0633\u0645\u0647 \u2014 \u0628\u062c\u064a\u0628 \u0627\u0644\u062c\u062f\u064a\u062f\u2026</div>');
               loadImg(nm);
             });
@@ -8374,6 +8378,7 @@ mktbPaintBadge();
           imgFail(g.message || '\u0645\u0634 \u0639\u0627\u0631\u0641 \u0623\u062d\u0645\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629'); return;
         }
         var bytes = g.bytes;
+        IMG.healTried = false;
         imgFoot(path.split('/').pop());
         if (/\.pdf$/i.test(path)) {
           (window.__bkEnsurePdf || function () { return Promise.reject(new Error('pdf.js مش متاح')); })().then(function (pdfjs) { return pdfjs.getDocument({ data: bytes }).promise; })
