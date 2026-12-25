@@ -9682,7 +9682,9 @@ mktbPaintBadge();
       var list = (options || []).filter(function (o) { return !q || nvNorm(o).indexOf(nvNorm(q)) > -1; });
       body.innerHTML = list.map(function (o) {
         var sel = String(o) === String(current);
-        return '<button type="button" data-v="' + esc(o) + '" style="display:block;width:100%;text-align:right;border:1.5px solid ' + (sel ? '#10b981' : '#e2e8f0') + ';background:' + (sel ? '#ecfdf5' : '#fff') + ';border-radius:10px;font-family:inherit;font-weight:900;font-size:13.5px;padding:12px;margin:6px 0;color:#0f172a">' + esc(o) + (sel ? ' ✓' : '') + '</button>';
+        var lbl = (o === '__new') ? '＋ جديد…' : o;
+        var st2 = (o === '__new') ? 'border:1.5px dashed #0f766e;background:#f0fdfa;color:#0f766e;' : 'border:1.5px solid ' + (sel ? '#10b981' : '#e2e8f0') + ';background:' + (sel ? '#ecfdf5' : '#fff') + ';color:#0f172a;';
+        return '<button type="button" data-v="' + esc(o) + '" style="display:block;width:100%;text-align:right;' + st2 + 'border-radius:10px;font-family:inherit;font-weight:900;font-size:13.5px;padding:12px;margin:6px 0">' + esc(lbl) + (sel ? ' ✓' : '') + '</button>';
       }).join('') || '<div style="padding:12px;text-align:center;color:#94a3b8;font-weight:800">مفيش نتايج</div>';
       [].slice.call(body.querySelectorAll('[data-v]')).forEach(function (b) {
         b.onclick = function () { try { onPick(b.getAttribute('data-v')); } catch (e) {} ov.remove(); };
@@ -9698,7 +9700,7 @@ mktbPaintBadge();
     var sel = ev.target && ev.target.closest ? ev.target.closest('select[data-k="pub"],select[data-k="subj"],select[data-k="grade"],select#ai_grade,select#ai_pub') : null;
     if (!sel) return;
     ev.preventDefault();
-    var opts = [].slice.call(sel.options || []).map(function (o) { return String(o.value); }).filter(function (v) { return v !== '' && v !== '__new'; });
+    var opts = [].slice.call(sel.options || []).map(function (o) { return String(o.value); }).filter(function (v) { return v !== ''; });
     var title = (sel.getAttribute && sel.getAttribute('data-k') === 'pub') || sel.id === 'ai_pub' ? 'دار النشر'
       : ((sel.getAttribute && sel.getAttribute('data-k') === 'subj') ? 'المادة' : 'الصف الدراسي');
     bkPickList(title, opts, sel.value, function (v) {
