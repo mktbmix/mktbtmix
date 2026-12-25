@@ -8367,7 +8367,7 @@ mktbPaintBadge();
     IMG.doc.getPage(IMG.page).then(function (p) {
       var base = p.getViewport({ scale: 1 });
       var bw = (imgBody() || {}).clientWidth || 340;
-      var sc = Math.min(4, (bw / base.width) * 2.5);
+      var sc = Math.min(4, (bw / base.width) * 2);
       var vp = p.getViewport({ scale: sc });
       cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
       p.render({ canvasContext: cv.getContext('2d'), viewport: vp });
