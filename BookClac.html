@@ -878,6 +878,11 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
         }
 
         function handlePriceTypeChange(checkbox) {
+            if (checkbox.checked && !isAuthorizedForPurchase && window.bkAdminAutoUnlock && window.bkAdminAutoUnlock()) {
+                /* الجهاز ده دخل باسورد الأدمن صح قبل كده — بيفتح على طول */
+                isAuthorizedForPurchase = true;
+                try { window.bkApplyAdminUI(true); } catch (eAU) {}
+            }
             if (checkbox.checked && !isAuthorizedForPurchase) {
                 checkbox.checked = false;
                 var _exD = document.getElementById('extraDiscountInput'); if (_exD) _exD.style.display = 'none';
@@ -912,6 +917,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             var bkOk = (user === String(bkCfg.username || '')) && (await bkVerifyAdminPass(pass, bkCfg));
             if (bkOk) {
                 isAuthorizedForPurchase = true;
+                try { if (window.bkAdminRemember) window.bkAdminRemember(pass); } catch (eRM) {}
                 document.getElementById('priceTypeCheckbox').checked = true;
                 var _exD = document.getElementById('extraDiscountInput'); if (_exD) _exD.style.display = 'block';
                 document.getElementById('loginModalOverlay').style.display = 'none';
@@ -8236,6 +8242,82 @@ mktbPaintBadge();
 })();
 </script>
 
+
+<script id="bkadminremember-js">
+/* ===== فتح الأدمن على طول بعد أول مرة + زرار قفل ===== */
+(function () {
+  var KEY = 'bkAdminHash';
+  var SALT = 'bk-admin-v1|';
+
+  function isAdmin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
+  function stored() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+
+  function sha256(txt) {
+    return new Promise(function (resolve) {
+      try {
+        if (!(window.crypto && window.crypto.subtle && window.crypto.subtle.digest)) { resolve(''); return; }
+        var bytes = new TextEncoder().encode(SALT + txt);
+        window.crypto.subtle.digest('SHA-256', bytes).then(function (buf) {
+          var arr = new Uint8Array(buf), hex = '';
+          for (var i = 0; i < arr.length; i++) { hex += ('0' + arr[i].toString(16)).slice(-2); }
+          resolve(hex);
+        }, function () { resolve(''); });
+      } catch (e) { resolve(''); }
+    });
+  }
+
+  /* بيتخزن هاش الباسورد بس — مش الباسورد نفسه */
+  window.bkAdminRemember = function (pass) {
+    if (!pass) return;
+    sha256(String(pass)).then(function (h) {
+      if (!h) return;
+      try { localStorage.setItem(KEY, h); } catch (e) {}
+    });
+  };
+  window.bkAdminForget = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
+  window.bkAdminAutoUnlock = function () { return !!stored(); };
+
+  window.bkApplyAdminUI = function (on) {
+    var set = function (id, v) { var el = document.getElementById(id); if (el) el.style.display = v; };
+    set('loadExcelBtn', on ? 'flex' : 'none');
+    set('saveExcelBtn', on ? 'flex' : 'none');
+    set('saveSiteBtn', on ? 'flex' : 'none');
+    set('addItemBtn', on ? 'flex' : 'none');
+    set('editItemBtn', on ? 'flex' : 'none');
+    var pb = document.getElementById('bkPayBox'); if (pb) pb.style.display = on ? 'inline-flex' : 'none';
+    var ex = document.getElementById('extraDiscountInput'); if (ex) ex.style.display = on ? 'block' : 'none';
+    try { if (typeof bkSyncPendingBtn === 'function') bkSyncPendingBtn(); } catch (e) {}
+    try { if (typeof renderStore === 'function') renderStore(window.bkMode || 'grade'); } catch (e2) {}
+    try { if (typeof calculateTotals === 'function') calculateTotals(); } catch (e3) {}
+  };
+
+  function lockNow() {
+    window.bkAdminForget();
+    var c = document.getElementById('priceTypeCheckbox');
+    if (c) c.checked = false;
+    try { window.bkApplyAdminUI(false); } catch (e) {}
+    var b = document.getElementById('bkLockBtn'); if (b && b.parentNode) b.parentNode.removeChild(b);
+    try { if (typeof bkToast === 'function') bkToast('🔒 اتقفل الأدمن — الباسورد المخزّن على الجهاز اتمسح'); } catch (e2) {}
+    try { if (c && typeof handlePriceTypeChange === 'function') handlePriceTypeChange(c); } catch (e3) {}
+  }
+
+  function mountLock() {
+    var b = document.getElementById('bkLockBtn');
+    if (!isAdmin()) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
+    if (b) return;
+    b = document.createElement('button');
+    b.id = 'bkLockBtn';
+    b.type = 'button';
+    b.title = 'قفل الأدمن';
+    b.textContent = '🔒';
+    b.style.cssText = 'position:fixed;bottom:16px;left:240px;z-index:9990;width:46px;height:46px;border-radius:50%;border:0;background:#334155;color:#fff;font-size:19px;line-height:46px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer';
+    b.onclick = lockNow;
+    document.body.appendChild(b);
+  }
+  setInterval(mountLock, 1500);
+  document.addEventListener('DOMContentLoaded', mountLock);
+})();
+</script>
 
 <script id="bktopbar-js">
 /* ===== الشريط العلوي: خانات متساوية؛ التصنيف والطباعة للجميع، والباقي للأدمن ===== */
