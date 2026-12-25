@@ -3761,6 +3761,9 @@ function bkHBarBind() {
                 };
                 if (meta && meta.sha) body.sha = meta.sha;
 
+                /* نسخة احتياطية أوتوماتيك من حالة الملف قبل الكتابة — عشان زرار الرجوع */
+                try { if (window.__bkBackupNow) await window.__bkBackupNow(built.columnName); } catch (eBk) { console.warn('backup', eBk); }
+
                 var putResp = await fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
                 if (putResp.status === 401) throw new Error('auth');
                 if (putResp.status === 403) throw new Error('forbidden');
@@ -6770,7 +6773,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=3';
+    sc.src = 'BookClac-invoice.js?v=2';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -7650,6 +7653,113 @@ mktbPaintBadge();
 })();
 
 </script>
+
+<script id="bkbackup-js">
+/* ===== نسخ احتياطية تلقائية لملف الأكسيل + الرجوع لأي نسخة (وضع الأدمن) ===== */
+(function () {
+  var OWNER = 'mktbmix', REPO = 'mktbtmix', BR = 'main';
+  var SHEET = 'BookClac.xlsx', BACKUP = 'BookClac-backup-last.xlsx';
+  function tok() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
+  function hdrs(extra) {
+    var h = { 'Authorization': 'Bearer ' + tok(), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function api(path) { return 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path; }
+  function b64(u8) { var s = '', CH = 0x8000; for (var i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH)); return btoa(s); }
+  function say(m, t) { try { if (typeof bkToast === 'function') bkToast(m, t || 'ok', 9000); } catch (e) { console.log(m); } }
+  function isAdmin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
+
+  /* نسخة احتياطية من حالة الملف الحالية قبل أي كتابة */
+  window.__bkBackupNow = async function (colName) {
+    if (!tok()) return;
+    var raw = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
+    if (!raw.ok) return;
+    var buf = new Uint8Array(await raw.arrayBuffer());
+    var meta = await fetch(api(BACKUP) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+    var mj = meta.ok ? await meta.json() : null;
+    var body = { message: 'نسخة احتياطية قبل حفظ ' + (colName || ''), content: b64(buf), branch: BR };
+    if (mj && mj.sha) body.sha = mj.sha;
+    var put = await fetch(api(BACKUP), { method: 'PUT', headers: hdrs(), body: JSON.stringify(body) });
+    if (!put.ok) console.warn('backup put', put.status);
+    window.__bkLastBackupAt = Date.now();
+  };
+
+  async function listBackups() {
+    var r = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/commits?path=' + encodeURIComponent(BACKUP) + '&per_page=25', { headers: hdrs(), cache: 'no-store' });
+    if (!r.ok) return [];
+    var arr = await r.json();
+    return arr.map(function (c) { return { sha: c.sha, date: c.commit.committer.date, msg: c.commit.message }; });
+  }
+
+  async function restore(sha, label) {
+    if (!tok()) { say('محتاج مفتاح الحفظ الأول', 'warn'); return; }
+    say('⏳ برجّع النسخة…', 'saving');
+    var raw = await fetch(api(BACKUP) + '?ref=' + sha, { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
+    if (!raw.ok) { say('مش قادر أقرا النسخة', 'warn'); return; }
+    var buf = new Uint8Array(await raw.arrayBuffer());
+    var meta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+    var mj = meta.ok ? await meta.json() : null;
+    var body = { message: 'رجوع لنسخة احتياطية ' + String(sha).slice(0, 7) + ' (' + label + ')', content: b64(buf), branch: BR };
+    if (mj && mj.sha) body.sha = mj.sha;
+    var put = await fetch(api(SHEET), { method: 'PUT', headers: hdrs(), body: JSON.stringify(body) });
+    if (!put.ok) { say('الرجوع فشل (' + put.status + ')', 'warn'); return; }
+    say('✅ رجعنا النسخة — الصفحة هتتحدّث');
+    setTimeout(function () { location.reload(); }, 1200);
+  }
+
+  function fmt(d) {
+    try {
+      var x = new Date(d);
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return p(x.getDate()) + '/' + p(x.getMonth() + 1) + ' — ' + p(x.getHours()) + ':' + p(x.getMinutes());
+    } catch (e) { return d; }
+  }
+
+  async function openList() {
+    var ov = document.getElementById('bkBkOv');
+    if (ov) ov.remove();
+    ov = document.createElement('div');
+    ov.id = 'bkBkOv';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:99997;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
+    ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:460px;max-height:86vh;overflow:auto;padding:12px">' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1;font-size:15px;color:#0f172a">↩️ النسخ الاحتياطية</b>' +
+      '<button type="button" id="bkBkX" style="border:0;background:#f1f5f9;color:#475569;border-radius:10px;width:34px;height:34px;font-size:16px;cursor:pointer">✕</button></div>' +
+      '<div id="bkBkList" style="font-size:12px;font-weight:800;color:#475569">بحمّل النسخ…</div></div>';
+    document.body.appendChild(ov);
+    document.getElementById('bkBkX').onclick = function () { ov.remove(); };
+    var items = await listBackups();
+    var box = document.getElementById('bkBkList');
+    if (!items.length) { box.innerHTML = '<div style="padding:10px;color:#64748b">مفيش نسخ احتياطية لسه — أول نسخة بتتاخد أول ما تحفظ فاتورة.</div>'; return; }
+    box.innerHTML = items.map(function (it, i) {
+      return '<div style="display:flex;align-items:center;gap:8px;border:1.5px solid #e2e8f0;border-radius:12px;padding:8px;margin-bottom:6px">' +
+        '<div style="flex:1;min-width:0"><div style="font-weight:900;color:#0f172a">' + fmt(it.date) + (i === 0 ? ' <span style="font-size:10px;color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 5px">الأحدث</span>' : '') + '</div>' +
+        '<div style="font-size:10.5px;color:#64748b;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + String(it.msg || '').split('\n')[0] + '</div></div>' +
+        '<button type="button" data-restore="' + it.sha + '" data-lbl="' + fmt(it.date) + '" style="border:0;border-radius:10px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 12px;cursor:pointer">رجّع دي</button></div>';
+    }).join('');
+    box.querySelectorAll('[data-restore]').forEach(function (b) {
+      b.onclick = function () { restore(b.getAttribute('data-restore'), b.getAttribute('data-lbl')); };
+    });
+  }
+
+  function mountBtn() {
+    var b = document.getElementById('bkBkBtn');
+    if (!isAdmin()) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
+    if (b) return;
+    b = document.createElement('button');
+    b.id = 'bkBkBtn';
+    b.type = 'button';
+    b.title = 'النسخ الاحتياطية لملف الأكسيل';
+    b.textContent = '↩️';
+    b.style.cssText = 'position:fixed;bottom:16px;left:72px;z-index:9990;width:46px;height:46px;border-radius:50%;border:0;background:#7c3aed;color:#fff;font-size:20px;line-height:46px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer';
+    b.onclick = openList;
+    document.body.appendChild(b);
+  }
+  setInterval(mountBtn, 1500);
+  document.addEventListener('DOMContentLoaded', mountBtn);
+})();
+</script>
+
 </body>
 
 </html>
