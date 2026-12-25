@@ -6964,6 +6964,16 @@ mktbPaintBadge();
     d.innerHTML = '<div style="font-weight:900;font-size:13px;color:#0f172a;margin-bottom:6px">أصناف ' + esc(name) + '</div>' +
       '<div style="max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch">' + cards + '</div>' +
       '<div style="margin-top:8px;font-size:12px;font-weight:900;color:#0f766e">إجمالي الشيت: ' + money(its.reduce(function(s,x){ return s + num(x.total); }, 0)) + ' ج</div>';
+    /* خانة «خصم إضافي %» تحت إجماليات الفاتورة */
+    try {
+      var exCell = (window.__bkExtraCell && window.__bkExtraCell());
+      var exInp = document.getElementById('extraDiscountInput');
+      if (exCell && exInp) {
+        if (exInp.parentNode !== exCell) exCell.appendChild(exInp);
+        d.appendChild(exCell);
+        exCell.style.display = (exInp.style.display === 'none') ? 'none' : 'flex';
+      }
+    } catch (eEX) {}
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildUI);
@@ -8094,7 +8104,7 @@ mktbPaintBadge();
   function inn() { return document.getElementById('bkTopBarIn'); }
   function move(el, box) { if (el && el.parentNode !== box) box.appendChild(el); }
 
-  /* خانة «خصم إضافي %» مكانها جوه الفاتورة تحت الإجماليات */
+  /* خانة «خصم إضافي %» بقت جوه الفاتورة (تحت الإجماليات) — بنجهّزها هنا وبس */
   function extraCell() {
     var c = document.getElementById('bkExtraCell');
     if (!c) {
@@ -8103,10 +8113,6 @@ mktbPaintBadge();
       var cap = document.createElement('span');
       cap.textContent = 'خصم إضافي %';
       c.appendChild(cap);
-    }
-    var tot = document.getElementById('invoiceTotals');
-    if (tot && tot.parentNode && c.parentNode !== tot.parentNode) {
-      tot.parentNode.insertBefore(c, tot.nextSibling);
     }
     return c;
   }
@@ -8157,6 +8163,7 @@ mktbPaintBadge();
       if (ex.parentNode !== cell) cell.appendChild(ex);
       cell.style.display = (ex.style.display === 'none') ? 'none' : 'flex';
     }
+    window.__bkExtraCell = extraCell;
   }
   function initFold() {
     var card = document.getElementById('editToolsPanel');
