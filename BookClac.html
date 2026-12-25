@@ -5,9 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>حاسبة خصم الكتب بالـ 15%</title>
     <link href="fonts/cairo.css" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script>
+      /* المكتبات التقيلة بتتحمّل وقت الحاجة بس — مش بتحجب ظهور الصفحة */
+      window.__bkLibCache = {};
+      window.__bkLib = function (name) {
+        var urls = {
+          xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+          exceljs: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+          jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+        };
+        var u = urls[name];
+        if (!u) return Promise.reject(new Error('unknown lib ' + name));
+        if (window.__bkLibCache[name]) return window.__bkLibCache[name];
+        window.__bkLibCache[name] = new Promise(function (res, rej) {
+          var sc = document.createElement('script');
+          sc.src = u; sc.async = true;
+          sc.onload = function () { res(true); };
+          sc.onerror = function () { delete window.__bkLibCache[name]; rej(new Error('مش قادر أحمّل ' + name)); };
+          document.head.appendChild(sc);
+        });
+        return window.__bkLibCache[name];
+      };
+    </script>
     <style>
         *{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif;}
         body{background-color:#dde3eb;color:#333;direction:rtl;padding-bottom:50px;}
@@ -905,6 +924,8 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
         });
 
         async function parseExcelData(data) {
+            try { await window.__bkLib('xlsx'); } catch (eL1) { bkToast && bkToast('مش قادر أحمّل قارئ الأكسيل — اتأكد من النت', 'warn', 7000); return; }
+            try { await window.__bkLib('exceljs'); } catch (eL2) {}
             originalExcelData = new Uint8Array(data.slice(0));
             workbookData = XLSX.read(data, {type: 'array'});
             let firstSheetName = workbookData.SheetNames[0];
@@ -1837,6 +1858,7 @@ function bkHBarBind() {
         /* تجهيز مربع «دفعة» والرصيد أول ما الصفحة تفتح — من الملف نفسه بدون أي حفظ */
         async function bkPrimePayBox(data) {
             var zip = null;
+            try { if (data) { await window.__bkLib('jszip'); } } catch (eL3) {}
             try { if (typeof JSZip !== 'undefined' && data) zip = await JSZip.loadAsync(data); } catch (e0) { console.warn('prime zip', e0); }
             if (zip) { try { await bkReadTotalsSheet(zip); } catch (e1) { console.warn('prime totals', e1); } }
             var names = [];
@@ -2435,6 +2457,7 @@ function bkHBarBind() {
             }
 
             try {
+                try { await window.__bkLib('jszip'); } catch (eL4) {}
                 if (typeof JSZip === 'undefined') {
                     throw new Error('JSZip library is not loaded.');
                 }
@@ -6618,6 +6641,7 @@ mktbPaintBadge();
     }
     if (typeof originalExcelData === 'undefined' || !originalExcelData) { toast('مفيش ملف أكسيل محمّل', 'warn', 0); return; }
     try {
+      try { await window.__bkLib('jszip'); } catch (eL5) {}
       var zip = await JSZip.loadAsync(originalExcelData);
       var f = zip.file('xl/worksheets/sheet1.xml');
       if (!f) throw new Error('مفيش ورقة');
@@ -10294,6 +10318,7 @@ mktbPaintBadge();
     if (!el) return;
     try {
       if (typeof originalExcelData === 'undefined' || !originalExcelData) { el.textContent = ''; return; }
+      if (typeof XLSX === 'undefined') { el.textContent = ''; window.__bkLib('xlsx').then(function () { try { bkSeqNote(); } catch (eSN) {} }, function () {}); return; }
       var wb = XLSX.read(new Uint8Array(originalExcelData), { type: 'array' });
       var names = [];
       var sum = wb.Sheets['ملخص الفواتير'];
@@ -10825,7 +10850,7 @@ mktbPaintBadge();
     ov.style.display = 'block';
     if (wb) { renderList(); return; }
     ov.querySelector('#invRevList').innerHTML = '<div style="padding:14px;text-align:center;color:#64748b;font-weight:800">بحمّل الفواتير…</div>';
-    fetch(XLSX_URL + '?t=' + Date.now(), { cache: 'no-store' })
+    window.__bkLib('xlsx').then(function () { return fetch(XLSX_URL + '?t=' + Date.now(), { cache: 'no-store' }); }, function () { throw new Error('مش قادر أحمّل قارئ الأكسيل'); })
       .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then(function(buf){ wb = XLSX.read(new Uint8Array(buf), { type: 'array' }); parse(); renderList(); })
       .catch(function(e){
