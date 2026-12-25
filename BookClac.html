@@ -7315,7 +7315,6 @@ mktbPaintBadge();
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP" style="flex:0 0 88px"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"></label>' +
-        '<div style="flex:0 0 86px"><b style="font-size:11px;color:#334155">فرق صورة الفاتورة</b><span class="bkNiDiffP" style="display:block;margin-top:3px;border:1.5px solid #e2e8f0;border-radius:9px;padding:7px 4px;font-size:11.5px;font-weight:900;text-align:center;background:#f8fafc;color:#475569;direction:ltr">—</span></div>' +
         '<label class="bkNiP" style="flex:0 0 66px"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric"></label>' +
         (function () {
           var pd = bkPubDiscOf(r.pubName);
@@ -7329,6 +7328,11 @@ mktbPaintBadge();
         '<div class="bkNiDiff bkDN" data-diff="n' + idx + '"></div>' +
         '<div class="bkNiDiff bkDP" data-diff="p' + idx + '"></div>' +
         '<div class="bkNiDiff bkDQ" data-diff="q' + idx + '"></div>' +
+        '<span class="bkNiDiffLine" style="display:none;align-items:center;gap:4px;margin-inline-start:auto;white-space:nowrap">' +
+        '<span style="font-size:10px;line-height:1">\u26a0\ufe0f</span>' +
+        '<span style="font-size:9.5px;font-weight:900;color:#64748b">\u0641\u0631\u0642 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629</span>' +
+        '<span class="bkNiDiffP" style="border:1px solid #e2e8f0;border-radius:7px;padding:1px 7px;font-size:10.5px;font-weight:900;background:#f8fafc;color:#475569;direction:ltr">\u2014</span>' +
+        '</span>' +
         '<div class="bkLinkArea" data-linkarea="' + idx + '" style="display:none"></div>' +
         '</div>' +
         '</div>';
@@ -7507,12 +7511,18 @@ mktbPaintBadge();
         var cv2 = parseFloat(String((el2.querySelector('[data-k="covPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
         var dp2 = parseFloat(String((el2.querySelector('[data-k="discPct"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
         var box2 = el2.querySelector('.bkNiDiffP');
+        var line2 = el2.querySelector('.bkNiDiffLine');
         if (!box2) continue;
-        if (!(pv2 > 0) || !(cv2 > 0)) { box2.textContent = '—'; box2.style.color = '#475569'; box2.style.background = '#f8fafc'; box2.style.borderColor = '#e2e8f0'; continue; }
+        var hide2 = function () { if (line2) line2.style.display = 'none'; };
+        if (!(pv2 > 0) || !(cv2 > 0)) { box2.textContent = '—'; hide2(); continue; }
         var comp2 = Math.round(cv2 * (1 - dp2 / 100) * 100) / 100;
         var df2 = Math.round((pv2 - comp2) * 100) / 100;
-        if (Math.abs(df2) < 0.005) { box2.textContent = '0.00'; box2.style.color = '#047857'; box2.style.background = '#ecfdf5'; box2.style.borderColor = '#99f6e4'; }
-        else { box2.textContent = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2); box2.style.color = '#b91c1c'; box2.style.background = '#fef2f2'; box2.style.borderColor = '#fecaca'; }
+        if (Math.abs(df2) < 0.005) { box2.textContent = '0.00'; hide2(); }
+        else {
+          box2.textContent = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2);
+          box2.style.color = '#b91c1c'; box2.style.background = '#fef2f2'; box2.style.borderColor = '#fecaca';
+          if (line2) line2.style.display = 'inline-flex';
+        }
       }
       try { bkBalCalc(); } catch (eBal2) {}
       /* الإجمالي الكبير يتحدّث لوحده مع أي تعديل — إلا لو المستخدم كتبه بإيده */
