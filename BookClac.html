@@ -217,7 +217,8 @@
         #bkTopBarHead .t{flex:1;font-size:13.5px;font-weight:900;color:#0f172a;letter-spacing:.2px;}
         #bkTopBarHead .t b{font-weight:400;}
         #bkTopBarTgl{border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:10px;width:32px;height:32px;font-size:14px;font-weight:900;cursor:pointer;font-family:inherit;line-height:1;box-shadow:0 1px 2px rgba(15,23,42,.06);}
-        #bkTopBarIn{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;justify-content:center;padding:10px 12px 12px 12px;}
+        #bkTopBarIn{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-items:stretch;padding:10px 10px 12px 10px;}
+        @media (min-width:760px){ #bkTopBarIn{grid-template-columns:repeat(8,1fr);} }
         #bkTopBarIn > *{transition:transform .08s ease, box-shadow .15s ease;}
         #bkTopBarIn > *:active{transform:scale(.97);}
         #bkExtraCell{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 6px 0;padding:4px 8px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;box-sizing:border-box;font-family:'Cairo',sans-serif;}
@@ -226,8 +227,9 @@
         @media print{ #bkExtraCell{display:none !important;} }
         #bkTopBarCircles{display:none !important;}
         #editToolsPanel.folded #bkTopBarIn{display:none;}
-        #bkTopBarIn > *{flex:1 1 92px;min-width:0;height:46px !important;min-height:46px;border-radius:11px !important;font-size:11.5px !important;padding:2px 5px !important;margin:0 !important;box-sizing:border-box;display:flex !important;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.2;box-shadow:none;}
-        #bkTopBarIn > .bksegwrap{flex:1 1 100% !important;min-height:46px;height:auto !important;}
+        #bkTopBarIn > *{min-width:0;width:auto !important;height:44px !important;min-height:44px;border-radius:11px !important;font-size:11px !important;padding:2px 4px !important;margin:0 !important;box-sizing:border-box;display:flex !important;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.15;box-shadow:none;}
+        #bkTopBarIn > .bksegwrap{grid-column:span 2;flex:none !important;min-height:44px;height:44px !important;font-size:10.5px !important;gap:5px;flex-wrap:nowrap;overflow:hidden;}
+        #bkTopBarIn > .bksegwrap .bkseg button{font-size:10px !important;padding:4px 6px !important;}
         #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{
           flex:1 1 108px;min-width:96px;width:auto !important;height:46px !important;min-height:46px;max-width:none !important;
           border-radius:11px;font-size:12.5px;font-weight:900;line-height:1.2;
@@ -236,7 +238,7 @@
           box-sizing:border-box;
         }
         #bkTopBar .combo-box{border:1.5px solid #16a34a;background:#fff;color:#166534;padding:0 10px;cursor:pointer;}
-        #bkTopBar .bkadm-circ{position:static !important;font-size:18px !important;line-height:1 !important;background:#0f172a;color:#fff;flex:0 0 46px !important;width:46px !important;min-width:46px !important;max-width:46px !important;height:46px !important;align-self:center;border-radius:50% !important;overflow:hidden;box-shadow:0 2px 6px rgba(15,23,42,.18) !important;margin:0 !important;}
+        #bkTopBar .bkadm-circ{position:static !important;font-size:17px !important;line-height:1 !important;background:#0f172a;color:#fff;width:44px !important;min-width:44px !important;max-width:44px !important;height:44px !important;justify-self:center !important;align-self:center;border-radius:50% !important;overflow:hidden;box-shadow:0 2px 6px rgba(15,23,42,.18) !important;margin:0 !important;}
         #bkTopBar .bksegwrap{flex:1 1 210px;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:4px 8px;background:#fff;border:1.5px solid #cbd5e1;border-radius:11px;box-sizing:border-box;font-size:11.5px;font-weight:900;color:#334155;flex-wrap:wrap;text-align:center;}
         #bkTopBar #bkKeysBtn{background:#0f766e;}
         #bkTopBar #bkFactBtn{background:#b91c1c;}
@@ -244,11 +246,9 @@
         #bkTopBar #invRevBtn{background:#0f172a;}
         @media (max-width:520px){
           #bkTopBar{padding:0 8px;margin:8px auto 2px auto;}
-          #bkTopBarIn{gap:7px;padding:8px 8px 10px 8px;}
-          #bkTopBar .btn-action{flex:1 1 calc(25% - 7px);min-width:0;font-size:11px;height:46px !important;min-height:46px;padding:2px 4px;}
-          #bkTopBar .combo-box{flex:1 1 calc(50% - 4px);min-width:0;font-size:12px;height:46px !important;}
-          #bkTopBar #PrntBtn{flex:1 1 calc(50% - 4px);min-width:0;}
-          #bkTopBar .bkadm-circ{flex:0 0 auto !important;width:44px !important;min-width:44px !important;max-width:44px !important;height:44px !important;min-height:44px;font-size:17px !important;}
+          #bkTopBarIn{gap:6px;padding:8px 8px 10px 8px;}
+          #bkTopBar .combo-box{font-size:11.5px !important;}
+          #bkTopBar #bkExtraCell{grid-column:span 2;}
         }
         @media print{ #bkTopBar{display:none !important;} }
         .btn-print{background:#059669;}
