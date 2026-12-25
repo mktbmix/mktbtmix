@@ -658,6 +658,9 @@
         '<span class="bkNiDiffChip" style="display:none;font-size:9.5px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1px 6px;direction:ltr;margin-inline-start:3px">0.00</span>' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button>' +
         '<div class="bkNoteRow">' +
+        (String(r.invoicePub == null ? '' : r.invoicePub).trim() === '' ? '' :
+          '<span style="display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:900;color:#475569;white-space:nowrap">\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629' +
+          '<input data-k="invoicePub" value="' + esc(r.invoicePub) + '" inputmode="decimal" title="\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0627\u0644\u0623\u0635\u0644\u064a \u2014 \u0644\u0648 \u0627\u062a\u0642\u0631\u0623 \u063a\u0644\u0637 \u0639\u062f\u0651\u0644\u0647 \u0648\u0627\u0644\u0641\u0631\u0642 \u064a\u062a\u062d\u0633\u0628 \u0641\u0648\u0631\u064b\u0627" style="width:64px;border:1.5px solid #cbd5e1;border-radius:8px;padding:2px 5px;font-family:inherit;font-weight:900;font-size:11px;text-align:center;direction:ltr;background:#fff"></span>') +
         '<div class="bkNiDiff bkDN" data-diff="n' + idx + '"></div>' +
         '<div class="bkNiDiff bkDP" data-diff="p' + idx + '"></div>' +
         '<div class="bkNiDiff bkDQ" data-diff="q' + idx + '"></div>' +
@@ -1216,6 +1219,12 @@
       }
       else if (k === 'newName') {
         /* مش بنعمل حاجة أثناء الكتابة — بنستنى blur/Enter */
+        return;
+      }
+      else if (k === 'invoicePub') {
+        /* تعديل رقم الفاتورة الأصلي (المرجع) — الفرق يتعاد حسابه فورًا */
+        r.invoicePub = String(el.value == null ? '' : el.value).trim();
+        try { bkRowsTotals(); } catch (eRef) {}
         return;
       }
       else if (k === 'discPct') {
