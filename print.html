@@ -1589,7 +1589,7 @@ var SHOP_WA = '201093393975';
 function waUA(){ return navigator.userAgent || ''; }
 function waIsAndroid(){ return /Android/i.test(waUA()); }
 function waNeedsChrome(){ return /SamsungBrowser|UCBrowser|Opera Mini|YaBrowser|MiuiBrowser/i.test(waUA()); }
-var WA_UPLOAD = ''; /* رابط Apps Script /exec بعد النشر */
+var WA_UPLOAD = 'https://script.google.com/macros/s/AKfycbwCgVWM-240onReFHs_2R_o7qLTTRDB7238PYTDH8mn5qItOghyQtdCLOs9Ooc86Jgt/exec'; /* رابط Apps Script /exec بعد النشر */
 var WA_UPLOAD_SECRET = 'mktb-print-2026';
 function waUploadFile(file, grp){
   if (!WA_UPLOAD) return Promise.reject(new Error('no-endpoint'));
