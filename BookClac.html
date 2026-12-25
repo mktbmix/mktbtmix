@@ -7766,8 +7766,7 @@ mktbPaintBadge();
 (function () {
   var OWNER = 'mktbmix', REPO = 'mktbtmix', BR = 'main';
   var SHEET = 'BookClac.xlsx';
-  var KEEP = { offersGhToken: 1, bkInboxToken: 1, bkInboxRepo: 1 };
-  var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart'];
+  var DROP = ['offersGhToken', 'bkInboxToken', 'bkInboxRepo', 'bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart'];
   function tok() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
   function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + tok(), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
   function api(path) { return 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path; }
@@ -7866,7 +7865,8 @@ mktbPaintBadge();
       '<div style="font-weight:900;font-size:16px;color:#b91c1c;margin-bottom:6px">🏭 استعادة بيانات المصنع</div>' +
       '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:9px;font-size:12px;font-weight:800;color:#991b1b;line-height:1.8;margin-bottom:10px">' +
         '⚠️ تحذير: العملية دي مش بترجع.<br>هيتفضّى كل الأسعار والكميات من ملف الأكسيل (بعد الخصم، خصم الناشر، سعر الشراء، سعر الغلاف، فرق صورة الفاتورة، وكل أعمدة الفواتير)، وهتترجع بيانات البرنامج في المتصفح فاضية (الأسعار المعتمدة، آخر فاتورة، رصيد الفروق، الإعدادات).<br>' +
-        'اللي هيفضل: كود الصنف، لقب العمود، اسم الصنف، دار النشر، المادة، الصف الدراسي، ومفتاح الحفظ ومفتاح الفواتير.<br>' +
+        'اللي هيفضل: كود الصنف، لقب العمود، اسم الصنف، دار النشر، المادة، الصف الدراسي.<br>' +
+        '⚠️ ومفتاح الحفظ ومفتاح الفواتير هيتمسحوا كمان — خد نسخة منهم من زرار «🔑 عرض المفاتيح» قبل ما تكمّل، وإلا هتحتاج تسجّلهم من جديد.<br>' +
         'وهتتاخد نسخة احتياطية من الملف قبل المسح وتظهر في قائمة «↩️».' +
       '</div>' +
       '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">اسم الأدمن</div>' +
@@ -7900,6 +7900,148 @@ mktbPaintBadge();
     b.title = 'استعادة بيانات المصنع';
     b.textContent = '🏭';
     b.style.cssText = 'position:fixed;bottom:16px;left:128px;z-index:9990;width:46px;height:46px;border-radius:50%;border:0;background:#b91c1c;color:#fff;font-size:20px;line-height:46px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer';
+    b.onclick = openDlg;
+    document.body.appendChild(b);
+  }
+  setInterval(mountBtn, 1500);
+  document.addEventListener('DOMContentLoaded', mountBtn);
+})();
+</script>
+
+
+<script id="bkkeys-js">
+/* ===== عرض المفاتيح (أدمن فقط) ===== */
+(function () {
+  var KEYS = [
+    { k: 'offersGhToken', label: 'مفتاح الحفظ', hint: 'بيحفظ أسعار الأصناف في ملف الأكسيل' },
+    { k: 'bkInboxToken',  label: 'مفتاح الفواتير', hint: 'بيقرا فواتير الشراء من مستودع الفواتير' }
+  ];
+  function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function isAdmin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  function copyFallback(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0.01;border:0;padding:0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { ta.setSelectionRange(0, txt.length); } catch (eS) {}
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (eC) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+  function copyText(txt, done) {
+    var settled = false;
+    var finish = function (ok) { if (!settled) { settled = true; done(ok); } };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { finish(true); }, function () { finish(copyFallback(txt)); });
+        setTimeout(function () { finish(copyFallback(txt)); }, 1200);
+        return;
+      }
+    } catch (e) {}
+    finish(copyFallback(txt));
+  }
+
+  function rowHtml(k) {
+    var v = get(k.k);
+    var has = !!v;
+    return '<div style="border:1.5px solid #e2e8f0;border-radius:12px;padding:9px;margin-bottom:9px">' +
+      '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:2px">' +
+        '<div style="font-size:12.5px;font-weight:900;color:#0f172a">' + esc(k.label) + '</div>' +
+        '<div style="font-size:10px;font-weight:800;color:#94a3b8">' + esc(k.k) + '</div>' +
+      '</div>' +
+      '<div style="font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:6px">' + esc(k.hint) + '</div>' +
+      '<input id="bkKeyVal_' + k.k + '" readonly value="' + esc(has ? v : 'مش متسجل') + '" dir="ltr" ' +
+        'style="width:100%;box-sizing:border-box;border:1.5px solid ' + (has ? '#cbd5e1' : '#fca5a5') + ';border-radius:10px;padding:9px;font-family:monospace;font-size:11.5px;font-weight:700;text-align:left;background:' + (has ? '#f8fafc' : '#fef2f2') + ';color:' + (has ? '#0f172a' : '#b91c1c') + '">' +
+      '<div style="display:flex;gap:7px;margin-top:7px">' +
+        '<button type="button" id="bkKeyCp_' + k.k + '" ' + (has ? '' : 'disabled ') +
+          'style="flex:1;border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;min-height:42px;cursor:pointer;opacity:' + (has ? '1' : '.4') + '">📋 نسخ</button>' +
+        '<button type="button" id="bkKeyEd_' + k.k + '" ' +
+          'style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:11px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px 12px;min-height:42px;cursor:pointer">' + (has ? 'تغيير' : 'تسجيل') + '</button>' +
+      '</div>' +
+      '<div id="bkKeyEdBox_' + k.k + '" style="display:none;margin-top:7px">' +
+        '<input id="bkKeyNew_' + k.k + '" dir="ltr" autocomplete="off" placeholder="الصق المفتاح هنا" ' +
+          'style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:monospace;font-size:11.5px;font-weight:700;text-align:left;margin-bottom:6px">' +
+        '<button type="button" id="bkKeySv_' + k.k + '" style="width:100%;border:0;border-radius:11px;background:#1d4ed8;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;min-height:42px;cursor:pointer">💾 حفظ المفتاح على الجهاز</button>' +
+      '</div>' +
+      '<div id="bkKeyMsg_' + k.k + '" style="font-size:11px;font-weight:900;color:#065f46;min-height:14px;margin-top:5px"></div>' +
+    '</div>';
+  }
+
+  function wire(k, ov) {
+    var val = document.getElementById('bkKeyVal_' + k.k);
+    var cp = document.getElementById('bkKeyCp_' + k.k);
+    var ed = document.getElementById('bkKeyEd_' + k.k);
+    var box = document.getElementById('bkKeyEdBox_' + k.k);
+    var inp = document.getElementById('bkKeyNew_' + k.k);
+    var sv = document.getElementById('bkKeySv_' + k.k);
+    var msg = document.getElementById('bkKeyMsg_' + k.k);
+    var say = function (t, bad) { msg.textContent = t; msg.style.color = bad ? '#b91c1c' : '#065f46'; };
+    if (cp && !cp.disabled) cp.onclick = function () {
+      var t = get(k.k);
+      if (!t) { say('مش متسجل على الجهاز ده', true); return; }
+      copyText(t, function (ok) {
+        if (ok) say('✅ اتنسخ — خزّنه في مكان آمن');
+        else say('⚠️ النسخ التلقائي مش شغال: اضغط مطوّل على المفتاح فوق وانسخه يدوي', true);
+      });
+    };
+    if (val) val.onclick = function () { try { val.select(); val.setSelectionRange(0, val.value.length); } catch (e) {} };
+    ed.onclick = function () { box.style.display = box.style.display === 'none' ? 'block' : 'none'; if (box.style.display === 'block') inp.focus(); };
+    sv.onclick = async function () {
+      var t = String(inp.value || '').trim();
+      if (!t) { say('الصق المفتاح الأول', true); return; }
+      sv.disabled = true; say('⏳ بتأكد المفتاح…');
+      var ok = false;
+      try {
+        var r = await fetch('https://api.github.com/user', { headers: { 'Authorization': 'Bearer ' + t, 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+        ok = r.ok;
+        if (!r.ok) say('⚠️ المفتاح مش مقبول (جيت هب رفضه: ' + r.status + ')', true);
+      } catch (e) { say('⚠️ مش قادر أتأكد من المفتاح — اتأكد من النت', true); }
+      if (ok) {
+        try { localStorage.setItem(k.k, t); } catch (e) { say('⚠️ المتصفح رفض يحفظ', true); sv.disabled = false; return; }
+        say('✅ اتسجل على الجهاز ده');
+        setTimeout(function () { ov.remove(); openDlg(); }, 900);
+      }
+      sv.disabled = false;
+    };
+  }
+
+  function openDlg() {
+    var old = document.getElementById('bkKeysOv');
+    if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'bkKeysOv';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
+    var body = '';
+    for (var i = 0; i < KEYS.length; i++) body += rowHtml(KEYS[i]);
+    ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:430px;max-height:92vh;overflow:auto;padding:14px">' +
+      '<div style="font-weight:900;font-size:16px;color:#0f172a;margin-bottom:6px">🔑 المفاتيح</div>' +
+      '<div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:9px;font-size:11.5px;font-weight:800;color:#115e59;line-height:1.8;margin-bottom:10px">' +
+        'المفاتيح دي بتخلي البرنامج يقرا ويكتب على جيت هب. انسخهم وخزّنهم في مكان آمن — اللي معاه المفتاح يقدر يعدّل الملفات. النافذة دي بتظهر في وضع الأدمن بس.' +
+      '</div>' +
+      body +
+      '<button type="button" id="bkKeysX" style="width:100%;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:11px;min-height:44px;cursor:pointer">إغلاق</button>' +
+      '</div>';
+    document.body.appendChild(ov);
+    document.getElementById('bkKeysX').onclick = function () { ov.remove(); };
+    for (var j = 0; j < KEYS.length; j++) wire(KEYS[j], ov);
+  }
+
+  function mountBtn() {
+    var b = document.getElementById('bkKeysBtn');
+    if (!isAdmin()) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
+    if (b) return;
+    b = document.createElement('button');
+    b.id = 'bkKeysBtn';
+    b.type = 'button';
+    b.title = 'عرض المفاتيح';
+    b.textContent = '🔑 عرض المفاتيح';
+    b.style.cssText = 'position:fixed;bottom:16px;left:184px;z-index:9990;height:42px;border-radius:21px;border:0;background:#0f766e;color:#fff;font-family:Cairo,sans-serif;font-weight:900;font-size:12.5px;padding:0 13px;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap';
     b.onclick = openDlg;
     document.body.appendChild(b);
   }
