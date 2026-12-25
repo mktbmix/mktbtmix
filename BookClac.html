@@ -7240,6 +7240,48 @@ mktbPaintBadge();
       })(els[i]);
     }
   }
+  /* مربعات الأرقام: الضغطة العادية ما تفتحش الكيبورد — الضغطة المطولة بس */
+  function bindNumLP(root) {
+    var els = root.querySelectorAll('input[data-k="pubPrice"],input[data-k="covPrice"],input[data-k="qty"],input[data-k="discPct"]');
+    for (var i = 0; i < els.length; i++) {
+      (function (el) {
+        el.setAttribute('readonly', 'readonly');
+        el.setAttribute('inputmode', 'none');
+        var t = null, sx = 0, sy = 0;
+        var clear = function () { if (t) { clearTimeout(t); t = null; } };
+        var unlock = function () {
+          el.removeAttribute('readonly');
+          el.setAttribute('inputmode', 'decimal');
+          try { el.focus(); el.select(); } catch (e0) {}
+        };
+        var down = function (ev) {
+          var p = ev.touches ? ev.touches[0] : ev;
+          sx = p.clientX; sy = p.clientY;
+          clear();
+          t = setTimeout(function () { t = null; unlock(); }, 480);
+        };
+        var move = function (ev) {
+          var p = ev.touches ? ev.touches[0] : ev;
+          if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) clear();
+        };
+        var up = function () { clear(); };
+        el.addEventListener('touchstart', down, { passive: true });
+        el.addEventListener('touchmove', move, { passive: true });
+        el.addEventListener('touchend', up, { passive: true });
+        el.addEventListener('touchcancel', up, { passive: true });
+        el.addEventListener('mousedown', down);
+        el.addEventListener('mousemove', move);
+        el.addEventListener('mouseup', up);
+        el.addEventListener('blur', function () {
+          el.setAttribute('readonly', 'readonly');
+          el.setAttribute('inputmode', 'none');
+        });
+        el.addEventListener('click', function (ev) {
+          if (el.hasAttribute('readonly')) { ev.preventDefault(); try { el.blur(); } catch (e1) {} }
+        });
+      })(els[i]);
+    }
+  }
   function comboHtml(id, label, val, options, idx) {
     if (NV.editingNew && NV.editingNew.idx === idx && NV.editingNew.key === id) {
       return '<label class="bkNiCombo" title="' + label + '"><input class="bkNiIn" data-k="newName" data-for="' + id + '" data-idx="' + idx + '" placeholder="' + label + ' الجديدة" autofocus></label>';
@@ -7470,6 +7512,7 @@ mktbPaintBadge();
     document.body.appendChild(ov);
     NV.dom = ov;
     try { bindComboLP(ov); } catch (eLP) {}
+    try { bindNumLP(ov); } catch (eNL) {}
     try {
       if (prevScroll) { var nb2 = document.querySelector('#bkNiOv .bkNiBody'); if (nb2) nb2.scrollTop = prevScroll; }
       if (prevImgOpen) setTimeout(function () {
