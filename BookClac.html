@@ -972,6 +972,8 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                     rawName: row['بيان الأصناف'] || row['اسم الكتاب'] || '',
                     keywords: (row['كلمات مفتاحية'] || 'كتاب,كتب,مذكرة,ملخص,مراجعة'),
                     rawPriceBefore: rawBefore,
+                    /* نص خلية «سعر الغلاف» في الشيت نفسه — بيفضل زي ما هو عشان نعرف الغلاف متسجل ولا لأ */
+                    sheetCoverRaw: coverRawStr,
                     rawPriceAfter: rawAfter,
                     originalPrice: parseFloat(rawBefore) || 0,
                     discountPrice: isFinite(priceAfterNum) ? priceAfterNum : (parseFloat(rawBefore) || 0),
@@ -3089,7 +3091,6 @@ function bkHBarBind() {
                        (كمية > 0) أو سعره اتعدّل بإيد/اتعتمد — ممنوع نستنتج غلاف لباقي الأصناف */
                     let __inInvoice = Number(coverItem.qty) > 0;
                     let __priceTouched = !!coverItem.lastPriceEdit || !!coverItem._approvedPrice;
-                    try { window.__bkCoverDbg = window.__bkCoverDbg || []; if (window.__bkCoverDbg.length < 4 && (__inInvoice || __priceTouched)) window.__bkCoverDbg.push({row: rowNumber, qty: coverItem.qty, covIn: coverItem.coverPriceInput, pubIn: coverItem.purchasePriceInput, last: coverItem.lastPriceEdit, appr: !!coverItem._approvedPrice, disc: publisherDiscountPct(coverItem)}); } catch (eDbg) {}
                     if (!__inInvoice && !__priceTouched) continue;
 
                     let typedCover = String(coverItem.coverPriceInput == null ? '' : coverItem.coverPriceInput).trim();
@@ -3135,7 +3136,7 @@ function bkHBarBind() {
 
                     if (finalCover === null || !isFinite(finalCover) || finalCover <= 0) { invalidPrices++; continue; }
 
-                    let existingCoverStr = String(coverItem.rawPriceBefore == null ? '' : coverItem.rawPriceBefore).trim();
+                    let existingCoverStr = String(coverItem.sheetCoverRaw == null ? '' : coverItem.sheetCoverRaw).trim();
                     let coverIsEmpty = !Number.isFinite(coverItem.priceBefore) || existingCoverStr === '' ||
                         existingCoverStr === '0' || existingCoverStr === '0.0' || existingCoverStr === '0.00' ||
                         existingCoverStr === 'لسة منزلش' || existingCoverStr === 'ما نزلش';
