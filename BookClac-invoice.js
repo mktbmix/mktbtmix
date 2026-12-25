@@ -654,6 +654,7 @@
         })() +
         '</div>' +
         '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
+        '<span class="bkNiDiffChip" style="display:none;font-size:9.5px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1px 6px;direction:ltr;margin-inline-start:3px">0.00</span>' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button>' +
         '<div class="bkNoteRow">' +
         '<div class="bkNiDiff bkDN" data-diff="n' + idx + '"></div>' +
@@ -848,12 +849,15 @@
         var line2 = el2.querySelector('.bkNiDiffLine');
         if (!box2) continue;
         var hide2 = function () { if (line2) line2.style.display = 'none'; };
-        if (!(pv2 > 0) || !(cv2 > 0)) { box2.textContent = '—'; hide2(); continue; }
+        var chip2 = el2.querySelector('.bkNiDiffChip');
+        var hideChip2 = function () { if (chip2) chip2.style.display = 'none'; };
+        if (!(pv2 > 0) || !(cv2 > 0)) { box2.textContent = '—'; hide2(); hideChip2(); continue; }
         var comp2 = Math.round(cv2 * (1 - dp2 / 100) * 100) / 100;
         var ref2 = bkRefPubOf(el2); if (ref2 == null) ref2 = pv2;
         var df2 = Math.round((ref2 - comp2) * 100) / 100;
-        if (Math.abs(df2) < 0.005) { box2.textContent = '0.00'; hide2(); }
+        if (Math.abs(df2) < 0.005) { box2.textContent = '0.00'; hide2(); hideChip2(); }
         else {
+          if (chip2) { chip2.style.display = 'inline-block'; chip2.textContent = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2); }
           box2.textContent = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2);
           box2.style.color = '#b91c1c'; box2.style.background = '#fef2f2'; box2.style.borderColor = '#fecaca';
           if (line2) line2.style.display = 'inline-flex';
@@ -1859,6 +1863,7 @@
       var qty = parseInt(arDigits(r.qty), 10); if (!isFinite(qty) || qty < 0) qty = 0;
       var cov = parseFloat(arDigits(r.cov)); var pub = parseFloat(arDigits(r.pub));
       var it = findItem(r);
+      if (it) it.coverDiff = 0;   /* مفيش فرق قديم يتعلق بالصنف لو السطر مالوش غلاف/ناشر */
       if (it) {
         it.qty = qty; it.selected = qty > 0;
         /* اسم الصنف في الشيت ما يتغيّرش غير لو المستخدم عدّله بإيده في خانة الاسم */
