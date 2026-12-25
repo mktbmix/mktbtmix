@@ -7337,7 +7337,9 @@ mktbPaintBadge();
     var ov = document.createElement('div');
     ov.id = 'bkNiOv';
     ov.innerHTML = '<div id="bkNiBox">' +
-      '<div class="bkNiTop"><div class="bkNiTtl">📄 الفاتورة الجديدة <span class="bkNiX" id="bkNiX">✕</span></div>' +
+      '<div class="bkNiTop"><div class="bkNiTtl">📄 الفاتورة الجديدة' +
+        (NV.rows.length ? '<span id="bkNiCount" style="font-size:15px;font-weight:900;color:#065f46;background:#d1fae5;border:1.5px solid #6ee7b7;border-radius:10px;padding:2px 10px">' + NV.rows.length + ' صنف</span>' : '') +
+        '<span class="bkNiX" id="bkNiX">✕</span></div>' +
       '<div style="display:flex;gap:6px;align-items:center;margin:6px 0 2px">' +
       '<button type="button" id="bkNiImg" style="flex:0 0 auto;border:1.5px solid #0f766e;border-radius:9px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 11px">👁 الصورة</button>' +
       '<b style="font-size:12px;color:#334155">كود الفاتورة</b>' +
@@ -7352,7 +7354,6 @@ mktbPaintBadge();
           'الأضمن: اكتب الأكواد والكميات بس والتطبيق يجيب الباقي من الأكسيل.' +
           '<button type="button" id="bkNiCodeSwitch" style="display:block;width:100%;margin-top:7px;border:0;border-radius:11px;background:#7c3aed;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">⌨️ إدخال بالكود بدل القراءة</button></div>';
       })() +
-      '<div class="bkNiSub">' + (NV.ocrMode ? '<b style="color:#b45309">⚠️ القراءة البصرية لسه تحت التجربة — راجع كل رقم وكل اسم قبل الحفظ.</b><br>' : '') + (NV.rows.length ? (NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + esc(NV.colName) + '»') : 'الفاتورة دي صورة مش نص — ضيف الأسطر يدوي') + '</div></div>' +
       '<div id="bkNiImgPane" style="display:none;margin-bottom:8px;border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#eef2f6">' +
         '<div style="display:flex;align-items:center;gap:5px;padding:6px 8px;background:#f8fafc;border-bottom:1px solid #e2e8f0">' +
           '<button type="button" id="bkNiImgPrev" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:14px;cursor:pointer">‹</button>' +
@@ -7969,7 +7970,7 @@ mktbPaintBadge();
     });
     var ci = document.getElementById('bkNiCode');
     if (ci) {
-      var applyCode = function () { NV.invCode = String(ci.value || '').trim(); NV.colName = buildColName(NV.rows, []); var __sub = document.querySelector('.bkNiSub'); if (__sub && NV.rows.length) { __sub.innerHTML = NV.rows.length + ' \u0635\u0646\u0641 \u2014 \u0631\u0627\u062c\u0639 \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0648\u0627\u0644\u0623\u0633\u0639\u0627\u0631\u060c \u0648\u0627\u0644\u0643\u0645\u064a\u0627\u062a \u0647\u062a\u0646\u0632\u0644 \u0641\u064a \u0639\u0645\u0648\u062f \u00ab' + NV.colName + '\u00bb'; } var sub = document.querySelector('.bkNiSub'); if (sub) { var s2 = NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + NV.colName + '»'; sub.innerHTML = sub.innerHTML.replace(/«[^»]*»/, '«' + NV.colName + '»'); } };
+      var applyCode = function () { NV.invCode = String(ci.value || '').trim(); NV.colName = buildColName(NV.rows, []); var sub = document.querySelector('.bkNiSub'); if (sub) { var s2 = NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + NV.colName + '»'; sub.innerHTML = sub.innerHTML.replace(/«[^»]*»/, '«' + NV.colName + '»'); } };
       ci.addEventListener('change', applyCode);
       ci.addEventListener('input', applyCode);   /* الموبايل: الاسم يتحدّث وانت بتكتب، مش بعد ما تسيب الخانة */
       ci.addEventListener('blur', applyCode);
