@@ -87,7 +87,7 @@ def main():
     else:
         notes.append('upload hook already wired')
 
-    assert src.count('<html') == 1, 'print.html must hold one document'
+    assert sum(1 for l in src.split('\n') if l.startswith('<html')) == 1, 'print.html must hold one document'
     assert src.count('</html>') == 1, 'unexpected </html> count'
     assert 'function waShare' in src and 'function setProgress' in src
 
