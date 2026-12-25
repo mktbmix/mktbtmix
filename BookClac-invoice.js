@@ -561,7 +561,7 @@
   function bkApprovedSet(r) {
     var k = bkApprovedKey(r); if (!k || k === '|') return;
     var all = bkApprovedAll();
-    all[k] = { cov: String(r.cov == null ? '' : r.cov), pub: String(r.pub == null ? '' : r.pub), at: Date.now() };
+    all[k] = { cov: String(r.cov == null ? '' : r.cov), pub: String(r.pub == null ? '' : r.pub), ip: String(r.invoicePub == null ? '' : r.invoicePub), at: Date.now() };
     try { localStorage.setItem('bkApprovedPrices', JSON.stringify(all)); } catch (e) {}
   }
   function renderPanel() {
@@ -604,7 +604,7 @@
       /* سعر معتمد محفوظ لنفس الصنف؟ يغلب قراءة الصورة */
       try {
         var ap = bkApprovedGet(r);
-        if (ap) { r.cov = ap.cov; r.pub = ap.pub; r.priceApproved = true; }
+        if (ap) { r.cov = ap.cov; r.pub = ap.pub; r.invoicePub = (ap.ip != null && String(ap.ip) !== '') ? ap.ip : ap.pub; r.priceApproved = true; }
       } catch (eAP) {}
       /* مطابقة بالاسم من قوائم الدار/المادة/الصف لو لسه فاضية (سطور قراءة الفاتورة) */
       if (!r.pubName || !r.subjName || !r.gradeName) {
@@ -850,7 +850,8 @@
         var hide2 = function () { if (line2) line2.style.display = 'none'; };
         if (!(pv2 > 0) || !(cv2 > 0)) { box2.textContent = '—'; hide2(); continue; }
         var comp2 = Math.round(cv2 * (1 - dp2 / 100) * 100) / 100;
-        var df2 = Math.round((pv2 - comp2) * 100) / 100;
+        var ref2 = bkRefPubOf(el2); if (ref2 == null) ref2 = pv2;
+        var df2 = Math.round((ref2 - comp2) * 100) / 100;
         if (Math.abs(df2) < 0.005) { box2.textContent = '0.00'; hide2(); }
         else {
           box2.textContent = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2);
@@ -893,6 +894,17 @@
       }
     }
     function bkNum2(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
+    /* سعر الناشر المرجعي (اللي في صورة الفاتورة) لسطر معيّن — بيتقارن بيه المحسوب */
+    function bkRefPubOf(el) {
+      try {
+        var r = NV.rows[Number(el.getAttribute('data-i'))];
+        if (r && r.invoicePub != null && String(r.invoicePub) !== '') {
+          var v = parseFloat(arDigits(r.invoicePub));
+          if (isFinite(v) && v > 0) return v;
+        }
+      } catch (e) {}
+      return null;
+    }
     function bkF2(n) { return (Math.round(n * 100) / 100).toFixed(2); }
     function bkDiffNotes() {
       var rows = ov.querySelectorAll('.bkNiRow');
@@ -1226,6 +1238,7 @@
       else if (k === 'pubPrice') {
         /* سعر الناشر المطبوع في الفاتورة هو المعتمد — مفيش حساب غلاف من نسبة خصم */
         r.pub = el.value;
+        r.invoicePub = el.value;   /* الرقم اللي بيتكتب بإيد في خانة الناشر = مرجع المقارنة */
         /* الغلاف = الناشر ÷ (1 − النسبة الثابتة) */
         var pv = parseFloat(arDigits(el.value));
         var dv1 = bkPubDiscOf(r.pubName);
@@ -1245,10 +1258,20 @@
         }
       } else if (k === 'covPrice') {
         r.cov = el.value;
-        /* قاعدة معتمدة: سعر الناشر اللي في صورة الفاتورة مرجع ثابت — تعديل الغلاف مايكتبش فوقه.
-           بنحسب سعرنا = الغلاف × (1 − خصم الناشر)، والفرق (الفاتورة − المحسوب) يظهر في سطر «فرق صورة الفاتورة» */
+        /* الغلاف بيتعدّل → سعر الناشر المعروض = المحسوب (الغلاف × (1 − خصم الناشر)).
+           رقم الفاتورة الأصلي محفوظ في r.invoicePub وبيتقارن بيه سطر «فرق صورة الفاتورة» */
         var cv1 = parseFloat(arDigits(el.value));
-        if (isFinite(cv1) && cv1 > 0) {
+        var dv2 = bkPubDiscOf(r.pubName);
+        if (dv2 == null || !(dv2 > 0) || !(dv2 < 100)) {
+          var dEl = el.closest('.bkNiPrices').querySelector('input[data-k="discPct"]');
+          var dvRaw = dEl ? parseFloat(arDigits(dEl.value)) : NaN;
+          if (isFinite(dvRaw) && dvRaw > 0 && dvRaw < 100) dv2 = dvRaw;
+        }
+        if (dv2 == null || !(dv2 > 0) || !(dv2 < 100)) dv2 = 18;
+        if (isFinite(cv1) && cv1 > 0 && dv2 > 0 && dv2 < 100) {
+          r.pub = fmt2(Math.floor((cv1 * (1 - dv2 / 100)) * 100) / 100);
+          var pi1 = el.closest('.bkNiPrices').querySelector('input[data-k="pubPrice"]');
+          if (pi1) pi1.value = r.pub;
           /* تعديل الغلاف بإيد = اعتماد السعر للصنف ده */
           r.priceApproved = true;
           bkApprovedSet(r);
@@ -1256,8 +1279,7 @@
           if (apb) apb.style.display = '';
           try { bkRowsTotals(); } catch (eRT) {}
         }
-      }
-    });
+      }    });
     ov.addEventListener('change', function (ev) {
       var el = ev.target, k = el.getAttribute('data-k'); if (!k) return;
       var r = rowOf(el); if (!r) return;
@@ -1386,7 +1408,8 @@
           var qb3 = parseFloat(String((rowsX[i3].querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
           if (!(cb3 > 0) || !(pb3 > 0) || !(qb3 > 0)) continue;
           var comp3 = Math.round(cb3 * (1 - db3 / 100) * 100) / 100;
-          cur += Math.round((pb3 - comp3) * 100) / 100 * qb3;
+          var ref3 = bkRefPubOf(rowsX[i3]); if (ref3 == null) ref3 = pb3;
+          cur += Math.round((ref3 - comp3) * 100) / 100 * qb3;
         }
       } catch (eCur) {}
       cur = Math.round(cur * 100) / 100;
@@ -1505,7 +1528,8 @@
             var qb3 = parseFloat(String((rowsX[i3].querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
             if (!(cb3 > 0) || !(pb3 > 0) || !(qb3 > 0)) continue;
             var comp3 = Math.round(cb3 * (1 - db3 / 100) * 100) / 100;
-            cur += Math.round((pb3 - comp3) * 100) / 100 * qb3;
+            var ref3 = bkRefPubOf(rowsX[i3]); if (ref3 == null) ref3 = pb3;
+            cur += Math.round((ref3 - comp3) * 100) / 100 * qb3;
           }
         } catch (eCur) {}
         cur = Math.round(cur * 100) / 100;
@@ -1851,9 +1875,11 @@
         if (dPct == null || !(dPct > 0) || !(dPct < 100)) { var dRaw = parseFloat(arDigits(r.disc)); dPct = (isFinite(dRaw) && dRaw > 0 && dRaw < 100) ? dRaw : 18; }
         var compP = (isFinite(cov) && cov > 0 && dPct > 0 && dPct < 100) ? (Math.round(cov * (1 - dPct / 100) * 100) / 100) : NaN;
         if (isFinite(pub) && pub > 0 && isFinite(compP)) {
-          it.invoicePub = pub;                       /* مرجع الفاتورة — مايتغيّرش بتعديل الغلاف */
+          var refInv = parseFloat(arDigits(r.invoicePub != null && String(r.invoicePub) !== '' ? r.invoicePub : pub));
+          if (!isFinite(refInv) || refInv <= 0) refInv = pub;
+          it.invoicePub = refInv;                    /* مرجع الفاتورة — مايتغيّرش بتعديل الغلاف */
           it.purchasePrice = compP; it.purchasePriceInput = fmt2(compP);
-          it.coverDiff = Math.round((pub - compP) * 100) / 100;
+          it.coverDiff = Math.round((refInv - compP) * 100) / 100;
         } else if (isFinite(pub) && pub > 0) {
           it.purchasePrice = pub; it.purchasePriceInput = fmt2(pub);
           it.coverDiff = 0;
@@ -1870,7 +1896,9 @@
         var dN3 = bkPubDiscOf(String(r.pubName || '').trim());
         if (dN3 == null || !(dN3 > 0) || !(dN3 < 100)) dN3 = Number(r.disc) || 18;
         var compN = (isFinite(cov) && cov > 0 && dN3 > 0 && dN3 < 100) ? Math.round(cov * (1 - dN3 / 100) * 100) / 100 : NaN;
-        var diffN = (isFinite(pub) && pub > 0 && isFinite(compN)) ? Math.round((pub - compN) * 100) / 100 : 0;
+        var refN = parseFloat(arDigits(r.invoicePub != null && String(r.invoicePub) !== '' ? r.invoicePub : pub));
+        if (!isFinite(refN) || refN <= 0) refN = pub;
+        var diffN = (isFinite(pub) && pub > 0 && isFinite(compN)) ? Math.round((refN - compN) * 100) / 100 : 0;
         var newIt = {
           id: maxId + 1, originalGrade: g1, grade: g1, grade2: g2 || g1,
           publisher: String(r.pubName || '').trim(), subject: String(r.subjName || '').trim(),
@@ -1883,7 +1911,7 @@
           priceBefore: isFinite(cov) ? cov : NaN, priceAfter: isFinite(cov) ? Math.round(cov * 85) / 100 : NaN,
           purchasePrice: isFinite(compN) ? compN : (isFinite(pub) ? pub : 0),
           coverDiff: diffN,
-          invoicePub: isFinite(pub) ? pub : 0,
+          invoicePub: (isFinite(refN) && refN > 0) ? refN : (isFinite(pub) ? pub : 0),
           publisherDiscount: (bkPubDiscOf(String(r.pubName || '').trim()) != null ? bkPubDiscOf(String(r.pubName || '').trim()) : (Number(r.disc) || 18)),
           purchasePriceInput: isFinite(compN) ? fmt2(compN) : (isFinite(pub) ? fmt2(pub) : ''), coverPriceInput: isFinite(cov) ? fmt2(cov) : '',
           purchasePriceStart: '', coverPriceStart: '',
@@ -3172,6 +3200,8 @@
     (orows || []).forEach(function (r) {
       var it = findItem(r);
       r.match = it;
+      /* رقم الفاتورة الأصلي (سعر الناشر المطبوع) مرجع ثابت للمقارنة */
+      if (r.invoicePub == null || String(r.invoicePub) === '') r.invoicePub = (r.pub == null ? '' : r.pub);
       /* اسم السطر جاي من الفاتورة: يتخزن بالحرف ومايتغيّرش من الكومبو */
       if (String(r.name || '').trim()) r.fromInvoice = true;
       if (it) {
@@ -3394,7 +3424,8 @@
     var rows = (NV.rows || []).filter(function (r) { return String(r.name || '').trim(); }).map(function (r) {
       return { code: r.code || '', name: r.name || '', pubName: r.pubName || '', subjName: r.subjName || '',
                gradeName: r.gradeName || '', qty: r.qty == null ? '' : r.qty, pub: r.pub == null ? '' : r.pub,
-               cov: r.cov == null ? '' : r.cov, disc: r.disc == null ? '' : r.disc };
+               cov: r.cov == null ? '' : r.cov, ip: r.invoicePub == null ? '' : r.invoicePub,
+               disc: r.disc == null ? '' : r.disc };
     });
     var when = String(NV.invWhen || '');
     var payload = { code: NV.invCode || '', date: (when.split(' ')[0] || ''), time: (when.split(' ')[1] || ''),
@@ -3410,6 +3441,7 @@
     var rows = (j.rows || []).map(function (r) {
       return { code: String(r.code || ''), name: String(r.name || ''), qty: String(r.qty == null ? '1' : r.qty),
         pub: r.pub == null ? '' : fmt2(r.pub), cov: r.cov == null ? '' : fmt2(r.cov),
+        invoicePub: (r.ip != null && String(r.ip) !== '') ? String(r.ip) : (r.pub == null ? '' : r.pub),
         pubName: r.pubName || '', subjName: r.subjName || '', gradeName: r.gradeName || '',
         disc: (r.disc == null || r.disc === '' ? 18 : Number(r.disc)), match: null, flag: 'ok', fromSnapshot: true };
     });
