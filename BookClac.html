@@ -7764,6 +7764,53 @@ mktbPaintBadge();
     setTimeout(function () { location.reload(); }, 1200);
   }
 
+  /* تحقق الأدمن قبل الرجوع لأي نسخة — نفس تحقق استعادة بيانات المصنع */
+  function askAdmin(sha, label) {
+    var oldOv = document.getElementById('bkBkAuth');
+    if (oldOv) oldOv.remove();
+    var ov = document.createElement('div');
+    ov.id = 'bkBkAuth';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.86);z-index:99999;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
+    ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:430px;padding:14px">' +
+      '<div style="font-weight:900;font-size:16px;color:#b91c1c;margin-bottom:6px">↩️ رجوع لنسخة احتياطية</div>' +
+      '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:9px;font-size:12px;font-weight:800;color:#991b1b;line-height:1.8;margin-bottom:10px">' +
+        'هيتم استبدال ملف الأكسيل الحالي بنسخة ' + String(label || '') + '.<br>لازم بيانات الأدمن قبل التنفيذ.' +
+      '</div>' +
+      '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">اسم الأدمن</div>' +
+      '<input id="bkBkUser" autocomplete="username" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;margin-bottom:7px">' +
+      '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">الباسورد</div>' +
+      '<input id="bkBkPass" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;margin-bottom:8px">' +
+      '<div id="bkBkMsg" style="font-size:11.5px;font-weight:900;color:#065f46;min-height:16px;margin-bottom:8px"></div>' +
+      '<div style="display:flex;gap:7px">' +
+      '<button type="button" id="bkBkGo" disabled style="flex:1;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:11px;opacity:.45">رجّع النسخة</button>' +
+      '<button type="button" id="bkBkX2" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إلغاء</button>' +
+      '</div></div>';
+    document.body.appendChild(ov);
+    var u = document.getElementById('bkBkUser'), pw = document.getElementById('bkBkPass'),
+        go = document.getElementById('bkBkGo'), msg = document.getElementById('bkBkMsg');
+    var setMsg = function (m, bad) { msg.textContent = m; msg.style.color = bad ? '#b91c1c' : '#065f46'; };
+    var sync = function () { var on = String(u.value || '').trim().length > 0 && String(pw.value || '').length > 0; go.disabled = !on; go.style.opacity = on ? '1' : '.45'; };
+    u.addEventListener('input', sync); pw.addEventListener('input', sync);
+    document.getElementById('bkBkX2').onclick = function () { ov.remove(); };
+    go.onclick = async function () {
+      go.disabled = true; go.style.opacity = '.45';
+      try {
+        setMsg('⏳ بتأكد بيانات الأدمن…');
+        var cfg = await fetch('BookClac-settings.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
+        var adm = cfg && cfg.admin;
+        if (!adm || !adm.hash) throw new Error('مفيش إعدادات أدمن في الموقع');
+        if (String(u.value || '').trim() !== String(adm.username || '').trim()) throw new Error('اسم الأدمن مش صح');
+        var okPass = await window.bkVerifyAdminPass(pw.value, adm);
+        if (!okPass) throw new Error('الباسورد مش صح');
+        ov.remove();
+        restore(sha, label);
+      } catch (e) {
+        setMsg('⚠️ ' + (e && e.message ? e.message : e), true);
+        go.disabled = false; go.style.opacity = '1';
+      }
+    };
+  }
+
   function fmt(d) {
     try {
       var x = new Date(d);
@@ -7794,7 +7841,7 @@ mktbPaintBadge();
         '<button type="button" data-restore="' + it.sha + '" data-lbl="' + fmt(it.date) + '" style="border:0;border-radius:10px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 12px;cursor:pointer">رجّع دي</button></div>';
     }).join('');
     box.querySelectorAll('[data-restore]').forEach(function (b) {
-      b.onclick = function () { restore(b.getAttribute('data-restore'), b.getAttribute('data-lbl')); };
+      b.onclick = function () { askAdmin(b.getAttribute('data-restore'), b.getAttribute('data-lbl')); };
     });
   }
 
