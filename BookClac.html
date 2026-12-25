@@ -7357,7 +7357,7 @@ mktbPaintBadge();
 '<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
           '<button type="button" id="bkNiImgClose" title="إغلاق الصورة" style="border:0;background:#f1f5f9;color:#475569;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">✕</button>' +
                   '</div>' +
-        '<div id="bkNiImgBody" style="height:40vh;overflow:hidden;background:#eef2f6;touch-action:none;-webkit-overflow-scrolling:touch">' +
+        '<div id="bkNiImgBody" style="height:25vh;overflow:hidden;background:#eef2f6;touch-action:none;-webkit-overflow-scrolling:touch">' +
           '<div id="bkNiImgWrap" style="transform-origin:0 0;will-change:transform"></div>' +
         '</div>' +
       '</div>' +
@@ -7391,7 +7391,7 @@ mktbPaintBadge();
               '</div>' +
             '</div>' +
             '<div style="margin-top:7px">' +
-              '<div style="font-size:10.5px;font-weight:900;color:#0f766e">فرق الرصيد (حسابنا − المورد)</div>' +
+              '<div style="font-size:10.5px;font-weight:900;color:#0f766e">إجمالي فرق الرصيد (حسابنا − المورد)</div>' +
               '<div style="display:flex;gap:6px;align-items:stretch;margin-top:3px">' +
                 '<input id="bkBalDiff" readonly style="flex:1;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;direction:ltr;text-align:left;background:#f8fafc;color:#0f172a">' +
                 '<button type="button" id="bkDiffBtn" style="flex:0 0 auto;border:0;border-radius:9px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:0 12px;cursor:pointer">📄 عرض الفرق</button>' +
@@ -8273,7 +8273,7 @@ mktbPaintBadge();
       if (rows) rows.style.display = 'none';
       if (mb) { mb.textContent = '\u2750'; mb.title = 'رجّع لنص النافذة'; }
     } else {
-      if (b) b.style.height = '40vh';
+      if (b) b.style.height = '25vh';
       if (rows) rows.style.display = '';
       if (mb) { mb.textContent = '\u26f6'; mb.title = 'تكبير الصورة'; }
     }
@@ -8419,7 +8419,7 @@ mktbPaintBadge();
     if (rows) { rows.style.display = ''; rows.style.maxHeight = ''; }
     IMG.big = false;
     var mb = document.getElementById('bkNiImgMax'); if (mb) { mb.textContent = '\u26f6'; mb.title = 'تكبير الصورة'; }
-    var b = imgBody(); if (b) b.style.height = '40vh';
+    var b = imgBody(); if (b) b.style.height = '25vh';
     imgBtn('👁 الصورة');
   }
   function wireImg() {
