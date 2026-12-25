@@ -8403,9 +8403,12 @@ mktbPaintBadge();
     b.type = 'button';
     b.title = 'قفل الأدمن';
     b.textContent = '🔒';
-    b.style.cssText = 'position:fixed;bottom:16px;left:240px;z-index:9990;width:46px;height:46px;border-radius:50%;border:0;background:#334155;color:#fff;font-size:19px;line-height:46px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer';
+    b.className = 'bkadm-circ';
+    b.style.cssText = 'border:0;cursor:pointer;background:#334155;color:#fff;font-size:18px;line-height:1;';
     b.onclick = lockNow;
-    document.body.appendChild(b);
+    /* نحطه في نفس صف الأزرار المستديرة جنب المفتاح (مش عايم لوحده) */
+    var row = document.getElementById('bkTopBarCircles');
+    (row || document.body).appendChild(b);
   }
   setInterval(mountLock, 1500);
   document.addEventListener('DOMContentLoaded', mountLock);
@@ -8420,7 +8423,7 @@ mktbPaintBadge();
   var CUSTOMER = ['PrntBtn'];
   var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn',
                  'bkNewInvBtn', 'bkLastBtn', 'bkUpBtn', 'bkPasteBtn', 'bkCodeBtn', 'bkCardBtn', 'bkCamBtn'];
-  var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn'];
+  var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn', 'bkLockBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
   function inn() { return document.getElementById('bkTopBarIn'); }
   function move(el, box) { if (el && el.parentNode !== box) box.appendChild(el); }
