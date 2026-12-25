@@ -3706,7 +3706,7 @@ function bkHBarBind() {
                 }
 
                 originalExcelData = built.buffer;
-                try { await bkInboxSaveSnapshot(built.columnName); } catch (eSnap) { console.warn('snapshot', eSnap); }
+                try { if (typeof window.bkInboxSaveSnapshot === 'function') await window.bkInboxSaveSnapshot(built.columnName); } catch (eSnap) { console.warn('snapshot', eSnap); }
                 bkMarkNewItemsSaved();
                 try { bkPendingClear(); } catch (ePC) {}
                 BK_NEW_ITEMS = [];
@@ -9724,6 +9724,8 @@ mktbPaintBadge();
     var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     await bkGhPut('invoices/' + src + '.saved.json', b64, 'saved invoice ' + src + ' → ' + colName);
   }
+  /* اللقطة بتتنادى من كود الحفظ اللي في بلوك تاني — لازم تبقى متاحة على window */
+  try { window.bkInboxSaveSnapshot = bkInboxSaveSnapshot; } catch (eExp) {}
   function applySnapshot(txt) {
     var j = null;
     try { j = JSON.parse(txt); } catch (e) { bkUpStatus('⚠️ اللقطة مش JSON سليم.'); return; }
