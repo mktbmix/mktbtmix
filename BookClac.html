@@ -8204,7 +8204,16 @@ function bkResetView() {
   if (sel) sel.value = 'grade';
   try { if (typeof changeClassification === 'function') changeClassification('grade'); } catch (e2) {}
   try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e3) { window.scrollTo(0, 0); }
-  var msg = 'تمت إعادة الضبط — أصناف السلة لسه موجودة زي ما هي';
+  var cartN = 0;
+  try { var arr = JSON.parse(localStorage.getItem('mktb_cart') || '[]'); if (Array.isArray(arr)) cartN = arr.length; } catch (eC) {}
+  try {
+    var badge = document.querySelector('.pnav-basket .bcount');
+    if (badge && badge.style.display !== 'none' && badge.textContent) {
+      var bn = parseInt(String(badge.textContent).replace(/[^0-9]/g, ''), 10);
+      if (!isNaN(bn) && bn > cartN) cartN = bn;
+    }
+  } catch (eB) {}
+  var msg = (cartN > 0) ? 'تمت إعادة الضبط — أصناف السلة لسه موجودة زي ما هي' : 'تمت إعادة الضبط';
   try {
     if (typeof bkToast === 'function') { bkToast(msg, 'ok', 4000); }
     else { throw new Error('no bkToast'); }
