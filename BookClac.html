@@ -210,6 +210,17 @@
         .book-admin-gate label{display:flex;align-items:center;gap:6px;cursor:pointer;background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:6px 10px;font-weight:bold;color:#333;}
         .book-admin-gate input{width:16px;height:16px;cursor:pointer;}
         .btn-action{padding:10px 18px;border-radius:10px;font-weight:bold;font-size:15px;border:none;cursor:pointer;color:white;display:flex;align-items:center;gap:6px;box-shadow:0 2px 4px rgba(0,0,0,0.1);transition:0.2s;}
+        /* ===== شريط علوي واحد: اختيار التصنيف للجميع + زراير الإدارة للأدمن ===== */
+        #bkTopBar{position:fixed;top:0;left:0;right:0;height:52px;z-index:9994;background:#f8fafc;border-bottom:1.5px solid #cbd5e1;box-shadow:0 2px 8px rgba(15,23,42,.10);}
+        #bkTopBarIn{height:52px;display:flex;align-items:center;gap:7px;padding:0 9px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;white-space:nowrap;direction:rtl;scrollbar-width:none;}
+        #bkTopBarIn::-webkit-scrollbar{height:0;display:none;}
+        #bkTopBar .combo-box{flex:0 0 auto;height:38px;min-height:38px;padding:0 10px;font-size:13.5px;border-radius:11px;margin:0;border:1.5px solid #16a34a;background:#fff;color:#166534;font-weight:900;}
+        #bkTopBar .btn-action{flex:0 0 auto;height:38px;padding:0 12px;font-size:13px;border-radius:11px;white-space:nowrap;box-shadow:none;}
+        #bkTopBar .bkadm-circ{position:static !important;flex:0 0 auto;width:38px !important;height:38px !important;min-width:38px;border-radius:50%;line-height:38px !important;font-size:17px !important;padding:0 !important;box-shadow:none !important;margin:0 !important;}
+        body.bk-topbar{padding-top:52px !important;}
+        body.bk-topbar:not(.vertical-header-mode) .top-header{top:52px !important;}
+        body.bk-editing #bkTopBar{display:none !important;}
+        @media print{ #bkTopBar{display:none !important;} body.bk-topbar{padding-top:0 !important;} }
         .btn-print{background:#059669;}
         .btn-print:hover{background:#047857;}
         .btn-save-excel{background:#d97706;}
@@ -587,6 +598,8 @@ body .category-body{touch-action:auto !important;}
         </div>
     </div>
 
+    <div id="bkTopBar"><div id="bkTopBarIn"></div></div>
+
     <div class="sub-bar">
         <button class="scroll-arrow-btn" onclick="scrollColumns('right')">&lt;</button>
         <div class="sub-bar-center">
@@ -643,19 +656,12 @@ body .category-body{touch-action:auto !important;}
         <input type="number" id="extraDiscountInput" min="0" step="0.01" value="2" placeholder="خصم إضافي %" oninput="calculateTotals()" style="display:none; width:105px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
         <input type="text" id="invoiceColumnNameInput" placeholder="اسم عمود فاتورة الشراء" style="display:none; width:170px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
 
-        <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:none;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
+        <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:flex;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
         <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">💾 حفظ على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
         <button id="editItemBtn" class="btn-action" style="background:#0891b2; display:none;" onclick="bkEditItemBtnClick()">✏️ تعديل صنف</button>
         <button id="clearPendingBtn" class="btn-action" style="background:#b91c1c; display:none;" onclick="bkClearPendingBtnClick()">🗑️ مسح الأصناف المعلقة</button>
-        <span id="bkPayBox" style="display:none; align-items:center; gap:6px;">
-            <span style="font-weight:800; font-size:12px; color:#047857;">💳 دفعة:</span>
-            <input id="bkPayAmount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="المبلغ" style="width:92px; padding:6px 8px; border:1.5px solid #16a34a; border-radius:8px; font-weight:800; text-align:center;">
-            <select id="bkPayInvoice" onchange="bkPayInvoiceChanged()" style="padding:6px 8px; border:1.5px solid #16a34a; border-radius:8px; font-weight:800; max-width:150px;"></select>
-            <button type="button" class="btn-action" style="background:#0f766e;" onclick="bkRecordPayment()">سجّل الدفعة</button>
-            <span style="font-weight:800; font-size:12px; color:#475569;">الرصيد الحالي: <b id="bkBalanceVal" style="color:#b91c1c;">—</b></span>
-        </span>
     </div>
 
     <div id="bkPendingNote" style="display:none; max-width:1400px; margin:0 auto 12px auto; padding:10px 14px; background:#fff7ed; border:2px solid #f59e0b; border-radius:10px; color:#92400e; font-size:13px; font-family:'Cairo',sans-serif;"></div>
@@ -878,7 +884,6 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 document.getElementById('loadExcelBtn').style.display = 'flex';
                 document.getElementById('saveExcelBtn').style.display = 'flex';
                 document.getElementById('saveSiteBtn').style.display = 'flex';
-                document.getElementById('invoiceColumnNameInput').style.display = 'block';
                 document.getElementById('PrntBtn').style.display = 'flex';
                 document.getElementById('addItemBtn').style.display = 'flex';
                 var eib = document.getElementById('editItemBtn'); if (eib) eib.style.display = 'flex';
@@ -8051,6 +8056,58 @@ mktbPaintBadge();
 })();
 </script>
 
+
+<script id="bktopbar-js">
+/* ===== الشريط العلوي الواحد: اختيار الصف الدراسي للجميع + زراير الإدارة للأدمن ===== */
+(function () {
+  var SEL = 'comboBox_1';
+  var ALWAYS = ['comboBox_1', 'PrntBtn'];
+  var ACTIONS = ['saveExcelBtn', 'saveSiteBtn', 'editItemBtn', 'addItemBtn', 'clearPendingBtn'];
+  var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn'];
+  function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
+  function inn() { return document.getElementById('bkTopBarIn'); }
+
+  function place() {
+    var box = inn();
+    if (!box) return;
+    document.body.classList.add('bk-topbar');
+    var i, el;
+    for (i = 0; i < ALWAYS.length; i++) {
+      el = document.getElementById(ALWAYS[i]);
+      if (el && el.parentNode !== box) box.appendChild(el);
+    }
+    if (!admin()) {
+      var order0 = ALWAYS.slice();
+      for (i = 0; i < order0.length; i++) {
+        el = document.getElementById(order0[i]);
+        if (el && el.parentNode === box) box.appendChild(el);
+      }
+      return;
+    }
+    for (i = 0; i < ACTIONS.length; i++) {
+      el = document.getElementById(ACTIONS[i]);
+      if (!el) continue;
+      if (el.parentNode !== box) box.appendChild(el);
+      if (el.style.position === 'fixed') el.style.position = 'static';
+    }
+    for (i = 0; i < CIRCLES.length; i++) {
+      el = document.getElementById(CIRCLES[i]);
+      if (!el) continue;
+      if (el.parentNode !== box) box.appendChild(el);
+      el.classList.add('bkadm-circ');
+    }
+    /* الترتيب: التصنيف، زراير الشغل، دواير الأدمن */
+    var order = ALWAYS.concat(ACTIONS, CIRCLES);
+    for (i = 0; i < order.length; i++) {
+      el = document.getElementById(order[i]);
+      if (el && el.parentNode === box) box.appendChild(el);
+    }
+  }
+  setInterval(place, 900);
+  document.addEventListener('DOMContentLoaded', place);
+  window.__bkPlaceTopBar = place;
+})();
+</script>
 </body>
 
 </html>
