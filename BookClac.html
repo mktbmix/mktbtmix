@@ -7857,6 +7857,7 @@ mktbPaintBadge();
     if (ci) {
       var applyCode = function () { NV.invCode = String(ci.value || '').trim(); NV.colName = buildColName(NV.rows, []); var sub = document.querySelector('.bkNiSub'); if (sub) { var s2 = NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + NV.colName + '»'; sub.innerHTML = sub.innerHTML.replace(/«[^»]*»/, '«' + NV.colName + '»'); } };
       ci.addEventListener('change', applyCode);
+      ci.addEventListener('input', applyCode);   /* الموبايل: الاسم يتحدّث وانت بتكتب، مش بعد ما تسيب الخانة */
       ci.addEventListener('blur', applyCode);
     }
     var cs = document.getElementById('bkNiCodeSwitch');
