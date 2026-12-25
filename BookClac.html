@@ -878,6 +878,9 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
         }
 
         function handlePriceTypeChange(checkbox) {
+            if (checkbox.checked && isAuthorizedForPurchase && window.bkApplyAdminUI) {
+                try { window.bkApplyAdminUI(true); } catch (eAU2) {}
+            }
             if (checkbox.checked && !isAuthorizedForPurchase && window.bkAdminAutoUnlock && window.bkAdminAutoUnlock()) {
                 isAuthorizedForPurchase = true;
                 try { window.bkApplyAdminUI(true); } catch (eAU) {}
@@ -8386,6 +8389,7 @@ mktbPaintBadge();
 
   function lockNow() {
     window.bkAdminForget();
+    try { isAuthorizedForPurchase = false; } catch (eAU3) {}
     var c = document.getElementById('priceTypeCheckbox');
     if (c) c.checked = false;
     try { window.bkApplyAdminUI(false); } catch (e) {}
