@@ -672,7 +672,7 @@ body .category-body{touch-action:auto !important;}
         <button id="loadExcelBtn" class="btn-action" style="background:#059669; display:none;" onclick="loadExcelFile()">📁 تحميل ملف</button>
         <input type="file" id="excel-file-input" style="display: none;" accept=".xlsx, .xls">
         
-        <button id="bkReloadBtn" class="btn-action" style="background:#4b5563;" onclick="window.location.reload()">🔄 إعادة ضبط</button>
+        <button id="bkReloadBtn" class="btn-action" style="background:#4b5563;" onclick="bkResetView()">🔄 إعادة ضبط</button>
         
         <select id="comboBox_1" class="combo-box" onchange="changeClassification(this.value)">
             <option value="grade">الصف الدراسي</option>
@@ -5763,6 +5763,13 @@ mktbPaintBadge();
 
   /* البحث شغّال؟ أعِد الفلترة بالتصنيف الجديد */
   window.__bkSearchRefresh = function () { if (!Q) return false; applyFilter(); return true; };
+  /* تصفير البحث من برّه (زرار «إعادة ضبط») */
+  window.__bkClearSearch = function () {
+    Q = '';
+    var qi = document.getElementById('bkStandQ'); if (qi) qi.value = '';
+    var cc = document.getElementById('bkStandCnt'); if (cc) cc.textContent = '';
+    return true;
+  };
 
   function cardPriceDom(c){
     var el = c.querySelector('.discount-price') || c.querySelector('.old-price');
@@ -8187,6 +8194,18 @@ mktbPaintBadge();
   setTimeout(initFold, 1200);
   window.__bkPlaceTopBar = place;
 })();
+</script>
+
+<script id="bkreset-js">
+/* ===== «إعادة ضبط»: يرجّع العميل يختار من الأول (تصنيف + بحث) ===== */
+function bkResetView() {
+  try { if (window.__bkClearSearch) window.__bkClearSearch(); } catch (e1) {}
+  var sel = document.getElementById('comboBox_1');
+  if (sel) sel.value = 'grade';
+  try { if (typeof changeClassification === 'function') changeClassification('grade'); } catch (e2) {}
+  try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e3) { window.scrollTo(0, 0); }
+}
+window.bkResetView = bkResetView;
 </script>
 </body>
 
