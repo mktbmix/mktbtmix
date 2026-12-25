@@ -234,6 +234,14 @@
         #bkTopBar #bkFactBtn{background:#b91c1c;}
         #bkTopBar #bkBkBtn{background:#7c3aed;}
         #bkTopBar #invRevBtn{background:#0f172a;}
+        @media (max-width:520px){
+          #bkTopBar{padding:0 8px;margin:8px auto 2px auto;}
+          #bkTopBarIn{grid-template-columns:repeat(4,1fr);gap:7px;padding:8px 8px 10px 8px;}
+          #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{font-size:11px;height:46px !important;min-height:46px;padding:2px 4px;}
+          #bkTopBar .combo-box{grid-column:span 2;font-size:12px;}
+          #bkTopBar #PrntBtn{grid-column:span 2;}
+          #bkTopBar .bkadm-circ{width:44px !important;min-width:44px !important;height:44px !important;min-height:44px;font-size:17px !important;}
+        }
         @media print{ #bkTopBar{display:none !important;} }
         .btn-print{background:#059669;}
         .btn-print:hover{background:#047857;}
