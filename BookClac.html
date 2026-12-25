@@ -8229,6 +8229,9 @@ mktbPaintBadge();
     }
     var sw = switchCells();
     for (i = 0; i < sw.length; i++) {
+      var isViewSwitch = !!sw[i].querySelector('.bkseg[data-key="hideCards"]');
+      if (isViewSwitch && !admin()) { sw[i].style.display = 'none'; continue; }
+      sw[i].style.display = '';
       if (sw[i].parentNode !== box) box.appendChild(sw[i]);
       list.push(sw[i]);
     }
