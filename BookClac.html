@@ -7365,7 +7365,7 @@ mktbPaintBadge();
 '<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
           '<button type="button" id="bkNiImgClose" title="إغلاق الصورة" style="border:0;background:#f1f5f9;color:#475569;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">✕</button>' +
                   '</div>' +
-        '<div id="bkNiImgBody" style="height:33vh;overflow:hidden;background:#eef2f6;touch-action:none;-webkit-overflow-scrolling:touch">' +
+        '<div id="bkNiImgBody" style="height:auto;overflow:hidden;background:transparent;padding:0;touch-action:none;-webkit-overflow-scrolling:touch">' +
           '<div id="bkNiImgWrap" style="transform-origin:0 0;will-change:transform"></div>' +
         '</div>' +
       '</div>' +
@@ -8264,16 +8264,17 @@ mktbPaintBadge();
   function renderImgPage() {
     if (!IMG.doc) return;
     var w = imgWrap(); if (!w) return;
-    w.innerHTML = '<canvas id="bkNiImgCv" style="display:block;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.18)"></canvas>';
+    w.innerHTML = '<canvas id="bkNiImgCv" style="display:block;background:#fff;width:100%;height:auto"></canvas>';
     var cv = document.getElementById('bkNiImgCv');
     IMG.doc.getPage(IMG.page).then(function (p) {
       var base = p.getViewport({ scale: 1 });
       var bw = (imgBody() || {}).clientWidth || 340;
-      var sc = Math.min(2.2, (bw / base.width) * 1.15);
+      var sc = Math.min(2.2, (bw / base.width));
       var vp = p.getViewport({ scale: sc });
       cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
       p.render({ canvasContext: cv.getContext('2d'), viewport: vp });
-      IMG.z = fitZ(); IMG.tx = 0; IMG.ty = 0; applyT();
+      IMG.z = 1; IMG.tx = 0; IMG.ty = 0; applyT();
+      try { var bb = imgBody(); if (bb) bb.scrollTop = 0; } catch (eSB) {}
       var pg = document.getElementById('bkNiImgPage'); if (pg) pg.textContent = IMG.page + ' / ' + IMG.pages;
     });
   }
@@ -8285,7 +8286,7 @@ mktbPaintBadge();
       if (rows) rows.style.display = 'none';
       if (mb) { mb.textContent = '\u2750'; mb.title = 'رجّع لنص النافذة'; }
     } else {
-      if (b) b.style.height = '33vh';
+      if (b) b.style.height = 'auto';
       if (rows) rows.style.display = '';
       if (mb) { mb.textContent = '\u26f6'; mb.title = 'تكبير الصورة'; }
     }
