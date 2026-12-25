@@ -7766,7 +7766,8 @@ mktbPaintBadge();
 (function () {
   var OWNER = 'mktbmix', REPO = 'mktbtmix', BR = 'main';
   var SHEET = 'BookClac.xlsx';
-  var DROP = ['offersGhToken', 'bkInboxToken', 'bkInboxRepo', 'bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart'];
+  var KEEP = { offersGhToken: 1, bkInboxToken: 1, bkInboxRepo: 1 };
+  var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart'];
   function tok() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
   function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + tok(), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
   function api(path) { return 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path; }
@@ -7865,8 +7866,7 @@ mktbPaintBadge();
       '<div style="font-weight:900;font-size:16px;color:#b91c1c;margin-bottom:6px">🏭 استعادة بيانات المصنع</div>' +
       '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:9px;font-size:12px;font-weight:800;color:#991b1b;line-height:1.8;margin-bottom:10px">' +
         '⚠️ تحذير: العملية دي مش بترجع.<br>هيتفضّى كل الأسعار والكميات من ملف الأكسيل (بعد الخصم، خصم الناشر، سعر الشراء، سعر الغلاف، فرق صورة الفاتورة، وكل أعمدة الفواتير)، وهتترجع بيانات البرنامج في المتصفح فاضية (الأسعار المعتمدة، آخر فاتورة، رصيد الفروق، الإعدادات).<br>' +
-        'اللي هيفضل: كود الصنف، لقب العمود، اسم الصنف، دار النشر، المادة، الصف الدراسي.<br>' +
-        '⚠️ ومفتاح الحفظ ومفتاح الفواتير هيتمسحوا كمان — خد نسخة منهم من زرار «🔑 عرض المفاتيح» قبل ما تكمّل، وإلا هتحتاج تسجّلهم من جديد.<br>' +
+        'اللي هيفضل: كود الصنف، لقب العمود، اسم الصنف، دار النشر، المادة، الصف الدراسي، ومفتاح الحفظ ومفتاح الفواتير (المفاتيح مش بتتمسح).<br>' +
         'وهتتاخد نسخة احتياطية من الملف قبل المسح وتظهر في قائمة «↩️».' +
       '</div>' +
       '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">اسم الأدمن</div>' +
