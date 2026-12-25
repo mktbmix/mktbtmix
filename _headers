@@ -1,0 +1,13 @@
+# Cache rules for the site.
+# GitHub Pages ignores this file (it always answers with its own 10-minute cache),
+# so on mktbmix.github.io these rules do nothing. They take effect if the same
+# files are served by Cloudflare Pages or any host that reads _headers.
+
+/images/*
+  Cache-Control: public, max-age=604800
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
