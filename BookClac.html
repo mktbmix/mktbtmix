@@ -8137,7 +8137,7 @@ mktbPaintBadge();
       var prg = { total: gv('bkTotTotal'), disc: gv('bkTotDisc'), net: gv('bkTotNet') };
       if (!isFinite(inv.total) && !isFinite(inv.disc) && !isFinite(inv.net)) {
 
-        box.innerHTML = '<span style="color:#94a3b8;font-weight:800">اكتب أرقام الفاتورة (الإجمالي/خصم 2%/الصافي) فوق عشان أقارنها بالبرنامج وأملّي مربعات الفرق.</span>';
+        box.innerHTML = '<span style="color:#94a3b8;font-weight:800">—</span>';
         return;
       }
       var money = function (n) { return bkFmt(n); };
