@@ -7265,6 +7265,15 @@ mktbPaintBadge();
             '<label style="flex:1;font-size:11px;font-weight:900;color:#334155">رصيد سابق<input id="bkTotPrev" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left"></label>' +
           '</div>' +
           '<label style="display:block;font-size:11px;font-weight:900;color:#b91c1c">المتبقي<input id="bkTotRest" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #fecaca;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left;background:#fef2f2;color:#b91c1c"></label>' +
+          '<div style="margin-top:8px;border-top:1px dashed #99f6e4;padding-top:7px">' +
+            '<div style="font-size:10.5px;font-weight:900;color:#0f766e;margin-bottom:4px">🧾 أرقام الفاتورة اللي في الصورة</div>' +
+            '<div style="display:flex;gap:5px">' +
+              '<label style="flex:1;font-size:9.5px;font-weight:900;color:#334155">إجمالي الفاتورة<input id="bkInvTotTotal" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px;font-family:inherit;font-weight:900;font-size:11.5px;margin-top:2px;direction:ltr;text-align:left"></label>' +
+              '<label style="flex:1;font-size:9.5px;font-weight:900;color:#334155">خصم الفاتورة<input id="bkInvTotDisc" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px;font-family:inherit;font-weight:900;font-size:11.5px;margin-top:2px;direction:ltr;text-align:left"></label>' +
+              '<label style="flex:1;font-size:9.5px;font-weight:900;color:#334155">صافي الفاتورة<input id="bkInvTotNet" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px;font-family:inherit;font-weight:900;font-size:11.5px;margin-top:2px;direction:ltr;text-align:left"></label>' +
+            '</div>' +
+            '<div id="bkInvTotNotes" style="font-size:10.5px;font-weight:900;line-height:1.85;color:#334155;margin-top:5px">—</div>' +
+          '</div>' +
           '<div style="font-size:10px;font-weight:800;color:#64748b;margin-top:5px">الصافي = الإجمالي − الخصم، والمتبقي = الصافي − المدفوع. المتبقي = الصافي − المدفوع (رصيد سابق للعرض فقط).</div>' +
         '</div>' +
       '</div>' +
@@ -7628,9 +7637,10 @@ mktbPaintBadge();
     }, true);
     setTimeout(bkDiffNotes, 0);
     setTimeout(bkSyncCombos, 0);
-    ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); });
-    ov.addEventListener('change', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); });
+    ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); });
+    ov.addEventListener('change', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); });
     setTimeout(bkRowsTotals, 0);
+    setTimeout(function () { try { bkInvTotFill(); bkInvTotNotes(); } catch (eT) {} }, 0);
 
     function rowOf(el) { var r = el.closest('.bkNiRow'); return r ? NV.rows[Number(r.getAttribute('data-i'))] : null; }
 
@@ -7815,6 +7825,68 @@ mktbPaintBadge();
       var net = tot - disc, rest = net - paid;
       N.value = bkFmt(net); R.value = bkFmt(rest);
       NV.totals = { total: bkFmt(tot), disc: bkFmt(disc), net: bkFmt(net), paid: bkFmt(paid), prev: bkFmt(prev), rest: bkFmt(rest) };
+      try { bkInvTotNotes(); } catch (eN) {}
+    }
+    /* أرقام الفاتورة المطبوعة في الصورة: بنلمّها من سطور الفاتورة */
+    function bkScanInvoiceTotals(lines) {
+      var out = {};
+      var numOf = function (t) {
+        var m = String(t || '').match(/\d[\d.,]*/g);
+        if (!m) return NaN;
+        var best = NaN;
+        m.forEach(function (x) {
+          var v = parseFloat(String(x).replace(/,/g, ''));
+          if (isFinite(v) && (!isFinite(best) || v > best)) best = v;
+        });
+        return best;
+      };
+      (lines || []).forEach(function (ln) {
+        var t = String(ln || '').replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/\s+/g, ' ').trim();
+        if (!t) return;
+        if (!isFinite(out.net) && /(^|\s)(الصافي|صافي)(\s|:|$)/.test(t)) { var v1 = numOf(t); if (isFinite(v1)) { out.net = v1; return; } }
+        if (!isFinite(out.disc) && /(^|\s)(الخصم|خصم)(\s|:|$)/.test(t) && !/صافي/.test(t)) { var v2 = numOf(t); if (isFinite(v2)) { out.disc = v2; return; } }
+        if (!isFinite(out.total) && /(الاجمالي|الإجمالي|اجمالي|إجمالي)/.test(t) && !/صافي/.test(t)) { var v3 = numOf(t); if (isFinite(v3)) { out.total = v3; return; } }
+      });
+      return out;
+    }
+    function bkInvTotFill() {
+      var it = NV.invTotals || {};
+      var set = function (id, v) { var e = document.getElementById(id); if (e && (e.value === '' || e.value == null) && isFinite(v)) e.value = bkFmt(v); };
+      set('bkInvTotTotal', it.total); set('bkInvTotDisc', it.disc); set('bkInvTotNet', it.net);
+    }
+    function bkInvTotNotes() {
+      var box = document.getElementById('bkInvTotNotes');
+      if (!box) return;
+      var gv = function (id) { var e = document.getElementById(id); var v = parseFloat(String(e ? e.value : '').replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : NaN; };
+      var inv = { total: gv('bkInvTotTotal'), disc: gv('bkInvTotDisc'), net: gv('bkInvTotNet') };
+      var prg = { total: gv('bkTotTotal'), disc: gv('bkTotDisc'), net: gv('bkTotNet') };
+      if (!isFinite(inv.total) && !isFinite(inv.disc) && !isFinite(inv.net)) {
+        box.innerHTML = '<span style="color:#94a3b8;font-weight:800">اكتب أرقام الفاتورة (الإجمالي/الخصم/الصافي) فوق عشان أقارنها بالبرنامج وأقولك الفرق.</span>';
+        return;
+      }
+      var money = function (n) { return bkFmt(n); };
+      var rows = [['الإجمالي', inv.total, prg.total], ['الخصم', inv.disc, prg.disc], ['الصافي', inv.net, prg.net]];
+      var out = [], anyDiff = false, anyCmp = false;
+      rows.forEach(function (r) {
+        if (!isFinite(r[1]) || !isFinite(r[2])) return;
+        anyCmp = true;
+        var d = Math.round((r[2] - r[1]) * 100) / 100;
+        if (Math.abs(d) < 0.005) {
+          out.push('<div style="color:#047857">✔ ' + r[0] + ': مطابق (' + money(r[1]) + ')</div>');
+        } else {
+          anyDiff = true;
+          var sign = d > 0 ? '+' : '−';
+          out.push('<div style="color:#b91c1c">⚠ ' + r[0] + ': الفاتورة ' + money(r[1]) + ' — البرنامج ' + money(r[2]) + ' — الفرق ' + sign + money(Math.abs(d)) + '</div>');
+        }
+      });
+      if (!anyCmp) {
+        box.innerHTML = '<span style="color:#94a3b8;font-weight:800">اكتب أرقام الفاتورة فوق عشان أقارنها.</span>';
+        return;
+      }
+      var head = anyDiff
+        ? '<div style="color:#b91c1c;font-weight:900">فيه فرق بين البرنامج والفاتورة — راجع الأسعار/الكميات قبل الحفظ:</div>'
+        : '<div style="color:#047857;font-weight:900">البرنامج مطابق لفاتورة الصورة ✔</div>';
+      box.innerHTML = head + out.join('');
     }
     (function () {
       var t = document.getElementById('bkTotTotal'), d = document.getElementById('bkTotDisc'), p = document.getElementById('bkTotPaid');
@@ -9435,6 +9507,7 @@ mktbPaintBadge();
     }
     file.arrayBuffer().then(function (buf) { NV.buf = buf; return pdfLines(buf); }).then(function (lines) {
       NV.lines = lines;
+      NV.invTotals = bkScanInvoiceTotals(lines);
       var rows = [];
       lines.forEach(function (ln) {
         var r = parseLine(ln);
