@@ -3602,6 +3602,17 @@ function bkHBarBind() {
             });
         }
         async function bkSaveHiddenFile(keys) {
+            var text0 = JSON.stringify({ updated: new Date().toISOString(), hidden: keys }, null, 2) + '\n';
+            var drv = null;
+            try { drv = (window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()) ? window.bkDrive : null; } catch (eR) { drv = null; }
+            if (drv) {
+                var res0 = await new Promise(function (res) {
+                    try { drv.post('publishFile', { path: BK_HIDDEN_PATH, b64: b64bytes(new TextEncoder().encode(text0)), message: 'صفحة الكتب: قايمة الأصناف المخفية' }, res); }
+                    catch (eP) { res({ ok: false, error: String(eP) }); }
+                });
+                if (res0 && res0.ok) return { ok: true };
+                return { ok: false, message: (res0 && (res0.error || res0.message)) || 'النشر على الموقع فشل' };
+            }
             var token = ghToken();
             if (!token) return { ok: false, message: 'مفيش مفتاح حفظ على الجهاز ده' };
             var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + BK_HIDDEN_PATH;
@@ -3610,7 +3621,7 @@ function bkHBarBind() {
                 'Accept': 'application/vnd.github+json',
                 'Content-Type': 'application/json'
             };
-            var text = JSON.stringify({ updated: new Date().toISOString(), hidden: keys }, null, 2) + '\n';
+            var text = text0;
             var bytes = new TextEncoder().encode(text);
             var sha = null;
             var metaResp = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
@@ -8081,10 +8092,7 @@ mktbPaintBadge();
 <script id="bkkeys-js">
 /* ===== عرض المفاتيح (أدمن فقط) ===== */
 (function () {
-  var KEYS = [
-    { k: 'offersGhToken', label: 'مفتاح الحفظ', hint: 'بيحفظ أسعار الأصناف في ملف الأكسيل' },
-    { k: 'bkInboxToken',  label: 'مفتاح الفواتير', hint: 'بيقرا فواتير الشراء من مستودع الفواتير' }
-  ];
+  var KEYS = [];   /* مفيش مفاتيح جيت هب على الجهاز — البيانات كلها على الدرايف */
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function isAdmin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
   function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -8162,22 +8170,16 @@ mktbPaintBadge();
     if (pub) pub.onclick = function () {
       var psay = function (t, bad) { pmsg.textContent = t; pmsg.style.color = bad ? '#b91c1c' : '#065f46'; };
       if (!window.bkDrive.ready()) { psay('سجّل الرابط والمفتاح الأول', true); return; }
-      var gh = get('offersGhToken');
-      if (!gh) { psay('⚠️ مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده — سجّله الأول', true); return; }
-      pub.disabled = true; psay('⏳ بجهّز المفتاح…');
-      window.bkDrive.post('setGithubToken', { token: gh }, function (o1) {
-        if (!o1 || !o1.ok) { pub.disabled = false; psay('⚠️ ' + ((o1 && o1.error) || 'المفتاح مش مقبول'), true); return; }
-        psay('⏳ بنشر الشيت وبيانات المتجر…');
-        window.bkDrive.post('publishAll', {}, function (o2) {
-          pub.disabled = false;
-          if (!o2 || !o2.ok) {
-            var why = (o2 && o2.error) || (o2 && o2.sheet && o2.sheet.error) || (o2 && o2.store && o2.store.error) || (o2 && o2.backup && o2.backup.error) || 'النشر فشل';
-            psay('⚠️ ' + why, true);
-            return;
-          }
-          var sh = o2.sheet || {}, st = o2.store || {}, bk = o2.backup || {};
-          psay('✅ الشيت (' + Math.round((sh.size || 0) / 1024) + ' كيلو) + ' + (st.count || 0) + ' ملف بيانات' + (bk.ok ? ' + آخر نسخة احتياطية' : '') + ' — كوميت ' + String(sh.commit || '').slice(0, 7));
-        });
+      pub.disabled = true; psay('⏳ بنشر الشيت وبيانات المتجر…');
+      window.bkDrive.post('publishAll', {}, function (o2) {
+        pub.disabled = false;
+        if (!o2 || !o2.ok) {
+          var why = (o2 && o2.error) || (o2 && o2.sheet && o2.sheet.error) || (o2 && o2.store && o2.store.error) || (o2 && o2.backup && o2.backup.error) || 'النشر فشل';
+          psay('⚠️ ' + why, true);
+          return;
+        }
+        var sh = o2.sheet || {}, st = o2.store || {}, bk = o2.backup || {};
+        psay('✅ الشيت (' + Math.round((sh.size || 0) / 1024) + ' كيلو) + ' + (st.count || 0) + ' ملف بيانات' + (bk.ok ? ' + آخر نسخة احتياطية' : '') + ' — كوميت ' + String(sh.commit || '').slice(0, 7));
       });
     };
     if (cp) cp.onclick = function () {
@@ -8309,7 +8311,7 @@ mktbPaintBadge();
     ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:430px;max-height:92vh;overflow:auto;padding:14px">' +
       '<div style="font-weight:900;font-size:16px;color:#0f172a;margin-bottom:6px">🔑 المفاتيح والاتصال</div>' +
       '<div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:9px;font-size:11.5px;font-weight:800;color:#115e59;line-height:1.8;margin-bottom:10px">' +
-        'المفاتيح دي بتخلي البرنامج يقرا ويكتب على جيت هب. انسخهم وخزّنهم في مكان آمن — اللي معاه المفتاح يقدر يعدّل الملفات. النافذة دي بتظهر في وضع الأدمن بس.' +
+        'البيانات كلها (الشيت والفواتير والنسخ الاحتياطية) بقت على جوجل درايف — مفيش مفاتيح جيت هب على الجهاز. اللي محتاج تسجله هنا حاجة واحدة بس: رابط الدرايف ومفتاحه، وده اللي بيخلي البرنامج يقرا ويكتب. النافذة دي بتظهر في وضع الأدمن بس.' +
       '</div>' +
       body +
       '<button type="button" id="bkKeysX" style="width:100%;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:11px;min-height:44px;cursor:pointer">إغلاق</button>' +
