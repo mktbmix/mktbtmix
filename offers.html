@@ -4434,6 +4434,27 @@ function nbPick(sel){
   for(var j=0;j<imgs.length;j++) io.observe(imgs[j]);
 })();
 </script>
+<script id="hash-anchor-js">
+(function(){
+  function jump(){
+    var h=location.hash; if(!h||h.length<2) return;
+    var el=document.getElementById(h.slice(1)); if(!el) return;
+    var r=el.getBoundingClientRect();
+    var m=parseFloat(getComputedStyle(el).scrollMarginTop)||0;
+    if(Math.abs(r.top-m)<4) return;
+    try{ el.scrollIntoView(); }catch(e){}
+  }
+  var stop=false;
+  ['touchstart','wheel','keydown','mousedown'].forEach(function(ev){
+    window.addEventListener(ev,function(){stop=true;},{passive:true,once:true});
+  });
+  document.addEventListener('DOMContentLoaded',function(){ if(!stop) jump(); });
+  window.addEventListener('load',function(){
+    if(stop) return; jump();
+    [250,700,1500,2500,4000,6000].forEach(function(d){ setTimeout(function(){ if(!stop) jump(); }, d); });
+  });
+})();
+</script>
 </body>
 
             </html>
