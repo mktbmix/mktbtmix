@@ -7502,6 +7502,7 @@ mktbPaintBadge();
         if (Math.abs(df2) < 0.005) { box2.textContent = '0.00'; box2.style.color = '#047857'; box2.style.background = '#ecfdf5'; box2.style.borderColor = '#99f6e4'; }
         else { box2.textContent = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2); box2.style.color = '#b91c1c'; box2.style.background = '#fef2f2'; box2.style.borderColor = '#fecaca'; }
       }
+      try { bkBalCalc(); } catch (eBal2) {}
       /* الإجمالي الكبير يتحدّث لوحده مع أي تعديل — إلا لو المستخدم كتبه بإيده */
       if (!NV.totManual) {
         var gt = 0;
