@@ -3788,11 +3788,23 @@ function bkHBarBind() {
                 if (!built.ok) { bkToast(built.message, 'warn', 14000); return; }
 
                 if (useDrive) {
-                    var dres = await new Promise(function (res) {
-                        try { window.bkDrive.post('writeSheet', { b64: b64bytes(built.buffer) }, res); }
-                        catch (eD) { res({ ok: false, error: String(eD) }); }
-                    });
+                    var dpost2 = function (op, params) {
+                        return new Promise(function (res) {
+                            try { window.bkDrive.post(op, params || {}, res); }
+                            catch (eD) { res({ ok: false, error: String(eD) }); }
+                        });
+                    };
+                    var dres = await dpost2('writeSheet', { b64: b64bytes(built.buffer) });
                     if (!dres || !dres.ok) throw new Error('الدرايف: ' + ((dres && dres.error) || 'الحفظ فشل'));
+                    /* بعد الحفظ على الدرايف: ننشر على الموقع عشان العميل يشوف التحديث */
+                    try {
+                        var pub = await dpost2('publishSheet', {});
+                        if (!pub.ok && String(pub.error || '').indexOf('مفتاح') >= 0) {
+                            var ghTok = ghToken();
+                            if (ghTok) { await dpost2('setGithubToken', { token: ghTok }); pub = await dpost2('publishSheet', {}); }
+                        }
+                        window.__bkPubResult = pub;
+                    } catch (ePub) { window.__bkPubResult = { ok: false, error: String(ePub) }; }
                 } else {
                 var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_XLSX_PATH;
                 var headers = {
@@ -3848,7 +3860,15 @@ function bkHBarBind() {
                     var dd = window.__bkColDedup;
                     if (dd && dd.asked) dedupMsg = ' | ⚠️ الكود «' + String(dd.asked).replace(/^شراء\s*/, '') + '» مسجّل قبل كده، فالعمود اتحفظ باسم «' + dd.used + '»';
                 } catch (eDD) {}
-                bkToast('اتحدّث على الموقع ✅ — عمود ' + built.columnName + ' اتحفظ في ملف الأكسيل' + dedupMsg + (coverMsg ? ' | ' + coverMsg : ''), 'ok', 18000);
+                var savedMsg;
+                if (useDrive) {
+                    var pr = window.__bkPubResult || {};
+                    savedMsg = pr.ok ? 'اتحفظ على الدرايف واتنشر على الموقع ✅ — عمود '
+                                     : 'اتحفظ على الدرايف ✅ (الموقع هيتحدّث من زرار ☁️ نشر) — عمود ';
+                } else {
+                    savedMsg = 'اتحدّث على الموقع ✅ — عمود ';
+                }
+                bkToast(savedMsg + built.columnName + ' اتحفظ في ملف الأكسيل' + dedupMsg + (coverMsg ? ' | ' + coverMsg : ''), 'ok', 18000);
             } catch (err) {
                 if (err && err.message === 'auth') {
                     setGhToken('');
