@@ -7105,12 +7105,12 @@ mktbPaintBadge();
   /* ---------- بانل المراجعة ---------- */
   var CSS = '' +
     '#bkNiOv{position:fixed;inset:0;background:rgba(15,23,42,.30);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:10px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif}' +
-    '#bkNiBox{background:#fff;border:1px solid #c5b8c3;border-radius:12px;max-width:450px;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.22);margin:auto;overflow:hidden}' +
+    '#bkNiBox{background:#fff;border:1px solid #c5b8c3;border-radius:12px;max-width:450px;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.22);margin:auto;overflow:hidden;height:calc(100vh - 16px);display:flex;flex-direction:column}' +
     '.bkNiTop{background:#ecfdf5;border-bottom:1.5px solid #b7e0c3;padding:11px 12px}' +
     '.bkNiTtl{font-weight:900;font-size:16px;color:#065f46;display:flex;align-items:center;gap:7px}' +
     '.bkNiX{margin-inline-start:auto;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #cbd5e1;color:#64748b;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
     '.bkNiSub{font-size:12px;color:#475569;font-weight:700;margin-top:5px;line-height:1.7}' +
-    '.bkNiBody{padding:12px 11px;max-height:58vh;overflow:auto;background:#dde3eb}' +
+    '.bkNiBody{padding:12px 11px;max-height:none;flex:1 1 auto;min-height:0;overflow:auto;background:#dde3eb}' +
     '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:8px;padding:3px 5px;margin-bottom:5px;display:grid;grid-template-columns:repeat(101,minmax(0,1fr));position:relative;gap:2px 3px;align-items:center;font-size:10px;max-width:100%;overflow:hidden}' +
     '.bkNiRow:hover{border-color:#10b981}' +
     '.bkNiRow .bkNiHead{display:contents}' +
@@ -7201,6 +7201,87 @@ mktbPaintBadge();
     if (m) { var g = m[1] + m[2]; if (grs.indexOf(g) !== -1) out.grade = g; }
     return out;
   }
+  function bindComboLP(root) {
+    var els = root.querySelectorAll('.bkComboLP');
+    for (var i = 0; i < els.length; i++) {
+      (function (el) {
+        var t = null, sx = 0, sy = 0;
+        var clear = function () { if (t) { clearTimeout(t); t = null; } };
+        var fire = function () {
+          var sel = el.parentElement.querySelector('select');
+          if (!sel) return;
+          var opts = Array.prototype.map.call(sel.options, function (o) { return o.value; }).filter(function (v) { return v !== ''; });
+          var title = el.parentElement.getAttribute('title') || 'اختار';
+          bkPickList(title, opts, sel.value, function (v) {
+            sel.value = v;
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+        };
+        var down = function (ev) {
+          var p = ev.touches ? ev.touches[0] : ev;
+          sx = p.clientX; sy = p.clientY;
+          clear();
+          t = setTimeout(function () { t = null; fire(); }, 480);
+        };
+        var move = function (ev) {
+          var p = ev.touches ? ev.touches[0] : ev;
+          if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) clear();
+        };
+        var up = function () { clear(); };
+        el.addEventListener('touchstart', down, { passive: true });
+        el.addEventListener('touchmove', move, { passive: true });
+        el.addEventListener('touchend', up, { passive: true });
+        el.addEventListener('touchcancel', up, { passive: true });
+        el.addEventListener('mousedown', down);
+        el.addEventListener('mousemove', move);
+        el.addEventListener('mouseup', up);
+        el.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); });
+        el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      })(els[i]);
+    }
+  }
+  /* مربعات الأرقام: الضغطة العادية ما تفتحش الكيبورد — الضغطة المطولة بس */
+  function bindNumLP(root) {
+    var els = root.querySelectorAll('input[data-k="pubPrice"],input[data-k="covPrice"],input[data-k="qty"],input[data-k="discPct"]');
+    for (var i = 0; i < els.length; i++) {
+      (function (el) {
+        el.setAttribute('readonly', 'readonly');
+        el.setAttribute('inputmode', 'none');
+        var t = null, sx = 0, sy = 0;
+        var clear = function () { if (t) { clearTimeout(t); t = null; } };
+        var unlock = function () {
+          el.removeAttribute('readonly');
+          el.setAttribute('inputmode', 'decimal');
+          try { el.focus(); el.select(); } catch (e0) {}
+        };
+        var down = function (ev) {
+          var p = ev.touches ? ev.touches[0] : ev;
+          sx = p.clientX; sy = p.clientY;
+          clear();
+          t = setTimeout(function () { t = null; unlock(); }, 480);
+        };
+        var move = function (ev) {
+          var p = ev.touches ? ev.touches[0] : ev;
+          if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) clear();
+        };
+        var up = function () { clear(); };
+        el.addEventListener('touchstart', down, { passive: true });
+        el.addEventListener('touchmove', move, { passive: true });
+        el.addEventListener('touchend', up, { passive: true });
+        el.addEventListener('touchcancel', up, { passive: true });
+        el.addEventListener('mousedown', down);
+        el.addEventListener('mousemove', move);
+        el.addEventListener('mouseup', up);
+        el.addEventListener('blur', function () {
+          el.setAttribute('readonly', 'readonly');
+          el.setAttribute('inputmode', 'none');
+        });
+        el.addEventListener('click', function (ev) {
+          if (el.hasAttribute('readonly')) { ev.preventDefault(); try { el.blur(); } catch (e1) {} }
+        });
+      })(els[i]);
+    }
+  }
   function comboHtml(id, label, val, options, idx) {
     if (NV.editingNew && NV.editingNew.idx === idx && NV.editingNew.key === id) {
       return '<label class="bkNiCombo" title="' + label + '"><input class="bkNiIn" data-k="newName" data-for="' + id + '" data-idx="' + idx + '" placeholder="' + label + ' الجديدة" autofocus></label>';
@@ -7212,7 +7293,8 @@ mktbPaintBadge();
     });
     if (val && options.indexOf(String(val)) === -1) html += '<option value="' + esc(val) + '" selected>' + esc(val) + '</option>';
     html += '<option value="__new">＋ جديد…</option>';
-    return '<label class="bkNiCombo" title="' + label + '"><select data-k="' + id + '">' + html + '</select></label>';
+    return '<label class="bkNiCombo" title="' + label + '" style="position:relative"><select data-k="' + id + '" style="pointer-events:none">' + html + '</select>' +
+      '<span class="bkComboLP" data-lp="' + id + '" data-lpi="' + idx + '" style="position:absolute;inset:0;border-radius:7px"></span></label>';
   }
 
   function uniq(arr) {
@@ -7369,13 +7451,13 @@ mktbPaintBadge();
 '<span style="display:flex;align-items:center;gap:3px;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:11px;padding:2px 4px">' +
           '<span style="font-size:9.5px;font-weight:900;color:#047857;padding:0 2px">ارتفاع</span>' +
           '<button type="button" id="bkNiImgPctMinus" title="تصغير ارتفاع الصورة" style="border:0;background:#fff;color:#065f46;border-radius:8px;min-width:30px;height:28px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 0 0 1px #a7f3d0 inset">−</button>' +
-          '<span id="bkNiImgPctLbl" style="font-size:11.5px;font-weight:900;color:#065f46;min-width:34px;text-align:center">33%</span>' +
+          '<span id="bkNiImgPctLbl" style="font-size:11.5px;font-weight:900;color:#065f46;min-width:34px;text-align:center">25%</span>' +
           '<button type="button" id="bkNiImgPctPlus" title="تكبير ارتفاع الصورة" style="border:0;background:#fff;color:#065f46;border-radius:8px;min-width:30px;height:28px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 0 0 1px #a7f3d0 inset">+</button>' +
           '</span>' +
           '<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
           '<button type="button" id="bkNiImgClose" title="إغلاق الصورة" style="border:0;background:#f1f5f9;color:#475569;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">✕</button>' +
                   '</div>' +
-        '<div id="bkNiImgBody" style="height:33vh;overflow:hidden;background:#fff;padding:0;touch-action:none;-webkit-overflow-scrolling:touch">' +
+        '<div id="bkNiImgBody" style="height:25vh;overflow:hidden;background:#fff;padding:0;touch-action:none;-webkit-overflow-scrolling:touch">' +
           '<div id="bkNiImgWrap" style="transform-origin:0 0;will-change:transform"></div>' +
         '</div>' +
       '</div>' +
@@ -7429,6 +7511,8 @@ mktbPaintBadge();
       '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button></div></div></div>';
     document.body.appendChild(ov);
     NV.dom = ov;
+    try { bindComboLP(ov); } catch (eLP) {}
+    try { bindNumLP(ov); } catch (eNL) {}
     try {
       if (prevScroll) { var nb2 = document.querySelector('#bkNiOv .bkNiBody'); if (nb2) nb2.scrollTop = prevScroll; }
       if (prevImgOpen) setTimeout(function () {
@@ -8286,7 +8370,7 @@ mktbPaintBadge();
     IMG.doc.getPage(IMG.page).then(function (p) {
       var base = p.getViewport({ scale: 1 });
       var bw = (imgBody() || {}).clientWidth || 340;
-      var sc = Math.min(2.2, (bw / base.width));
+      var sc = Math.min(4, (bw / base.width) * 2.5);
       var vp = p.getViewport({ scale: sc });
       cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
       p.render({ canvasContext: cv.getContext('2d'), viewport: vp });
@@ -8470,9 +8554,9 @@ mktbPaintBadge();
     imgBtn('👁 الصورة');
   }
   function bkImgPct() {
-    var v = 33;
+    var v = 25;
     try { var raw = localStorage.getItem('bkImgPct'); if (raw != null && raw !== '') v = parseFloat(raw); } catch (e) {}
-    if (!isFinite(v)) v = 33;
+    if (!isFinite(v)) v = 25;
     return Math.max(15, Math.min(90, Math.round(v)));
   }
   function bkImgSetPct(v) {
