@@ -8068,7 +8068,7 @@ mktbPaintBadge();
         var df = Math.round((pb - comp) * 100) / 100;
         if (Math.abs(df) < 0.005) continue;
         var sheetName = '';
-        try { var it = findItem({ name: nm, pubName: (el.querySelector('[data-k="pub"]') || {}).value || '', gradeName: (el.querySelector('[data-k="grade"]') || {}).value || '' }); sheetName = it ? String(it.rawName || '') : ''; } catch (eS) {}
+        try { var it = findItem({ name: nm, pubName: (el.querySelector('[data-k="pub"]') || {}).value || '', gradeName: (el.querySelector('[data-k="grade"]') || {}).value || '' }); sheetName = it ? String(it.rawName || '') : ''; if (!cd && it) cd = String(it.itemCode || '').trim(); } catch (eS) {}
         rows.push({ code: cd, inv: nm, sheet: sheetName, price: pb, diff: df, qty: qb });
         total += df * qb;
       }
