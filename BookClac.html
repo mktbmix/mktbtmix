@@ -248,6 +248,7 @@
           #bkTopBar{padding:0 8px;margin:8px auto 2px auto;}
           #bkTopBarIn{gap:6px;padding:8px 8px 10px 8px;}
           #bkTopBar .combo-box{font-size:11.5px !important;}
+        #bkTopBarIn > #comboBox_1, #bkTopBarIn > #bkReloadBtn, #bkTopBarIn > #PrntBtn, #bkTopBarIn > #clearPendingBtn{grid-column:span 2;}
           #bkTopBar #bkExtraCell{grid-column:span 2;}
         }
         @media print{ #bkTopBar{display:none !important;} }
@@ -8107,8 +8108,9 @@ mktbPaintBadge();
 <script id="bktopbar-js">
 /* ===== الشريط العلوي: خانات متساوية؛ التصنيف والطباعة للجميع، والباقي للأدمن ===== */
 (function () {
-  var ALWAYS = ['comboBox_1', 'PrntBtn', 'bkReloadBtn'];
-  var ACTIONS = ['loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn', 'clearPendingBtn',
+  /* الصف الأول: الصف الدراسي + إعادة ضبط — الصف التاني: طباعة + مسح المعلقة */
+  var ALWAYS = ['comboBox_1', 'bkReloadBtn'];
+  var ACTIONS = ['PrntBtn', 'clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn',
                  'bkNewInvBtn', 'bkLastBtn', 'bkUpBtn', 'bkPasteBtn', 'bkCodeBtn', 'bkCardBtn', 'bkCamBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
