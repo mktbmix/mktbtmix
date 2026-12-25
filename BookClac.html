@@ -7761,6 +7761,154 @@ mktbPaintBadge();
 })();
 </script>
 
+
+<script id="bkfactory-js">
+/* ===== استعادة بيانات المصنع: تفريغ الخلايا الرقمية + مسح بيانات البرنامج في المتصفح ===== */
+(function () {
+  var OWNER = 'mktbmix', REPO = 'mktbtmix', BR = 'main';
+  var SHEET = 'BookClac.xlsx';
+  var KEEP = { offersGhToken: 1, bkInboxToken: 1, bkInboxRepo: 1 };
+  var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart'];
+  function tok() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
+  function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + tok(), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
+  function api(path) { return 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path; }
+  function b64(u8) { var s = '', CH = 0x8000; for (var i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH)); return btoa(s); }
+  function isAdmin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
+  function say(el, m, bad) { if (el) { el.textContent = m; el.style.color = bad ? '#b91c1c' : '#065f46'; } }
+
+  /* تفريغ كل خانة رقمية (أو معادلة) وترك النصوص والتنسيق زي ما هي */
+  function clearNumericCells(xml) {
+    var n = 0;
+    var out = xml.replace(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g, function (cell) {
+      var open = cell.match(/^<c\b[^>]*?(?=\/?>)/);
+      var tag = open ? open[0] : '<c';
+      if (cell.indexOf('<is>') > -1) return cell;           /* نص داخلي: نسيبه */
+      var tm = tag.match(/\st="([^"]*)"/);
+      if (tm && /^(s|inlineStr|str|b|e)$/.test(tm[1])) return cell;  /* نص مشترك/بوليان: نسيبه */
+      if (!/<v>|<f>/.test(cell)) return cell;               /* فاضية أصلاً */
+      n++;
+      return tag.replace(/\s+t="[^"]*"/g, '') + '/>';
+    });
+    return { xml: out, count: n };
+  }
+
+  async function sheetPathMap(zip) {
+    var wb = await zip.file('xl/workbook.xml').async('string');
+    var rels = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+    var map = {}, relById = {};
+    rels.replace(/<Relationship\b[^>]*\/>/g, function (t) {
+      var id = (t.match(/Id="([^"]+)"/) || [])[1];
+      var tgt = (t.match(/Target="([^"]+)"/) || [])[1];
+      if (id && tgt) relById[id] = tgt.replace(/^\/?xl\//, '').replace(/^\//, '');
+      return t;
+    });
+    wb.replace(/<sheet\b[^>]*\/>/g, function (t) {
+      var nm = (t.match(/name="([^"]*)"/) || [])[1];
+      var rid = (t.match(/r:id="([^"]+)"/) || [])[1];
+      if (nm && rid && relById[rid]) map[nm] = 'xl/' + relById[rid].replace(/^xl\//, '');
+      return t;
+    });
+    return map;
+  }
+
+  window.__bkFactoryReset = async function (user, pass, statusEl) {
+    say(statusEl, '⏳ بتأكد بيانات الأدمن…');
+    var cfg = await fetch('BookClac-settings.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
+    var adm = cfg && cfg.admin;
+    if (!adm || !adm.hash) throw new Error('مفيش إعدادات أدمن في الموقع');
+    if (String(user || '').trim() !== String(adm.username || '').trim()) throw new Error('اسم الأدمن مش صح');
+    var okPass = await window.bkVerifyAdminPass(pass, adm);
+    if (!okPass) throw new Error('الباسورد مش صح');
+
+    say(statusEl, '⏳ باخد نسخة احتياطية قبل المسح…');
+    try { if (window.__bkBackupNow) await window.__bkBackupNow('قبل استعادة بيانات المصنع'); } catch (eB) { console.warn(eB); }
+
+    say(statusEl, '⏳ بفضّي خلايا الأسعار والكميات في الأكسيل…');
+    var raw = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
+    if (!raw.ok) throw new Error('مش قادر أقرا ملف الأكسيل (' + raw.status + ')');
+    var buf = new Uint8Array(await raw.arrayBuffer());
+    if (!window.JSZip) { try { await window.__bkLib('jszip'); } catch (e) {} }
+    if (!window.JSZip) throw new Error('مكتبة الضغط مش متاحة');
+    var zip = await JSZip.loadAsync(buf);
+    var map = await sheetPathMap(zip);
+    var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات', 'الإجماليات'];
+    var cleared = 0;
+    for (var i = 0; i < targets.length; i++) {
+      var nm = targets[i], pth = map[nm];
+      if (!pth) continue;
+      var f = zip.file(pth);
+      if (!f) continue;
+      var xml = await f.async('string');
+      var res = clearNumericCells(xml);
+      if (res.count) { zip.file(pth, res.xml); cleared += res.count; }
+    }
+    var out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+    var meta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+    var mj = meta.ok ? await meta.json() : null;
+    var body = { message: 'استعادة بيانات المصنع: تفريغ خلايا الأسعار والكميات', content: b64(out), branch: BR };
+    if (mj && mj.sha) body.sha = mj.sha;
+    var put = await fetch(api(SHEET), { method: 'PUT', headers: hdrs(), body: JSON.stringify(body) });
+    if (!put.ok) throw new Error('الكتابة فشلت (' + put.status + ')');
+
+    say(statusEl, '⏳ بفضّي بيانات البرنامج في المتصفح…');
+    DROP.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+
+    say(statusEl, '✅ تم — الصفحة هتتحدّث. خلايا اتفضّت: ' + cleared);
+    setTimeout(function () { location.reload(); }, 1800);
+  };
+
+  function openDlg() {
+    var ov = document.getElementById('bkFactOv');
+    if (ov) ov.remove();
+    ov = document.createElement('div');
+    ov.id = 'bkFactOv';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:99998;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
+    ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:430px;padding:14px">' +
+      '<div style="font-weight:900;font-size:16px;color:#b91c1c;margin-bottom:6px">🏭 استعادة بيانات المصنع</div>' +
+      '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:9px;font-size:12px;font-weight:800;color:#991b1b;line-height:1.8;margin-bottom:10px">' +
+        '⚠️ تحذير: العملية دي مش بترجع.<br>هيتفضّى كل الأسعار والكميات من ملف الأكسيل (بعد الخصم، خصم الناشر، سعر الشراء، سعر الغلاف، فرق صورة الفاتورة، وكل أعمدة الفواتير)، وهتترجع بيانات البرنامج في المتصفح فاضية (الأسعار المعتمدة، آخر فاتورة، رصيد الفروق، الإعدادات).<br>' +
+        'اللي هيفضل: كود الصنف، لقب العمود، اسم الصنف، دار النشر، المادة، الصف الدراسي، ومفتاح الحفظ ومفتاح الفواتير.<br>' +
+        'وهتتاخد نسخة احتياطية من الملف قبل المسح وتظهر في قائمة «↩️».' +
+      '</div>' +
+      '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">اسم الأدمن</div>' +
+      '<input id="bkFactUser" autocomplete="username" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;margin-bottom:7px">' +
+      '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">الباسورد</div>' +
+      '<input id="bkFactPass" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;margin-bottom:8px">' +
+      '<div id="bkFactMsg" style="font-size:11.5px;font-weight:900;color:#065f46;min-height:16px;margin-bottom:8px"></div>' +
+      '<div style="display:flex;gap:7px">' +
+      '<button type="button" id="bkFactGo" disabled style="flex:1;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:11px;opacity:.45">متأكد، امسح</button>' +
+      '<button type="button" id="bkFactX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إلغاء</button>' +
+      '</div></div>';
+    document.body.appendChild(ov);
+    var u = document.getElementById('bkFactUser'), pw = document.getElementById('bkFactPass'), go = document.getElementById('bkFactGo'), msg = document.getElementById('bkFactMsg');
+    var sync = function () { var on = String(u.value || '').trim().length > 0 && String(pw.value || '').length > 0; go.disabled = !on; go.style.opacity = on ? '1' : '.45'; };
+    u.addEventListener('input', sync); pw.addEventListener('input', sync);
+    document.getElementById('bkFactX').onclick = function () { ov.remove(); };
+    go.onclick = async function () {
+      go.disabled = true; go.style.opacity = '.45';
+      try { await window.__bkFactoryReset(u.value, pw.value, msg); }
+      catch (e) { say(msg, '⚠️ ' + (e && e.message ? e.message : e), true); go.disabled = false; go.style.opacity = '1'; }
+    };
+  }
+
+  function mountBtn() {
+    var b = document.getElementById('bkFactBtn');
+    if (!isAdmin()) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
+    if (b) return;
+    b = document.createElement('button');
+    b.id = 'bkFactBtn';
+    b.type = 'button';
+    b.title = 'استعادة بيانات المصنع';
+    b.textContent = '🏭';
+    b.style.cssText = 'position:fixed;bottom:16px;left:128px;z-index:9990;width:46px;height:46px;border-radius:50%;border:0;background:#b91c1c;color:#fff;font-size:20px;line-height:46px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer';
+    b.onclick = openDlg;
+    document.body.appendChild(b);
+  }
+  setInterval(mountBtn, 1500);
+  document.addEventListener('DOMContentLoaded', mountBtn);
+})();
+</script>
+
 </body>
 
 </html>
