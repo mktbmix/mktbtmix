@@ -22,6 +22,7 @@
 var MAX_BYTES = 40 * 1024 * 1024;
 var MAX_PER_DAY = 40;
 var TEMP_FOLDER_NAME = 'temp';
+var DEFAULT_SECRET = 'mktb-print-2026'; /* نفس القيمة اللي في print.html */
 var TZ = 'Africa/Cairo';
 
 function props_() { return PropertiesService.getScriptProperties(); }
@@ -56,7 +57,7 @@ function tempFolder_() {
 function setup() {
   var f = tempFolder_();
   if (!props_().getProperty('SECRET')) {
-    props_().setProperty('SECRET', Utilities.getUuid() + Utilities.getUuid());
+    props_().setProperty('SECRET', DEFAULT_SECRET);
   }
   var have = ScriptApp.getProjectTriggers().some(function (t) {
     return t.getHandlerFunction() === 'cleanup';
