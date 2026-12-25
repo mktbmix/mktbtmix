@@ -3728,7 +3728,7 @@ function bkHBarBind() {
                 var dedupMsg = '';
                 try {
                     var dd = window.__bkColDedup;
-                    if (dd && dd.asked) dedupMsg = ' | ⚠️ الكود «' + dd.asked + '» مسجّل قبل كده، فالعمود اتحفظ باسم «' + dd.used + '»';
+                    if (dd && dd.asked) dedupMsg = ' | ⚠️ الكود «' + String(dd.asked).replace(/^شراء\s*/, '') + '» مسجّل قبل كده، فالعمود اتحفظ باسم «' + dd.used + '»';
                 } catch (eDD) {}
                 bkToast('اتحدّث على الموقع ✅ — عمود ' + built.columnName + ' اتحفظ في ملف الأكسيل' + dedupMsg + (coverMsg ? ' | ' + coverMsg : ''), 'ok', 18000);
             } catch (err) {
