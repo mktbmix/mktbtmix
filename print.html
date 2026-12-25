@@ -1598,8 +1598,12 @@ function waUploadFile(file, grp){
     fr.onerror = function(){ reject(new Error('read')); };
     fr.onload = function(){
       var b64 = String(fr.result || '').split(',')[1] || '';
-      fetch(WA_UPLOAD, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify({secret:WA_UPLOAD_SECRET, name:file.name, mime:'application/pdf', data:b64, caption:waCaption(grp)})})
+      var form = new URLSearchParams();
+      form.set('secret', WA_UPLOAD_SECRET);
+      form.set('name', file.name);
+      form.set('mime', 'application/pdf');
+      form.set('data', b64);
+      fetch(WA_UPLOAD, {method:'POST', body: form})
         .then(function(r){ return r.json(); })
         .then(function(j){ if (j && j.ok && j.url) resolve(j.url); else reject(new Error((j && j.error) || 'upload-failed')); })
         .catch(reject);
