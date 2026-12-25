@@ -217,13 +217,13 @@
         #bkTopBarHead .t{flex:1;font-size:13.5px;font-weight:900;color:#0f172a;letter-spacing:.2px;}
         #bkTopBarHead .t b{font-weight:400;}
         #bkTopBarTgl{border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:10px;width:32px;height:32px;font-size:14px;font-weight:900;cursor:pointer;font-family:inherit;line-height:1;box-shadow:0 1px 2px rgba(15,23,42,.06);}
-        #bkTopBarIn{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;align-items:stretch;padding:10px 12px 12px 12px;}
+        #bkTopBarIn{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;padding:10px 12px 12px 12px;}
         #bkTopBarIn > *{transition:transform .08s ease, box-shadow .15s ease;}
         #bkTopBarIn > *:active{transform:scale(.97);}
-        #bkTopBarCircles{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;justify-items:center;align-items:center;padding-top:2px;}
+        #bkTopBarCircles{flex:1 1 100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;padding-top:4px;}
         #editToolsPanel.folded #bkTopBarIn{display:none;}
         #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{
-          width:100% !important;height:46px !important;min-height:46px;max-width:none !important;
+          flex:1 1 108px;min-width:96px;width:auto !important;height:46px !important;min-height:46px;max-width:none !important;
           border-radius:11px;font-size:12.5px;font-weight:900;line-height:1.2;
           display:flex !important;align-items:center;justify-content:center;text-align:center;
           white-space:normal;overflow-wrap:anywhere;padding:2px 6px;margin:0 !important;box-shadow:none;
@@ -237,10 +237,10 @@
         #bkTopBar #invRevBtn{background:#0f172a;}
         @media (max-width:520px){
           #bkTopBar{padding:0 8px;margin:8px auto 2px auto;}
-          #bkTopBarIn{grid-template-columns:repeat(4,1fr);gap:7px;padding:8px 8px 10px 8px;}
-          #bkTopBar .combo-box,#bkTopBar .btn-action,#bkTopBar .bkadm-circ{font-size:11px;height:46px !important;min-height:46px;padding:2px 4px;}
-          #bkTopBar .combo-box{grid-column:span 2;font-size:12px;}
-          #bkTopBar #PrntBtn{grid-column:span 2;}
+          #bkTopBarIn{gap:7px;padding:8px 8px 10px 8px;}
+          #bkTopBar .btn-action{flex:1 1 calc(25% - 7px);min-width:0;font-size:11px;height:46px !important;min-height:46px;padding:2px 4px;}
+          #bkTopBar .combo-box{flex:1 1 calc(50% - 4px);min-width:0;font-size:12px;height:46px !important;}
+          #bkTopBar #PrntBtn{flex:1 1 calc(50% - 4px);min-width:0;}
           #bkTopBar .bkadm-circ{width:44px !important;min-width:44px !important;height:44px !important;min-height:44px;font-size:17px !important;}
         }
         @media print{ #bkTopBar{display:none !important;} }
