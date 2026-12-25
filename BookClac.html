@@ -8026,6 +8026,74 @@ mktbPaintBadge();
   function isAdmin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
   function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
+  /* ===== ☁️ اتصال الدرايف — المكان الوحيد اللي بيتسجل منه الرابط والمفتاح ===== */
+  var DRIVE_URL_K = 'bkDriveUrl', DRIVE_KEY_K = 'bkDriveKey';
+  window.bkDrive = {
+    url: function () { return get(DRIVE_URL_K); },
+    key: function () { return get(DRIVE_KEY_K); },
+    ready: function () { return !!(get(DRIVE_URL_K) && get(DRIVE_KEY_K)); },
+    /* نداء للسكريبت: GET بيدعم JSONP فبيشتغل من غير مشاكل CORS */
+    call: function (op, params, cb) {
+      var u = get(DRIVE_URL_K), k = get(DRIVE_KEY_K);
+      if (!u || !k) { cb({ ok: false, error: 'مفيش اتصال متسجل' }); return; }
+      var name = 'bkDriveCb_' + Math.floor(Math.random() * 1e9);
+      var done = false;
+      var finish = function (o) { if (done) return; done = true; try { delete window[name]; } catch (e) {} if (sc && sc.parentNode) sc.parentNode.removeChild(sc); cb(o); };
+      window[name] = function (o) { finish(o || { ok: false, error: 'رد فاضي' }); };
+      var q = 'key=' + encodeURIComponent(k) + '&op=' + encodeURIComponent(op) + '&callback=' + name;
+      for (var key in (params || {})) q += '&' + encodeURIComponent(key) + '=' + encodeURIComponent(params[key]);
+      var sc = document.createElement('script');
+      sc.src = u + (u.indexOf('?') >= 0 ? '&' : '?') + q;
+      sc.onerror = function () { finish({ ok: false, error: 'مش قادر أوصل للسكريبت' }); };
+      document.body.appendChild(sc);
+      setTimeout(function () { finish({ ok: false, error: 'السكريبت ماردّش (مهلة ١٥ ثانية)' }); }, 15000);
+    }
+  };
+  function driveHtml() {
+    var u = get(DRIVE_URL_K), k = get(DRIVE_KEY_K), has = !!(u && k);
+    var inp = 'width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:monospace;font-size:11px;font-weight:700;text-align:left;background:#fff';
+    return '<div id="bkDriveBox" style="border:1.5px solid #93c5fd;border-radius:12px;padding:10px;margin-bottom:11px;background:#f5f9ff">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">' +
+        '<div style="font-size:13.5px;font-weight:900;color:#0f172a">☁️ اتصال الدرايف</div>' +
+        '<div id="bkDriveSt" style="font-size:10.5px;font-weight:900;color:' + (has ? '#b45309' : '#b91c1c') + '">' + (has ? 'متسجل — جرّب الاتصال' : 'مش متسجل') + '</div>' +
+      '</div>' +
+      '<div style="font-size:10.5px;font-weight:800;color:#64748b;line-height:1.7;margin-bottom:8px">الرابط والمفتاح في مكان واحد. ده المكان الوحيد اللي بيتسجل منه الاتصال.</div>' +
+      '<div style="font-size:10.5px;font-weight:900;color:#334155;margin-bottom:3px">رابط السكريبت (بينتهي بـ /exec)</div>' +
+      '<input id="bkDriveUrlIn" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/..../exec" value="' + esc(u) + '" style="' + inp + '">' +
+      '<div style="font-size:10.5px;font-weight:900;color:#334155;margin:7px 0 3px">المفتاح السري</div>' +
+      '<input id="bkDriveKeyIn" dir="ltr" autocomplete="off" spellcheck="false" placeholder="الصق المفتاح السري هنا" value="' + esc(k) + '" style="' + inp + '">' +
+      '<div style="display:flex;gap:7px;margin-top:8px">' +
+        '<button type="button" id="bkDriveSv" style="flex:1;border:0;border-radius:11px;background:#1d4ed8;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;min-height:42px;cursor:pointer">💾 حفظ</button>' +
+        '<button type="button" id="bkDriveTs" style="flex:1;border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;min-height:42px;cursor:pointer">🔌 اختبار الاتصال</button>' +
+      '</div>' +
+      '<div id="bkDriveMsg" style="font-size:11px;font-weight:900;color:#065f46;min-height:15px;margin-top:6px"></div>' +
+    '</div>';
+  }
+  function wireDrive() {
+    var ui = document.getElementById('bkDriveUrlIn'), ki = document.getElementById('bkDriveKeyIn');
+    var sv = document.getElementById('bkDriveSv'), ts = document.getElementById('bkDriveTs');
+    var msg = document.getElementById('bkDriveMsg'), st = document.getElementById('bkDriveSt');
+    if (!ui || !sv) return;
+    var say = function (t, bad) { msg.textContent = t; msg.style.color = bad ? '#b91c1c' : '#065f46'; };
+    sv.onclick = function () {
+      var u = String(ui.value || '').trim(), k = String(ki.value || '').trim();
+      if (!u || !k) { say('لازم الرابط والمفتاح الاتنين', true); return; }
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)) { say('الرابط شكله مش صح — لازم يبدأ بـ https://script.google.com/macros/s/ وينتهي بـ /exec', true); return; }
+      try { localStorage.setItem(DRIVE_URL_K, u); localStorage.setItem(DRIVE_KEY_K, k); } catch (e) { say('⚠️ المتصفح رفض يحفظ', true); return; }
+      st.textContent = 'متسجل — جرّب الاتصال'; st.style.color = '#b45309';
+      say('✅ اتسجل على الجهاز ده — دوس «اختبار الاتصال»');
+    };
+    ts.onclick = function () {
+      if (!window.bkDrive.ready()) { say('سجّل الرابط والمفتاح الأول', true); return; }
+      ts.disabled = true; say('⏳ بجرّب الاتصال…');
+      window.bkDrive.call('ping', {}, function (o) {
+        ts.disabled = false;
+        if (o && o.ok && o.pong) { st.textContent = 'متصل ✅'; st.style.color = '#065f46'; say('✅ الاتصال شغال — السكريبت ' + (o.version || '') + ' — الحساب: ' + (o.account || '')); }
+        else { st.textContent = 'مش متصل'; st.style.color = '#b91c1c'; say('⚠️ ' + ((o && o.error) || 'الاتصال فشل') + ' — اتأكد إن السكريبت منشور لـ Anyone وإن المفتاح صح', true); }
+      });
+    };
+  }
+
   function copyFallback(txt) {
     try {
       var ta = document.createElement('textarea');
@@ -8123,10 +8191,10 @@ mktbPaintBadge();
     var ov = document.createElement('div');
     ov.id = 'bkKeysOv';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
-    var body = '';
+    var body = driveHtml();
     for (var i = 0; i < KEYS.length; i++) body += rowHtml(KEYS[i]);
     ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:430px;max-height:92vh;overflow:auto;padding:14px">' +
-      '<div style="font-weight:900;font-size:16px;color:#0f172a;margin-bottom:6px">🔑 المفاتيح</div>' +
+      '<div style="font-weight:900;font-size:16px;color:#0f172a;margin-bottom:6px">🔑 المفاتيح والاتصال</div>' +
       '<div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:9px;font-size:11.5px;font-weight:800;color:#115e59;line-height:1.8;margin-bottom:10px">' +
         'المفاتيح دي بتخلي البرنامج يقرا ويكتب على جيت هب. انسخهم وخزّنهم في مكان آمن — اللي معاه المفتاح يقدر يعدّل الملفات. النافذة دي بتظهر في وضع الأدمن بس.' +
       '</div>' +
@@ -8136,6 +8204,7 @@ mktbPaintBadge();
     document.body.appendChild(ov);
     document.getElementById('bkKeysX').onclick = function () { ov.remove(); };
     for (var j = 0; j < KEYS.length; j++) wire(KEYS[j], ov);
+    wireDrive();
   }
 
   function mountBtn() {
@@ -8145,8 +8214,8 @@ mktbPaintBadge();
     b = document.createElement('button');
     b.id = 'bkKeysBtn';
     b.type = 'button';
-    b.title = 'عرض المفاتيح';
-    b.textContent = '🔑 عرض المفاتيح';
+    b.title = 'المفاتيح والاتصال';
+    b.textContent = '🔑 المفاتيح';
     b.style.cssText = 'position:fixed;bottom:16px;left:184px;z-index:9990;height:42px;border-radius:21px;border:0;background:#0f766e;color:#fff;font-family:Cairo,sans-serif;font-weight:900;font-size:12.5px;padding:0 13px;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap';
     b.onclick = openDlg;
     document.body.appendChild(b);
