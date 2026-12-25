@@ -6947,7 +6947,7 @@ mktbPaintBadge();
   var TOK = (function () { try { return localStorage.getItem('bkInboxToken') || localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } })();
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + TOK, 'Accept': 'application/vnd.github+json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
+  function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + (bkTok() || TOK), 'Accept': 'application/vnd.github+json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
 
   /* ---------- pdf.js ---------- */
   var pdfP = null;
@@ -6980,7 +6980,7 @@ mktbPaintBadge();
 
   /* ---------- GitHub (نفس المستودع اللي الصفحة بترفع عليه) ---------- */
   function ghList(path) {
-    if (!TOK) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    if (!(bkTok() || TOK)) return Promise.resolve({ ok: false, message: 'مفيش مفتاح — اضغط 📤 إعداد والصق مفتاح المستودع' });
     return fetch('https://api.github.com/repos/' + REPO + '/contents/' + path + '?ref=main&t=' + Date.now(), { headers: hdrs() })
       .then(function (r) {
         if (r.status === 404) return { ok: true, items: [] };
@@ -7001,8 +7001,8 @@ mktbPaintBadge();
   }
   function ghBytes(path) {
     /* الأسرع والمضمون للريبو الخاص: contents API بيرجّع البايتس مباشرة */
-    var T = bkTok();
-    if (!T) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    var T = bkTok() || TOK;
+    if (!T) return Promise.resolve({ ok: false, message: 'مفيش مفتاح — اضغط 📤 إعداد والصق مفتاح المستودع' });
     var url = 'https://api.github.com/repos/' + bkRepo() + '/contents/' + path + '?ref=main&t=' + Date.now();
     return fetch(url, { headers: { 'Authorization': 'Bearer ' + T, 'Accept': 'application/vnd.github.raw' } })
       .then(function (r) {
@@ -7024,8 +7024,8 @@ mktbPaintBadge();
   function bkTok() { try { return localStorage.getItem('bkInboxToken') || localStorage.getItem('offersGhToken') || TOK || ''; } catch (e) { return TOK || ''; } }
   function bkRepo() { try { return localStorage.getItem('bkInboxRepo') || REPO; } catch (e) { return REPO; } }
   function ghContent(path) {
-    var T = bkTok();
-    if (!T) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    var T = bkTok() || TOK;
+    if (!T) return Promise.resolve({ ok: false, message: 'مفيش مفتاح — اضغط 📤 إعداد والصق مفتاح المستودع' });
     return fetch('https://api.github.com/repos/' + bkRepo() + '/contents/' + path + '?ref=main&t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + T, 'Accept': 'application/vnd.github+json' } })
       .then(function (r) {
         if (r.status === 404) return { ok: false, missing: true };
@@ -7048,7 +7048,7 @@ mktbPaintBadge();
     return btoa(s);
   }
   function ghPut(path, b64, msg) {
-    if (!TOK) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    if (!(bkTok() || TOK)) return Promise.resolve({ ok: false, message: 'مفيش مفتاح — اضغط 📤 إعداد والصق مفتاح المستودع' });
     var api = 'https://api.github.com/repos/' + REPO + '/contents/' + path;
     return fetch(api + '?ref=main&t=' + Date.now(), { headers: hdrs() })
       .then(function (g) {
