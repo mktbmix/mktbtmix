@@ -8264,6 +8264,7 @@ mktbPaintBadge();
   function renderImgPage() {
     if (!IMG.doc) return;
     var w = imgWrap(); if (!w) return;
+    try { w.style.width = '100%'; w.style.margin = '0'; } catch (eW) {}
     w.innerHTML = '<canvas id="bkNiImgCv" style="display:block;background:#fff;width:100%;height:auto"></canvas>';
     var cv = document.getElementById('bkNiImgCv');
     IMG.doc.getPage(IMG.page).then(function (p) {
