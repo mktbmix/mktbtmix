@@ -2585,14 +2585,23 @@ function bkHBarBind() {
 
                 let requestedColumnName = String((document.getElementById('invoiceColumnNameInput') || {}).value || '').trim().replace(/\s+/g, ' ');
                 let newColumnName;
+                window.__bkColDedup = null;
                 if (requestedColumnName) {
-                    let alreadyExists = tableColumnNames.some(function (name) {
-                        return String(name || '').trim() === requestedColumnName;
-                    });
-                    if (alreadyExists) {
-                        return { ok: false, message: `⚠️ فيه عمود اسمه "${requestedColumnName}" موجود بالفعل في الملف، فمفيش أي حاجة هتتحفظ ومفيش أي بيانات هتتغير. غيّر الاسم وجرّب تاني.` };
+                    let existsName = function (nm) {
+                        return tableColumnNames.some(function (name) {
+                            return String(name || '').trim() === String(nm || '').trim();
+                        });
+                    };
+                    if (existsName(requestedColumnName)) {
+                        /* نفس الكود اتسجل قبل كده: نزوّد التاريخ والوقت عشان اسم العمود ما يتكررش */
+                        let cand = requestedColumnName + '-' + bkInvStamp();
+                        let kk = 2;
+                        while (existsName(cand)) { cand = requestedColumnName + '-' + bkInvStamp() + '-' + kk; kk++; }
+                        window.__bkColDedup = { asked: requestedColumnName, used: cand };
+                        newColumnName = cand;
+                    } else {
+                        newColumnName = requestedColumnName;
                     }
-                    newColumnName = requestedColumnName;
                 } else {
                     newColumnName = `شراء${maxNum + 1}-${bkInvStamp()}`;
                 }
@@ -3716,7 +3725,12 @@ function bkHBarBind() {
                 var nameInput = document.getElementById('invoiceColumnNameInput');
                 if (nameInput) nameInput.value = '';
                 var coverMsg = coverSummaryText(built);
-                bkToast('اتحدّث على الموقع ✅ — عمود ' + built.columnName + ' اتحفظ في ملف الأكسيل' + (coverMsg ? ' | ' + coverMsg : ''), 'ok', 15000);
+                var dedupMsg = '';
+                try {
+                    var dd = window.__bkColDedup;
+                    if (dd && dd.asked) dedupMsg = ' | ⚠️ الكود «' + dd.asked + '» مسجّل قبل كده، فالعمود اتحفظ باسم «' + dd.used + '»';
+                } catch (eDD) {}
+                bkToast('اتحدّث على الموقع ✅ — عمود ' + built.columnName + ' اتحفظ في ملف الأكسيل' + dedupMsg + (coverMsg ? ' | ' + coverMsg : ''), 'ok', 18000);
             } catch (err) {
                 if (err && err.message === 'auth') {
                     setGhToken('');
@@ -6857,10 +6871,11 @@ mktbPaintBadge();
         stamp = pad2(Number(mw[1])) + pad2(Number(mw[2])) + yy + '-' + pad2(Number(mw[3])) + mw[4];
       }
     }
-    /* الاسم في كل المسارات: شراء + كود الفاتورة + التاريخ + الوقت.
-       لو الكود فاضي: التاريخ والوقت بس من غير شرطة زيادة */
-    var lead = String(NV.invNo || code || '').trim();
-    return 'شراء' + (lead ? lead + '-' : '') + String(stamp).replace(/[^0-9-]/g, '');
+    /* الاسم في كل المسارات: «شراء + كود الفاتورة» بس.
+       لو الكود مش موجود خالص: التاريخ والوقت بدل ما الاسم يبقى فاضي */
+    var lead = String(code || NV.invNo || '').trim().replace(/^#\s*/, '');
+    if (!lead) return 'شراء' + String(stamp).replace(/[^0-9-]/g, '');
+    return 'شراء' + lead;
   }
 
   /* ---------- قراءة الـPDF ---------- */
