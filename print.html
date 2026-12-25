@@ -336,6 +336,9 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 #pcamBtn{margin-inline-start:auto;width:44px;height:44px;min-width:44px;border:0;border-radius:50%;background:#0f766e;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 9px rgba(15,118,110,.35);padding:0;}
 #pcamBtn:active{transform:scale(.95);}
 #pcamBtn svg{width:23px;height:23px;}
+#pcardBtn{margin-inline-start:8px;width:44px;height:44px;min-width:44px;border:0;border-radius:50%;background:#334155;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 9px rgba(51,65,85,.35);padding:0;}
+#pcardBtn:active{transform:scale(.95);}
+#pcardBtn svg{width:23px;height:23px;}
 #pcamInput{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;}
 #bkPhOv input[type=range]{accent-color:#0f766e;}
 </style>
@@ -348,7 +351,7 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 </div>
 <h1>🖨️ ارفع ملفاتك <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-4px;margin:0 2px;color:#16a34a" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="M6 11l6 6 6-6"/></svg> اعرف سعرك 🔚 ابعت لواتس المكتبة</h1>
 <section class="sec" id="secFiles">
-  <h2><span class="n">1</span> الملفات<button type="button" id="pcamBtn" aria-label="صوّر بالكاميرا" title="صوّر بالكاميرا"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h2.6L8.2 6h7.6l1.6 2.5H20a1.4 1.4 0 0 1 1.4 1.4v8.1A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18V9.9A1.4 1.4 0 0 1 4 8.5Z"/><circle cx="12" cy="13.8" r="3.5"/></svg></button><span class="pfolder-wrap"><button type="button" id="pfolderBtn" aria-label="اختيار مجلد" title="اختيار مجلد"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.4h7.4A2.5 2.5 0 0 1 21 9.9v7.6A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></button><span class="pfolder-lbl">اختيار مجلد</span></span><button type="button" id="pfoldBtn" aria-label="لصق رابط فيسبوك" title="لصق رابط فيسبوك"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="4.5" y="2.5" width="19" height="19" rx="5" fill="#1877F2"/><path d="M16.4 8.6h1.5V6.2h-2c-1.8 0-2.9 1.1-2.9 2.9v1.2h-1.8v2.3h1.8v6h2.5v-6h1.9l.4-2.3h-2.3V9.4c0-.5.3-.8.9-.8z" fill="#fff"/><circle cx="7.4" cy="19.2" r="5.4" fill="#fff" stroke="#1877F2" stroke-width="1.3"/><path d="M6.1 20.6a1.7 1.7 0 0 1 0-2.4l.9-.9a1.7 1.7 0 0 1 2.4 0" fill="none" stroke="#1877F2" stroke-width="1.35" stroke-linecap="round"/><path d="M8.7 17.3a1.7 1.7 0 0 1 0 2.4l-.9.9a1.7 1.7 0 0 1-2.4 0" fill="none" stroke="#1877F2" stroke-width="1.35" stroke-linecap="round"/></svg></button></h2>
+  <h2><span class="n">1</span> الملفات<button type="button" id="pcamBtn" aria-label="صوّر بالكاميرا" title="صوّر بالكاميرا"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h2.6L8.2 6h7.6l1.6 2.5H20a1.4 1.4 0 0 1 1.4 1.4v8.1A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18V9.9A1.4 1.4 0 0 1 4 8.5Z"/><circle cx="12" cy="13.8" r="3.5"/></svg></button><button type="button" id="pcardBtn" aria-label="صوّر وش وظهر بطاقة في صفحة واحدة" title="صوّر وش وظهر بطاقة في صفحة واحدة"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="4.8" width="18.8" height="14.4" rx="2.4"/><circle cx="8.4" cy="11" r="2.2"/><path d="M4.9 16.6c.6-1.7 2-2.6 3.5-2.6s2.9.9 3.5 2.6"/><path d="M14.6 9.4h4.2M14.6 12.4h4.2M14.6 15.4h2.6"/></svg></button><span class="pfolder-wrap"><button type="button" id="pfolderBtn" aria-label="اختيار مجلد" title="اختيار مجلد"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.4h7.4A2.5 2.5 0 0 1 21 9.9v7.6A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></button><span class="pfolder-lbl">اختيار مجلد</span></span><button type="button" id="pfoldBtn" aria-label="لصق رابط فيسبوك" title="لصق رابط فيسبوك"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="4.5" y="2.5" width="19" height="19" rx="5" fill="#1877F2"/><path d="M16.4 8.6h1.5V6.2h-2c-1.8 0-2.9 1.1-2.9 2.9v1.2h-1.8v2.3h1.8v6h2.5v-6h1.9l.4-2.3h-2.3V9.4c0-.5.3-.8.9-.8z" fill="#fff"/><circle cx="7.4" cy="19.2" r="5.4" fill="#fff" stroke="#1877F2" stroke-width="1.3"/><path d="M6.1 20.6a1.7 1.7 0 0 1 0-2.4l.9-.9a1.7 1.7 0 0 1 2.4 0" fill="none" stroke="#1877F2" stroke-width="1.35" stroke-linecap="round"/><path d="M8.7 17.3a1.7 1.7 0 0 1 0 2.4l-.9.9a1.7 1.7 0 0 1-2.4 0" fill="none" stroke="#1877F2" stroke-width="1.35" stroke-linecap="round"/></svg></button></h2>
   <div class="drop" id="drop">
     <div class="drop-row"><div class="drop-loaded" id="dropLoaded"></div><div class="drop-loaded" id="dropComing"></div></div>
     <div class="drop-prog" id="dropProg"><i id="dropProgFill"></i></div>
@@ -4684,6 +4687,58 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
   inp.type = 'file'; inp.id = 'pcamInput'; inp.accept = 'image/*';
   inp.setAttribute('capture', 'environment'); inp.multiple = true;
   document.body.appendChild(inp);
+
+  /* ===== 🪪 بطاقة: وش ثم ظهر → صفحة واحدة (الوش فوق والظهر تحت) ===== */
+  var pcardFront = null;
+  function pcardShoot(stage){
+    var i = document.getElementById('pcardInput');
+    if (!i) return;
+    i.value = '';
+    i.dataset.stage = stage;
+    pfToast(stage === 'front' ? 'صوّر وش البطاقة' : 'دلوقتي صوّر ظهر البطاقة', 6000);
+    i.click();
+  }
+  function pcardMake(files){
+    pfToast('⏳ بجهّز البطاقة…');
+    bkImagesToPdf(files, { mode: 'gray', sharpen: 55, bright: 0, contrast: 0, rot: 0, pair: true },
+      function (h) { pfToast(h); }, null).then(function (blob) {
+      pfToast(null);
+      pfSendPdf(blob, 'بطاقة-' + pfStamp() + '.pdf');
+      pfToast(files.length > 1 ? '✅ البطاقة اتضافت للطباعة — الوش فوق والظهر تحت' : '✅ اتضافت صورة واحدة — لو عايز الوش والظهر في صفحة واحدة جرّب تاني وصوّر الاتنين', 8000);
+    }).catch(function (err) {
+      pfToast('⚠️ مش عارف أجهّز البطاقة: ' + ((err && err.message) || ''), 9000, true);
+    });
+  }
+  (function () {
+    var cb = document.getElementById('pcardBtn');
+    if (cb) cb.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      pcardFront = null;
+      pcardShoot('front');
+    });
+    var ci = document.createElement('input');
+    ci.type = 'file'; ci.id = 'pcardInput'; ci.accept = 'image/*';
+    ci.setAttribute('capture', 'environment'); ci.multiple = false;
+    ci.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    ci.onchange = function () {
+      var fs = Array.prototype.slice.call(ci.files || []);
+      ci.value = '';
+      if (!fs.length) {
+        if (ci.dataset.stage === 'back' && pcardFront) { pcardMake([pcardFront]); pcardFront = null; }
+        else { pfToast(null); }
+        return;
+      }
+      if (ci.dataset.stage === 'front') {
+        pcardFront = fs[0];
+        setTimeout(function () { pcardShoot('back'); }, 500);
+        return;
+      }
+      var two = pcardFront ? [pcardFront, fs[0]] : [fs[0]];
+      pcardFront = null;
+      pcardMake(two);
+    };
+    document.body.appendChild(ci);
+  })();
 
   /* ===== اختيار مجلد صور → PDF واحد ===== */
   function pfToast(msg, ms, warn){
