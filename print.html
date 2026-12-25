@@ -1558,6 +1558,33 @@ var SHOP_WA = '201093393975';
 function waUA(){ return navigator.userAgent || ''; }
 function waIsAndroid(){ return /Android/i.test(waUA()); }
 function waNeedsChrome(){ return /SamsungBrowser|UCBrowser|Opera Mini|YaBrowser|MiuiBrowser/i.test(waUA()); }
+var WA_UPLOAD = ''; /* رابط Apps Script /exec بعد النشر */
+var WA_UPLOAD_SECRET = 'mktb-print-2026';
+function waUploadFile(file, grp){
+  if (!WA_UPLOAD) return Promise.reject(new Error('no-endpoint'));
+  return new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onerror = function(){ reject(new Error('read')); };
+    fr.onload = function(){
+      var b64 = String(fr.result || '').split(',')[1] || '';
+      fetch(WA_UPLOAD, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({secret:WA_UPLOAD_SECRET, name:file.name, mime:'application/pdf', data:b64, caption:waCaption(grp)})})
+        .then(function(r){ return r.json(); })
+        .then(function(j){ if (j && j.ok && j.url) resolve(j.url); else reject(new Error((j && j.error) || 'upload-failed')); })
+        .catch(reject);
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function waNoteLink(grp, file, link){
+  var html = '<b>الملف اترفع، ورابط التحميل اتبعت في رسالة واتساب.</b>'
+    + '<div class="wnfile">' + esc(file.name) + '</div>'
+    + '<div>لو الرابط مش ظاهر في الرسالة: <a href="' + esc(link) + '" target="_blank">تحميل الملف</a></div>'
+    + '<div>الرابط شغال يومين، وبعدها الملف بيتشال تلقائي.</div>'
+    + '<div class="wnrow"><button type="button" class="btn dark sm" data-wn="save">تحميل عندي كمان</button></div>';
+  waNoteShow(html, false);
+  waNoteWire(grp);
+}
 function waCanOfferChrome(){
   if (!waIsAndroid()) return false;
   if (waNeedsChrome()) return true;
@@ -1745,7 +1772,22 @@ function waShare(grp){
     waBuilt[grp.key] = built;
     var canFiles = false;
     try { canFiles = !!(navigator.share && navigator.canShare && navigator.canShare({ files:[file] })); } catch(e){ canFiles = false; }
-    if (waNeedsChrome() || !canFiles){
+    if (!canFiles){
+      if (WA_UPLOAD){
+        setStatus('info', 'جاري رفع الملف وتجهيز رابط التحميل…');
+        return waUploadFile(file, grp).then(function(link){
+          setStatus(null);
+          waOpenChat(built.caption + '\nرابط تحميل الملف: ' + link);
+          waNoteLink(grp, file, link);
+          return 'upload';
+        }).catch(function(){
+          setStatus(null);
+          waSaveFile(file);
+          waOpenChat(built.captionFallback);
+          waNoteFallback(grp, file, 'الرفع مش شغال دلوقتي، فالملف اتحمّل على جهازك — ابعته من 📎.', !!(navigator.share && navigator.canShare));
+          return 'fallback';
+        });
+      }
       waSaveFile(file);
       waOpenChat(built.captionFallback);
       setStatus(null);
