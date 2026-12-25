@@ -8205,6 +8205,19 @@ function bkResetView() {
   if (sel) sel.value = 'grade';
   try { if (typeof changeClassification === 'function') changeClassification('grade'); } catch (e2) {}
   try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e3) { window.scrollTo(0, 0); }
+  var msg = 'تمت إعادة الضبط — أصناف السلة لسه موجودة زي ما هي';
+  try {
+    if (typeof bkToast === 'function') { bkToast(msg, 'ok', 4000); }
+    else { throw new Error('no bkToast'); }
+  } catch (e4) {
+    try {
+      var t = document.createElement('div');
+      t.textContent = msg;
+      t.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:100001;background:#065f46;color:#fff;padding:11px 16px;border-radius:12px;font-family:Cairo,sans-serif;font-weight:900;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:92vw;text-align:center';
+      document.body.appendChild(t);
+      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 4000);
+    } catch (e5) {}
+  }
 }
 window.bkResetView = bkResetView;
 </script>
