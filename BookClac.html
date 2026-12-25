@@ -6977,7 +6977,8 @@ mktbPaintBadge();
       if (exCell && exInp) {
         if (exInp.parentNode !== exCell) exCell.appendChild(exInp);
         d.appendChild(exCell);
-        exCell.style.display = (exInp.style.display === 'none') ? 'none' : 'flex';
+        exInp.style.display = 'block';
+        exCell.style.display = 'flex';
       }
     } catch (eEX) {}
   }
@@ -8142,8 +8143,11 @@ mktbPaintBadge();
     /* خانة «خصم إضافي %» بتتنقل جوه الفاتورة وقت فتحها بس — مش بنفصلها عن الصفحة هنا */
     var exCell = document.getElementById('bkExtraCell');
     var exInp = document.getElementById('extraDiscountInput');
-    if (exCell && exInp && exCell.contains(exInp)) {
+    if (exInp && exCell && exCell.contains(exInp)) {
       exCell.style.display = (exInp.style.display === 'none') ? 'none' : 'flex';
+    } else if (exInp && exInp.style.display !== 'none') {
+      /* مكانها الجديد جوه الفاتورة — مش بتظهر في شريط الصفحة */
+      exInp.style.display = 'none';
     }
 
     /* الترتيب المطلوب — وبنلمس الـDOM بس لو الترتيب اتغيّر فعلاً
