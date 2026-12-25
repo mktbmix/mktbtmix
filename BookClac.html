@@ -7790,10 +7790,16 @@ mktbPaintBadge();
         }
       } else if (k === 'covPrice') {
         r.cov = el.value;
-        /* الناشر = الغلاف × (1 − النسبة الثابتة) */
+        /* الناشر = الغلاف × (1 − خصم الناشر). الخصم: من قاموس الدار، وإلا اللي في الخانة، وإلا 18% */
         var cv1 = parseFloat(arDigits(el.value));
         var dv2 = bkPubDiscOf(r.pubName);
-        if (isFinite(cv1) && cv1 > 0 && dv2 != null && dv2 > 0 && dv2 < 100) {
+        if (dv2 == null || !(dv2 > 0) || !(dv2 < 100)) {
+          var dEl = el.closest('.bkNiPrices').querySelector('input[data-k="discPct"]');
+          var dvRaw = dEl ? parseFloat(arDigits(dEl.value)) : NaN;
+          if (isFinite(dvRaw) && dvRaw > 0 && dvRaw < 100) dv2 = dvRaw;
+        }
+        if (dv2 == null || !(dv2 > 0) || !(dv2 < 100)) dv2 = 18;
+        if (isFinite(cv1) && cv1 > 0 && dv2 > 0 && dv2 < 100) {
           r.pub = fmt2(Math.floor((cv1 * (1 - dv2 / 100)) * 100) / 100);
           var pi1 = el.closest('.bkNiPrices').querySelector('input[data-k="pubPrice"]');
           if (pi1) pi1.value = r.pub;
