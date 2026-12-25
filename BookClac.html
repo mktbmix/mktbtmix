@@ -8059,7 +8059,10 @@ mktbPaintBadge();
       '</div>' +
       '<div style="font-size:10.5px;font-weight:800;color:#64748b;line-height:1.7;margin-bottom:8px">الرابط والمفتاح في مكان واحد. ده المكان الوحيد اللي بيتسجل منه الاتصال.</div>' +
       '<div style="font-size:10.5px;font-weight:900;color:#334155;margin-bottom:3px">رابط السكريبت (بينتهي بـ /exec)</div>' +
-      '<input id="bkDriveUrlIn" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/..../exec" value="' + esc(u) + '" style="' + inp + '">' +
+      '<div style="display:flex;gap:7px;align-items:stretch">' +
+        '<input id="bkDriveUrlIn" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/..../exec" value="' + esc(u) + '" style="' + inp + ';flex:1;min-width:0">' +
+        '<button type="button" id="bkDriveCp" title="نسخ الرابط" style="flex:0 0 auto;border:0;border-radius:10px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:0 12px;min-height:40px;cursor:pointer;white-space:nowrap">📋 نسخ</button>' +
+      '</div>' +
       '<div style="font-size:10.5px;font-weight:900;color:#334155;margin:7px 0 3px">المفتاح السري</div>' +
       '<input id="bkDriveKeyIn" dir="ltr" autocomplete="off" spellcheck="false" placeholder="الصق المفتاح السري هنا" value="' + esc(k) + '" style="' + inp + '">' +
       '<div style="display:flex;gap:7px;margin-top:8px">' +
@@ -8073,8 +8076,17 @@ mktbPaintBadge();
     var ui = document.getElementById('bkDriveUrlIn'), ki = document.getElementById('bkDriveKeyIn');
     var sv = document.getElementById('bkDriveSv'), ts = document.getElementById('bkDriveTs');
     var msg = document.getElementById('bkDriveMsg'), st = document.getElementById('bkDriveSt');
+    var cp = document.getElementById('bkDriveCp');
     if (!ui || !sv) return;
     var say = function (t, bad) { msg.textContent = t; msg.style.color = bad ? '#b91c1c' : '#065f46'; };
+    if (cp) cp.onclick = function () {
+      var t = String(ui.value || '').trim() || get(DRIVE_URL_K);
+      if (!t) { say('مفيش رابط اتسجل لسه', true); return; }
+      copyText(t, function (ok) {
+        if (ok) say('✅ الرابط اتنسخ');
+        else say('⚠️ النسخ التلقائي مش شغال: اضغط مطوّل على الرابط وانسخه يدوي', true);
+      });
+    };
     sv.onclick = function () {
       var u = String(ui.value || '').trim(), k = String(ki.value || '').trim();
       if (!u || !k) { say('لازم الرابط والمفتاح الاتنين', true); return; }
