@@ -7362,13 +7362,15 @@ mktbPaintBadge();
           '<button type="button" id="bkNiImgOut" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">−</button>' +
           '<button type="button" id="bkNiImgIn" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">+</button>' +
           '<span id="bkNiImgFoot" style="flex:1;font-size:10px;font-weight:800;color:#94a3b8;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
-'<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
+'<button type="button" id="bkNiImgPctMinus" title="تصغير ارتفاع الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:15px;font-weight:900;cursor:pointer">−</button>' +
+          '<span id="bkNiImgPctLbl" style="font-size:11px;font-weight:900;color:#0f766e;min-width:34px;text-align:center">33%</span>' +
+          '<button type="button" id="bkNiImgPctPlus" title="تكبير ارتفاع الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:15px;font-weight:900;cursor:pointer">+</button>' +
+          '<button type="button" id="bkNiImgMax" title="تكبير الصورة" style="border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:32px;font-size:14px;font-weight:900;cursor:pointer">⛶</button>' +
           '<button type="button" id="bkNiImgClose" title="إغلاق الصورة" style="border:0;background:#f1f5f9;color:#475569;border-radius:9px;min-width:34px;height:32px;font-size:15px;cursor:pointer">✕</button>' +
                   '</div>' +
         '<div id="bkNiImgBody" style="height:33vh;overflow:hidden;background:#fff;padding:0;touch-action:none;-webkit-overflow-scrolling:touch">' +
           '<div id="bkNiImgWrap" style="transform-origin:0 0;will-change:transform"></div>' +
         '</div>' +
-        '<div id="bkNiImgResize" title="اسحب لتغيير ارتفاع الصورة" style="flex:0 0 auto;height:24px;display:flex;align-items:center;justify-content:center;gap:6px;background:#f1f5f9;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none"><span style="width:44px;height:5px;border-radius:3px;background:#94a3b8;display:block"></span><span style="font-size:10px;font-weight:900;color:#64748b">اسحب لتغيير الارتفاع</span></div>' +
       '</div>' +
       '<div class="bkNiBody">' + (rowsHtml || '<div style="padding:14px;text-align:center;font-weight:800;color:#64748b;font-size:12.5px;">مفيش أسطر — اضغط «إضافة سطر» واكتب الصنف</div>') + '</div>' +
       '<div id="bkTotCard" style="margin:8px 11px 0;border-radius:12px;overflow:hidden;border:1.5px solid #0f766e">' +
@@ -8288,7 +8290,7 @@ mktbPaintBadge();
       if (rows) rows.style.display = 'none';
       if (mb) { mb.textContent = '\u2750'; mb.title = 'رجّع لنص النافذة'; }
     } else {
-      if (b) { var __h = bkImgSavedH(); if (__h) b.style.height = bkImgClampH(__h) + 'px'; else b.style.height = '33vh'; }
+      if (b) b.style.height = bkImgPct() + 'vh';
       if (rows) rows.style.display = '';
       if (mb) { mb.textContent = '\u26f6'; mb.title = 'تكبير الصورة'; }
     }
@@ -8431,8 +8433,7 @@ mktbPaintBadge();
       return;
     }
     p.style.display = '';
-    try { var __sh = bkImgSavedH(); if (__sh) bkImgApplyH(__sh); } catch (eSH) {}
-    wireResize();
+    try { bkImgSetPct(bkImgPct()); } catch (ePct) {}
     var rows1 = imgRows(); if (rows1) rows1.style.maxHeight = '30vh';
     imgBtn('\u2b06\ufe0f \u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u0635\u0648\u0631\u0629');
     bindPan();
@@ -8455,70 +8456,31 @@ mktbPaintBadge();
     var b = imgBody(); if (b) b.style.height = '33vh';
     imgBtn('👁 الصورة');
   }
-  function bkImgSavedH() {
-    var v = 0;
-    try { v = parseFloat(localStorage.getItem('bkImgH') || '0') || 0; } catch (e) {}
-    return v;
+  function bkImgPct() {
+    var v = 33;
+    try { var raw = localStorage.getItem('bkImgPct'); if (raw != null && raw !== '') v = parseFloat(raw); } catch (e) {}
+    if (!isFinite(v)) v = 33;
+    return Math.max(15, Math.min(90, Math.round(v)));
   }
-  function bkImgClampH(h) {
-    var vh = window.innerHeight || 700;
-    var min = Math.round(vh * 0.15);
-    var max = Math.round(vh - 150);
-    if (max < min + 60) max = min + 60;
-    return Math.max(min, Math.min(max, Math.round(h)));
-  }
-  function bkImgApplyH(h) {
-    var b = imgBody(); if (!b) return;
-    b.style.height = bkImgClampH(h) + 'px';
-  }
-  function wireResize() {
-    var bar = document.getElementById('bkNiImgResize');
+  function bkImgSetPct(v) {
+    v = Math.max(15, Math.min(90, Math.round(v)));
+    try { localStorage.setItem('bkImgPct', String(v)); } catch (e) {}
     var b = imgBody();
-    if (!bar || !b) return;
-    if (bar.getAttribute('data-wr') === '1') return;
-    bar.setAttribute('data-wr', '1');
-    var startY = 0, startH = 0, dragging = false;
-    var down = function (y) {
-      dragging = true; startY = y; startH = b.getBoundingClientRect().height;
-      try { bar.style.background = '#dbeafe'; } catch (e0) {}
-    };
-    var move = function (y) {
-      if (!dragging) return;
-      var h = startH + (y - startY);
-      b.style.height = bkImgClampH(h) + 'px';
-    };
-    var up = function () {
-      if (!dragging) return;
-      dragging = false;
-      try { bar.style.background = '#f1f5f9'; } catch (e1) {}
-      var hh = Math.round(b.getBoundingClientRect().height);
-      try { localStorage.setItem('bkImgH', String(hh)); } catch (e2) {}
-      try { IMG.z = fitZ(); applyT(); } catch (e3) {}
-    };
-    /* لمس (سامسونج) */
-    bar.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) return; e.preventDefault(); e.stopPropagation(); down(e.touches[0].clientY); }, { passive: false });
-    bar.addEventListener('touchmove', function (e) { if (e.touches.length !== 1) return; e.preventDefault(); e.stopPropagation(); move(e.touches[0].clientY); }, { passive: false });
-    bar.addEventListener('touchend', function (e) { e.stopPropagation(); up(); }, { passive: true });
-    bar.addEventListener('touchcancel', function () { up(); }, { passive: true });
-    /* ماوس */
-    bar.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); down(e.clientY); });
-    if (!window.__bkRzWin) {
-      window.__bkRzWin = true;
-      window.addEventListener('mousemove', function (e) { if (dragging) { e.preventDefault(); move(e.clientY); } });
-      window.addEventListener('mouseup', function () { if (dragging) up(); });
-    }
-    /* منع سحب الصورة من الشريط */
-    bar.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    if (b && !IMG.big) b.style.height = v + 'vh';
+    var l = document.getElementById('bkNiImgPctLbl');
+    if (l) l.textContent = v + '%';
   }
   function wireImg() {
     var g = function (id, fn) { var el = document.getElementById(id); if (el) el.onclick = fn; };
-    wireResize();
     g('bkNiImgClose', hideImg);
     g('bkNiImgPrev', function () { if (IMG.doc && IMG.page > 1) { IMG.page--; renderImgPage(); } });
     g('bkNiImgNext', function () { if (IMG.doc && IMG.page < IMG.pages) { IMG.page++; renderImgPage(); } });
     g('bkNiImgIn', function () { IMG.z = Math.min(6, IMG.z * 1.3); applyT(); });
     g('bkNiImgOut', function () { IMG.z = Math.max(0.15, IMG.z / 1.3); applyT(); });
     g('bkNiImgMax', toggleMax);
+    g('bkNiImgPctMinus', function () { bkImgSetPct(bkImgPct() - 10); });
+    g('bkNiImgPctPlus', function () { bkImgSetPct(bkImgPct() + 10); });
+    var lbl0 = document.getElementById('bkNiImgPctLbl'); if (lbl0) lbl0.textContent = bkImgPct() + '%';
   }
 
   function closePanel() { var ov = document.getElementById('bkNiOv'); if (ov) ov.remove(); NV.dom = null; }
