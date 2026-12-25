@@ -7235,6 +7235,13 @@ mktbPaintBadge();
   }
   function renderPanel() {
     styleOnce();
+    /* اسم العمود اللي هيتحفظ فعلًا: نقراه من خانة الكود الحالية قبل ما نبني النص */
+    try {
+      var __ci = document.getElementById('bkNiCode');
+      if (__ci) NV.invCode = String(__ci.value || '').trim() || NV.invCode || '';
+      else if (!NV.invCode) NV.invCode = String(invCodeFromLines(NV.lines || []) || '').trim();
+      NV.colName = buildColName(NV.rows, []);
+    } catch (eCN) {}
     var prevScroll = 0, prevImgOpen = false;
     try {
       var ob0 = document.querySelector('#bkNiOv .bkNiBody'); if (ob0) prevScroll = ob0.scrollTop || 0;
@@ -7962,7 +7969,7 @@ mktbPaintBadge();
     });
     var ci = document.getElementById('bkNiCode');
     if (ci) {
-      var applyCode = function () { NV.invCode = String(ci.value || '').trim(); NV.colName = buildColName(NV.rows, []); var sub = document.querySelector('.bkNiSub'); if (sub) { var s2 = NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + NV.colName + '»'; sub.innerHTML = sub.innerHTML.replace(/«[^»]*»/, '«' + NV.colName + '»'); } };
+      var applyCode = function () { NV.invCode = String(ci.value || '').trim(); NV.colName = buildColName(NV.rows, []); var __sub = document.querySelector('.bkNiSub'); if (__sub && NV.rows.length) { __sub.innerHTML = NV.rows.length + ' \u0635\u0646\u0641 \u2014 \u0631\u0627\u062c\u0639 \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0648\u0627\u0644\u0623\u0633\u0639\u0627\u0631\u060c \u0648\u0627\u0644\u0643\u0645\u064a\u0627\u062a \u0647\u062a\u0646\u0632\u0644 \u0641\u064a \u0639\u0645\u0648\u062f \u00ab' + NV.colName + '\u00bb'; } var sub = document.querySelector('.bkNiSub'); if (sub) { var s2 = NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + NV.colName + '»'; sub.innerHTML = sub.innerHTML.replace(/«[^»]*»/, '«' + NV.colName + '»'); } };
       ci.addEventListener('change', applyCode);
       ci.addEventListener('input', applyCode);   /* الموبايل: الاسم يتحدّث وانت بتكتب، مش بعد ما تسيب الخانة */
       ci.addEventListener('blur', applyCode);
@@ -8218,6 +8225,10 @@ mktbPaintBadge();
     var __dbtn = document.getElementById('bkDiffBtn');
     if (__dbtn) __dbtn.onclick = function (ev) { if (ev) ev.preventDefault(); try { bkDiffReport(); } catch (eDR) { bkToast('مش قادر أعمل التقرير: ' + (eDR && eDR.message ? eDR.message : ''), 'warn', 9000); } };
     document.getElementById('bkNiSave').onclick = function (ev) {
+      try {
+        var __ciS = document.getElementById('bkNiCode');
+        if (__ciS) { NV.invCode = String(__ciS.value || '').trim() || NV.invCode || ''; NV.colName = buildColName(NV.rows, []); }
+      } catch (eCS) {}
       try { if (NV && NV.colName) localStorage.setItem('bkLastInvName', String(NV.colName)); } catch (e) {}
       return applyInvoice.call(this, ev);
     };
