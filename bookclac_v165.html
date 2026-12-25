@@ -2776,7 +2776,7 @@ function bkHBarBind() {
                         let itKey = (typeof bkItemKey === 'function') ? bkItemKey(newIt) : '';
                         let existingRow = itKey ? (sheetKeyRow[itKey] || 0) : 0;
                         /* الصف الجديد يتضاف بعد آخر صف في الجدول (endRow + 1)، مش فوق آخر صنف — كان بيدخل قبله فيتلخبط ترتيب الصفوف مع ترتيب الأصناف، وكل صنف جديد كان بياخد سعر غلاف اللي قبله */
-                        let insertAt = existingRow || (endRow + 1);
+                        let insertAt = existingRow || (dataRowEnd + 1);
                         if (itKey) keyRowMap[itKey] = insertAt;   /* عشان كتابة عمود الفاتورة تروح للصف الصح */
                         let styleRow = existingRow || (insertAt - 1);  /* مصدر التنسيق */
                         let styleRowXml = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + styleRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
