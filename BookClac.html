@@ -10102,6 +10102,7 @@ mktbPaintBadge();
             if (!x || !x.text) { listEl.innerHTML = '⚠️ مش عارف أحمّل الملف.'; return; }
             document.getElementById('bkLastOv').style.display = 'none';
             try { localStorage.setItem('bkLastInvFile', String(x.name).replace(/\.(saved|pdf)\.rows\.json$/, '')); } catch (eLS) {}
+            try { localStorage.setItem('bkLastInvName', String(x.name).replace(/\.(saved|pdf)?\.?rows\.json$/i, '').replace(/\.saved\.json$/i, '')); } catch (eLS2) {}
             if (x.saved) { applySnapshot(x.text); } else { applyRowsJson(x.text); }
           };
         });
@@ -11124,40 +11125,56 @@ mktbPaintBadge();
   window.__bkFindPdf = findPdf;
   /* ---------- ترحيل المراجع: لو الملف اتغيّر اسمه في المستودع، نلاقي الجديد ونحدّث الربط ---------- */
   function healPdfPath(name, badPath) {
+    var base = function (p) { return String(p || '').split('/').pop(); };
+    var badBase = base(badPath);
+    var codeOf = function (x) {
+      var k = sheetKey(String(x || '').replace(/^inv-/, '').replace(/\.(pdf|jpe?g|png|saved\.json|rows\.json)$/i, ''));
+      return String(k.code || '').replace(/[^\w\u0600-\u06FF]+/g, '').toLowerCase();
+    };
+    var want = [codeOf(name), codeOf(badBase)].filter(function (c) { return c && c.length > 1; });
+    var wantDates = bkDatesIn(name).concat(bkDatesIn(badBase));
+    var cands = [];
+    var push = function (p) { if (p && cands.indexOf(p) < 0) cands.push(p); };
     return ghList('invoices').then(function (r) {
-      if (!r.ok) return null;
+      if (!r.ok) return [];
       var files = (r.items || []).filter(function (f) { return /\.(pdf|jpe?g|png)$/i.test(f.name); });
-      if (!files.length) return null;
-      var base = function (p) { return String(p || '').split('/').pop(); };
-      var badBase = base(badPath);
-      var codeOf = function (x) {
-        var k = sheetKey(String(x || '').replace(/^inv-/, '').replace(/\.(pdf|jpe?g|png)$/i, ''));
-        return String(k.code || '').replace(/[^\w\u0600-\u06FF]+/g, '').toLowerCase();
-      };
-      var want = [codeOf(name), codeOf(badBase)].filter(function (c) { return c && c.length > 1; });
-      var hits = files.filter(function (f) {
-        if (badBase && f.name === badBase) return false;
+      files.forEach(function (f) {
+        if (badBase && f.name === badBase) return;
         var fc = codeOf(f.name);
         for (var i = 0; i < want.length; i++) {
-          if (fc && (fc === want[i] || fc.indexOf(want[i]) > -1 || want[i].indexOf(fc) > -1)) return true;
+          if (fc && (fc === want[i] || fc.indexOf(want[i]) > -1 || want[i].indexOf(fc) > -1)) { push('invoices/' + f.name); return; }
         }
-        return false;
       });
-      if (!hits.length && files.length === 1) hits = files.slice();
-      if (!hits.length) return null;
-      hits.sort(function (a, b) { return String(b.name).localeCompare(String(a.name)); });
-      var path = 'invoices/' + hits[0].name;
-      return ghBytes(path).then(function (g) {
-        if (!g.ok) return null;
-        try { IMG.pathCache = {}; IMG.bufCache = {}; } catch (e0) {}
-        return readLinks().then(function (L) {
-          var o = {}; for (var k in (L || {})) o[k] = L[k];
-          o[name] = path;
-          o[String(name).replace(/\.(pdf|jpe?g|png)$/i, '')] = path;
-          if (badBase) { o[badBase] = path; o[badBase.replace(/\.(pdf|jpe?g|png)$/i, '')] = path; }
-          return writeLinks(o).then(function () { return path; }, function () { return path; });
-        }, function () { return path; });
+      if (cands.length) return cands;
+      /* مفيش تطابق كود: نطابق بتاريخ الفاتورة اللي جوه ملف السطور */
+      return buildIndex().then(function (list) {
+        (list || []).forEach(function (x) {
+          var dd = bkDatesIn(x.date || '');
+          if (dd.some(function (d) { return wantDates.indexOf(d) > -1; })) push('invoices/' + x.pdf);
+        });
+        if (!cands.length && files.length === 1) push('invoices/' + files[0].name);
+        return cands;
+      }, function () {
+        if (!cands.length && files.length === 1) push('invoices/' + files[0].name);
+        return cands;
       });
+    }).then(function (list) {
+      var tryNext = function (i) {
+        if (i >= list.length) return null;
+        return ghBytes(list[i]).then(function (g) {
+          if (!g.ok) return tryNext(i + 1);
+          var path = list[i];
+          try { IMG.pathCache = {}; IMG.bufCache = {}; } catch (e0) {}
+          return readLinks().then(function (L) {
+            var o = {}; for (var k in (L || {})) o[k] = L[k];
+            o[name] = path;
+            o[String(name).replace(/\.(pdf|jpe?g|png)$/i, '')] = path;
+            if (badBase) { o[badBase] = path; o[badBase.replace(/\.(pdf|jpe?g|png)$/i, '')] = path; }
+            return writeLinks(o).then(function () { return path; }, function () { return path; });
+          }, function () { return path; });
+        });
+      };
+      return tryNext(0);
     }).catch(function () { return null; });
   }
   window.__bkHealPdf = healPdfPath;
