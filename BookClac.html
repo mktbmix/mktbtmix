@@ -262,6 +262,10 @@
         #bkTopBarIn > #comboBox_1, #bkTopBarIn > #bkReloadBtn, #bkTopBarIn > #clearPendingBtn{grid-column:span 2;}
         #bkTopBarIn > #PrntBtn{grid-column:span 2;}
         #bkTopBarIn > #PrntBtn.bk-wide{grid-column:1/-1;}
+        /* وضع العملاء: الصف الدراسي + إعادة ضبط + طباعة فاتورة في سطر واحد */
+        #editToolsPanel.bk-cust #bkTopBarIn{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:7px !important;align-items:stretch !important;}
+        #editToolsPanel.bk-cust #bkTopBarIn > #PrntBtn.bk-wide{grid-column:auto !important;}
+        #editToolsPanel.bk-cust #bkTopBarIn > *{grid-column:auto !important;min-width:0 !important;width:auto !important;height:46px !important;box-sizing:border-box !important;}
           #bkTopBar #bkExtraCell{grid-column:span 2;}
         }
         @media print{ #bkTopBar{display:none !important;} }
@@ -8503,7 +8507,10 @@ mktbPaintBadge();
       if (admin()) { pBtn.style.display = 'none'; pBtn.classList.remove('bk-wide'); }
       else { pBtn.style.display = 'flex'; pBtn.classList.add('bk-wide'); }
     }
-    var order = admin() ? ALWAYS.concat(ACTIONS) : ALWAYS.concat(CUSTOMER);
+    var isAdm = admin();
+    var panelEl = document.getElementById('editToolsPanel');
+    if (panelEl) panelEl.classList.toggle('bk-cust', !isAdm);
+    var order = isAdm ? ALWAYS.concat(ACTIONS) : ALWAYS.concat(CUSTOMER);
     for (i = 0; i < order.length; i++) {
       el = document.getElementById(order[i]);
       if (!el) continue;
@@ -8536,7 +8543,7 @@ mktbPaintBadge();
     }
     qrow.style.cssText = 'grid-column:1/-1;display:grid;grid-template-columns:repeat(' + CIRCLES.length + ',minmax(0,1fr));gap:7px;width:100%;box-sizing:border-box;';
     if (qrow.parentNode !== box) box.appendChild(qrow);
-    var QLBL = { invRevBtn: ['\ud83e\uddfe', 'الفواتير', '#0f172a'], bkBkBtn: ['\u21a9\ufe0f', 'النسخ', '#7c3aed'], bkFactBtn: ['\ud83c\udfed', 'المصنع', '#b91c1c'], bkKeysBtn: ['\ud83d\udd11', 'المفاتيح', '#0f766e'], bkLockBtn: ['\ud83d\udd12', 'قفل', '#334155'] };
+    var QLBL = { invRevBtn: ['\ud83e\uddfe', 'الفواتير', '#0f172a'], bkBkBtn: ['\u21a9\ufe0f', 'النسخ', '#7c3aed'], bkFactBtn: ['\ud83c\udfed', 'المصنع', '#b91c1c'], bkKeysBtn: ['\ud83d\udd11', 'المفاتيح', '#0f766e'], bkLockBtn: ['\ud83d\udd12', 'قفل', '#b45309'] };
     for (i = 0; i < CIRCLES.length; i++) {
       var qb = document.getElementById(CIRCLES[i]);
       if (!qb) continue;
