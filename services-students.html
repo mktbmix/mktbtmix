@@ -187,7 +187,7 @@ body.adm-on #admBar{display:flex;}
   <div class="pill soon">اختيارات تانية<br>لسه بتتحدد</div>
 </div>
 
-<div class="hintbox" id="hintBox">دوس على «أبحاث الطلاب» واختار نوع البحث (جامعي · مدرسي · مشروع · فريق عمل)</div>
+<div class="hintbox" id="hintBox">دوس على «أبحاث الطلاب» واختار نوع البحث (جامعي · مدرسي · مشروع · فريق عمل · مطوية)</div>
 
 <div class="opts" id="researchList" hidden></div>
 
@@ -263,7 +263,8 @@ body.adm-on #admBar{display:flex;}
     {key:'game3y', label:'بحث جامعي', icon:'🎓', sub:'بحث مادة · مشروع تخرج · ورقة بحثية'},
     {key:'madrasy', label:'بحث مدرسي', icon:'🏫', sub:'ابتدائي · إعدادي · ثانوي'},
     {key:'project', label:'مشروع', icon:'🛠️', sub:'مشروع مادة أو معرض علمي'},
-    {key:'team', label:'بحث فريق عمل', icon:'👥', sub:'شغل جماعي بأسماء الفريق'}
+    {key:'team', label:'بحث فريق عمل', icon:'👥', sub:'شغل جماعي بأسماء الفريق'},
+    {key:'motawya', label:'مطوية', icon:'📰', sub:'مطوية تعليمية جاهزة للطباعة'}
   ];
 
   var LANGS = ['عربي','إنجليزي'];
@@ -322,6 +323,15 @@ body.adm-on #admBar{display:flex;}
       {id:'lang',      label:'اللغة', kind:'choice', options:LANGS, def:'عربي'},
       {id:'notes',     label:'ملاحظات', ph:'أي تفاصيل تحب تضيفها', area:true}
     ],
+    motawya: [
+      {id:'student',    label:'اسم الطالبة', ph:'الاسم بالكامل', req:true},
+      {id:'grade',      label:'الفرقة', ph:'مثال: الثانية ثانوي / الفرقة الثالثة'},
+      {id:'topic',      label:'اسم الموضوع', ph:'مثال: الإدمان الرقمي وأثره على الطلاب', req:true},
+      {id:'supervisor', label:'اسم الدكتور/المشرف', ph:'مثال: د. منى زكى'},
+      {id:'images',     label:'الصور', kind:'choice', options:['عندي صور','مفيش صور'], def:'مفيش صور'},
+      {id:'photos',     label:'صور المطوية (لو عندك)', kind:'upload', multi:true},
+      {id:'notes',      label:'ملاحظات', ph:'أي تفاصيل تحب تضيفها', area:true}
+    ],
     cv: [
       {id:'name',     label:'الاسم الكامل', ph:'اكتب اسمك بالكامل', req:true},
       {id:'target',   label:'الوظيفة المستهدفة', ph:'مثال: محاسب / مندوب مبيعات'},
@@ -343,7 +353,8 @@ body.adm-on #admBar{display:flex;}
     madrasy: {label:'بحث مدرسي',      icon:'🏫', pdf:true},
     project: {label:'مشروع',          icon:'🛠️', pdf:false},
     team:    {label:'بحث فريق عمل',   icon:'👥', pdf:false},
-    cv:      {label:'عمل CV احترافي', icon:'📄', pdf:false}
+    cv:      {label:'عمل CV احترافي', icon:'📄', pdf:false},
+    motawya: {label:'مطوية',           icon:'📰', pdf:false}
   };
 
   var state = {type:null};
@@ -790,20 +801,21 @@ body.adm-on #admBar{display:flex;}
     var file = document.createElement('input');
     file.type = 'file';
     file.accept = 'image/*';
+    if(f.multi) file.multiple = true;
     file.id = 'f-' + f.id;
     file.style.display = 'none';
     var pick = document.createElement('button');
     pick.type = 'button';
     pick.className = 'pick';
-    pick.textContent = '📷 اختار صورة';
+    pick.textContent = f.multi ? '📷 اختار صور' : '📷 اختار صورة';
     var fname = document.createElement('span');
     fname.className = 'fname';
-    fname.textContent = uploads[f.id] ? uploads[f.id] : 'مفيش صورة مختارة';
+    fname.textContent = uploads[f.id] ? uploads[f.id] : (f.multi ? 'مفيش صور مختارة' : 'مفيش صورة مختارة');
     pick.addEventListener('click', function(){ file.click(); });
     file.addEventListener('change', function(){
-      var fl = file.files && file.files[0];
-      uploads[f.id] = fl ? fl.name : '';
-      fname.textContent = fl ? fl.name : 'مفيش صورة مختارة';
+      var fl = file.files ? [].slice.call(file.files) : [];
+      uploads[f.id] = fl.length ? fl.map(function(x){ return x.name; }).join('، ') : '';
+      fname.textContent = uploads[f.id] || (f.multi ? 'مفيش صور مختارة' : 'مفيش صورة مختارة');
     });
     box.appendChild(file);
     box.appendChild(pick);
@@ -1095,7 +1107,7 @@ body.adm-on #admBar{display:flex;}
         return;
       }
       if(f.kind === 'upload'){
-        if(uploads[f.id]) out.push({n:n, label:f.label, value:'صورة مختارة (' + uploads[f.id] + ') — هتتبعت على واتساب'});
+        if(uploads[f.id]) out.push({n:n, label:f.label, value:(f.multi ? 'صور مختارة (' : 'صورة مختارة (') + uploads[f.id] + ') — هتتبعت على واتساب'});
         return;
       }
       var v = valueOf(f.id);
@@ -1121,14 +1133,16 @@ body.adm-on #admBar{display:flex;}
     if(missing.length){ toast('اكتب الأول: ' + missing.join(' · ')); return; }
 
     var t = TYPES.filter(function(x){ return x.key === key; })[0];
-    var serviceLine = key === 'cv' ? 'عمل CV احترافي' : ('أبحاث الطلاب — ' + t.label);
+    var serviceLine = key === 'cv' ? 'عمل CV احترافي'
+      : (key === 'motawya' ? 'مطوية' : ('أبحاث الطلاب — ' + t.label));
     var lines = [SHOP_MSG_HEAD, 'الخدمة: ' + serviceLine, ''];
     var seq = 0;
     collect().forEach(function(r){
       seq++;
       lines.push(seq + ') ' + r.label + ': ' + r.value);
     });
-    var hasImage = Object.keys(uploads).some(function(k){ return uploads[k]; });
+    var hasImage = Object.keys(uploads).some(function(k){ return uploads[k]; }) ||
+      (key === 'motawya' && choices.images === 'عندي صور');
     if(hasImage) lines.push('', 'ملحوظة: الصور هتتبعت على واتساب في نفس المحادثة.');
     var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
     window.open(url, '_blank');
