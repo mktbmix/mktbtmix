@@ -302,7 +302,19 @@
 
   /* ---------- مطابقة الصنف ---------- */
   function gradeKey(v) { return nvGradeKey(v); }
+  /* المطابقة بقت في BookMatch.js: الاسم بالظبط ← كل الكلمات بالترتيب ← كل الكلمات ← أعلى تشابه،
+     ولو مفيش مطابقة واثقة بترجع «مفيش» بدل ما تختار اسم قريب غلط */
   function findItem(row) {
+    var BM = (typeof window !== 'undefined' && window.BookMatch) ? window.BookMatch : null;
+    if (BM) {
+      try {
+        var res = BM.matchLine({ code: row && row.code, name: row && row.name }, data());
+        return res.item || null;
+      } catch (eBM) { /* نكمل بالمنطق القديم */ }
+    }
+    return findItemLegacy(row);
+  }
+  function findItemLegacy(row) {
     var list = data();
     var code = String(row.code || '').trim();
     if (code) {
@@ -448,9 +460,11 @@
 
   function guessCombo(name) {
     var n = nvNorm(name || ''); var list = data();
-    var pubs = uniq(list.map(function (i) { return i && i.publisher; }));
-    var subs = uniq(list.map(function (i) { return i && i.subject; }));
-    var grs = uniq(list.map(function (i) { return i && (i.grade || i.grade2); }));
+    var BMg = (typeof window !== 'undefined' && window.BookMatch) ? window.BookMatch : null;
+    var keepV = function (v) { return !(BMg && BMg.isPlaceholderWord(v)); };
+    var pubs = uniq(list.map(function (i) { return i && i.publisher; })).filter(keepV);
+    var subs = uniq(list.map(function (i) { return i && i.subject; })).filter(keepV);
+    var grs = uniq(list.map(function (i) { return i && (i.grade || i.grade2); })).filter(keepV);
     var out = { pub: '', subj: '', grade: '' };
     var best = null;
     pubs.forEach(function (p) { var k = nvNorm(p); if (k && n.indexOf(k) !== -1 && (!best || k.length > best.length)) best = p; });
@@ -937,8 +951,11 @@
         var code = String(r.code || '').trim(), nm = String(r.name || '').trim();
         var it = null; try { it = findItem(r); } catch (e1) {}
         var stored = it ? String(it.rawName || it.title || '').trim() : '';
-        /* 1) صنف جديد */
-        if (!it && (nm || code)) { msgs.push('⚠ صنف جديد'); needPick = true; }
+        /* 1) مفيش مطابقة واثقة */
+        if (!it && (nm || code)) {
+          msgs.push(r.tie && r.tie.length ? '⚠ محتاج اختيار — ' + r.tie.length + ' أصناف بنفس الاسم' : '⚠ صنف جديد / محتاج اختيار يدوي');
+          needPick = true;
+        }
         /* 2) الاسم اتغير */
         else if (stored && nvNorm(stored) !== nvNorm(nm)) { msgs.push('⚠ الاسم اتغير'); needPick = true; }
         /* 3) سعر الناشر مختلف */
@@ -1208,9 +1225,13 @@
         else if (k === 'subj') r.subjName = vsel;
         else r.gradeName = vsel;
         r.manualName = true;
-        var parts = [r.pubName, r.subjName, r.gradeName].filter(function (x) { return String(x || '').trim(); });
+        var BMx = (typeof window !== 'undefined' && window.BookMatch) ? window.BookMatch : null;
+        var parts = [r.pubName, r.subjName, r.gradeName].filter(function (x) {
+          var v = String(x || '').trim();
+          return v && !(BMx && BMx.isPlaceholderWord(v));   /* «غير محدد / عام» مش اسم صنف */
+        });
         /* الاسم اللي جاي من الفاتورة مايتغيّرش من الكومبو — بيتخزن زي ما هو عشان يطابق الفواتير الجاية */
-        if (parts.length && !r.fromInvoice) r.name = parts.join(' ');
+        if (parts.length && !r.fromInvoice && !r.needPick) r.name = parts.join(' ');
         bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true });
         return;
       }
@@ -3291,15 +3312,24 @@
     NV.aiLabel = label || '';
     var _needMatch = !data().length;
     var out = [];
+    var BMf = (typeof window !== 'undefined' && window.BookMatch) ? window.BookMatch : null;
     (orows || []).forEach(function (r) {
       var it = findItem(r);
       r.match = it;
+      /* مفيش مطابقة واثقة؟ السطر بيتعلّم «محتاج اختيار» — مفيش اسم بيتخترع */
+      r.needPick = !it;
+      if (!it && BMf) {
+        try {
+          var mres = BMf.matchLine({ code: r.code, name: r.name }, data());
+          if (mres.tie && mres.tie.length) r.tie = mres.tie.map(function (x) { return BMf.displayName(x); });
+        } catch (eMR) {}
+      } else { r.tie = null; }
       /* رقم الفاتورة الأصلي (سعر الناشر المطبوع) مرجع ثابت للمقارنة */
       if (r.invoicePub == null || String(r.invoicePub) === '') r.invoicePub = (r.pub == null ? '' : r.pub);
       /* اسم السطر جاي من الفاتورة: يتخزن بالحرف ومايتغيّرش من الكومبو */
       if (String(r.name || '').trim()) r.fromInvoice = true;
       if (it) {
-        if (!r.name) r.name = String(it.rawName || it.title || '');
+        if (!r.name) r.name = BMf ? BMf.displayName(it) : String(it.rawName || it.title || '');
         r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
         if (/لافي|لافى/.test(r.pubName)) r.subjName = '';
         r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : 18;
@@ -3313,6 +3343,10 @@
         if (!r.pubName) r.pubName = g.pub || '';
         if (!r.subjName) r.subjName = g.subj || '';
         if (!r.gradeName) r.gradeName = g.grade || '';
+      }
+      /* «غير محدد» و«عام» قيم فاضية في الشيت — مايظهروش كاسم دار نشر أو مادة */
+      if (BMf) {
+        ['pubName', 'subjName'].forEach(function (k) { if (r[k] && BMf.isPlaceholderWord(r[k])) r[k] = ''; });
       }
       /* الغلاف مايتحسبش من نسبة خصم — يا من الفاتورة يا من الأكسيل يا يتكتب بإيده */
       out.push(r);
@@ -3363,8 +3397,9 @@
       rows.forEach(function (r) {
         var it = findItem(r);
         r.match = it;
+        r.needPick = !it;
         r.pdfName = r.name;
-        if (it && !r.name) r.name = String(it.rawName || it.title || '');
+        if (it && !r.name) r.name = (window.BookMatch ? window.BookMatch.displayName(it) : String(it.rawName || it.title || ''));
         if (it) {
           /* الاسم اللي طلع من الـPDF ممكن يكون معكوس الترتيب — نختار الأقرب لاسم الأكسيل */
           var a = nvNorm(r.name), b = nvNorm(it.rawName || '');
