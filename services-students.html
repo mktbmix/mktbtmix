@@ -236,10 +236,9 @@ body.adm-on #admBar{display:flex;}
   var FIELDS = {
     madrasy: [
       {id:'title',   label:'عنوان البحث', ph:'مثال: المكونات الكهربائية والدوائر الكهربائية', req:true},
-      {id:'subject', label:'المادة', ph:'مثال: العلوم'},
       {id:'teacher', label:'مدرس المادة', ph:'مثال: مس منى زكى'},
       {id:'student', label:'اسم الطالب', ph:'الاسم بالكامل', req:true},
-      {id:'grade',   label:'الصف', ph:'مثال: أولى ثانوي / 5', req:true},
+      {id:'grade',   label:'الفصل', ph:'مثال: أولى ثانوي / 5', req:true},
       {id:'school',  label:'المدرسة', ph:'مثال: مدرسة الالكترونية بنات'},
       {id:'pages',   label:'عدد الصفحات', ph:'مثال: 4 صفحات'}
     ],
@@ -263,11 +262,10 @@ body.adm-on #admBar{display:flex;}
     team: [
       {id:'title',    label:'عنوان البحث', ph:'مثال: الطاقة المتجددة في مصر', req:true},
       {id:'subject',  label:'المادة', ph:'مثال: العلوم'},
-      {id:'team',     label:'أسماء الفريق', ph:'أسماء الفريق كلها', req:true},
+      {id:'team',     label:'أسماء طلاب الفريق', ph:'أسماء طلاب الفريق كلها', req:true},
       {id:'grade',    label:'الصف/الفرقة', ph:'مثال: أولى ثانوي / 5', req:true},
-      {id:'place',    label:'المدرسة/الكلية', ph:'مثال: مدرسة الالكترونية بنات'},
-      {id:'sections', label:'أقسام البحث', kind:'sections'},
-      {id:'pages',    label:'عدد الصفحات', ph:'مثال: 8 صفحات'}
+      {id:'place',    label:'الكلية', ph:'مثال: كلية التجارة'},
+      {id:'sections', label:'أقسام البحث', kind:'sections'}
     ],
     cv: [
       {id:'name',    label:'الاسم الكامل', ph:'اكتب اسمك بالكامل', req:true},
@@ -291,7 +289,7 @@ body.adm-on #admBar{display:flex;}
   };
 
   var state = {type:null};
-  var sw = {numbering:false, images:false, delivery:'ملف'};
+  var sw = {numbering:false, images:false, pdf:true};
   var sections = [];
   var cfg = null;
   var adminMode = false, saving = false, dirty = false;
@@ -574,7 +572,8 @@ body.adm-on #admBar{display:flex;}
     return wrap;
   }
 
-  function switchRow(n, id, label){
+  function switchRow(n, id, label, opts){
+    opts = opts || {on:'نعم', off:'لا'};
     var wrap = document.createElement('div');
     wrap.className = 'fld';
     wrap.setAttribute('data-fid', '__' + id);
@@ -589,38 +588,15 @@ body.adm-on #admBar{display:flex;}
     btn.innerHTML = '<span class="knob"></span>';
     var tx = document.createElement('span');
     tx.className = 'swtx';
-    tx.textContent = sw[id] ? 'نعم' : 'لا';
+    tx.textContent = sw[id] ? opts.on : opts.off;
     btn.addEventListener('click', function(){
       sw[id] = !sw[id];
       btn.setAttribute('aria-checked', sw[id] ? 'true' : 'false');
-      tx.textContent = sw[id] ? 'نعم' : 'لا';
+      tx.textContent = sw[id] ? opts.on : opts.off;
     });
     line.appendChild(btn);
     line.appendChild(tx);
     wrap.appendChild(line);
-    return wrap;
-  }
-
-  function deliveryRow(n){
-    var wrap = document.createElement('div');
-    wrap.className = 'fld';
-    wrap.setAttribute('data-fid', '__delivery');
-    wrap.appendChild(labelRow(n, 'التسليم', false));
-    var seg = document.createElement('div');
-    seg.className = 'seg';
-    ['ملف','مطبوع'].forEach(function(v){
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = v;
-      if(sw.delivery === v) b.className = 'on';
-      b.addEventListener('click', function(){
-        sw.delivery = v;
-        Array.prototype.forEach.call(seg.children, function(x){ x.classList.remove('on'); });
-        b.classList.add('on');
-      });
-      seg.appendChild(b);
-    });
-    wrap.appendChild(seg);
     return wrap;
   }
 
@@ -756,7 +732,7 @@ body.adm-on #admBar{display:flex;}
     });
     if(svc.numbering){ n++; elFields.appendChild(switchRow(n, 'numbering', 'ترقيم')); }
     n++; elFields.appendChild(switchRow(n, 'images', 'إضافة صور'));
-    n++; elFields.appendChild(deliveryRow(n));
+    n++; elFields.appendChild(switchRow(n, 'pdf', 'ملف PDF أو مطبوع', {on:'ملف PDF', off:'مطبوع'}));
     var nconf = fieldCfg(key, NOTES.id);
     if(nconf.visible || adminMode){ n++; elFields.appendChild(textFieldRow(n, NOTES, key)); }
     if(document.getElementById('secs')) renderSections();
@@ -765,7 +741,7 @@ body.adm-on #admBar{display:flex;}
   function openForm(key){
     if(listening) stopMic();
     state.type = key;
-    sw = {numbering:false, images:false, delivery:'ملف'};
+    sw = {numbering:false, images:false, pdf:true};
     sections = [{title:'', text:''}];
     var t = TYPES.filter(function(x){ return x.key === key; })[0];
     elChip.textContent = key === 'cv' ? '📄 عمل CV احترافي' : (t.icon + ' ' + t.label);
@@ -858,7 +834,7 @@ body.adm-on #admBar{display:flex;}
     n++;
     out.push({n:n, label:'إضافة صور', value: sw.images ? 'نعم' : 'لا'});
     n++;
-    out.push({n:n, label:'التسليم', value: sw.delivery});
+    out.push({n:n, label:'ملف PDF أو مطبوع', value: sw.pdf ? 'ملف PDF' : 'مطبوع'});
     var nc = fieldCfg(key, NOTES.id);
     if(nc.visible){
       n++;
