@@ -64,6 +64,10 @@ h1{color:#0f172a;font-size:24px;text-align:center;margin-bottom:4px;font-weight:
 .spin{position:absolute;inset-inline-start:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:3px;z-index:2;}
 .spin button{width:27px;height:17px;border-radius:6px;border:1.5px solid #16a34a;background:#fff7ed;color:#16a34a;font-size:9px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;}
 .spin button:hover{background:#ecfdf3;}
+.upbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#1e293b;border:1.5px solid #334155;border-radius:12px;padding:9px 10px;}
+.upbox .pick{border:1.5px solid #22c55e;background:#0f172a;color:#86efac;border-radius:10px;padding:9px 13px;font-family:'Cairo',sans-serif;font-size:13.5px;font-weight:700;cursor:pointer;}
+.upbox .fname{color:#cbd5e1;font-size:12.5px;line-height:1.6;word-break:break-all;}
+.upnote{color:#94a3b8;font-size:12px;line-height:1.7;margin-top:2px;}
 body.nomic .mic{display:none;}
 body.nomic .ibox input,body.nomic .ibox textarea{padding-inline-end:14px;}
 
@@ -143,6 +147,19 @@ body.adm-on #admBar{display:flex;}
 .adm-box .go{background:#16a34a;color:#fff;}
 .adm-box .no{background:#e2e8f0;color:#334155;}
 
+/* نافذة البرومبت (أدمن) */
+#prModal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:100001;align-items:center;justify-content:center;padding:16px;}
+#prModal.on{display:flex;}
+.pr-box{background:#fff;border-radius:14px;width:580px;max-width:100%;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;}
+.pr-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #e2e8f0;}
+.pr-head b{font-size:15px;color:#0f172a;}
+.pr-x{border:0;background:#f1f5f9;border-radius:8px;width:30px;height:30px;font-size:18px;line-height:1;cursor:pointer;color:#334155;}
+.pr-src{padding:9px 14px 0;font-size:11.5px;line-height:1.7;color:#64748b;}
+.pr-src a{color:#15803d;font-weight:700;}
+#prText{margin:0;padding:14px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:'Cairo',sans-serif;font-size:13.5px;line-height:1.9;color:#0f172a;background:#f8fafc;flex:1;min-height:120px;}
+.pr-btns{padding:10px 14px;border-top:1px solid #e2e8f0;display:flex;gap:8px;}
+.pr-copy{border:0;border-radius:10px;background:#16a34a;color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;padding:10px 16px;cursor:pointer;}
+
 @media(min-width:820px){
   .card{width:560px;padding:30px 26px 26px;}
 }
@@ -177,6 +194,7 @@ body.adm-on #admBar{display:flex;}
   <div class="fhead">
     <span class="chip" id="typeChip"></span>
     <button type="button" class="change" id="changeType">تغيير النوع</button>
+    <button type="button" class="change adm-only" id="admPrompt" hidden>📄 البرومبت</button>
   </div>
   <div class="fields" id="fields"></div>
   <div class="micnote" id="micNote" hidden>المايك شغال على كروم — اكتب بياناتك بالكتابة</div>
@@ -191,6 +209,15 @@ body.adm-on #admBar{display:flex;}
   <label><input type="checkbox" id="admGate"> شراء</label>
 </div>
 
+</div>
+
+<div id="prModal">
+  <div class="pr-box">
+    <div class="pr-head"><b id="prTitle">البرومبت</b><button type="button" class="pr-x" id="prClose" aria-label="إغلاق">×</button></div>
+    <div class="pr-src" id="prSrc"></div>
+    <pre id="prText"></pre>
+    <div class="pr-btns"><button type="button" class="pr-copy" id="prCopy">📋 نسخ البرومبت</button></div>
+  </div>
 </div>
 
 <div id="admOverlay">
@@ -225,6 +252,7 @@ body.adm-on #admBar{display:flex;}
   var WA_NUMBER = '201093393975';
   var SHOP_MSG_HEAD = 'طلب خدمة — مكتبة مكس';
   var CONFIG_FILE = 'services-fields.json';
+  var PROMPTS_FILE = 'prompts.json';
   var GH_OWNER = 'mktbmix', GH_REPO = 'mktbtmix', GH_BRANCH = 'main';
   var TOKEN_KEY = 'offersGhToken';
 
@@ -235,67 +263,93 @@ body.adm-on #admBar{display:flex;}
     {key:'team', label:'بحث فريق عمل', icon:'👥', sub:'شغل جماعي بأسماء الفريق'}
   ];
 
-  var NOTES = {id:'notes', label:'ملاحظات', ph:'أي تفاصيل تحب تضيفها', area:true};
+  var LANGS = ['عربي','إنجليزي'];
+  var IMAGES = ['محتاج','مش محتاج'];
 
   var FIELDS = {
     madrasy: [
-      {id:'title',   label:'عنوان البحث', ph:'مثال: المكونات الكهربائية والدوائر الكهربائية', req:true},
-      {id:'teacher', label:'مشرف البحث ( مدرس المادة / مدير المدرسة )', ph:'مثال: مس منى زكى'},
-      {id:'student', label:'اسم الطالب', ph:'الاسم بالكامل', req:true},
-      {id:'grade',   label:'الفصل', ph:'مثال: أولى ثانوي / 5', req:true},
-      {id:'school',  label:'المدرسة', ph:'مثال: مدرسة الالكترونية بنات'},
-      {id:'pages',   label:'عدد الصفحات', ph:'مثال: 4', num:true}
+      {id:'title',       label:'عنوان البحث', ph:'مثال: المكونات الكهربائية والدوائر الكهربائية', req:true},
+      {id:'subject',     label:'المادة', ph:'مثال: العلوم', req:true},
+      {id:'pages',       label:'عدد الصفحات', ph:'مثال: 4', num:true},
+      {id:'images',      label:'الصور', kind:'choice', options:IMAGES, def:'محتاج'},
+      {id:'student',     label:'اسم الطالب', ph:'الاسم بالكامل', req:true},
+      {id:'supervisor',  label:'مشرف البحث ( مدرس المادة / مدير المدرسة )', ph:'مثال: مس منى زكى'},
+      {id:'school',      label:'المدرسة', ph:'مثال: مدرسة الالكترونية بنات'},
+      {id:'grade',       label:'الفصل', ph:'مثال: أولى ثانوي / 5'},
+      {id:'section',     label:'القسم أو الشعبة', ph:'مثال: 5/2'},
+      {id:'principal',   label:'مدير/ة المدرسة', ph:'مثال: أ. محمد علي'},
+      {id:'directorate', label:'المديرية التعليمية', ph:'مثال: مديرية الإسكندرية'},
+      {id:'edadmin',     label:'الإدارة التعليمية', ph:'مثال: إدارة شرق الإسكندرية'},
+      {id:'lang',        label:'اللغة', kind:'choice', options:LANGS, def:'عربي'},
+      {id:'notes',       label:'ملاحظات', ph:'أي تفاصيل تحب تضيفها', area:true}
     ],
     game3y: [
-      {id:'title',   label:'عنوان البحث', ph:'مثال: أثر التضخم على الاقتصاد المصري', req:true},
-      {id:'subject', label:'المادة', ph:'مثال: الاقتصاد'},
-      {id:'doctor',  label:'دكتور المادة', ph:'مثال: د. أحمد سامي'},
-      {id:'student', label:'اسم الطالب', ph:'الاسم بالكامل', req:true},
-      {id:'grade',   label:'الفرقة', ph:'مثال: الفرقة الثانية', req:true},
-      {id:'college', label:'الكلية', ph:'مثال: كلية التجارة'},
-      {id:'pages',   label:'عدد الصفحات', ph:'مثال: 10', num:true}
+      {id:'title',      label:'عنوان البحث', ph:'مثال: أثر التضخم على الاقتصاد المصري', req:true},
+      {id:'subject',    label:'المادة', ph:'مثال: الاقتصاد', req:true},
+      {id:'pages',      label:'عدد الصفحات', ph:'مثال: 10', num:true},
+      {id:'images',     label:'الصور', kind:'choice', options:IMAGES, def:'محتاج'},
+      {id:'student',    label:'اسم الطالب', ph:'الاسم بالكامل', req:true},
+      {id:'doctor',     label:'دكتور المادة', ph:'مثال: د. أحمد سامي'},
+      {id:'college',    label:'الكلية', ph:'مثال: كلية التجارة'},
+      {id:'university', label:'الجامعة', ph:'مثال: جامعة الإسكندرية'},
+      {id:'grade',      label:'الفرقة', ph:'مثال: الفرقة الثانية'},
+      {id:'section',    label:'القسم أو الشعبة', ph:'مثال: قسم المحاسبة'},
+      {id:'lang',       label:'اللغة', kind:'choice', options:LANGS, def:'عربي'},
+      {id:'notes',      label:'ملاحظات', ph:'أي تفاصيل تحب تضيفها', area:true}
     ],
     project: [
-      {id:'title',   label:'عنوان المشروع', ph:'مثال: نموذج لدائرة كهربية بسيطة', req:true},
-      {id:'subject', label:'المادة', ph:'مثال: العلوم'},
-      {id:'student', label:'اسم الطالب', ph:'الاسم بالكامل', req:true},
-      {id:'grade',   label:'الصف/الفرقة', ph:'مثال: أولى ثانوي / 5', req:true},
-      {id:'place',   label:'المدرسة/الكلية', ph:'مثال: مدرسة الالكترونية بنات'},
-      {id:'pages',   label:'عدد الصفحات', ph:'مثال: 6', num:true}
+      {id:'question', label:'السؤال', ph:'اكتب سؤال المشروع زي ما هو مكتوب', area:true, req:true},
+      {id:'qimage',   label:'صورة السؤال', kind:'upload'},
+      {id:'subject',  label:'المادة', ph:'مثال: العلوم', req:true},
+      {id:'student',  label:'اسم الطالب', ph:'الاسم بالكامل', req:true},
+      {id:'lang',     label:'اللغة', kind:'choice', options:LANGS, def:'عربي'},
+      {id:'notes',    label:'ملاحظات', ph:'أي تفاصيل تحب تضيفها', area:true}
     ],
     team: [
-      {id:'title',    label:'عنوان البحث', ph:'مثال: الطاقة المتجددة في مصر', req:true},
-      {id:'subject',  label:'المادة', ph:'مثال: العلوم'},
-      {id:'team',     label:'أسماء طلاب الفريق', ph:'أسماء طلاب الفريق كلها', req:true},
-      {id:'grade',    label:'الصف/الفرقة', ph:'مثال: أولى ثانوي / 5', req:true},
-      {id:'place',    label:'الكلية', ph:'مثال: كلية التجارة'},
-      {id:'sections', label:'أقسام البحث', kind:'sections'}
+      {id:'title',     label:'عنوان البحث', ph:'مثال: الطاقة المتجددة في مصر', req:true},
+      {id:'subject',   label:'المادة', ph:'مثال: العلوم', req:true},
+      {id:'structure', label:'الهيكل النهائي وترتيب الأقسام', ph:'مثال: مقدمة · الطاقة الشمسية · طاقة الرياح · الخاتمة', area:true},
+      {id:'sections',  label:'أجزاء الأعضاء', kind:'sections'},
+      {id:'members',   label:'أسماء الأعضاء', ph:'أسماء الأعضاء كلها', req:true},
+      {id:'doctor',    label:'دكتور المادة', ph:'مثال: د. أحمد سامي'},
+      {id:'college',   label:'الكلية', ph:'مثال: كلية الهندسة'},
+      {id:'year',      label:'السنة الدراسية', ph:'مثال: 2026 / 2027'},
+      {id:'refs',      label:'نمط المراجع', kind:'choice', options:['APA 7','IEEE'], def:'APA 7'},
+      {id:'missing',   label:'الجزء الناقص', ph:'مثال: الجزء الثاني — يفضل مكانه فاضي'},
+      {id:'lang',      label:'اللغة', kind:'choice', options:LANGS, def:'عربي'},
+      {id:'notes',     label:'ملاحظات', ph:'أي تفاصيل تحب تضيفها', area:true}
     ],
     cv: [
-      {id:'name',    label:'الاسم الكامل', ph:'اكتب اسمك بالكامل', req:true},
-      {id:'job',     label:'الوظيفة اللي بتقدم عليها', ph:'مثال: محاسب / مندوب مبيعات'},
-      {id:'email',   label:'الإيميل', ph:'example@email.com', type:'email'},
-      {id:'address', label:'العنوان', ph:'المدينة والمنطقة'},
-      {id:'edu',     label:'المؤهل الدراسي', ph:'مثال: بكالوريوس تجارة 2022'},
-      {id:'exp',     label:'الخبرات (الوظيفة والمكان والمدة)', ph:'مثال: محاسب — شركة ... — 2022 لـ 2024', area:true},
-      {id:'skills',  label:'المهارات', ph:'مثال: إكسل، محاسبة، تسويق', area:true},
-      {id:'langs',   label:'اللغات', ph:'مثال: عربي، إنجليزي'},
-      {id:'courses', label:'الكورسات والشهادات', ph:'مثال: ICDL، كورس محاسبة', area:true}
+      {id:'name',     label:'الاسم الكامل', ph:'اكتب اسمك بالكامل', req:true},
+      {id:'target',   label:'الوظيفة المستهدفة', ph:'مثال: محاسب / مندوب مبيعات'},
+      {id:'mobile',   label:'الموبايل', ph:'رقم الموبايل', type:'tel'},
+      {id:'email',    label:'الإيميل', ph:'example@email.com', type:'email'},
+      {id:'address',  label:'العنوان', ph:'المدينة والمنطقة'},
+      {id:'exp',      label:'الخبرات (لكل وظيفة: المكان، الوظيفة، من شهر/سنة إلى شهر/سنة)', ph:'مثال: شركة النور — محاسب — 3/2022 إلى 6/2024', area:true},
+      {id:'edu',      label:'التعليم (الكلية والجامعة وسنة التخرج)', ph:'مثال: كلية التجارة — جامعة الإسكندرية — 2022', area:true},
+      {id:'skills',   label:'المهارات واللغات', ph:'مثال: إكسل، محاسبة — عربي، إنجليزي', area:true},
+      {id:'military', label:'الخدمة العسكرية', ph:'مثال: انتهت في 3/2024 / معفى / لا ينطبق'},
+      {id:'version',  label:'النسخة المطلوبة', kind:'choice', options:['عربي','إنجليزي','الاتنين'], def:'عربي'},
+      {id:'photo',    label:'الصورة الشخصية', kind:'upload'},
+      {id:'notes',    label:'ملاحظات', ph:'أي تفاصيل تحب تضيفها', area:true}
     ]
   };
 
   var SVC = {
-    game3y:  {label:'بحث جامعي',    icon:'🎓'},
-    madrasy: {label:'بحث مدرسي',    icon:'🏫'},
-    project: {label:'مشروع',        icon:'🛠️'},
-    team:    {label:'بحث فريق عمل', icon:'👥'},
-    cv:      {label:'عمل CV احترافي', icon:'📄'}
+    game3y:  {label:'بحث جامعي',      icon:'🎓', pdf:true},
+    madrasy: {label:'بحث مدرسي',      icon:'🏫', pdf:true},
+    project: {label:'مشروع',          icon:'🛠️', pdf:false},
+    team:    {label:'بحث فريق عمل',   icon:'👥', pdf:false},
+    cv:      {label:'عمل CV احترافي', icon:'📄', pdf:false}
   };
 
   var state = {type:null};
-  var sw = {images:false, pdf:true};
+  var sw = {pdf:true};
+  var choices = {};
+  var uploads = {};
   var sections = [];
   var cfg = null;
+  var prompts = null;
   var adminMode = false, saving = false, dirty = false;
 
   var elPillResearch = document.getElementById('pillResearch');
@@ -311,8 +365,6 @@ body.adm-on #admBar{display:flex;}
 
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var rec = null, listening = false, activeMic = null;
-
-  var MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15z"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/></svg>';
 
   var AR_D = '٠١٢٣٤٥٦٧٨٩', FA_D = '۰۱۲۳۴۵۶۷۸۹';
   function arDigits(str){
@@ -330,14 +382,16 @@ body.adm-on #admBar{display:flex;}
     return null;
   }
 
+  var MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15z"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/></svg>';
+
   function toast(msg){
     var t = document.createElement('div');
     t.className = 'sf-toast';
     t.setAttribute('role','status');
     t.textContent = msg;
     document.body.appendChild(t);
-    setTimeout(function(){ t.classList.add('out'); }, 3400);
-    setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 4100);
+    setTimeout(function(){ t.classList.add('out'); }, 3600);
+    setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 4300);
   }
 
   function micErrText(code){
@@ -379,15 +433,13 @@ body.adm-on #admBar{display:flex;}
 
   /* ---------- إعدادات الحقول ---------- */
 
-  function allFields(key){
-    return FIELDS[key].concat([NOTES]);
-  }
+  function allFields(key){ return FIELDS[key]; }
 
   function defaultCfg(){
     var o = {};
     Object.keys(SVC).forEach(function(k){
       o[k] = {};
-      allFields(k).forEach(function(f){ o[k][f.id] = {visible:true, required:!!f.req}; });
+      FIELDS[k].forEach(function(f){ o[k][f.id] = {visible:true, required:!!f.req}; });
     });
     return o;
   }
@@ -413,10 +465,10 @@ body.adm-on #admBar{display:flex;}
     return cfg[key][id];
   }
 
-  function loadCfg(){
+  function loadJson(file){
     var p;
     try{
-      p = fetch(CONFIG_FILE + '?t=' + Date.now(), {cache:'no-store'})
+      p = fetch(file + '?t=' + Date.now(), {cache:'no-store'})
         .then(function(r){ return r.ok ? r.json() : null; })
         .catch(function(){ return null; });
     }catch(e){ p = Promise.resolve(null); }
@@ -493,6 +545,65 @@ body.adm-on #admBar{display:flex;}
       });
   }
 
+  /* ---------- البرومبت (أدمن) ---------- */
+
+  function promptFor(key){
+    if(!prompts || !prompts[key]) return '';
+    var v = prompts[key];
+    if(typeof v === 'string') return v;
+    return v.text || '';
+  }
+
+  function showPrompt(){
+    if(!state.type) return;
+    var rec = (prompts && prompts[state.type]) ? prompts[state.type] : null;
+    var txt = promptFor(state.type);
+    document.getElementById('prTitle').textContent = 'البرومبت — ' + SVC[state.type].label;
+    var src = document.getElementById('prSrc');
+    src.innerHTML = '';
+    if(rec && rec.title) src.appendChild(document.createTextNode(rec.title));
+    if(rec && rec.source){
+      var a = document.createElement('a');
+      a.href = rec.source;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = (rec.title ? ' — ' : '') + 'المصدر على الدرايف';
+      src.appendChild(a);
+    }
+    document.getElementById('prText').textContent = txt || 'مفيش نص برومبت محفوظ للنوع ده لسه — هيتحط في ملف prompts.json على الموقع.';
+    document.getElementById('prModal').classList.add('on');
+  }
+
+  function fallbackCopy(txt){
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+    document.body.removeChild(ta);
+    if(ok){ toast('اتنسخ ✅'); return; }
+    try{
+      var r = document.createRange();
+      r.selectNodeContents(document.getElementById('prText'));
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }catch(e){}
+    toast('اتحدد النص — دوس Ctrl+C أو انسخه من قائمة المتصفح');
+  }
+
+  function copyPrompt(){
+    var txt = promptFor(state.type);
+    if(!txt){ toast('مفيش نص للنسخ'); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast('اتنسخ ✅'); }).catch(function(){ fallbackCopy(txt); });
+    } else {
+      fallbackCopy(txt);
+    }
+  }
   /* ---------- بناء الصفحة ---------- */
 
   function buildOptions(){
@@ -516,17 +627,13 @@ body.adm-on #admBar{display:flex;}
     });
   }
 
-  function numBadge(n){
-    var s = document.createElement('span');
-    s.className = 'num';
-    s.textContent = n;
-    return s;
-  }
-
   function labelRow(n, text, required){
     var d = document.createElement('div');
     d.className = 'flabel';
-    d.appendChild(numBadge(n));
+    var s = document.createElement('span');
+    s.className = 'num';
+    s.textContent = n;
+    d.appendChild(s);
     var l = document.createElement('label');
     l.innerHTML = '<span class="lab-tx">' + text + '</span>' + (required ? ' <span class="req" title="مطلوب">*</span>' : '');
     d.appendChild(l);
@@ -614,8 +721,8 @@ body.adm-on #admBar{display:flex;}
       dn.type = 'button'; dn.className = 'down';
       dn.setAttribute('aria-label', 'تقليل عدد الصفحات'); dn.textContent = '▼';
       function curNum(){
-        var n = parseInt(arDigits(input.value).replace(/[^0-9]/g, ''), 10);
-        return isNaN(n) ? 0 : n;
+        var v = parseInt(arDigits(input.value).replace(/[^0-9]/g, ''), 10);
+        return isNaN(v) ? 0 : v;
       }
       up.addEventListener('click', function(){ input.value = String(curNum() + 1); });
       dn.addEventListener('click', function(){ var v = curNum() - 1; input.value = String(v < 1 ? 1 : v); });
@@ -624,6 +731,74 @@ body.adm-on #admBar{display:flex;}
       box.appendChild(spin);
     }
     wrap.appendChild(box);
+
+    if(adminMode) adminToggles(wrap, key, f.id, lr.querySelector('label'), conf);
+    return wrap;
+  }
+
+  function choiceRow(n, f, key){
+    var conf = fieldCfg(key, f.id);
+    var wrap = document.createElement('div');
+    wrap.className = 'fld' + (conf.visible ? '' : ' fld-hidden');
+    wrap.setAttribute('data-fid', f.id);
+    var lr = labelRow(n, f.label, conf.required);
+    wrap.appendChild(lr);
+    var seg = document.createElement('div');
+    seg.className = 'seg';
+    f.options.forEach(function(v){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = v;
+      if(choices[f.id] === v) b.className = 'on';
+      b.addEventListener('click', function(){
+        choices[f.id] = v;
+        Array.prototype.forEach.call(seg.children, function(x){ x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+      seg.appendChild(b);
+    });
+    wrap.appendChild(seg);
+    if(adminMode) adminToggles(wrap, key, f.id, lr.querySelector('label'), conf);
+    return wrap;
+  }
+
+  function uploadRow(n, f, key){
+    var conf = fieldCfg(key, f.id);
+    var wrap = document.createElement('div');
+    wrap.className = 'fld' + (conf.visible ? '' : ' fld-hidden');
+    wrap.setAttribute('data-fid', f.id);
+    var lr = labelRow(n, f.label, conf.required);
+    wrap.appendChild(lr);
+
+    var box = document.createElement('div');
+    box.className = 'upbox';
+    var file = document.createElement('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.id = 'f-' + f.id;
+    file.style.display = 'none';
+    var pick = document.createElement('button');
+    pick.type = 'button';
+    pick.className = 'pick';
+    pick.textContent = '📷 اختار صورة';
+    var fname = document.createElement('span');
+    fname.className = 'fname';
+    fname.textContent = uploads[f.id] ? uploads[f.id] : 'مفيش صورة مختارة';
+    pick.addEventListener('click', function(){ file.click(); });
+    file.addEventListener('change', function(){
+      var fl = file.files && file.files[0];
+      uploads[f.id] = fl ? fl.name : '';
+      fname.textContent = fl ? fl.name : 'مفيش صورة مختارة';
+    });
+    box.appendChild(file);
+    box.appendChild(pick);
+    box.appendChild(fname);
+    wrap.appendChild(box);
+
+    var note = document.createElement('p');
+    note.className = 'upnote';
+    note.textContent = 'الصورة مش بتترفع على الموقع — بعد ما تبعت الطلب على واتساب، ابعت الصورة في نفس المحادثة.';
+    wrap.appendChild(note);
 
     if(adminMode) adminToggles(wrap, key, f.id, lr.querySelector('label'), conf);
     return wrap;
@@ -661,7 +836,7 @@ body.adm-on #admBar{display:flex;}
     var wrap = document.createElement('div');
     wrap.className = 'fld';
     wrap.setAttribute('data-fid', '__sections');
-    wrap.appendChild(labelRow(n, 'أقسام البحث', false));
+    wrap.appendChild(labelRow(n, 'أجزاء الأعضاء', false));
     var host = document.createElement('div');
     host.className = 'secs';
     host.id = 'secs';
@@ -669,7 +844,7 @@ body.adm-on #admBar{display:flex;}
     var add = document.createElement('button');
     add.type = 'button';
     add.className = 'addsec';
-    add.textContent = '+ قسم جديد';
+    add.textContent = '+ جزء جديد';
     add.addEventListener('click', function(){ sections.push({title:'', text:''}); renderSections(); });
     wrap.appendChild(add);
     return wrap;
@@ -686,7 +861,7 @@ body.adm-on #admBar{display:flex;}
       var head = document.createElement('div');
       head.className = 'sech';
       var t = document.createElement('b');
-      t.textContent = 'قسم ' + (i + 1);
+      t.textContent = 'جزء ' + (i + 1);
       var btns = document.createElement('span');
       btns.className = 'secbtns';
       var paste = document.createElement('button');
@@ -698,7 +873,7 @@ body.adm-on #admBar{display:flex;}
       del.type = 'button';
       del.className = 'del';
       del.textContent = '×';
-      del.setAttribute('aria-label', 'حذف القسم');
+      del.setAttribute('aria-label', 'حذف الجزء');
       del.addEventListener('click', function(){
         sections.splice(i, 1);
         if(!sections.length) sections.push({title:'', text:''});
@@ -711,12 +886,12 @@ body.adm-on #admBar{display:flex;}
 
       var ti = document.createElement('input');
       ti.className = 'sectitle';
-      ti.placeholder = 'عنوان القسم';
+      ti.placeholder = 'عنوان الجزء';
       ti.value = s.title || '';
       ti.addEventListener('input', function(){ s.title = ti.value; });
       var tx = document.createElement('textarea');
       tx.className = 'sectext';
-      tx.placeholder = 'نص القسم';
+      tx.placeholder = 'نص الجزء';
       tx.value = s.text || '';
       tx.addEventListener('input', function(){ s.text = tx.value; });
 
@@ -753,7 +928,7 @@ body.adm-on #admBar{display:flex;}
     sections[i].title = first.length > 70 ? first.slice(0, 70) : first;
     sections[i].text = t;
     renderSections();
-    toast('اتلزق في قسم ' + (i + 1));
+    toast('اتلزق في جزء ' + (i + 1));
   }
 
   function pasteInto(i, box){
@@ -777,27 +952,39 @@ body.adm-on #admBar{display:flex;}
     var svc = SVC[key];
     elFields.innerHTML = '';
     var n = 0;
+    var pdfDone = false;
     FIELDS[key].forEach(function(f){
       var conf = fieldCfg(key, f.id);
+      if(f.id === 'notes' && svc.pdf && !pdfDone){
+        pdfDone = true;
+        n++;
+        elFields.appendChild(switchRow(n, 'pdf', 'ملف PDF أو مطبوع', {on:'ملف PDF', off:'مطبوع'}));
+      }
       if(!conf.visible && !adminMode) return;
       n++;
       if(f.kind === 'sections'){
         elFields.appendChild(sectionsRow(n));
+      } else if(f.kind === 'choice'){
+        elFields.appendChild(choiceRow(n, f, key));
+      } else if(f.kind === 'upload'){
+        elFields.appendChild(uploadRow(n, f, key));
       } else {
         elFields.appendChild(textFieldRow(n, f, key));
       }
     });
-    n++; elFields.appendChild(switchRow(n, 'images', 'إضافة صور'));
-    n++; elFields.appendChild(switchRow(n, 'pdf', 'ملف PDF أو مطبوع', {on:'ملف PDF', off:'مطبوع'}));
-    var nconf = fieldCfg(key, NOTES.id);
-    if(nconf.visible || adminMode){ n++; elFields.appendChild(textFieldRow(n, NOTES, key)); }
+    if(svc.pdf && !pdfDone){ n++; elFields.appendChild(switchRow(n, 'pdf', 'ملف PDF أو مطبوع', {on:'ملف PDF', off:'مطبوع'})); }
     if(document.getElementById('secs')) renderSections();
+    var pb = document.getElementById('admPrompt');
+    if(pb) pb.hidden = !adminMode;
   }
 
   function openForm(key){
     if(listening) stopMic();
     state.type = key;
-    sw = {images:false, pdf:true};
+    sw = {pdf:true};
+    choices = {};
+    uploads = {};
+    FIELDS[key].forEach(function(f){ if(f.kind === 'choice') choices[f.id] = f.def || (f.options ? f.options[0] : ''); });
     sections = [{title:'', text:''}];
     var t = TYPES.filter(function(x){ return x.key === key; })[0];
     elChip.textContent = key === 'cv' ? '📄 عمل CV احترافي' : (t.icon + ' ' + t.label);
@@ -860,8 +1047,14 @@ body.adm-on #admBar{display:flex;}
     var key = state.type;
     var out = [];
     var n = 0;
+    var pdfDone = false;
     FIELDS[key].forEach(function(f){
       var conf = fieldCfg(key, f.id);
+      if(f.id === 'notes' && SVC[key].pdf && !pdfDone){
+        pdfDone = true;
+        n++;
+        out.push({n:n, label:'ملف PDF أو مطبوع', value: sw.pdf ? 'ملف PDF' : 'مطبوع'});
+      }
       if(!conf.visible) return;
       n++;
       if(f.kind === 'sections'){
@@ -874,25 +1067,23 @@ body.adm-on #admBar{display:flex;}
             var fl = tx.split('\n')[0].trim();
             if(fl === tt) tx = tx.split('\n').slice(1).join('\n').trim();
           }
-          lines.push('   قسم ' + (i + 1) + ': ' + (tt || '(بدون عنوان)'));
+          lines.push('   جزء ' + (i + 1) + ': ' + (tt || '(بدون عنوان)'));
           if(tx) lines.push('   ' + tx.replace(/\n/g, '\n   '));
         });
-        if(lines.length) out.push({n:n, label:'أقسام البحث', value:'\n' + lines.join('\n')});
+        if(lines.length) out.push({n:n, label:f.label, value:'\n' + lines.join('\n')});
+        return;
+      }
+      if(f.kind === 'choice'){
+        if(choices[f.id]) out.push({n:n, label:f.label, value:choices[f.id]});
+        return;
+      }
+      if(f.kind === 'upload'){
+        if(uploads[f.id]) out.push({n:n, label:f.label, value:'صورة مختارة (' + uploads[f.id] + ') — هتتبعت على واتساب'});
         return;
       }
       var v = valueOf(f.id);
       if(v) out.push({n:n, label:f.label, value:v});
     });
-    n++;
-    out.push({n:n, label:'إضافة صور', value: sw.images ? 'نعم' : 'لا'});
-    n++;
-    out.push({n:n, label:'ملف PDF أو مطبوع', value: sw.pdf ? 'ملف PDF' : 'مطبوع'});
-    var nc = fieldCfg(key, NOTES.id);
-    if(nc.visible){
-      n++;
-      var nv = valueOf(NOTES.id);
-      if(nv) out.push({n:n, label:NOTES.label, value:nv});
-    }
     return out;
   }
 
@@ -901,13 +1092,15 @@ body.adm-on #admBar{display:flex;}
     var key = state.type;
     var missing = [];
     FIELDS[key].forEach(function(f){
-      if(f.kind === 'sections') return;
       var conf = fieldCfg(key, f.id);
-      if(!conf.visible) return;
-      if(conf.required && !valueOf(f.id)) missing.push(f.label);
+      if(!conf.visible || !conf.required) return;
+      if(f.kind === 'sections' || f.kind === 'upload' || f.kind === 'choice') return;
+      var v = valueOf(f.id);
+      if(!v){
+        if(key === 'project' && f.id === 'question' && uploads.qimage) return;
+        missing.push(f.label);
+      }
     });
-    var nconf = fieldCfg(key, NOTES.id);
-    if(nconf.visible && nconf.required && !valueOf(NOTES.id)) missing.push(NOTES.label);
     if(missing.length){ toast('اكتب الأول: ' + missing.join(' · ')); return; }
 
     var t = TYPES.filter(function(x){ return x.key === key; })[0];
@@ -916,8 +1109,11 @@ body.adm-on #admBar{display:flex;}
     collect().forEach(function(r){
       lines.push(r.n + ') ' + r.label + ': ' + r.value);
     });
+    var hasImage = Object.keys(uploads).some(function(k){ return uploads[k]; });
+    if(hasImage) lines.push('', 'ملحوظة: الصور هتتبعت على واتساب في نفس المحادثة.');
     var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
     window.open(url, '_blank');
+    if(hasImage) toast('متنساش تبعت الصورة على واتساب بعد الرسالة');
   }
 
   /* ---------- الأدمن ---------- */
@@ -990,6 +1186,10 @@ body.adm-on #admBar{display:flex;}
     document.getElementById('admPass').addEventListener('keydown', function(e){
       if(e.key === 'Enter'){ document.getElementById('admGo').click(); }
     });
+    document.getElementById('admPrompt').addEventListener('click', showPrompt);
+    document.getElementById('prClose').addEventListener('click', function(){ document.getElementById('prModal').classList.remove('on'); });
+    document.getElementById('prCopy').addEventListener('click', copyPrompt);
+    document.getElementById('prModal').addEventListener('click', function(e){ if(e.target === this) this.classList.remove('on'); });
     document.getElementById('admSave').addEventListener('click', saveToSite);
     document.getElementById('admExit').addEventListener('click', exitAdmin);
 
@@ -1004,11 +1204,12 @@ body.adm-on #admBar{display:flex;}
       });
     }
 
-    loadCfg().then(function(loaded){
+    loadJson(PROMPTS_FILE).then(function(p){ prompts = p; });
+    loadJson(CONFIG_FILE).then(function(loaded){
       cfg = mergeCfg(loaded);
       if(state.type){
         var vals = {};
-        allFields(state.type).forEach(function(f){ vals[f.id] = valueOf(f.id); });
+        FIELDS[state.type].forEach(function(f){ vals[f.id] = valueOf(f.id); });
         renderForm();
         Object.keys(vals).forEach(function(k){
           var el = document.getElementById('f-' + k);
