@@ -4019,6 +4019,9 @@
       ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:440px;padding:12px">' +
         '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">📋 لصق السطور</div>' +
         '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:8px">سطر أول اختياري: <b># S148 22/12/2026 01:07</b> (كود الفاتورة وتاريخها وساعتها).<br>وبعده سطر لكل صنف: <b>كود | اسم | كمية | سعر ناشر | غلاف</b><br>الفاصل أي حاجة: مسافة، |، tab، أو فاصلة.</div>' +
+        '<div style="display:flex;gap:7px;align-items:center;margin-bottom:7px">' +
+        '<button type="button" id="bkPasteMic" style="border:1.5px solid #7c3aed;border-radius:999px;background:#f5f3ff;color:#6d28d9;font-family:inherit;font-weight:900;font-size:12.5px;padding:7px 14px;cursor:pointer">🎤 اتكلم بالسطور</button>' +
+        '<span id="bkPasteMicMsg" style="font-size:11px;font-weight:800;color:#64748b"></span></div>' +
         '<textarea id="bkPasteTa" rows="9" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-family:inherit;font-weight:800;font-size:12px;direction:rtl;text-align:right" placeholder="# S148 22/12/2026 01:07\n58 | سلاح دين ب5 | 5 | 127.88 | 155\n57 | سلاح دين ب4 | 5 | 124.75 | 150"></textarea>' +
         '<div style="display:flex;gap:7px;margin-top:9px">' +
         '<button type="button" id="bkPasteGo" style="flex:1;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">حلّل السطور</button>' +
@@ -4026,10 +4029,35 @@
         '<div id="bkPasteMsg" style="font-size:11px;font-weight:800;color:#b45309;margin-top:7px"></div></div>';
       document.body.appendChild(ov);
       document.getElementById('bkPasteX').onclick = function () { ov.style.display = 'none'; };
+      /* المايك: نفس محرك المتصفح اللي في البحث وخدمات الطلاب (مفيش محرك جديد) */
+      (function () {
+        var micBtn = document.getElementById('bkPasteMic');
+        var micMsg = document.getElementById('bkPasteMicMsg');
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!micBtn) return;
+        if (!SR) { micBtn.textContent = '⌨️ الصوت مش متاح — اكتب'; micBtn.style.opacity = '.75'; micMsg.textContent = 'المتصفح ده مش بيدعم تحويل الكلام لنص.'; return; }
+        var rec = null;
+        micBtn.onclick = function () {
+          var ta = document.getElementById('bkPasteTa');
+          if (rec) { try { rec.stop(); } catch (e) {} rec = null; micBtn.textContent = '🎤 اتكلم بالسطور'; return; }
+          rec = new SR(); rec.lang = 'ar-EG'; rec.continuous = true; rec.interimResults = true;
+          var base = String(ta.value || '');
+          rec.onstart = function () { micBtn.textContent = '⏹️ وقف التسجيل'; micMsg.textContent = 'بسمع…'; };
+          rec.onresult = function (ev) {
+            var t = '';
+            for (var i2 = ev.resultIndex; i2 < ev.results.length; i2++) t += ev.results[i2][0].transcript + ' ';
+            ta.value = (base + ' ' + t).replace(/\s+/g, ' ').trim();
+          };
+          rec.onerror = function (ev2) { micMsg.textContent = 'المايك وقف: ' + ((ev2 && ev2.error) || '') + ' — تقدر تكتب عادي.'; };
+          rec.onend = function () { rec = null; micBtn.textContent = '🎤 اتكلم بالسطور'; micMsg.textContent = 'خلص التسجيل — راجع النص واضغط «حلّل السطور».'; };
+          try { rec.start(); } catch (e3) { micMsg.textContent = 'مش عارف أشغّل المايك — اكتب السطور عادي.'; rec = null; }
+        };
+      })();
       document.getElementById('bkPasteGo').onclick = function () {
         var txt = String((document.getElementById('bkPasteTa') || {}).value || '');
         NV.invCode = ''; NV.invWhen = '';
-        var rows = parsePaste(txt);
+        var rows = /[|\u0665\t]|\n/.test(txt) ? parsePaste(txt) : parseContinuous(txt);
+        if (!rows.length) rows = parsePaste(txt);
         if (!rows.length) { document.getElementById('bkPasteMsg').textContent = 'مفيش سطور مفهومة — راجع الشكل.'; return; }
         ov.style.display = 'none';
         NV.ocrMode = false;
@@ -4039,6 +4067,94 @@
     ov.style.display = 'flex';
     var ta = document.getElementById('bkPasteTa'); if (ta) { ta.value = ''; }
   }
+
+  /* ===== تقسيم كلام متواصل لسطور أصناف: أطول اسم صنف موجود في الكلام، وبعده الأرقام ===== */
+  function voiceNameIndex() {
+    var BM = (typeof window !== 'undefined' && window.BookMatch) ? window.BookMatch : null;
+    var out = [], seen = {};
+    (data() || []).forEach(function (it) {
+      if (!it) return;
+      var names = [];
+      try { if (BM) { var dn = BM.displayName(it); if (dn) names.push(dn); } } catch (e0) {}
+      names.push(String(it.rawName || ''), String(it.title || ''));
+      names.forEach(function (nm) {
+        var toks = BM ? BM.tokens(nm) : String(nm || '').split(/\s+/).filter(Boolean);
+        if (!toks.length) return;
+        var key = toks.join(' ');
+        if (seen[key]) return;
+        seen[key] = 1;
+        out.push({ it: it, toks: toks, name: nm });
+      });
+    });
+    /* الأطول الأول عشان نلاقي أطول اسم عند كل موضع */
+    out.sort(function (a, b) { return b.toks.length - a.toks.length; });
+    return out;
+  }
+  function parseContinuous(txt) {
+    var BM = (typeof window !== 'undefined' && window.BookMatch) ? window.BookMatch : null;
+    var raw = String(txt || '').replace(/\s+/g, ' ').trim();
+    if (!raw) return [];
+    var words = raw.split(' ');
+    var nw = words.map(function (w) { return BM ? BM.norm(w) : w.toLowerCase(); });
+    var names = voiceNameIndex();
+    var rows = [], leftover = [];
+
+    function numOf(w) {
+      var v = String(w).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[^\d.]/g, '');
+      var n = parseFloat(v);
+      return isFinite(n) ? n : null;
+    }
+    function isNum(w) { return /[\d\u0660-\u0669]/.test(String(w)) && numOf(w) !== null; }
+    function matchAt(pos) {
+      for (var k = 0; k < names.length; k++) {
+        var nm = names[k], n = nm.toks.length;
+        if (!n || pos + n > nw.length) continue;
+        if (n < 2 && nm.toks[0].length < 4) continue;
+        var ok = true;
+        for (var q = 0; q < n; q++) { if (nw[pos + q] !== nm.toks[q]) { ok = false; break; } }
+        if (ok) return nm;
+      }
+      return null;
+    }
+    function flushLeftover() {
+      var t = leftover.join(' ').trim();
+      leftover = [];
+      if (t && /[\u0621-\u064aA-Za-z]/.test(t)) {
+        rows.push({ code: '', name: t, qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '',
+                    disc: 18, match: null, needPick: true, flag: 'check', fromVoice: true, voiceLeftover: true });
+      }
+    }
+
+    var i = 0;
+    while (i < nw.length) {
+      var m = matchAt(i);
+      if (!m) { leftover.push(words[i]); i++; continue; }
+      flushLeftover();
+      var j = i + m.toks.length, nums = [], scan = j, guard = 0;
+      while (scan < nw.length && guard < 5) {
+        if (matchAt(scan)) break;
+        if (isNum(words[scan])) nums.push(numOf(words[scan]));
+        else if (!/^(في|x|×|\*|جنيه|جنية|كيلو|قطعة|قطع)$/.test(nw[scan])) break;
+        scan++; guard++;
+      }
+      var qty = '', pub = '';
+      if (nums.length === 1) {
+        if (nums[0] === Math.round(nums[0]) && nums[0] > 0 && nums[0] <= 999) qty = String(nums[0]);
+        else pub = fmt2(nums[0]);
+      } else if (nums.length >= 2) {
+        qty = String(nums[0]); pub = fmt2(nums[1]);
+      }
+      rows.push({ code: '', name: (BM ? BM.displayName(m.it) : m.name), qty: qty || '1', pub: pub, cov: '',
+                  pubName: m.it.publisher || '', subjName: m.it.subject || '', gradeName: m.it.grade || m.it.grade2 || '',
+                  disc: (m.it.publisherDiscount != null) ? m.it.publisherDiscount : 18,
+                  match: m.it, needPick: false, fromVoice: true });
+      i = scan;
+    }
+    flushLeftover();
+    return rows;
+  }
+
+  try { window.__bkVoiceParse = parseContinuous; } catch (eVP) {}
 
   /* سطر أول اختياري: # S148 22/12/2026 01:07  → كود الفاتورة وتاريخها وساعتها */
   function parsePasteHeader(line) {
@@ -4213,8 +4329,10 @@
       var pb = document.createElement('button');
       pb.type = 'button'; pb.id = 'bkPasteBtn'; pb.textContent = '📋 لصق سطور';
       pb.title = 'الصق سطور الفاتورة نص — الأسرع والأضمن';
-      pb.style.cssText = 'border:0;border-radius:11px;background:#065f46;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #d1fae5';
+      pb.style.cssText = 'border:1.5px solid #065f46;border-radius:999px;background:#ecfdf5;color:#065f46;font-family:inherit;font-weight:900;font-size:12px;padding:6px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px';
       pb.addEventListener('click', openPaste);
+      var slotP = document.getElementById('bkLastSlot');
+      if (slotP) { slotP.appendChild(pb); }
       bar.appendChild(pb);
       try { bar.style.flexWrap = 'wrap'; bar.style.rowGap = '6px'; } catch (e) {}
     }
