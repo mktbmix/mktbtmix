@@ -8215,13 +8215,58 @@ mktbPaintBadge();
       st.textContent = 'متسجل — جرّب الاتصال'; st.style.color = '#b45309';
       say('✅ اتسجل على الجهاز ده — دوس «اختبار الاتصال»');
     };
+    /* بنحفظ اللي مكتوب في الخانتين الأول، وبعدين بنختبرهم هم نفسهم */
+    var saveTyped = function () {
+      var u = String(ui.value || '').trim(), k = String(ki.value || '').trim();
+      if (!u || !k) { say('لازم الرابط والمفتاح الاتنين', true); return null; }
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)) { say('الرابط شكله مش صح — لازم يبدأ بـ https://script.google.com/macros/s/ وينتهي بـ /exec', true); return null; }
+      try { localStorage.setItem(DRIVE_URL_K, u); localStorage.setItem(DRIVE_KEY_K, k); } catch (e) {}
+      return { u: u, k: k };
+    };
+    function probeFetch(u, k, cb) {
+      var body = new URLSearchParams();
+      body.set('key', k); body.set('op', 'ping');
+      var done = false;
+      var fin = function (o) { if (!done) { done = true; cb(o); } };
+      setTimeout(function () { fin({ net: true, err: 'مهلة ٢٠ ثانية' }); }, 20000);
+      fetch(u, { method: 'POST', body: body, cache: 'no-store' })
+        .then(function (r) { return r.text().then(function (t) { fin({ status: r.status, text: String(t || '') }); }); })
+        .catch(function (e) { fin({ net: true, err: String((e && e.message) || e) }); });
+    }
+    function whyFailed(r, o) {
+      var t = String(r.text || '').trim();
+      if (o && o.error) {
+        if (String(o.error).indexOf('bad key') >= 0) return '⚠️ السكريبت رفض المفتاح (bad key) — المفتاح مش مطابق لللي جوه السكريبت.';
+        return '⚠️ السكريبت رد: ' + o.error;
+      }
+      if (r.status === 404) return '⚠️ الرابط مش موجود (404) — اتأكد إنه منسوخ كامل وبينتهي بـ /exec.';
+      if (/^</.test(t)) return '⚠️ الرابط بيرجّع صفحة ويب (HTTP ' + r.status + ') مش رد السكريبت — يعني الرابط غلط أو مش منشور لـ Anyone.';
+      return '⚠️ رد غير متوقع (HTTP ' + r.status + '): ' + t.slice(0, 140);
+    }
     ts.onclick = function () {
-      if (!window.bkDrive.ready()) { say('سجّل الرابط والمفتاح الأول', true); return; }
+      var v = saveTyped();
+      if (!v) return;
+      st.textContent = 'بجرّب…'; st.style.color = '#b45309';
       ts.disabled = true; say('⏳ بجرّب الاتصال…');
-      window.bkDrive.call('ping', {}, function (o) {
+      var ok = function (o) {
         ts.disabled = false;
-        if (o && o.ok && o.pong) { st.textContent = 'متصل ✅'; st.style.color = '#065f46'; say('✅ الاتصال شغال — السكريبت ' + (o.version || '') + ' — الحساب: ' + (o.account || '')); }
-        else { st.textContent = 'مش متصل'; st.style.color = '#b91c1c'; say('⚠️ ' + ((o && o.error) || 'الاتصال فشل') + ' — اتأكد إن السكريبت منشور لـ Anyone وإن المفتاح صح', true); }
+        st.textContent = 'متصل ✅'; st.style.color = '#065f46';
+        say('✅ الاتصال شغال — الحساب: ' + (o.account || '') + ' — النسخة: ' + (o.version || ''));
+      };
+      probeFetch(v.u, v.k, function (r) {
+        if (!r.net) {
+          var o = null; try { o = JSON.parse(String(r.text || '')); } catch (eP) { o = null; }
+          if (o && o.ok && o.pong) { ok(o); return; }
+          ts.disabled = false; st.textContent = 'مش متصل'; st.style.color = '#b91c1c';
+          say(whyFailed(r, o), true);
+          return;
+        }
+        /* المتصفح منع fetch — بنجرب JSONP كخطة تانية */
+        window.bkDrive.call('ping', {}, function (o2) {
+          if (o2 && o2.ok && o2.pong) { ok(o2); return; }
+          ts.disabled = false; st.textContent = 'مش متصل'; st.style.color = '#b91c1c';
+          say('⚠️ الطريقتين فشلوا. fetch: ' + r.err + ' — JSONP: ' + ((o2 && o2.error) || 'فشل'), true);
+        });
       });
     };
   }
