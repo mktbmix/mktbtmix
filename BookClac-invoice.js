@@ -429,6 +429,8 @@
     '.bkNiSave{flex:1;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer}' +
     '.bkNiCancel{flex:0 0 32%;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:11px;cursor:pointer}' +
     '.bkNiDel{flex:0 0 auto;border:0;border-radius:8px;background:#fef2f2;color:#b91c1c;font-weight:900;font-size:11px;padding:3px 8px;cursor:pointer}' +
+    /* عناوين أسعار البند تبان كاملة من غير قص */
+    '.bkNiRow .bkNiPrices .bkNiP b{overflow:visible !important;white-space:nowrap !important;}' +
     /* شاشة الكمبيوتر: نافذة الفاتورة بتوسع والبنود بتترتب في أعمدة عشان تملأ المساحة */
     '@media (min-width:1100px){#bkNiBox{max-width:1240px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;align-content:start !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
     '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;align-content:start !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
