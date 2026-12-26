@@ -37,6 +37,17 @@
   .stat{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
   .stat span{font-size:10.5px;font-weight:900;border-radius:8px;padding:3px 7px;background:#f1f5f9;color:#334155}
   .stat span.g{background:#dcfce7;color:#166534}
+  #rdPromptOv{display:none;position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:100002;align-items:center;justify-content:center;padding:12px}
+  #rdPromptOv.on{display:flex}
+  .rp-box{background:#fff;border-radius:14px;width:560px;max-width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+  .rp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line)}
+  .rp-head b{font-size:14px;color:var(--ink)}
+  .rp-x{border:0;background:#f1f5f9;border-radius:8px;width:30px;height:30px;font-size:18px;line-height:1;cursor:pointer;color:#334155;font-family:inherit;font-weight:900}
+  .rp-src{padding:8px 13px 0;font-size:11px;line-height:1.7;color:var(--mut);font-weight:800}
+  .rp-src a{color:#15803d;font-weight:900}
+  #rdPromptText{margin:0;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:Cairo,sans-serif;font-size:13px;line-height:1.9;color:var(--ink);background:#f8fafc;flex:1;min-height:110px}
+  .rp-btns{padding:9px 13px 13px}
+  .rp-copy{border:0;border-radius:10px;background:var(--g);color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:9px 16px;cursor:pointer}
   .opt{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:11px;font-weight:800;color:#475569}
   select{font-family:inherit;font-weight:800;font-size:11px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:#fff}
 </style>
@@ -49,6 +60,7 @@
     <div class="btns">
       <button class="b1" id="btnPdf">📄 ملف PDF</button>
       <button class="b2" id="btnCam">📷 كاميرا</button>
+      <button class="b2 hide" id="btnPrompt" style="flex:0 0 auto;background:#f5f3ff;color:#6d28d9;border-color:#6d28d9;font-size:13px;padding:11px 12px" title="برومبت تحويل فواتير PDF إلى Excel (أدمن فقط)">🧾 البرومبت</button>
     </div>
     <div class="strip hide" id="strip"></div>
     <div class="bar hide" id="bar"><i id="barI"></i></div>
@@ -448,6 +460,95 @@
     if (d.bk === 'open') { st.embed = true; window.BKReader.open({ items: d.items, embed: true }); }
     if (d.bk === 'close') { window.BKReader.close(); }
   });
+})();
+</script>
+<div id="rdPromptOv">
+  <div class="rp-box">
+    <div class="rp-head"><b id="rdPromptTitle">البرومبت</b><button type="button" class="rp-x" id="rdPromptX" aria-label="إغلاق">×</button></div>
+    <div class="rp-src" id="rdPromptSrc"></div>
+    <pre id="rdPromptText" dir="rtl"></pre>
+    <div class="rp-btns"><button type="button" class="rp-copy" id="rdPromptCopy">📋 نسخ البرومبت</button></div>
+  </div>
+</div>
+<script>
+/* ===== برومبت فواتير النهضة (أدمن فقط) ===== */
+(function () {
+  var ADM = /[?&]admin=1/.test(location.search);
+  var CACHE = null;
+  function $(id) { return document.getElementById(id); }
+  function setAdm(on) {
+    ADM = !!on;
+    var b = $('btnPrompt');
+    if (b) { if (ADM) b.classList.remove('hide'); else b.classList.add('hide'); }
+  }
+  function prompts() {
+    if (CACHE) return Promise.resolve(CACHE);
+    return fetch('prompts.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { CACHE = j || {}; return CACHE; })
+      .catch(function () { CACHE = {}; return CACHE; });
+  }
+  function copyFallback(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyText(txt, cb) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { cb(true); }, function () { cb(copyFallback(txt)); });
+        return;
+      }
+    } catch (e) {}
+    cb(copyFallback(txt));
+  }
+  function showPrompt(key, heading) {
+    if (!ADM) return;
+    var ov = $('rdPromptOv');
+    if (!ov) return;
+    ov.classList.add('on');
+    $('rdPromptTitle').textContent = heading;
+    var src = $('rdPromptSrc'); src.innerHTML = '';
+    var pre = $('rdPromptText');
+    pre.textContent = 'بيحمّل البرومبت…';
+    prompts().then(function (all) {
+      var rec = (all && all[key]) || null;
+      var txt = rec ? ((typeof rec === 'string') ? rec : (rec.text || '')) : '';
+      if (rec && rec.title) src.appendChild(document.createTextNode(rec.title));
+      if (rec && rec.source) {
+        var a = document.createElement('a');
+        a.href = rec.source; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = (rec.title ? ' — ' : '') + 'المصدر على الدرايف';
+        src.appendChild(a);
+      }
+      pre.textContent = txt || 'مفيش نص برومبت محفوظ للمفتاح ده لسه — هيتحط في ملف prompts.json على الموقع.';
+      pre.setAttribute('dir', /[\u0600-\u06FF]/.test((txt || '').slice(0, 200)) ? 'rtl' : 'ltr');
+    });
+  }
+  var b = $('btnPrompt');
+  if (b) b.onclick = function () { showPrompt('nahda', 'برومبت فواتير النهضة — تحويل PDF إلى Excel'); };
+  var x = $('rdPromptX');
+  if (x) x.onclick = function () { $('rdPromptOv').classList.remove('on'); };
+  var ov2 = $('rdPromptOv');
+  if (ov2) ov2.addEventListener('click', function (e) { if (e.target === ov2) ov2.classList.remove('on'); });
+  var cp = $('rdPromptCopy');
+  if (cp) cp.onclick = function () {
+    var btn = this;
+    copyText($('rdPromptText').textContent || '', function (ok) {
+      btn.textContent = ok ? '✅ اتنسخ' : '⚠️ انسخ يدوي';
+      setTimeout(function () { btn.textContent = '📋 نسخ البرومبت'; }, 1800);
+    });
+  };
+  window.addEventListener('message', function (ev) {
+    var d = ev.data || {};
+    if (d.bk === 'admin') setAdm(d.on);
+  });
+  setAdm(ADM);
 })();
 </script>
 </body>
