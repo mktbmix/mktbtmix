@@ -429,6 +429,11 @@
     '.bkNiSave{flex:1;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer}' +
     '.bkNiCancel{flex:0 0 32%;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:11px;cursor:pointer}' +
     '.bkNiDel{flex:0 0 auto;border:0;border-radius:8px;background:#fef2f2;color:#b91c1c;font-weight:900;font-size:11px;padding:3px 8px;cursor:pointer}' +
+    /* ترتيب حقول البند زي أعمدة فاتورة الموزع: الكمية · سعر الناشر · سعر الغلاف · خصم */
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(3) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-column:53/63 !important;}' +
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(1) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-column:63/77 !important;}' +
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(2) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-column:77/89 !important;}' +
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(4) input{grid-column:89/101 !important;}' +
     /* عناوين أسعار البند تبان كاملة من غير قص */
     '.bkNiRow .bkNiPrices .bkNiP b{overflow:visible !important;white-space:nowrap !important;}' +
     /* شاشة الكمبيوتر: نافذة الفاتورة بتوسع والبنود بتترتب في أعمدة عشان تملأ المساحة */
