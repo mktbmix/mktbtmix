@@ -1106,8 +1106,10 @@ body.adm-on #admBar{display:flex;}
     var t = TYPES.filter(function(x){ return x.key === key; })[0];
     var serviceLine = key === 'cv' ? 'عمل CV احترافي' : ('أبحاث الطلاب — ' + t.label);
     var lines = [SHOP_MSG_HEAD, 'الخدمة: ' + serviceLine, ''];
+    var seq = 0;
     collect().forEach(function(r){
-      lines.push(r.n + ') ' + r.label + ': ' + r.value);
+      seq++;
+      lines.push(seq + ') ' + r.label + ': ' + r.value);
     });
     var hasImage = Object.keys(uploads).some(function(k){ return uploads[k]; });
     if(hasImage) lines.push('', 'ملحوظة: الصور هتتبعت على واتساب في نفس المحادثة.');
