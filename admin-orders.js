@@ -196,10 +196,14 @@
   function placePanel() {
     if (!panel || !btn) return;
     var r = btn.getBoundingClientRect();
+    var vw = window.innerWidth;
     var top = Math.round(r.bottom + 8);
-    var right = Math.round(Math.max(8, window.innerWidth - r.right));
+    var w = Math.min(360, vw - 16);
+    var left = Math.min(Math.max(8, Math.round(r.left)), Math.max(8, vw - w - 8));
     panel.style.top = top + 'px';
-    panel.style.right = right + 'px';
+    panel.style.left = left + 'px';
+    panel.style.right = 'auto';
+    panel.style.width = w + 'px';
     panel.style.maxHeight = Math.max(180, window.innerHeight - top - 12) + 'px';
   }
 
