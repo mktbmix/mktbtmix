@@ -492,6 +492,8 @@
           var title = el.parentElement.getAttribute('title') || 'اختار';
           bkPickList(title, opts, sel.value, function (v) {
             sel.value = v;
+            /* لازم input قبل change: معالج الحقول بيقرا الكومبو على input (data-k=pub/subj/grade) */
+            sel.dispatchEvent(new Event('input', { bubbles: true }));
             sel.dispatchEvent(new Event('change', { bubbles: true }));
           });
         };
