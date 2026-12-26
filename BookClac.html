@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>حاسبة خصم الكتب بالـ 15%</title>
     <link href="fonts/cairo.css" rel="stylesheet">
+    <script src="BookMatch.js?v=2"></script>
     <script>
       /* المكتبات التقيلة بتتحمّل وقت الحاجة بس — مش بتحجب ظهور الصفحة */
       window.__bkLibCache = {};
@@ -154,6 +155,11 @@
         
         .book-card{background:#f8fcf7;border:2px solid #c5b8c3;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:all 0.25s ease;cursor:pointer;}
         .book-card.bk-hidden-card{opacity:.75;border-style:dashed;border-color:#a78bfa !important;background:#faf5ff;}
+        .bk3p{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 4px}
+        .bk3p-i{display:inline-flex;align-items:center;gap:3px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:1px 5px;font-size:10.5px;font-weight:900;color:#334155;white-space:nowrap;line-height:1.5}
+        .bk3p-i b{font-size:9px;font-weight:800;color:#64748b}
+        .bk3p-d{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+        .bk3p-d b{color:#b45309}
         .book-card.bk-pending-card{border-style:dashed !important;border-width:2.5px !important;border-color:#f59e0b !important;background:#fffbeb;}
         .bk-code-tag{font-family:'Cairo',sans-serif;font-size:11px;font-weight:900;color:#0e7490;background:#ecfeff;border:1.5px solid #67e8f9;border-radius:999px;padding:2px 7px;}
         .bk-code-tag.bk-no-code{color:#b45309;background:#fffbeb;border-color:#fcd34d;}
@@ -174,6 +180,7 @@
 
         .book-row-top{display:flex;justify-content:space-between;align-items:center;gap:5px;}
         .book-title{font-weight:800;font-size:15px;color:#1f2937;line-height:1.4;}
+        .bk-noname{display:inline-block;margin-inline-start:6px;background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:900;vertical-align:middle;}
         .book-checkbox{width:20px;height:20px;cursor:pointer;accent-color:#10b981;flex-shrink:0;}
         .book-row-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:4px;}
         
@@ -1023,7 +1030,12 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 let gradeVal = gradeCodeVal || gradeNameRaw || 'أخرى';
                 let publisherVal = row['دار نشر'] || row['دار النشر'] || 'غير محدد';
                 let subjectVal = row['مادة'] || row['المادة'] || 'عام';
-                let titleVal = row['اسم الكتاب'] || row['الكتاب'] || `${publisherVal} ${subjectVal} ${gradeVal}`.trim();   /* اسم الكارت = دار النشر + المادة + رمز الصف (G) */
+                /* اسم الكارت = اسم الصنف الحقيقي (بيان الأصناف) — والنص المولّد (دار + مادة + صف) للعرض بس
+                   لما الاسم ناقص، ووقتها بيتعلّم nameMissing عشان يبان إنه ناقص الاسم مش صنف حقيقي */
+                let titleRes = (window.BookMatch && window.BookMatch.titleFor)
+                    ? window.BookMatch.titleFor({ bookName: row['اسم الكتاب'] || row['الكتاب'] || '', rawName: row['بيان الأصناف'] || '', publisher: publisherVal, subject: subjectVal, grade: gradeVal })
+                    : { title: (row['اسم الكتاب'] || row['الكتاب'] || `${publisherVal} ${subjectVal} ${gradeVal}`.trim()), nameMissing: false };
+                let titleVal = titleRes.title;
 
                 let rawBefore = row['سعر الغلاف'];
                 let rawAfter = row['بعد الخصم'];
@@ -1060,6 +1072,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                     publisher: publisherVal,
                     subject: subjectVal,
                     title: titleVal,
+                    nameMissing: !!titleRes.nameMissing,
                     rawName: row['بيان الأصناف'] || row['اسم الكتاب'] || '',
                     keywords: (row['كلمات مفتاحية'] || 'كتاب,كتب,مذكرة,ملخص,مراجعة'),
                     rawPriceBefore: rawBefore,
@@ -4906,6 +4919,8 @@ function bkHBarBind() {
             let bkAdminNow = !!(document.getElementById('priceTypeCheckbox') || {}).checked;
             globalExcelData.forEach(item => {
                 if (!item || item._deleted) return;
+                /* وضع العميل: الصنف المخفي والأصناف اللي على الجهاز بس مش بتظهر خالص */
+                if (!bkAdminNow && (item.hidden || item._pending)) return;
                 let key = mode === 'publisher' ? item.publisher : (mode === 'subject' ? item.subject : bkGradeColumnName(item.grade2));
                 if (!groups[key]) groups[key] = [];
                 groups[key].push(item);
@@ -5004,13 +5019,20 @@ function bkHBarBind() {
                     
                     card.innerHTML = `
                         <div class="book-row-top">
-                            <span class="book-title">${item.title}</span>
+                            <span class="book-title">${item.title}</span>${item.nameMissing ? '<span class="bk-noname" title="الاسم في الشيت ناقص — اكتبه في عمود «بيان الأصناف»">⚠ ناقص الاسم</span>' : ''}
                             ${showSelectionControls ? `<input type="checkbox" class="book-checkbox" ${item.selected ? 'checked' : ''} onchange="toggleSelect(${item.id}, this.checked)">` : ``}
                         </div>
                         ${statusBadgeHtml ? `<div style="margin-top:2px;">${statusBadgeHtml}</div>` : ''}
                         ${showPurchaseInput ? `<div class="purchase-price-box"><label for="pp-${item.id}">سعر الشراء</label><input type="number" id="pp-${item.id}" class="purchase-price-input" min="0" step="0.01" inputmode="decimal" placeholder="" value="${escapeHtml(item.purchasePriceInput || '')}" oninput="setPurchasePrice(${item.id}, this.value)"></div><div class="pp-calc" id="pc-${item.id}"><span class="pp-warn" id="pwar-${item.id}" style="display:${noDiscPub ? '' : 'none'}">مفيش نسبة خصم للدار دي</span><span class="pp-pub" id="ppub-${item.id}" style="display:${pubTxt ? '' : 'none'}">${pubTxt}</span></div>` : ''}
                         <div class="book-row-bottom">
                             <div class="book-price-info">
+                                <div class="bk3p">${(function () {
+                                    var pv = Number(item.purchasePrice), cv = Number(item.priceBefore);
+                                    var hp = isFinite(pv) && pv > 0, hc = isFinite(cv) && cv > 0;
+                                    return '<span class="bk3p-i"><b>ناشر</b>' + (hp ? formatPriceShort(pv) : '—') + '</span>' +
+                                           '<span class="bk3p-i"><b>غلاف</b>' + (hc ? formatPriceShort(cv) : '—') + '</span>' +
+                                           '<span class="bk3p-i bk3p-d"><b>فارق</b>' + ((hp && hc) ? formatPriceShort(Math.round((cv - pv) * 100) / 100) : '—') + '</span>';
+                                })()}</div>
                                 ${adminMode ?
                                       adminPriceRow :
                                   isUnreleased ?
@@ -6274,7 +6296,7 @@ mktbPaintBadge();
   }
   window.bkVerifyAdminPass = bkVerifyAdminPass;
 
-  var S = { hideUnreleased: false, hideCards: false };
+  var S = { hideUnreleased: false, hideCards: false, view: 'cards' };
   var ready = false;
 
   function adminOn() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
@@ -6351,42 +6373,59 @@ mktbPaintBadge();
     bar.style.cssText = 'max-width:1400px;margin:0 auto 10px auto;padding:8px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-family:Cairo,sans-serif;background:#fff;border:1.5px solid #b7e0c3;border-radius:14px;';
     bar.innerHTML =
       '<span style="font-weight:800;color:#047857;font-size:13px;background:#ecfdf5;border-radius:999px;padding:3px 12px;">شريط الإدارة</span>' +
-      '<span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#334155;">الأصناف اللي لسه منزلتش:' +
+      '<span id="bkUnrelCell" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;height:auto!important;min-height:44px;overflow:visible!important;font-size:12.5px;font-weight:800;color:#334155;">الأصناف اللي لسه منزلتش:' +
       '<span class="bkseg" data-key="hideUnreleased" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:999px;overflow:hidden;">' +
       '<button type="button" data-val="1" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">إخفاء كامل</button>' +
       '<button type="button" data-val="0" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">باهت زي دلوقتي</button>' +
       '</span></span>' +
-      '<span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#334155;">العرض:' +
-      '<span class="bkseg" data-key="hideCards" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:999px;overflow:hidden;">' +
-      '<button type="button" data-val="1" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">فاتورة</button>' +
-      '<button type="button" data-val="0" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">كروت</button>' +
-      '</span></span>';
+      '<span id="bkViewCell" class="bksegwrap" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;height:auto!important;min-height:44px;overflow:visible!important;font-size:12.5px;font-weight:800;color:#334155;">' +
+      '<span style="display:inline-flex;align-items:center;gap:8px;">العرض:' +
+      '<span class="bkseg" data-key="view" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:999px;overflow:hidden;">' +
+      '<button type="button" data-val="inv" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">فاتورة</button>' +
+      '<button type="button" data-val="cards" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">كروت</button>' +
+      '<button type="button" data-val="ai" title="العرض بالـAI — اقرأ الفاتورة وأنا أملّي البنود" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><span class="bkAiLogo" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:900;letter-spacing:.6px;line-height:1.5">AI</span><span>قراءة</span></button>' +
+      '</span></span>' +
+      '<span id="bkAiReadWrap" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+      '<button type="button" id="bkAiReadTop" title="اقرأ الفاتورة بعين الـAI (محرك arabic-ocr-nano)" style="border:1.5px solid #7c3aed;border-radius:999px;background:#f5f3ff;color:#6d28d9;font-family:inherit;font-weight:900;font-size:12px;padding:6px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">👁️ اقرأ بعينك</button>' +
+      '<span id="bkLastSlot" style="display:inline-flex;align-items:center;"></span></span>';
     host.parentNode.insertBefore(bar, host);
-    bar.addEventListener('click', function (ev) {
-      var b = ev.target.closest('button[data-val]');
-      if (!b) return;
-      var seg = b.closest('.bkseg');
-      var key = seg.getAttribute('data-key');
-      S[key] = b.getAttribute('data-val') === '1';
-      paintBar();
-      applySwitches();
-      /* إخفاء القسم: أوبشن محلي للأدمن — مش بيتحفظ في الإعدادات ولا على الجهاز */
-      if (key === 'hideCards') return;
-      saveLocal();
-      saveRemote().then(function (ok) {
-        if (!ok) toast('الاختيار اتغير على الجهاز ده، بس ماتحفظش على الموقع — مفتاح الحفظ مش متسجل.', 'warn', 12000);
+    /* كل مفتاح بيسمع على نفسه — السويتش بيتنقل للشريط العلوي بعد كده، فالليسنر على الشريط مايوصلهوش */
+    bar.querySelectorAll('.bkseg').forEach(function (seg) {
+      seg.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-val]');
+        if (!b) return;
+        onSeg(seg.getAttribute('data-key'), b.getAttribute('data-val'));
       });
+    });
+    var rd = document.getElementById('bkAiReadTop');
+    if (rd) rd.addEventListener('click', function () { aiRead(); });
+  }
+  function onSeg(key, val) {
+    if (key === 'view') { S.view = val; }
+    else { S[key] = (val === '1'); }
+    paintBar();
+    applySwitches();
+    /* العرض والاختيارات المحلية: للأدمن على الجهاز ده بس — مش بتتحفظ في الإعدادات */
+    if (key === 'view') return;
+    saveLocal();
+    saveRemote().then(function (ok) {
+      if (!ok) toast('الاختيار اتغير على الجهاز ده، بس ماتحفظش على الموقع — مفتاح الحفظ مش متسجل.', 'warn', 12000);
     });
   }
   function paintBar() {
-    var bar = document.getElementById('bkSwitchBar');
-    if (!bar) return;
-    bar.querySelectorAll('.bkseg').forEach(function (seg) {
+    /* السويتشات بتتنقل للشريط العلوي بعد البناء — فنلوّن من الصفحة كلها مش من الشريط */
+    document.querySelectorAll('.bkseg').forEach(function (seg) {
       var key = seg.getAttribute('data-key');
       seg.querySelectorAll('button').forEach(function (b) {
-        var on = (b.getAttribute('data-val') === '1') === !!S[key];
-        b.style.background = on ? (key === 'hideUnreleased' && S[key] ? '#dc2626' : '#16a34a') : '#f8fafc';
+        var val = b.getAttribute('data-val');
+        var on = (key === 'view') ? (String(S.view || 'cards') === val) : ((val === '1') === !!S[key]);
+        var actBg = '#16a34a';
+        if (key === 'hideUnreleased' && S[key]) actBg = '#dc2626';
+        if (key === 'view' && val === 'ai') actBg = '#7c3aed';
+        b.style.background = on ? actBg : '#f8fafc';
         b.style.color = on ? '#fff' : '#64748b';
+        var lg = b.querySelector('.bkAiLogo');
+        if (lg) { lg.style.background = on ? 'rgba(255,255,255,.22)' : 'linear-gradient(135deg,#7c3aed,#4f46e5)'; lg.style.color = '#fff'; }
       });
     });
   }
@@ -6394,11 +6433,14 @@ mktbPaintBadge();
   /* ---------- تطبيق السويتشين ---------- */
   function applySwitches() {
     syncAllItems();
-    /* «إخفاء القسم» أوبشن للأدمن بس: بيتقفل أول ما يخرج من وضع الأدمن ومش بيتحفظ في الإعدادات */
-    if (!adminOn()) S.hideCards = false;
-    var effHide = S.hideCards && adminOn();
+    /* «العرض» و«إخفاء القسم» أوبشنز للأدمن بس: بيتقفلوا أول ما يخرج من وضع الأدمن ومش بيتحفظوا في الإعدادات */
+    var isAdm = adminOn();
+    var view = isAdm ? String(S.view || 'cards') : 'cards';
+    S.hideCards = isAdm && (view === 'inv');
+    var effHide = S.hideCards;
+    var showAi = isAdm && (view === 'ai');
     var bar = document.getElementById('bkSwitchBar');
-    if (bar) bar.style.display = adminOn() ? 'flex' : 'none';
+    if (bar) bar.style.display = isAdm ? 'flex' : 'none';
 
     /* ١: إخفاء الأصناف اللي لسه منزلتش */
     var cards = [].slice.call(document.querySelectorAll('#sectionsWrapper .book-card'));
@@ -6423,9 +6465,9 @@ mktbPaintBadge();
     if (pb) pb.style.display = effHide ? '' : 'none';
 
     var scrollArea = document.querySelector('.scroll-nav-container');
-    if (scrollArea) scrollArea.style.display = effHide ? 'none' : '';
+    if (scrollArea) scrollArea.style.display = (effHide || showAi) ? 'none' : '';
     if (effHide) {
-      if (adminOn()) {
+      if (isAdm) {
         buildPanel();
         if (panelEl) panelEl.style.display = '';
         renderTable();
@@ -6437,6 +6479,180 @@ mktbPaintBadge();
     } else if (panelEl) {
       panelEl.style.display = 'none';
     }
+    setAiVisible(showAi);
+  }
+
+  /* ---------- وضع الـAI: لوحة شغل جوه مستطيل العرض ---------- */
+  var aiPanelEl = null;
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function aiApi() { return (window.__bkNewInvoice && window.__bkNewInvoice.reader) ? window.__bkNewInvoice : null; }
+  function aiNum(v) {
+    var t = String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, function (d) { return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)); });
+    t = t.replace(/[^\d.\-]/g, '');
+    var n = parseFloat(t);
+    return isFinite(n) ? n : NaN;
+  }
+  function aiRowsNow() {
+    try {
+      var api = aiApi();
+      var rows = (api && api.rows) ? (api.rows() || []) : [];
+      return rows.filter(function (r) { return r && (String(r.name || '').trim() || String(r.code || '').trim()); });
+    } catch (e) { return []; }
+  }
+  function aiRead() {
+    var api = aiApi();
+    if (!api || !api.reader) { toast('القارئ لسه بيحمّل — استنى ثانية وجرب تاني.', 'warn', 6000); try { window.__bkLoadInvoice && window.__bkLoadInvoice(); } catch (e) {} return; }
+    /* نعرض لوحة الـAI في نفس الوقت — النتيجة بتوصل هنا */
+    try { if (adminOn()) { S.view = 'ai'; paintBar(); applySwitches(); } } catch (e0) {}
+    try { api.reader(); } catch (e) { toast('مش عارف أفتح القارئ: ' + (e && e.message ? e.message : ''), 'warn', 9000); }
+  }
+  function aiDo(what) {
+    var api = aiApi();
+    if (!api) { toast('أدوات الفاتورة لسه بتتحمّل — استنى ثانية.', 'warn', 6000); try { window.__bkLoadInvoice && window.__bkLoadInvoice(); } catch (e) {} return; }
+    try {
+      if (what === 'upload' && api.upload) api.upload();
+      else if (what === 'cam' && api.cam) api.cam();
+      else if (what === 'reader') aiRead();
+      else if (what === 'prompt' && api.prompt) api.prompt();
+      else if (what === 'save' && api.save) api.save();
+      else if (what === 'edit' && api.edit) api.edit();
+    } catch (e) { toast('مش عارف أنفّذ الأمر: ' + (e && e.message ? e.message : ''), 'warn', 9000); }
+  }
+  function aiBtn(id, icon, label, bg, color, border) {
+    return '<button type="button" id="' + id + '" style="display:inline-flex;align-items:center;gap:7px;border:' + (border ? '1.5px solid ' + border : '0') + ';border-radius:12px;background:' + bg + ';color:' + color + ';font-family:inherit;font-weight:900;font-size:12.5px;padding:10px 14px;cursor:pointer;white-space:nowrap;">' +
+      '<span style="font-size:15px;line-height:1">' + icon + '</span><span>' + label + '</span></button>';
+  }
+  function buildAiPanel() {
+    if (aiPanelEl && document.body.contains(aiPanelEl)) return;
+    var host = document.querySelector('.main-container');
+    if (!host) return;
+    aiPanelEl = document.createElement('div');
+    aiPanelEl.id = 'bkAiPanel';
+    aiPanelEl.style.cssText = 'max-width:1400px;margin:0 auto;padding:0 20px 20px;font-family:Cairo,sans-serif;';
+    host.parentNode.insertBefore(aiPanelEl, host.nextSibling);
+  }
+  function setAiVisible(on) {
+    if (!on) { if (aiPanelEl) aiPanelEl.style.display = 'none'; return; }
+    buildAiPanel();
+    if (!aiPanelEl) return;
+    aiPanelEl.style.display = '';
+    renderAiPanel();
+  }
+  function renderAiPanel() {
+    if (!aiPanelEl) return;
+    var rows = aiRowsNow();
+    var info = {};
+    try { info = (aiApi() && aiApi().info) ? (aiApi().info() || {}) : {}; } catch (e) {}
+    var okN = rows.filter(function (r) { return r.flag === 'ok' || r.flag == null; }).length;
+    var stat = rows.length
+      ? (rows.length + ' سطر مستخرج · ' + okN + ' حسابهم مظبوط' + (info.file ? ' · ' + esc(info.file) : ''))
+      : 'لسه مفيش قراءة — ابدأ من الأزرار تحت';
+
+    var head =
+      '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(90deg,#f5f3ff,#eef2ff);border-bottom:1.5px solid #ddd6fe;">' +
+      '<span class="bkAiLogo" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:900;letter-spacing:.5px">AI</span>' +
+      '<b style="font-size:13.5px;color:#5b21b6">اقرأ الفاتورة بعين الـAI — والبنود تتنزّل هنا لوحدها</b>' +
+      '<span id="bkAiStat" style="font-size:11.5px;font-weight:800;color:#64748b">' + stat + '</span>' +
+      '</div>';
+
+    var tools =
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:11px 14px;background:#fff;border-bottom:1px solid #f1f5f9">' +
+      aiBtn('bkAiUpload', '\ud83d\udce4', 'رفع صورة/ملف الفاتورة', '#0ea5e9', '#fff') +
+      aiBtn('bkAiCam', '\ud83d\udcf7', 'كاميرا', '#0f766e', '#fff') +
+      aiBtn('bkAiRead', '\ud83d\udc41\ufe0f', 'اقرأ بعينك', 'linear-gradient(135deg,#7c3aed,#4f46e5)', '#fff') +
+      aiBtn('bkAiPrompt', '\ud83e\uddfe', 'البرومبت', '#f5f3ff', '#6d28d9', '#c4b5fd') +
+      aiBtn('bkAiEdit', '\u270f\ufe0f', 'افتحها في الفاتورة', '#fff', '#0f766e', '#0f766e') +
+      aiBtn('bkAiSave', '\ud83d\udcbe', 'حفظ', '#16a34a', '#fff') +
+      '</div>';
+
+    var body;
+    if (!rows.length) {
+      body = '<div style="padding:22px 16px;text-align:center;color:#64748b;font-weight:800;font-size:12.5px;line-height:2">' +
+        'مفيش بنود مستخرجة لسه.<br>' +
+        '<span style="color:#5b21b6">ارفع ملف الفاتورة (PDF) أو صوّرها، وبعدها «اقرأ بعينك» — والقراءة هتظهر هنا في جدول قابل للتعديل.</span>' +
+        '<div style="margin-top:10px;font-size:11px;color:#94a3b8;font-weight:800">القراءة بتشتغل على الكمبيوتر (المحرك بينزل مرة واحدة). على الموبايل: صوّر الفاتورة وارفعها.</div>' +
+        '</div>';
+    } else {
+      var tr = rows.map(function (r, i) {
+        var q = aiNum(r.qty), p = aiNum(r.pub);
+        var covN = aiNum(r.cov);
+        var diffTxt = (isFinite(covN) && isFinite(p)) ? (covN - p).toFixed(2) : '\u2014';
+        var tot = (isFinite(q) && isFinite(p)) ? (q * p) : aiNum(r.total);
+        var flag = r.flag === 'bad' ? '<span class="bkAiFlag" data-f="' + i + '" style="color:#b91c1c;font-weight:900">\u2717 \u0645\u0634 \u0645\u0642\u0631\u0648\u0621</span>'
+          : (r.flag === 'check' ? '<span class="bkAiFlag" data-f="' + i + '" style="color:#b45309;font-weight:900">\u26a0 \u0631\u0627\u062c\u0639</span>'
+          : '<span class="bkAiFlag" data-f="' + i + '" style="color:#047857;font-weight:900">\u2713</span>');
+        var inp = 'border:1px solid #d1d5db;border-radius:7px;padding:5px 6px;font-family:inherit;font-weight:800;font-size:12px;';
+        return '<tr data-i="' + i + '">' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;color:#94a3b8;font-weight:800">' + (i + 1) + '</td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-weight:800;direction:ltr;text-align:center">' + esc(r.code || '\u2014') + '</td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="name" data-i="' + i + '" value="' + esc(r.name || '') + '" placeholder="اسم الصنف" style="width:100%;min-width:150px;' + inp + 'text-align:right"></td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="qty" data-i="' + i + '" value="' + esc(r.qty == null ? '' : r.qty) + '" inputmode="numeric" style="width:60px;' + inp + 'text-align:center"></td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="pub" data-i="' + i + '" value="' + esc(r.pub == null ? '' : r.pub) + '" inputmode="decimal" style="width:74px;' + inp + 'text-align:center"></td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="cov" data-i="' + i + '" value="' + esc(r.cov == null ? '' : r.cov) + '" inputmode="decimal" style="width:74px;' + inp + 'text-align:center"></td>' +
+          '<td class="bkAiDiff" data-d="' + i + '" style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-weight:900;color:#7c2d12;direction:ltr;text-align:center">' + diffTxt + '</td>' +
+          '<td class="bkAiTot" data-t="' + i + '" style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-weight:900;color:#065f46;direction:ltr;text-align:center">' + (isFinite(tot) ? tot.toFixed(2) : '\u2014') + '</td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-size:11px">' + flag + '</td>' +
+          '</tr>';
+      }).join('');
+      body = '<div style="max-height:calc(100vh - 340px);overflow:auto">' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:36px">\u0645</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:64px">\u0643\u0648\u062f</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;text-align:right">\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:70px">\u0627\u0644\u0643\u0645\u064a\u0629</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:86px">\u0633\u0639\u0631 \u0627\u0644\u0646\u0627\u0634\u0631</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:86px">\u0633\u0639\u0631 \u0627\u0644\u063a\u0644\u0627\u0641</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:80px">\u0627\u0644\u0641\u0627\u0631\u0642</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:92px">\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:88px">\u0627\u0644\u062d\u0627\u0644\u0629</th>' +
+        '</tr></thead><tbody>' + tr + '</tbody></table></div>';
+    }
+
+    aiPanelEl.innerHTML =
+      '<div style="background:#fff;border:1.5px solid #ddd6fe;border-radius:14px;overflow:hidden">' + head + tools + body +
+      '<div style="padding:8px 14px;background:#faf5ff;border-top:1px solid #f1f5f9;font-size:10.5px;font-weight:800;color:#7c3aed">' +
+      '\u0627\u0644\u062a\u0639\u062f\u064a\u0644 \u0641\u064a \u0627\u0644\u062c\u062f\u0648\u0644 \u0628\u064a\u0631\u0648\u062d \u0644\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0632\u064a \u0645\u0627 \u0647\u0648 \u2014 \u0648«\u0627\u0641\u062a\u062d\u0647\u0627 \u0641\u064a \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629» \u0628\u062a\u0641\u062a\u062d \u0627\u0644\u0628\u0646\u0648\u062f \u0628\u0627\u0644\u0643\u0631\u0648\u062a \u0644\u0644\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0643\u0627\u0645\u0644.' +
+      '</div></div>';
+
+    var wire = function (id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', fn); };
+    wire('bkAiUpload', function () { aiDo('upload'); });
+    wire('bkAiCam', function () { aiDo('cam'); });
+    wire('bkAiRead', function () { aiRead(); });
+    wire('bkAiPrompt', function () { aiDo('prompt'); });
+    wire('bkAiEdit', function () { aiDo('edit'); });
+    wire('bkAiSave', function () { aiDo('save'); });
+
+    [].slice.call(aiPanelEl.querySelectorAll('.bkAiIn')).forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var i = Number(inp.getAttribute('data-i')), k = inp.getAttribute('data-k');
+        var rows2 = (aiApi() && aiApi().rows) ? (aiApi().rows() || []) : [];
+        var r = rows2[i];
+        if (!r) return;
+        if (k === 'name') { r.name = String(inp.value || ''); r.nameEdited = true; }
+        else if (k === 'qty') r.qty = String(inp.value || '');
+        else if (k === 'pub') { r.pub = String(inp.value || ''); if (r.invoicePub == null || String(r.invoicePub) === '') r.invoicePub = r.pub; }
+        else if (k === 'cov') { r.cov = String(inp.value || ''); }
+        var q = aiNum(r.qty), p = aiNum(r.pub);
+        var tot = (isFinite(q) && isFinite(p)) ? q * p : NaN;
+        if (isFinite(tot)) { r.total = tot.toFixed(2); r.flag = 'ok'; }
+        else r.flag = 'check';
+        var tc = aiPanelEl.querySelector('.bkAiTot[data-t="' + i + '"]');
+        if (tc) tc.textContent = isFinite(tot) ? tot.toFixed(2) : '\u2014';
+        var dc = aiPanelEl.querySelector('.bkAiDiff[data-d="' + i + '"]');
+        if (dc) { var cv2 = aiNum(r.cov), pv2 = aiNum(r.pub); dc.textContent = (isFinite(cv2) && isFinite(pv2)) ? (cv2 - pv2).toFixed(2) : '\u2014'; }
+        var fc = aiPanelEl.querySelector('.bkAiFlag[data-f="' + i + '"]');
+        if (fc) {
+          fc.innerHTML = r.flag === 'ok' ? '\u2713' : '\u26a0 \u0631\u0627\u062c\u0639';
+          fc.style.color = r.flag === 'ok' ? '#047857' : '#b45309';
+        }
+        var st = document.getElementById('bkAiStat');
+        if (st) {
+          var rs = aiRowsNow();
+          var okn = rs.filter(function (x) { return x.flag === 'ok' || x.flag == null; }).length;
+          st.textContent = rs.length + ' \u0633\u0637\u0631 \u0645\u0633\u062a\u062e\u0631\u062c \u00b7 ' + okn + ' \u062d\u0633\u0627\u0628\u0647\u0645 \u0645\u0638\u0628\u0648\u0637';
+        }
+      });
+    });
   }
 
   /* ---------- اللوحة البديلة ---------- */
@@ -6852,6 +7068,17 @@ mktbPaintBadge();
     buildBar();
     paintBar();
     bindSearch();
+    /* القراءة البصرية خلصت؟ نعرض النتيجة في وضع الـAI */
+    window.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (!d || d.bk !== 'rows') return;
+      setTimeout(function () {
+        if (!adminOn()) return;
+        S.view = 'ai';
+        paintBar();
+        applySwitches();
+      }, 150);
+    });
     var _rs = window.renderStore;
     if (typeof _rs === 'function' && !window.__bkSwWrapped) {
       window.__bkSwWrapped = true;
@@ -6890,7 +7117,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=9';
+    sc.src = 'BookClac-invoice.js?v=15';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -7969,7 +8196,8 @@ mktbPaintBadge();
   var OWNER = 'mktbmix', REPO = 'mktbtmix', BR = 'main';
   var SHEET = 'BookClac.xlsx';
   var KEEP = { offersGhToken: 1, bkInboxToken: 1, bkInboxRepo: 1 };
-  var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart'];
+  var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart',
+              'bkPendingItems', 'bkPendingDeleted', 'bkImgPct', 'bkScanOpts', 'bkLastInvFile'];
   function tok() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
   function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + tok(), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
   function api(path) { return 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path; }
@@ -7989,6 +8217,19 @@ mktbPaintBadge();
       if (!/<v>|<f>/.test(cell)) return cell;               /* فاضية أصلاً */
       n++;
       return tag.replace(/\s+t="[^"]*"/g, '') + '/>';
+    });
+    return { xml: out, count: n };
+  }
+
+  /* حذف كل الصفوف من رقم معيّن وطالع (صف العناوين بس هو اللي بيفضل) */
+  function clearRowsFrom(xml, minRow) {
+    var n = 0;
+    var out = xml.replace(/<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g, function (row) {
+      var m = row.match(/\br="(\d+)"/);
+      if (!m) return row;
+      if (Number(m[1]) < minRow) return row;
+      n++;
+      return '';
     });
     return { xml: out, count: n };
   }
@@ -8033,7 +8274,7 @@ mktbPaintBadge();
     var zip = await JSZip.loadAsync(buf);
     var map = await sheetPathMap(zip);
     var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات', 'الإجماليات'];
-    var cleared = 0;
+    var cleared = 0, rowsGone = 0;
     for (var i = 0; i < targets.length; i++) {
       var nm = targets[i], pth = map[nm];
       if (!pth) continue;
@@ -8041,7 +8282,14 @@ mktbPaintBadge();
       if (!f) continue;
       var xml = await f.async('string');
       var res = clearNumericCells(xml);
-      if (res.count) { zip.file(pth, res.xml); cleared += res.count; }
+      xml = res.xml;
+      cleared += res.count;
+      /* الأصناف والفواتير بيتشالوا بالكامل: صفوف الورقة1 وملخص الفواتير */
+      if (nm === 'الورقة1' || nm === 'ملخص الفواتير') {
+        var rr = clearRowsFrom(xml, 2);
+        if (rr.count) { xml = rr.xml; rowsGone += rr.count; }
+      }
+      zip.file(pth, xml);
     }
     var out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
     var meta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
@@ -8051,10 +8299,69 @@ mktbPaintBadge();
     var put = await fetch(api(SHEET), { method: 'PUT', headers: hdrs(), body: JSON.stringify(body) });
     if (!put.ok) throw new Error('الكتابة فشلت (' + put.status + ')');
 
+    /* نسجّل أسماء الفواتير الموجودة دلوقتي — بتتشال من قايمة «آخر الفواتير المقروءة» بعد الإعادة */
+    try {
+      var seenNames = [];
+      if (window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()) {
+        try {
+          var dr = await new Promise(function (res) { try { window.bkDrive.post('listFiles', { folder: 'الفواتير' }, res); } catch (eL) { res(null); } });
+          (dr && dr.items ? dr.items : []).forEach(function (f) { if (f && f.name) seenNames.push(f.name); });
+        } catch (eLD) {}
+      }
+      if (!seenNames.length) {
+        try {
+          var ir0 = localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox';
+          var it0 = localStorage.getItem('bkInboxToken') || tok();
+          var lr0 = await fetch('https://api.github.com/repos/' + ir0 + '/contents/invoices?ref=main&t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + it0, 'Accept': 'application/vnd.github+json' } });
+          if (lr0.ok) { var lj0 = await lr0.json(); (Array.isArray(lj0) ? lj0 : []).forEach(function (f) { if (f && f.name) seenNames.push(f.name); }); }
+        } catch (eL0) {}
+      }
+      try { localStorage.setItem('bkInvClearedNames', JSON.stringify(seenNames)); window.__bkInvClearedCount = seenNames.length; } catch (eSN) {}
+      /* ومحاولة حذف حقيقية من الدرايف لو الخدمة بتدعم deleteFile */
+      for (var di = 0; di < seenNames.length; di++) {
+        try { await new Promise(function (res) { try { window.bkDrive.post('deleteFile', { folder: 'الفواتير', name: seenNames[di] }, res); } catch (eD) { res(null); } }); } catch (eD2) {}
+      }
+    } catch (eInvNames) { console.warn('inv names', eInvNames); }
+
+    /* ملفات الفواتير المقروءة المحفوظة (invoices/*.rows.json) في مستودع الفواتير */
+    var invGone = 0;
+    try {
+      var invRepo = (function () { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } })();
+      var invTok = (function () { try { return localStorage.getItem('bkInboxToken') || tok(); } catch (e) { return tok(); } })();
+      var iH = { 'Authorization': 'Bearer ' + invTok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+      var lr = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices?ref=main&t=' + Date.now(), { headers: iH });
+      if (lr.ok) {
+        var lj = await lr.json();
+        var arr = Array.isArray(lj) ? lj : [];
+        for (var k = 0; k < arr.length; k++) {
+          var del = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices/' + encodeURIComponent(arr[k].name), {
+            method: 'DELETE', headers: iH,
+            body: JSON.stringify({ message: 'استعادة بيانات المصنع: مسح ملفات الفواتير', sha: arr[k].sha, branch: 'main' })
+          });
+          if (del.ok) invGone++;
+        }
+      }
+    } catch (eInv) { console.warn('invoices reset', eInv); }
+
+    /* قايمة المخفيين على الموقع تتفضّى كمان — عشان مايفضلش صنف مخفي من شغل قديم */
+    try {
+      var hidMeta = await fetch(api(BK_HIDDEN_PATH) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+      var hidSha = null;
+      if (hidMeta.ok) { try { var hj = await hidMeta.json(); hidSha = hj && hj.sha; } catch (eHJ) {} }
+      var hidBody = { message: 'استعادة بيانات المصنع: تفريغ قايمة الأصناف المخفية', content: b64(new TextEncoder().encode(JSON.stringify({ updated: new Date().toISOString(), hidden: [] }, null, 2) + '\n')), branch: BR };
+      if (hidSha) hidBody.sha = hidSha;
+      await fetch(api(BK_HIDDEN_PATH), { method: 'PUT', headers: hdrs(), body: JSON.stringify(hidBody) });
+    } catch (eHid) { console.warn('hidden reset', eHid); }
+
     say(statusEl, '⏳ بفضّي بيانات البرنامج في المتصفح…');
     DROP.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    try { sessionStorage.clear(); } catch (eSS) {}
+    try { BK_HIDDEN = {}; } catch (eBH) {}
+    try { BK_PENDING = []; } catch (eBP) {}
+    try { window.BK_NEW_ITEMS = []; } catch (eNI) {}
+    try { globalExcelData = []; } catch (eGE) {}
 
-    say(statusEl, '✅ تم — الصفحة هتتحدّث. خلايا اتفضّت: ' + cleared);
+    say(statusEl, '✅ تم — الصفحة هتتحدّث. صفوف اتشالت: ' + rowsGone + ' · خلايا اتفضّت: ' + cleared + ' · ملفات فواتير اتمسحت: ' + invGone + ' · فواتير قديمة اتشالت من القايمة: ' + (window.__bkInvClearedCount || 0));
     setTimeout(function () { location.reload(); }, 1800);
   };
 
@@ -8067,8 +8374,8 @@ mktbPaintBadge();
     ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:430px;padding:14px">' +
       '<div style="font-weight:900;font-size:16px;color:#b91c1c;margin-bottom:6px">🏭 استعادة بيانات المصنع</div>' +
       '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:9px;font-size:12px;font-weight:800;color:#991b1b;line-height:1.8;margin-bottom:10px">' +
-        '⚠️ تحذير: العملية دي مش بترجع.<br>هيتفضّى كل الأسعار والكميات من ملف الأكسيل (بعد الخصم، خصم الناشر، سعر الشراء، سعر الغلاف، فرق صورة الفاتورة، وكل أعمدة الفواتير)، وهتترجع بيانات البرنامج في المتصفح فاضية (الأسعار المعتمدة، آخر فاتورة، رصيد الفروق، الإعدادات).<br>' +
-        'اللي هيفضل: كود الصنف، لقب العمود، اسم الصنف، دار النشر، المادة، الصف الدراسي، ومفتاح الحفظ ومفتاح الفواتير (المفاتيح مش بتتمسح).<br>' +
+        '⚠️ تحذير: العملية دي مش بترجع.<br>هتتشال كل الأصناف من ملف الأكسيل (الصفوف نفسها: الاسم والكود والأسعار والكميات)، وهيتفضّى ملف الفواتير (الفواتير المسجلة وملخصها، وقايمة «آخر الفواتير المقروءة» وملفات الصفوف المحفوظة)، وهتترجع بيانات البرنامج في المتصفح فاضية (الأصناف اللي على الجهاز، الأسعار المعتمدة، آخر فاتورة، رصيد الفروق، الإعدادات، السلة)، وقايمة الأصناف المخفية على الموقع هتتفضّى.<br>' +
+        'اللي هيفضل: صف العناوين بس، ومفتاح الحفظ ومفتاح الفواتير (المفاتيح مش بتتمسح).<br>' +
         'وهتتاخد نسخة احتياطية من الملف قبل المسح وتظهر في قائمة «↩️».' +
       '</div>' +
       '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">اسم الأدمن</div>' +
@@ -8494,7 +8801,7 @@ mktbPaintBadge();
   /* الصف الأول: الصف الدراسي + إعادة ضبط — الصف التاني: طباعة + مسح المعلقة */
   var ALWAYS = ['comboBox_1', 'bkReloadBtn'];
   var CUSTOMER = ['PrntBtn'];
-  var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn',
+  var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn',
                  'bkNewInvBtn', 'bkLastBtn', 'bkUpBtn', 'bkPasteBtn', 'bkCodeBtn', 'bkCamBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn', 'bkLockBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
@@ -8573,12 +8880,26 @@ mktbPaintBadge();
     }
     var sw = switchCells();
     for (i = 0; i < sw.length; i++) {
-      var isViewSwitch = !!sw[i].querySelector('.bkseg[data-key="hideCards"]');
+      var isViewSwitch = !!sw[i].querySelector('.bkseg[data-key="view"], .bkseg[data-key="hideCards"]');
       if (isViewSwitch && !admin()) { sw[i].style.display = 'none'; continue; }
       sw[i].style.display = '';
       if (sw[i].parentNode !== box) box.appendChild(sw[i]);
       list.push(sw[i]);
     }
+    /* «صنف جديد» و«تعديل صنف» جوّا مربع «الأصناف اللي لسه منزلتش» عشان الشريط يتفرّغ */
+    var unrel = document.getElementById('bkUnrelCell');
+    ['addItemBtn', 'editItemBtn'].forEach(function (id2) {
+      var b2 = document.getElementById(id2);
+      if (!b2 || !unrel) return;
+      if (b2.parentNode !== unrel) unrel.appendChild(b2);
+      b2.style.setProperty('height', '34px', 'important');
+      b2.style.setProperty('min-height', '34px', 'important');
+      b2.style.setProperty('flex', '0 0 auto', 'important');
+      b2.style.setProperty('font-size', '11.5px', 'important');
+      b2.style.setProperty('padding', '0 12px', 'important');
+      b2.style.setProperty('border-radius', '9px', 'important');
+      b2.style.setProperty('box-shadow', 'none', 'important');
+    });
     for (i = 0; i < CIRCLES.length; i++) {
       el = document.getElementById(CIRCLES[i]);
       if (!el) continue;
@@ -8676,7 +8997,7 @@ function bkResetView() {
 }
 window.bkResetView = bkResetView;
 </script>
-<script src="admin-orders.js?v=2" defer></script>
+<script src="admin-orders.js?v=1" defer></script>
 </body>
 
 </html>
