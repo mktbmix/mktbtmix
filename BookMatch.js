@@ -113,6 +113,51 @@
     return { title: lbl || '⚠ ناقص الاسم', nameMissing: true };
   }
 
+  /* ===== الأرقام المنطوقة المصرية → رقم ===== */
+  var AR_ONES = { 'واحد': 1, 'واحده': 1, 'اتنين': 2, 'اثنين': 2, 'تلاته': 3, 'ثلاثه': 3, 'اربعه': 4, 'خمسه': 5, 'سته': 6, 'سبعه': 7, 'تمانيه': 8, 'تمانيه': 8, 'تسعه': 9, 'عشره': 10 };
+  var AR_TEENS = { 'حداشر': 11, 'اتناشر': 12, 'تلاتاشر': 13, 'اربعتاشر': 14, 'خمستاشر': 15, 'ستاشر': 16, 'سبعتاشر': 17, 'تمنتاشر': 18, 'تسعتاشر': 19 };
+  var AR_TENS = { 'عشرين': 20, 'تلاتين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60, 'سبعين': 70, 'تمانين': 80, 'تسعين': 90 };
+  var AR_HUND = { 'ميه': 100, 'مايه': 100, 'ميتين': 200, 'تلتميه': 300, 'اربعميه': 400, 'خمسميه': 500, 'ستميه': 600, 'سبعميه': 700, 'تمنميه': 800, 'تسعميه': 900 };
+  var AR_FRAC = { 'نص': 0.5, 'نصف': 0.5, 'ربع': 0.25, 'تلت': 0.3333, 'ثلث': 0.3333 };
+
+  function wordVal(w) {
+    if (!w) return null;
+    if (AR_ONES[w] != null) return AR_ONES[w];
+    if (AR_TEENS[w] != null) return AR_TEENS[w];
+    if (AR_TENS[w] != null) return AR_TENS[w];
+    if (AR_HUND[w] != null) return AR_HUND[w];
+    if (AR_FRAC[w] != null) return AR_FRAC[w];
+    if (/^\d+(\.\d+)?$/.test(w)) return parseFloat(w);
+    return null;
+  }
+  function isCurrency(w) { return /^(جنيه|جنية|جنيهات|قرش|قروش|ج\.م|egp|pt)$/.test(w || ''); }
+
+  /* «مية واحد وخمسين جنيه وسبعين قرش» = 151.7 · «ألف وميتين» = 1200 */
+  function arWordsToNumber(txt) {
+    var s = norm(txt);
+    if (!s) return null;
+    var toks = s.split(' '), total = 0, cur = 0, frac = 0, inFrac = false, any = false;
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      if (!t) continue;
+      if (t === 'و' ) continue;
+      if (t.charAt(0) === 'و' && t.length > 2 && wordVal(t.slice(1)) !== null) t = t.slice(1);
+      if (t === 'و') continue;
+      if (isCurrency(t)) { if (/جنيه|egp|ج\.م/.test(t)) inFrac = true; continue; }
+      if (t === 'الف' || t === 'الاف' || t === 'الفين') {
+        cur = (cur || 1) * (t === 'الفين' ? 2000 : 1000);
+        total += cur; cur = 0; any = true; continue;
+      }
+      var v = wordVal(t);
+      if (v === null) continue;
+      if (inFrac) { frac += v; any = true; continue; }
+      cur += v; any = true;
+    }
+    var out = total + cur;
+    if (inFrac && frac) out = out + frac / 100;
+    return any ? Math.round(out * 100) / 100 : null;
+  }
+
   /* نسبة التشابه 0..1 */
   function ratio(a, b) {
     a = a || ''; b = b || '';
@@ -261,7 +306,7 @@
     norm: norm, syn: syn, words: words, tokens: tokens, ratio: ratio,
     isPlaceholderName: isPlaceholderName, isPlaceholderWord: isPlaceholderWord,
     displayName: displayName, realName: realName, nameMissing: nameMissing, titleFor: titleFor,
-    labelOf: labelOf, itemCode: itemCode, matchLine: matchLine,
+    labelOf: labelOf, itemCode: itemCode, matchLine: matchLine, arWordsToNumber: arWordsToNumber, wordVal: wordVal,
     SIM_MIN: SIM_MIN, MAX_TIE: MAX_TIE
   };
 
