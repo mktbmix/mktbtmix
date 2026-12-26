@@ -8437,7 +8437,7 @@ mktbPaintBadge();
   var ALWAYS = ['comboBox_1', 'bkReloadBtn'];
   var CUSTOMER = ['PrntBtn'];
   var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn',
-                 'bkNewInvBtn', 'bkLastBtn', 'bkUpBtn', 'bkPasteBtn', 'bkCodeBtn', 'bkCardBtn', 'bkCamBtn'];
+                 'bkNewInvBtn', 'bkLastBtn', 'bkUpBtn', 'bkPasteBtn', 'bkCodeBtn', 'bkCamBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn', 'bkLockBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
   function inn() { return document.getElementById('bkTopBarIn'); }
@@ -8533,10 +8533,18 @@ mktbPaintBadge();
       qrow = document.createElement('div');
       qrow.id = 'bkQuickRow';
     }
+    qrow.style.cssText = 'grid-column:1/-1;display:grid;grid-template-columns:repeat(' + CIRCLES.length + ',minmax(0,1fr));gap:7px;width:100%;box-sizing:border-box;';
     if (qrow.parentNode !== box) box.appendChild(qrow);
+    var QLBL = { invRevBtn: ['\ud83e\uddfe', 'الفواتير', '#0f172a'], bkBkBtn: ['\u21a9\ufe0f', 'النسخ', '#7c3aed'], bkFactBtn: ['\ud83c\udfed', 'المصنع', '#b91c1c'], bkKeysBtn: ['\ud83d\udd11', 'المفاتيح', '#0f766e'], bkLockBtn: ['\ud83d\udd12', 'قفل', '#334155'] };
     for (i = 0; i < CIRCLES.length; i++) {
       var qb = document.getElementById(CIRCLES[i]);
-      if (qb && qb.parentNode !== qrow) qrow.appendChild(qb);
+      if (!qb) continue;
+      if (qb.parentNode !== qrow) qrow.appendChild(qb);
+      var meta = QLBL[CIRCLES[i]];
+      if (meta) {
+        qb.style.cssText = 'width:100%!important;min-width:0!important;max-width:none!important;height:52px!important;border-radius:12px!important;border:0!important;color:#fff!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;margin:0!important;padding:0!important;box-shadow:none!important;position:static!important;overflow:hidden!important;background:' + meta[2] + '!important;';
+        qb.innerHTML = '<span style="font-size:17px;line-height:1">' + meta[0] + '</span><span style="font-size:10px;font-weight:900;line-height:1.1;font-family:Cairo,sans-serif">' + meta[1] + '</span>';
+      }
     }
     /* الترتيب بالـorder — من غير نقل عناصر في الـDOM (النقل بيقفل القوايم المفتوحة) */
     for (i = 0; i < list.length; i++) list[i].style.order = String(i);
