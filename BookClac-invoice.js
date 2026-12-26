@@ -4078,7 +4078,8 @@
       try { if (BM) { var dn = BM.displayName(it); if (dn) names.push(dn); } } catch (e0) {}
       names.push(String(it.rawName || ''), String(it.title || ''));
       names.forEach(function (nm) {
-        var toks = BM ? BM.tokens(nm) : String(nm || '').split(/\s+/).filter(Boolean);
+        var toks = (BM ? BM.tokens(nm) : String(nm || '').split(/\s+/).filter(Boolean))
+          .filter(function (t) { return !/^\d+(\.\d+)?$/.test(t); });
         if (!toks.length) return;
         var key = toks.join(' ');
         if (seen[key]) return;
@@ -4106,7 +4107,9 @@
         while (k2 < words.length && (k2 - wi) < 7) {
           var nxt = words[k2];
           var nn = BM ? BM.norm(nxt) : String(nxt).toLowerCase();
-          var numish = /^و/.test(nn) || /[\d\u0660-\u0669]/.test(nxt) || /^(جنيه|جنية|قرش|قروش|نص|ربع|تلت|الف|الاف)$/.test(nn) || (BM && BM.wordVal(nn) !== null);
+          var isDigitTok = /^[\d\u0660-\u0669]/.test(String(nxt));
+          /* رقمين ورا بعض = رقمين مختلفين (كمية وسعر) — مايتجمعوش في رقم واحد */
+          var numish = !isDigitTok && (/^و/.test(nn) || /^(جنيه|جنية|قرش|قروش|نص|ربع|تلت|الف|الاف)$/.test(nn) || (BM && BM.wordVal(nn) !== null));
           if (!numish) break;
           var trial = BM.arWordsToNumber(joined + ' ' + nxt);
           if (trial === null) break;
@@ -4349,8 +4352,7 @@
       pb.style.cssText = 'border:1.5px solid #065f46;border-radius:999px;background:#ecfdf5;color:#065f46;font-family:inherit;font-weight:900;font-size:12px;padding:6px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px';
       pb.addEventListener('click', openPaste);
       var slotP = document.getElementById('bkLastSlot');
-      if (slotP) { slotP.appendChild(pb); }
-      bar.appendChild(pb);
+      if (slotP) { slotP.appendChild(pb); } else { bar.appendChild(pb); }
       try { bar.style.flexWrap = 'wrap'; bar.style.rowGap = '6px'; } catch (e) {}
     }
     if (!document.getElementById('bkCodeBtn')) {
