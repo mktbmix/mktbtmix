@@ -155,6 +155,11 @@
         
         .book-card{background:#f8fcf7;border:2px solid #c5b8c3;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:all 0.25s ease;cursor:pointer;}
         .book-card.bk-hidden-card{opacity:.75;border-style:dashed;border-color:#a78bfa !important;background:#faf5ff;}
+        .bk3p{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 4px}
+        .bk3p-i{display:inline-flex;align-items:center;gap:3px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:1px 5px;font-size:10.5px;font-weight:900;color:#334155;white-space:nowrap;line-height:1.5}
+        .bk3p-i b{font-size:9px;font-weight:800;color:#64748b}
+        .bk3p-d{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+        .bk3p-d b{color:#b45309}
         .book-card.bk-pending-card{border-style:dashed !important;border-width:2.5px !important;border-color:#f59e0b !important;background:#fffbeb;}
         .bk-code-tag{font-family:'Cairo',sans-serif;font-size:11px;font-weight:900;color:#0e7490;background:#ecfeff;border:1.5px solid #67e8f9;border-radius:999px;padding:2px 7px;}
         .bk-code-tag.bk-no-code{color:#b45309;background:#fffbeb;border-color:#fcd34d;}
@@ -4915,6 +4920,8 @@ function bkHBarBind() {
             let bkAdminNow = !!(document.getElementById('priceTypeCheckbox') || {}).checked;
             globalExcelData.forEach(item => {
                 if (!item || item._deleted) return;
+                /* وضع العميل: الصنف المخفي والأصناف اللي على الجهاز بس مش بتظهر خالص */
+                if (!bkAdminNow && (item.hidden || item._pending)) return;
                 let key = mode === 'publisher' ? item.publisher : (mode === 'subject' ? item.subject : bkGradeColumnName(item.grade2));
                 if (!groups[key]) groups[key] = [];
                 groups[key].push(item);
@@ -5020,6 +5027,13 @@ function bkHBarBind() {
                         ${showPurchaseInput ? `<div class="purchase-price-box"><label for="pp-${item.id}">سعر الشراء</label><input type="number" id="pp-${item.id}" class="purchase-price-input" min="0" step="0.01" inputmode="decimal" placeholder="" value="${escapeHtml(item.purchasePriceInput || '')}" oninput="setPurchasePrice(${item.id}, this.value)"></div><div class="pp-calc" id="pc-${item.id}"><span class="pp-warn" id="pwar-${item.id}" style="display:${noDiscPub ? '' : 'none'}">مفيش نسبة خصم للدار دي</span><span class="pp-pub" id="ppub-${item.id}" style="display:${pubTxt ? '' : 'none'}">${pubTxt}</span></div>` : ''}
                         <div class="book-row-bottom">
                             <div class="book-price-info">
+                                <div class="bk3p">${(function () {
+                                    var pv = Number(item.purchasePrice), cv = Number(item.priceBefore);
+                                    var hp = isFinite(pv) && pv > 0, hc = isFinite(cv) && cv > 0;
+                                    return '<span class="bk3p-i"><b>ناشر</b>' + (hp ? formatPriceShort(pv) : '—') + '</span>' +
+                                           '<span class="bk3p-i"><b>غلاف</b>' + (hc ? formatPriceShort(cv) : '—') + '</span>' +
+                                           '<span class="bk3p-i bk3p-d"><b>فارق</b>' + ((hp && hc) ? formatPriceShort(Math.round((cv - pv) * 100) / 100) : '—') + '</span>';
+                                })()}</div>
                                 ${adminMode ?
                                       adminPriceRow :
                                   isUnreleased ?
@@ -6560,6 +6574,8 @@ mktbPaintBadge();
     } else {
       var tr = rows.map(function (r, i) {
         var q = aiNum(r.qty), p = aiNum(r.pub);
+        var covN = aiNum(r.cov);
+        var diffTxt = (isFinite(covN) && isFinite(p)) ? (covN - p).toFixed(2) : '\u2014';
         var tot = (isFinite(q) && isFinite(p)) ? (q * p) : aiNum(r.total);
         var flag = r.flag === 'bad' ? '<span class="bkAiFlag" data-f="' + i + '" style="color:#b91c1c;font-weight:900">\u2717 \u0645\u0634 \u0645\u0642\u0631\u0648\u0621</span>'
           : (r.flag === 'check' ? '<span class="bkAiFlag" data-f="' + i + '" style="color:#b45309;font-weight:900">\u26a0 \u0631\u0627\u062c\u0639</span>'
@@ -6571,6 +6587,8 @@ mktbPaintBadge();
           '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="name" data-i="' + i + '" value="' + esc(r.name || '') + '" placeholder="اسم الصنف" style="width:100%;min-width:150px;' + inp + 'text-align:right"></td>' +
           '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="qty" data-i="' + i + '" value="' + esc(r.qty == null ? '' : r.qty) + '" inputmode="numeric" style="width:60px;' + inp + 'text-align:center"></td>' +
           '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="pub" data-i="' + i + '" value="' + esc(r.pub == null ? '' : r.pub) + '" inputmode="decimal" style="width:74px;' + inp + 'text-align:center"></td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="cov" data-i="' + i + '" value="' + esc(r.cov == null ? '' : r.cov) + '" inputmode="decimal" style="width:74px;' + inp + 'text-align:center"></td>' +
+          '<td class="bkAiDiff" data-d="' + i + '" style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-weight:900;color:#7c2d12;direction:ltr;text-align:center">' + diffTxt + '</td>' +
           '<td class="bkAiTot" data-t="' + i + '" style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-weight:900;color:#065f46;direction:ltr;text-align:center">' + (isFinite(tot) ? tot.toFixed(2) : '\u2014') + '</td>' +
           '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-size:11px">' + flag + '</td>' +
           '</tr>';
@@ -6581,7 +6599,9 @@ mktbPaintBadge();
         '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:64px">\u0643\u0648\u062f</th>' +
         '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;text-align:right">\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641</th>' +
         '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:70px">\u0627\u0644\u0643\u0645\u064a\u0629</th>' +
-        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:86px">\u0627\u0644\u0633\u0639\u0631</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:86px">\u0633\u0639\u0631 \u0627\u0644\u0646\u0627\u0634\u0631</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:86px">\u0633\u0639\u0631 \u0627\u0644\u063a\u0644\u0627\u0641</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:80px">\u0627\u0644\u0641\u0627\u0631\u0642</th>' +
         '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:92px">\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</th>' +
         '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:88px">\u0627\u0644\u062d\u0627\u0644\u0629</th>' +
         '</tr></thead><tbody>' + tr + '</tbody></table></div>';
@@ -6610,12 +6630,15 @@ mktbPaintBadge();
         if (k === 'name') { r.name = String(inp.value || ''); r.nameEdited = true; }
         else if (k === 'qty') r.qty = String(inp.value || '');
         else if (k === 'pub') { r.pub = String(inp.value || ''); if (r.invoicePub == null || String(r.invoicePub) === '') r.invoicePub = r.pub; }
+        else if (k === 'cov') { r.cov = String(inp.value || ''); }
         var q = aiNum(r.qty), p = aiNum(r.pub);
         var tot = (isFinite(q) && isFinite(p)) ? q * p : NaN;
         if (isFinite(tot)) { r.total = tot.toFixed(2); r.flag = 'ok'; }
         else r.flag = 'check';
         var tc = aiPanelEl.querySelector('.bkAiTot[data-t="' + i + '"]');
         if (tc) tc.textContent = isFinite(tot) ? tot.toFixed(2) : '\u2014';
+        var dc = aiPanelEl.querySelector('.bkAiDiff[data-d="' + i + '"]');
+        if (dc) { var cv2 = aiNum(r.cov), pv2 = aiNum(r.pub); dc.textContent = (isFinite(cv2) && isFinite(pv2)) ? (cv2 - pv2).toFixed(2) : '\u2014'; }
         var fc = aiPanelEl.querySelector('.bkAiFlag[data-f="' + i + '"]');
         if (fc) {
           fc.innerHTML = r.flag === 'ok' ? '\u2713' : '\u26a0 \u0631\u0627\u062c\u0639';
@@ -8172,7 +8195,8 @@ mktbPaintBadge();
   var OWNER = 'mktbmix', REPO = 'mktbtmix', BR = 'main';
   var SHEET = 'BookClac.xlsx';
   var KEEP = { offersGhToken: 1, bkInboxToken: 1, bkInboxRepo: 1 };
-  var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart'];
+  var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart',
+              'bkPendingItems', 'bkPendingDeleted', 'bkImgPct', 'bkScanOpts', 'bkLastInvFile'];
   function tok() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
   function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + tok(), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
   function api(path) { return 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path; }
@@ -8192,6 +8216,19 @@ mktbPaintBadge();
       if (!/<v>|<f>/.test(cell)) return cell;               /* فاضية أصلاً */
       n++;
       return tag.replace(/\s+t="[^"]*"/g, '') + '/>';
+    });
+    return { xml: out, count: n };
+  }
+
+  /* حذف كل الصفوف من رقم معيّن وطالع (صف العناوين بس هو اللي بيفضل) */
+  function clearRowsFrom(xml, minRow) {
+    var n = 0;
+    var out = xml.replace(/<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g, function (row) {
+      var m = row.match(/\br="(\d+)"/);
+      if (!m) return row;
+      if (Number(m[1]) < minRow) return row;
+      n++;
+      return '';
     });
     return { xml: out, count: n };
   }
@@ -8236,7 +8273,7 @@ mktbPaintBadge();
     var zip = await JSZip.loadAsync(buf);
     var map = await sheetPathMap(zip);
     var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات', 'الإجماليات'];
-    var cleared = 0;
+    var cleared = 0, rowsGone = 0;
     for (var i = 0; i < targets.length; i++) {
       var nm = targets[i], pth = map[nm];
       if (!pth) continue;
@@ -8244,7 +8281,14 @@ mktbPaintBadge();
       if (!f) continue;
       var xml = await f.async('string');
       var res = clearNumericCells(xml);
-      if (res.count) { zip.file(pth, res.xml); cleared += res.count; }
+      xml = res.xml;
+      cleared += res.count;
+      /* الأصناف والفواتير بيتشالوا بالكامل: صفوف الورقة1 وملخص الفواتير */
+      if (nm === 'الورقة1' || nm === 'ملخص الفواتير') {
+        var rr = clearRowsFrom(xml, 2);
+        if (rr.count) { xml = rr.xml; rowsGone += rr.count; }
+      }
+      zip.file(pth, xml);
     }
     var out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
     var meta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
@@ -8254,10 +8298,45 @@ mktbPaintBadge();
     var put = await fetch(api(SHEET), { method: 'PUT', headers: hdrs(), body: JSON.stringify(body) });
     if (!put.ok) throw new Error('الكتابة فشلت (' + put.status + ')');
 
+    /* ملفات الفواتير المقروءة المحفوظة (invoices/*.rows.json) في مستودع الفواتير */
+    var invGone = 0;
+    try {
+      var invRepo = (function () { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } })();
+      var invTok = (function () { try { return localStorage.getItem('bkInboxToken') || tok(); } catch (e) { return tok(); } })();
+      var iH = { 'Authorization': 'Bearer ' + invTok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+      var lr = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices?ref=main&t=' + Date.now(), { headers: iH });
+      if (lr.ok) {
+        var lj = await lr.json();
+        var arr = Array.isArray(lj) ? lj : [];
+        for (var k = 0; k < arr.length; k++) {
+          var del = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices/' + encodeURIComponent(arr[k].name), {
+            method: 'DELETE', headers: iH,
+            body: JSON.stringify({ message: 'استعادة بيانات المصنع: مسح ملفات الفواتير', sha: arr[k].sha, branch: 'main' })
+          });
+          if (del.ok) invGone++;
+        }
+      }
+    } catch (eInv) { console.warn('invoices reset', eInv); }
+
+    /* قايمة المخفيين على الموقع تتفضّى كمان — عشان مايفضلش صنف مخفي من شغل قديم */
+    try {
+      var hidMeta = await fetch(api(BK_HIDDEN_PATH) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+      var hidSha = null;
+      if (hidMeta.ok) { try { var hj = await hidMeta.json(); hidSha = hj && hj.sha; } catch (eHJ) {} }
+      var hidBody = { message: 'استعادة بيانات المصنع: تفريغ قايمة الأصناف المخفية', content: b64(new TextEncoder().encode(JSON.stringify({ updated: new Date().toISOString(), hidden: [] }, null, 2) + '\n')), branch: BR };
+      if (hidSha) hidBody.sha = hidSha;
+      await fetch(api(BK_HIDDEN_PATH), { method: 'PUT', headers: hdrs(), body: JSON.stringify(hidBody) });
+    } catch (eHid) { console.warn('hidden reset', eHid); }
+
     say(statusEl, '⏳ بفضّي بيانات البرنامج في المتصفح…');
     DROP.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    try { sessionStorage.clear(); } catch (eSS) {}
+    try { BK_HIDDEN = {}; } catch (eBH) {}
+    try { BK_PENDING = []; } catch (eBP) {}
+    try { window.BK_NEW_ITEMS = []; } catch (eNI) {}
+    try { globalExcelData = []; } catch (eGE) {}
 
-    say(statusEl, '✅ تم — الصفحة هتتحدّث. خلايا اتفضّت: ' + cleared);
+    say(statusEl, '✅ تم — الصفحة هتتحدّث. صفوف اتشالت: ' + rowsGone + ' · خلايا اتفضّت: ' + cleared + ' · ملفات فواتير اتمسحت: ' + invGone);
     setTimeout(function () { location.reload(); }, 1800);
   };
 
@@ -8270,8 +8349,8 @@ mktbPaintBadge();
     ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:430px;padding:14px">' +
       '<div style="font-weight:900;font-size:16px;color:#b91c1c;margin-bottom:6px">🏭 استعادة بيانات المصنع</div>' +
       '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:9px;font-size:12px;font-weight:800;color:#991b1b;line-height:1.8;margin-bottom:10px">' +
-        '⚠️ تحذير: العملية دي مش بترجع.<br>هيتفضّى كل الأسعار والكميات من ملف الأكسيل (بعد الخصم، خصم الناشر، سعر الشراء، سعر الغلاف، فرق صورة الفاتورة، وكل أعمدة الفواتير)، وهتترجع بيانات البرنامج في المتصفح فاضية (الأسعار المعتمدة، آخر فاتورة، رصيد الفروق، الإعدادات).<br>' +
-        'اللي هيفضل: كود الصنف، لقب العمود، اسم الصنف، دار النشر، المادة، الصف الدراسي، ومفتاح الحفظ ومفتاح الفواتير (المفاتيح مش بتتمسح).<br>' +
+        '⚠️ تحذير: العملية دي مش بترجع.<br>هتتشال كل الأصناف من ملف الأكسيل (الصفوف نفسها: الاسم والكود والأسعار والكميات)، وهيتفضّى ملف الفواتير (الفواتير المسجلة وملخصها، وقايمة «آخر الفواتير المقروءة» وملفات الصفوف المحفوظة)، وهتترجع بيانات البرنامج في المتصفح فاضية (الأصناف اللي على الجهاز، الأسعار المعتمدة، آخر فاتورة، رصيد الفروق، الإعدادات، السلة)، وقايمة الأصناف المخفية على الموقع هتتفضّى.<br>' +
+        'اللي هيفضل: صف العناوين بس، ومفتاح الحفظ ومفتاح الفواتير (المفاتيح مش بتتمسح).<br>' +
         'وهتتاخد نسخة احتياطية من الملف قبل المسح وتظهر في قائمة «↩️».' +
       '</div>' +
       '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">اسم الأدمن</div>' +
