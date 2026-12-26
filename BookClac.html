@@ -7118,7 +7118,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=30';
+    sc.src = 'BookClac-invoice.js?v=31';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -8235,6 +8235,47 @@ mktbPaintBadge();
     return { xml: out, count: n };
   }
 
+
+  /* شيل شيتات اتولدت من الفواتير (اسمها يبدأ بـ«شراء») من ملف الأكسيل:
+     الملف نفسه + مرجعه في workbook.xml + الـ relationship + الـ content-type */
+  async function removeSheetsByPrefix(zip, map, prefix) {
+    var wbF = zip.file('xl/workbook.xml'), relF = zip.file('xl/_rels/workbook.xml.rels');
+    if (!wbF || !relF) return 0;
+    var wb = await wbF.async('string'), rels = await relF.async('string');
+    var ctF = zip.file('[Content_Types].xml');
+    var ct = ctF ? await ctF.async('string') : '';
+    var removed = 0, ids = [];
+    wb = wb.replace(/<sheet\b[^>]*\/>/g, function (tag) {
+      var nm = (tag.match(/name="([^"]*)"/) || [])[1] || '';
+      var rid = (tag.match(/r:id="([^"]+)"/) || [])[1] || '';
+      if (nm.indexOf(prefix) !== 0) return tag;
+      var path = map[nm];
+      if (path && zip.file(path)) zip.remove(path);
+      if (rid) ids.push(rid);
+      removed++;
+      return '';
+    });
+    if (!removed) return 0;
+    ids.forEach(function (id) {
+      rels = rels.replace(new RegExp('<Relationship\\b[^>]*Id="' + id + '"[^>]*/>', 'g'), '');
+    });
+    if (ct) {
+      ct = ct.replace(/<Override\b[^>]*PartName="[^"]*worksheets\/[^"]*"[^>]*\/>/g, function (o) {
+        /* الـ overrides بتتشال بس لو الشيت بقى مش موجود في الزيب */
+        var m = o.match(/PartName="\/([^"]+)"/);
+        return (m && zip.file(m[1])) ? o : '';
+      });
+      zip.file('[Content_Types].xml', ct);
+    }
+    /* calcChain بيشاور على الشيتات القديمة — نشيله واكسل يبنيه من جديد */
+    if (zip.file('xl/calcChain.xml')) { try { zip.remove('xl/calcChain.xml'); } catch (eCC) {} }
+    zip.file('xl/workbook.xml', wb);
+    zip.file('xl/_rels/workbook.xml.rels', rels);
+    return removed;
+  }
+  try { window.__bkRemoveSheetsByPrefix = removeSheetsByPrefix; } catch (eRSP) {}
+  try { window.__bkSheetPathMap = sheetPathMap; } catch (eSPM) {}
+
   async function sheetPathMap(zip) {
     var wb = await zip.file('xl/workbook.xml').async('string');
     var rels = await zip.file('xl/_rels/workbook.xml.rels').async('string');
@@ -8292,6 +8333,9 @@ mktbPaintBadge();
       }
       zip.file(pth, xml);
     }
+    /* شيتات «شراء…» اللي بتتولد مع كل فاتورة تتشال بالكامل */
+    var sheetsGone = 0;
+    try { sheetsGone = await removeSheetsByPrefix(zip, map, 'شراء'); } catch (eSG) { console.warn('sheets reset', eSG); }
     var out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
     var meta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
     var mj = meta.ok ? await meta.json() : null;
@@ -8362,7 +8406,7 @@ mktbPaintBadge();
     try { window.BK_NEW_ITEMS = []; } catch (eNI) {}
     try { globalExcelData = []; } catch (eGE) {}
 
-    say(statusEl, '✅ تم — الصفحة هتتحدّث. صفوف اتشالت: ' + rowsGone + ' · خلايا اتفضّت: ' + cleared + ' · ملفات فواتير اتمسحت: ' + invGone + ' · فواتير قديمة اتشالت من القايمة: ' + (window.__bkInvClearedCount || 0));
+    say(statusEl, '✅ تم — الصفحة هتتحدّث. صفوف اتشالت: ' + rowsGone + ' · خلايا اتفضّت: ' + cleared + ' · شيتات فواتير اتشالت: ' + sheetsGone + ' · ملفات فواتير اتمسحت: ' + invGone + ' · فواتير قديمة اتشالت من القايمة: ' + (window.__bkInvClearedCount || 0));
     setTimeout(function () { location.reload(); }, 1800);
   };
 
