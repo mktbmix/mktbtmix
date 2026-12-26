@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>حاسبة خصم الكتب بالـ 15%</title>
     <link href="fonts/cairo.css" rel="stylesheet">
+    <script src="BookMatch.js?v=1"></script>
     <script>
       /* المكتبات التقيلة بتتحمّل وقت الحاجة بس — مش بتحجب ظهور الصفحة */
       window.__bkLibCache = {};
@@ -174,6 +175,7 @@
 
         .book-row-top{display:flex;justify-content:space-between;align-items:center;gap:5px;}
         .book-title{font-weight:800;font-size:15px;color:#1f2937;line-height:1.4;}
+        .bk-noname{display:inline-block;margin-inline-start:6px;background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:900;vertical-align:middle;}
         .book-checkbox{width:20px;height:20px;cursor:pointer;accent-color:#10b981;flex-shrink:0;}
         .book-row-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:4px;}
         
@@ -1023,7 +1025,12 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 let gradeVal = gradeCodeVal || gradeNameRaw || 'أخرى';
                 let publisherVal = row['دار نشر'] || row['دار النشر'] || 'غير محدد';
                 let subjectVal = row['مادة'] || row['المادة'] || 'عام';
-                let titleVal = row['اسم الكتاب'] || row['الكتاب'] || `${publisherVal} ${subjectVal} ${gradeVal}`.trim();   /* اسم الكارت = دار النشر + المادة + رمز الصف (G) */
+                /* اسم الكارت = اسم الصنف الحقيقي (بيان الأصناف) — والنص المولّد (دار + مادة + صف) للعرض بس
+                   لما الاسم ناقص، ووقتها بيتعلّم nameMissing عشان يبان إنه ناقص الاسم مش صنف حقيقي */
+                let titleRes = (window.BookMatch && window.BookMatch.titleFor)
+                    ? window.BookMatch.titleFor({ bookName: row['اسم الكتاب'] || row['الكتاب'] || '', rawName: row['بيان الأصناف'] || '', publisher: publisherVal, subject: subjectVal, grade: gradeVal })
+                    : { title: (row['اسم الكتاب'] || row['الكتاب'] || `${publisherVal} ${subjectVal} ${gradeVal}`.trim()), nameMissing: false };
+                let titleVal = titleRes.title;
 
                 let rawBefore = row['سعر الغلاف'];
                 let rawAfter = row['بعد الخصم'];
@@ -1060,6 +1067,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                     publisher: publisherVal,
                     subject: subjectVal,
                     title: titleVal,
+                    nameMissing: !!titleRes.nameMissing,
                     rawName: row['بيان الأصناف'] || row['اسم الكتاب'] || '',
                     keywords: (row['كلمات مفتاحية'] || 'كتاب,كتب,مذكرة,ملخص,مراجعة'),
                     rawPriceBefore: rawBefore,
@@ -5005,7 +5013,7 @@ function bkHBarBind() {
                     
                     card.innerHTML = `
                         <div class="book-row-top">
-                            <span class="book-title">${item.title}</span>
+                            <span class="book-title">${item.title}</span>${item.nameMissing ? '<span class="bk-noname" title="الاسم في الشيت ناقص — اكتبه في عمود «بيان الأصناف»">⚠ ناقص الاسم</span>' : ''}
                             ${showSelectionControls ? `<input type="checkbox" class="book-checkbox" ${item.selected ? 'checked' : ''} onchange="toggleSelect(${item.id}, this.checked)">` : ``}
                         </div>
                         ${statusBadgeHtml ? `<div style="margin-top:2px;">${statusBadgeHtml}</div>` : ''}
@@ -7085,7 +7093,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=10';
+    sc.src = 'BookClac-invoice.js?v=11';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
