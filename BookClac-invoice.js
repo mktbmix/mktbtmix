@@ -410,8 +410,8 @@
     '.bkNiRow .bkLinkArea button{border:1px solid #7f1d1d;background:#fff;color:#7f1d1d;border-radius:7px;font-family:inherit;font-weight:900;font-size:9px;padding:2px 7px;cursor:pointer}' +
     '.bkNiRow .bkLinkArea select{width:100%;box-sizing:border-box;font-family:inherit;font-weight:900;font-size:9.5px;padding:2px;border:1.5px solid #7f1d1d;border-radius:7px;color:#7f1d1d}' +
     '.bkNiRow b{font-size:7.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:400;color:#64748b;display:block}' +
-    '.bkNiRow input,.bkNiRow select{width:100%;box-sizing:border-box;padding:1px 2px;font-size:9.5px;min-width:0;height:24px;text-align:center;font-weight:900;font-family:inherit}'
-    '.bkNiRow select{font-size:9px;padding:0 1px;text-align:right;text-overflow:ellipsis;font-weight:900}' + +
+    '.bkNiRow input,.bkNiRow select{width:100%;box-sizing:border-box;padding:1px 2px;font-size:9.5px;min-width:0;height:24px;text-align:center;font-weight:900;font-family:inherit}' +
+    '.bkNiRow select{font-size:9px;padding:0 1px;text-align:right;text-overflow:ellipsis;font-weight:900}' +
     '.bkNiHead{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px;gap:7px;margin-bottom:10px;min-width:0;max-width:100%}' +
     '.bkNiNum{width:21px;height:21px;border-radius:50%;background:#0f172a;color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
     '.bkNiCode{font-size:10.5px;font-weight:900;color:#0891b2;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
@@ -449,8 +449,8 @@
     /* عناوين أسعار البند تبان كاملة من غير قص */
     '.bkNiRow .bkNiPrices .bkNiP b{overflow:visible !important;white-space:nowrap !important;}' +
     /* شاشة الكمبيوتر: نافذة الفاتورة بتوسع والبنود بتترتب في أعمدة عشان تملأ المساحة */
-    '@media (min-width:1100px){#bkNiBox{max-width:1240px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
-    '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
+    '@media (min-width:1100px){#bkNiBox{max-width:1240px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;max-height:none !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
+    '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;max-height:none !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
     '#bkNewInvBtn{border:0;border-radius:11px;background:#0f172a;color:#fff;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 10px;cursor:pointer;margin-inline-start:auto;box-shadow:0 0 0 3px #fde68a}';
 
   function styleOnce() {
