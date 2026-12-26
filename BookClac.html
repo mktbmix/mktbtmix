@@ -619,9 +619,15 @@ body .category-body{touch-action:auto !important;}
 <style id="bkcellokcss">@media (max-width:520px){#bkInvBody .bk-cellok{width:42px!important;height:42px!important;font-size:17px!important;border-radius:10px!important;}#bkSwitchBar .bkseg button{padding:9px 18px!important;font-size:13.5px!important;}}</style>
 <style id="bkcust-css">
 /* وضع العملاء: الصف الدراسي + إعادة ضبط + طباعة فاتورة في سطر واحد (خارج أي media) */
+#editToolsPanel.bk-cust #bkTopBarIn > #bkQuickRow{display:none !important;}
 #editToolsPanel.bk-cust #bkTopBarIn{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:7px !important;align-items:stretch !important;}
 #editToolsPanel.bk-cust #bkTopBarIn > #PrntBtn.bk-wide{grid-column:auto !important;}
 #editToolsPanel.bk-cust #bkTopBarIn > *{grid-column:auto !important;min-width:0 !important;width:auto !important;height:46px !important;box-sizing:border-box !important;}
+/* شريط «الأصناف اللي لسه منزلتش» بياخد سطر لوحده بعرض الكارت */
+#editToolsPanel.bk-cust #bkTopBarIn > .bksegwrap{grid-column:1 / -1 !important;order:9 !important;height:auto !important;min-height:34px !important;display:flex !important;flex-wrap:wrap !important;justify-content:flex-start !important;align-items:center !important;}
+@media (max-width:520px){
+  #editToolsPanel.bk-cust #bkTopBarIn > *{font-size:11px !important;padding-left:4px !important;padding-right:4px !important;white-space:nowrap !important;}
+}
 </style>
 </head>
 <body>
