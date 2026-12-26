@@ -3464,7 +3464,7 @@
         '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border-bottom:1.5px solid #e2e8f0">' +
         '<b style="font-size:13px;color:#065f46">قارئ الفواتير</b>' +
         '<button type="button" id="bkReaderX" style="margin-inline-start:auto;border:0;background:#f1f5f9;color:#475569;border-radius:10px;padding:6px 12px;font-family:inherit;font-weight:900;font-size:13px">إغلاق</button></div>' +
-        '<iframe id="bkReaderFrame" src="reader.html' + (adminOn() ? '?admin=1' : '') + '" style="flex:1;width:100%;border:0;background:#f8fafc"></iframe></div>';
+        '<iframe id="bkReaderFrame" src="reader.html" style="flex:1;width:100%;border:0;background:#f8fafc"></iframe></div>';
       document.body.appendChild(ov);
       document.getElementById('bkReaderX').onclick = function () { ov.style.display = 'none'; };
       window.addEventListener('message', function (ev) {
@@ -3480,7 +3480,11 @@
     ov.style.display = 'flex';
     var fr = document.getElementById('bkReaderFrame');
     var send = function () {
-      try { fr.contentWindow.postMessage({ bk: 'open', items: readerItems() }, '*'); } catch (e) {}
+      try {
+        fr.contentWindow.postMessage({ bk: 'open', items: readerItems(), admin: adminOn() }, '*');
+        /* الأدمن شغال في الصفحة الأم؟ القارئ يبقى أدمن على طول — من غير مربع مفتاح */
+        fr.contentWindow.postMessage({ bk: 'admin', on: !!adminOn() }, '*');
+      } catch (e) {}
     };
     if (fr.dataset.ready === '1') send(); else { fr.onload = function () { fr.dataset.ready = '1'; send(); }; }
   }
