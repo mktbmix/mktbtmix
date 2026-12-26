@@ -32,6 +32,30 @@
   }
   var STATUS_LBL = { new: 'جديد', work: 'شغال', done: 'تم' };
 
+  /* نطاق القائمة حسب الصفحة: كل صفحة بتعرض طلباتها بس */
+  var SCOPES = {
+    'reader.html': { label: 'طلبات الفواتير', keys: ['nahda', 'pdfclean'], words: ['فاتور', 'invoice', 'اكسل', 'excel', 'أكسيل', 'أكسيل'] },
+    'bookclac.html': { label: 'طلبات الفواتير', keys: ['nahda', 'pdfclean'], words: ['فاتور', 'invoice', 'اكسل', 'excel', 'أكسيل'] },
+    'services-students.html': { label: 'طلبات خدمات الطلاب', keys: ['madrasy', 'game3y', 'project', 'team', 'cv', 'motawya'], words: ['بحث', 'مدرس', 'جامع', 'سيرة', 'cv', 'مشروع', 'مطوي', 'فريق'] },
+    'print.html': { label: 'طلبات الطباعة والخط', keys: ['handwriting', 'printpage'], words: ['خط اليد', 'خط يد', 'ورد', 'word', 'طباع'] }
+  };
+
+  function scopeFor() {
+    var f = (location.pathname.split('/').pop() || '').toLowerCase();
+    return SCOPES[f] || null;
+  }
+
+  function inScope(o, sc) {
+    if (!sc) return true;
+    var k = String(o.promptKey || '').trim().toLowerCase();
+    if (k) return sc.keys.indexOf(k) !== -1;
+    var s = String(o.service || '').toLowerCase();
+    for (var i = 0; i < sc.words.length; i++) {
+      if (s.indexOf(String(sc.words[i]).toLowerCase()) !== -1) return true;
+    }
+    return false;
+  }
+
   /* ---------- CSS ---------- */
   function css() {
     var st = document.createElement('style');
@@ -239,7 +263,9 @@
 
   function render(updated) {
     var open = 0, html = '';
+    var sc = scopeFor();
     var arr = orders.filter(function (o) {
+      if (!inScope(o, sc)) return false;
       var st = statusOf(o);
       if (st !== 'done') open++;
       return showDone || st !== 'done';
@@ -250,7 +276,7 @@
     }
     var note = document.getElementById('ao-note');
     if (note) {
-      note.innerHTML = 'بتتقرأ من orders.json' + (updated ? ' · آخر تحديث ' + esc(updated) : '') +
+      note.innerHTML = (sc ? 'بتظهر هنا: ' + esc(sc.label) + ' · ' : '') + 'بتتقرأ من orders.json' + (updated ? ' · آخر تحديث ' + esc(updated) : '') +
         ' · <a href="#" id="ao-donetoggle" style="color:#166534;font-weight:700">' +
         (showDone ? 'إخفاء المُسلَّم' : 'عرض المُسلَّم') + '</a>';
       var t = document.getElementById('ao-donetoggle');
@@ -259,7 +285,7 @@
       });
     }
     if (!arr.length) {
-      html = '<div class="ao-empty">مفيش طلبات مفتوحة دلوقتي.</div>';
+      html = '<div class="ao-empty">' + (sc ? 'مفيش طلبات مفتوحة هنا (' + esc(sc.label) + ').' : 'مفيش طلبات مفتوحة دلوقتي.') + '</div>';
       listBox.innerHTML = html;
       return;
     }

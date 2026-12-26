@@ -1,33 +1,5 @@
 {
   "_help": "قائمة الطلبات المفتوحة اللي بتظهر في زرار الأدمن على كل صفحات الموقع. ضيف الطلب هنا وامسحه من هنا. الحقول: id رقم الطلب، service الخدمة، customer اسم الزبون، status جديد أو شغال أو تم، file لينك الملف النهائي، promptKey مفتاح البرومبت من prompts.json أو prompt نص البرومبت، demo علامة الطلب التجريبي. ممنوع تحط أرقام موبايل — الريبو عام.",
-  "updated": "2026-12-26",
-  "orders": [
-    {
-      "id": "T-1001",
-      "service": "تحويل فاتورة PDF إلى Excel — فاتورة النهضة",
-      "customer": "(تجريبي) أحمد منصور",
-      "status": "جديد",
-      "file": "",
-      "promptKey": "nahda",
-      "demo": true
-    },
-    {
-      "id": "T-1002",
-      "service": "بحث مدرسي جاهز للطباعة",
-      "customer": "(تجريبي) سارة إبراهيم",
-      "status": "شغال",
-      "file": "",
-      "promptKey": "madrasy",
-      "demo": true
-    },
-    {
-      "id": "T-1003",
-      "service": "مطوية دعائية — تصميم وطباعة",
-      "customer": "(تجريبي) محمد فتحي",
-      "status": "تم",
-      "file": "https://drive.google.com/drive/folders/",
-      "promptKey": "motawya",
-      "demo": true
-    }
-  ]
+  "updated": "2026-12-27",
+  "orders": []
 }

@@ -2,7 +2,6 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script src="BookMatch.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>قارئ الفواتير البصري — BookClac</title>
 <style>
@@ -296,26 +295,16 @@
         cov: '', pubName: '', subjName: '', gradeName: '', conf: r.conf, mathOk: r.math_ok,
         rowNo: r.num || String(i + 1), fixed: r.fixed, raw: r.raw || {}
       };
-      /* ---- مطابقة اسم السطر بأسماء الأصناف: بالظبط ← كل الكلمات بالترتيب ← كل الكلمات ← أعلى تشابه
-             ولو مفيش مطابقة واثقة: «محتاج اختيار يدوي» بدل ما يتحط اسم قريب غلط ---- */
-      var BM = window.BookMatch;
       var it = null;
-      if (BM) {
-        var pickRes = BM.matchLine({ code: out.code, name: out.name }, items);
-        it = pickRes.item || null;
-        if (it) {
-          out.matchCode = String(it.code == null ? '' : it.code);
-          out.matchName = BM.displayName(it);
-          out.nameScore = Math.round((pickRes.score || 0) * 100);
-          if (!out.name) out.name = out.matchName;   /* الاسم بيتاخد من البيانات بس لما السطر مش مقروء */
-        } else if (pickRes.tie && pickRes.tie.length) {
-          out.needPick = true;
-          out.tieNames = pickRes.tie.map(function (x) { return BM.displayName(x); });
-        } else {
-          out.needPick = true;
-        }
-      } else if (out.code) {
-        for (var k = 0; k < items.length; k++) { if (String(items[k].code || '').trim() === String(out.code).trim()) { it = items[k]; break; } }
+      if (out.code) { for (var k = 0; k < items.length; k++) { if (String(items[k].code || '').trim() === String(out.code).trim()) { it = items[k]; break; } } }
+      var best = null, bestS = 0;
+      if (!it && out.name) {
+        var nn = nz(out.name);
+        items.forEach(function (x) {
+          var s = lev(nn, nz(x.rawName || x.title || ''));
+          if (s > bestS) { bestS = s; best = x; }
+        });
+        if (best && bestS >= 0.62) { it = best; out.nameScore = Math.round(bestS * 100); }
       }
       if (it) {
         out.pubName = it.publisher || ''; out.subjName = it.subject || ''; out.gradeName = it.grade || it.grade2 || '';
@@ -323,14 +312,11 @@
         if (ec !== '' && isFinite(Number(ec))) out.cov = fmt2(ec);
       } else if (out.name) {
         var pubs = {}, subs = {};
-        items.forEach(function (x) {
-          if (x.publisher && !(BM && BM.isPlaceholderWord(x.publisher))) pubs[x.publisher] = 1;
-          if (x.subject && !(BM && BM.isPlaceholderWord(x.subject))) subs[x.subject] = 1;
-        });
-        var nn = nz(out.name);
+        items.forEach(function (x) { if (x.publisher) pubs[x.publisher] = 1; if (x.subject) subs[x.subject] = 1; });
         var pick = function (obj) { var b = ''; Object.keys(obj).forEach(function (k) { var kk = nz(k); if (kk && nn.indexOf(kk) !== -1 && kk.length > b.length) b = k; }); return b; };
+        var nn2 = nz(out.name);
         out.pubName = pick(pubs); out.subjName = pick(subs);
-        var m = nn.match(/(?:^|\s)(ب|ع)\s*([1-9])(?:\s|$)/);
+        var m = nn2.match(/(?:^|\s)(ب|ع)\s*([1-9])(?:\s|$)/);
         if (m) out.gradeName = m[1] + m[2];
       }
       var filled = (out.qty !== '' && out.pub !== '' && out.total !== '');
@@ -360,10 +346,7 @@
         if (v === '' || v == null) return '<td>—</td>';
         return '<td class="' + (lowq ? 'low ' : '') + (extra || '') + '">' + v + '</td>';
       };
-      var nmMark = r.needPick
-        ? ' <span class="warn" style="font-size:9.5px">' + (r.tieNames && r.tieNames.length ? '⚠ اختار: ' + r.tieNames.join(' / ') : '⚠ محتاج اختيار يدوي') + '</span>'
-        : '';
-      return '<tr><td>' + r.rowNo + '</td><td>' + (r.code || '') + '</td><td class="nm">' + (r.name || '') + nmMark + '</td>' +
+      return '<tr><td>' + r.rowNo + '</td><td>' + (r.code || '') + '</td><td class="nm">' + (r.name || '') + '</td>' +
         cell(r.qty) + cell(r.pub) + cell(r.total) +
         '<td>' + (r.pubName || '') + '</td><td>' + [r.subjName, r.gradeName].filter(Boolean).join(' / ') + '</td>' +
         '<td class="' + cls + '">' + tag + (lowq ? ' <span class="lowv">؟</span>' : '') + '</td></tr>';
@@ -564,11 +547,10 @@
   window.addEventListener('message', function (ev) {
     var d = ev.data || {};
     if (d.bk === 'admin') setAdm(d.on);
-    if (d.bk === 'prompt') { setAdm(true); showPrompt('nahda', 'برومبت فواتير النهضة — تحويل PDF إلى Excel'); }
   });
   setAdm(ADM);
 })();
 </script>
-<script src="admin-orders.js?v=1" defer></script>
+<script src="admin-orders.js?v=2" defer></script>
 </body>
 </html>
