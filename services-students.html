@@ -281,15 +281,15 @@ body.adm-on #admBar{display:flex;}
   };
 
   var SVC = {
-    game3y:  {label:'بحث جامعي',    icon:'🎓', numbering:true},
-    madrasy: {label:'بحث مدرسي',    icon:'🏫', numbering:true},
-    project: {label:'مشروع',        icon:'🛠️', numbering:true},
-    team:    {label:'بحث فريق عمل', icon:'👥', numbering:true},
-    cv:      {label:'عمل CV احترافي', icon:'📄', numbering:false}
+    game3y:  {label:'بحث جامعي',    icon:'🎓'},
+    madrasy: {label:'بحث مدرسي',    icon:'🏫'},
+    project: {label:'مشروع',        icon:'🛠️'},
+    team:    {label:'بحث فريق عمل', icon:'👥'},
+    cv:      {label:'عمل CV احترافي', icon:'📄'}
   };
 
   var state = {type:null};
-  var sw = {numbering:false, images:false, pdf:true};
+  var sw = {images:false, pdf:true};
   var sections = [];
   var cfg = null;
   var adminMode = false, saving = false, dirty = false;
@@ -730,7 +730,6 @@ body.adm-on #admBar{display:flex;}
         elFields.appendChild(textFieldRow(n, f, key));
       }
     });
-    if(svc.numbering){ n++; elFields.appendChild(switchRow(n, 'numbering', 'ترقيم')); }
     n++; elFields.appendChild(switchRow(n, 'images', 'إضافة صور'));
     n++; elFields.appendChild(switchRow(n, 'pdf', 'ملف PDF أو مطبوع', {on:'ملف PDF', off:'مطبوع'}));
     var nconf = fieldCfg(key, NOTES.id);
@@ -741,7 +740,7 @@ body.adm-on #admBar{display:flex;}
   function openForm(key){
     if(listening) stopMic();
     state.type = key;
-    sw = {numbering:false, images:false, pdf:true};
+    sw = {images:false, pdf:true};
     sections = [{title:'', text:''}];
     var t = TYPES.filter(function(x){ return x.key === key; })[0];
     elChip.textContent = key === 'cv' ? '📄 عمل CV احترافي' : (t.icon + ' ' + t.label);
@@ -827,10 +826,6 @@ body.adm-on #admBar{display:flex;}
       var v = valueOf(f.id);
       if(v) out.push({n:n, label:f.label, value:v});
     });
-    if(SVC[key].numbering){
-      n++;
-      out.push({n:n, label:'ترقيم', value: sw.numbering ? 'نعم' : 'لا'});
-    }
     n++;
     out.push({n:n, label:'إضافة صور', value: sw.images ? 'نعم' : 'لا'});
     n++;
