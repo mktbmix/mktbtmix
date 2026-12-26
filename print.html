@@ -4856,7 +4856,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         var fs = Array.prototype.slice.call(i.files || []);
         i.value = '';
         if (!fs.length) return;
-        if (fs.length === 1) { pcardMake([fs[0]]); return; }
+        if (fs.length === 1) { pcardAskBack(fs[0]); return; }
         pcardMake(fs.slice(0, 2));
       };
       i.click();
@@ -4880,6 +4880,44 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       document.getElementById('pcamMode').onclick = function(){ ov.remove(); pcardFront = null; pcardShoot('front'); };
       document.getElementById('pfileMode').onclick = function(){ ov.remove(); pcardFront = null; pcardPickFiles(); };
     }
+    /* خطوة الظهر: أي click() على input بيتنادى من غير ضغطة المستخدم بيترفض
+       (File chooser dialog can only be shown with a user activation) — فلازم
+       زرار حقيقي المستخدم بيدوسه. */
+    var cbi = document.createElement('input');
+    cbi.type = 'file'; cbi.id = 'pcardBackFileInput'; cbi.accept = 'image/*'; cbi.multiple = false;
+    cbi.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    cbi.onchange = function () {
+      var fs = Array.prototype.slice.call(cbi.files || []);
+      cbi.value = '';
+      if (!fs.length) return;
+      var two = pcardFront ? [pcardFront, fs[0]] : [fs[0]];
+      pcardFront = null;
+      pcardMake(two);
+    };
+    document.body.appendChild(cbi);
+    function pcardAskBack(front) {
+      pcardFront = front;
+      var old = document.getElementById('pcardAsk'); if (old) old.remove();
+      var url = '';
+      try { url = URL.createObjectURL(front); } catch (e) {}
+      var ov = document.createElement('div');
+      ov.id = 'pcardAsk';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:99998;display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;font-family:Cairo,sans-serif';
+      ov.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:420px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)">'
+        + '<div style="font-weight:900;font-size:15px;color:#0f172a;margin-bottom:8px">اتصوّر الوش ✓ — باقي الظهر</div>'
+        + (url ? '<img onerror="this.style.display=\'none\'" src="' + url + '" alt="وش البطاقة" style="width:100%;max-height:32vh;object-fit:contain;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;margin-bottom:10px">' : '')
+        + '<div style="font-size:11.5px;font-weight:800;color:#64748b;margin-bottom:10px">هيطلعوا في صفحة واحدة — الوش فوق والظهر تحت.</div>'
+        + '<button type="button" id="pcardShootBack" style="width:100%;border:0;border-radius:13px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:14px;min-height:50px;cursor:pointer;margin-bottom:8px">📷 صوّر ظهر البطاقة</button>'
+        + '<button type="button" id="pcardPickBack" style="width:100%;border:0;border-radius:13px;background:#1d4ed8;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:14px;min-height:50px;cursor:pointer;margin-bottom:8px">🖼️ اختار صورة الظهر من الملفات</button>'
+        + '<button type="button" id="pcardFrontOnly" style="width:100%;border:1.5px solid #cbd5e1;border-radius:13px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:12px;min-height:46px;cursor:pointer">✅ خلاص — الوش لوحده</button>'
+        + '</div>';
+      document.body.appendChild(ov);
+      function finish(f) { ov.remove(); var ff = f || pcardFront; pcardFront = null; if (ff) pcardMake([ff]); }
+      document.getElementById('pcardShootBack').onclick = function () { ov.remove(); pcardShoot('back'); };
+      document.getElementById('pcardPickBack').onclick = function () { ov.remove(); cbi.value = ''; cbi.click(); };
+      document.getElementById('pcardFrontOnly').onclick = function () { finish(); };
+      ov.addEventListener('click', function (e) { if (e.target === ov) finish(); });
+    }
     var ci = document.createElement('input');
     ci.type = 'file'; ci.id = 'pcardInput'; ci.accept = 'image/*';
     ci.setAttribute('capture', 'environment'); ci.multiple = false;
@@ -4897,8 +4935,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         return;
       }
       if (ci.dataset.stage === 'front') {
-        pcardFront = fs[0];
-        setTimeout(function () { pcardShoot('back'); }, 500);
+        pcardAskBack(fs[0]);
         return;
       }
       var two = pcardFront ? [pcardFront, fs[0]] : [fs[0]];
