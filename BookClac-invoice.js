@@ -4195,9 +4195,11 @@
       var lb = document.createElement('button');
       lb.type = 'button'; lb.id = 'bkLastBtn'; lb.textContent = '📂 آخر فاتورة';
       lb.title = 'افتح مراجعة آخر فاتورة اتقرأت';
-      lb.style.cssText = 'border:0;border-radius:11px;background:#334155;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #e2e8f0';
+      lb.style.cssText = 'border:1.5px solid #334155;border-radius:999px;background:#f1f5f9;color:#1e293b;font-family:inherit;font-weight:900;font-size:12px;padding:6px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px';
       lb.addEventListener('click', openLastInvoices);
-      bar.appendChild(lb);
+      /* جنب «اقرأ بعينك» في نفس سطر بار الأدمن لو الخانة موجودة، وإلا في بار الفاتورة زي الأول */
+      var slot = document.getElementById('bkLastSlot');
+      (slot || bar).appendChild(lb);
     }
     if (!document.getElementById('bkUpBtn')) {
       var ub = document.createElement('button');
