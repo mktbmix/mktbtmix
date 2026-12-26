@@ -4095,23 +4095,40 @@
     var raw = String(txt || '').replace(/\s+/g, ' ').trim();
     if (!raw) return [];
     var words = raw.split(' ');
-    var nw = words.map(function (w) { return BM ? BM.norm(w) : w.toLowerCase(); });
+
+    /* كلمات → توكنات: كل رقم منطوق (حتى لو على كذا كلمة) بيتحول توكن رقمي واحد */
+    var T = [], V = [];
+    for (var wi = 0; wi < words.length; wi++) {
+      var n0 = BM ? BM.norm(words[wi]) : String(words[wi]).toLowerCase();
+      var val = BM ? BM.arWordsToNumber(words[wi]) : null;
+      if (val !== null) {
+        var joined = words[wi], k2 = wi + 1;
+        while (k2 < words.length && (k2 - wi) < 7) {
+          var nxt = words[k2];
+          var nn = BM ? BM.norm(nxt) : String(nxt).toLowerCase();
+          var numish = /^و/.test(nn) || /[\d\u0660-\u0669]/.test(nxt) || /^(جنيه|جنية|قرش|قروش|نص|ربع|تلت|الف|الاف)$/.test(nn) || (BM && BM.wordVal(nn) !== null);
+          if (!numish) break;
+          var trial = BM.arWordsToNumber(joined + ' ' + nxt);
+          if (trial === null) break;
+          joined += ' ' + nxt; val = trial; k2++;
+        }
+        T.push(''); V.push(val);
+        wi = k2 - 1;
+        continue;
+      }
+      T.push(n0); V.push(null);
+    }
+
     var names = voiceNameIndex();
     var rows = [], leftover = [];
 
-    function numOf(w) {
-      var v = String(w).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[^\d.]/g, '');
-      var n = parseFloat(v);
-      return isFinite(n) ? n : null;
-    }
-    function isNum(w) { return /[\d\u0660-\u0669]/.test(String(w)) && numOf(w) !== null; }
     function matchAt(pos) {
       for (var k = 0; k < names.length; k++) {
         var nm = names[k], n = nm.toks.length;
-        if (!n || pos + n > nw.length) continue;
+        if (!n || pos + n > T.length) continue;
         if (n < 2 && nm.toks[0].length < 4) continue;
         var ok = true;
-        for (var q = 0; q < n; q++) { if (nw[pos + q] !== nm.toks[q]) { ok = false; break; } }
+        for (var q = 0; q < n; q++) { if (T[pos + q] !== nm.toks[q]) { ok = false; break; } }
         if (ok) return nm;
       }
       return null;
@@ -4126,16 +4143,16 @@
     }
 
     var i = 0;
-    while (i < nw.length) {
+    while (i < T.length) {
+      if (V[i] !== null) { leftover.push(String(V[i])); i++; continue; }
       var m = matchAt(i);
       if (!m) { leftover.push(words[i]); i++; continue; }
       flushLeftover();
       var j = i + m.toks.length, nums = [], scan = j, guard = 0;
-      while (scan < nw.length && guard < 5) {
-        if (matchAt(scan)) break;
-        if (isNum(words[scan])) nums.push(numOf(words[scan]));
-        else if (!/^(في|x|×|\*|جنيه|جنية|كيلو|قطعة|قطع)$/.test(nw[scan])) break;
-        scan++; guard++;
+      while (scan < T.length && guard < 4) {
+        if (V[scan] === null && matchAt(scan)) break;
+        if (V[scan] !== null) { nums.push(V[scan]); scan++; guard++; continue; }
+        break;
       }
       var qty = '', pub = '';
       if (nums.length === 1) {

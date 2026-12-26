@@ -101,5 +101,20 @@ console.log('\n== 7) مطابقة بالكود');
   check('الكود 1583 = الصنف 204', r.item && r.item.row === 204, show(r));
 }
 
+console.log('\n== 8) الأرقام المنطوقة المصرية');
+{
+  const cases = [
+    ['مية واحد وخمسين جنيه وسبعين قرش', 151.7],
+    ['سبعة وعشرين', 27],
+    ['مية وعشرين جنيه', 120],
+    ['تلاتة وتلاتين جنيه وخمسين قرش', 33.5],
+    ['ألف وميتين', 1200],
+  ];
+  cases.forEach(([txt, want]) => {
+    const got = BM.arWordsToNumber(txt);
+    check('«' + txt + '» = ' + want, got === want, String(got));
+  });
+}
+
 console.log('\nالنتيجة: ' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);
