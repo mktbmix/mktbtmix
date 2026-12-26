@@ -4126,18 +4126,10 @@
     if (!document.getElementById('bkCamBtn')) {
       var cb = document.createElement('button');
       cb.type = 'button'; cb.id = 'bkCamBtn'; cb.textContent = '📷';
-      cb.title = 'صور صفحات الفاتورة بالكاميرا';
+      cb.title = 'صوّر وش وظهر الفاتورة في صفحة واحدة (وتقرا سطورها)';
       cb.style.cssText = 'border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:7px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #ccfbf1';
-      cb.addEventListener('click', function () { pickPhotos(false); });
+      cb.addEventListener('click', function () { pickPhotos(true); });
       bar.appendChild(cb);
-    }
-    if (!document.getElementById('bkCardBtn')) {
-      var kb = document.createElement('button');
-      kb.type = 'button'; kb.id = 'bkCardBtn'; kb.textContent = '🪪 بطاقة';
-      kb.title = 'صوّر وش وظهر بطاقة في صفحة واحدة';
-      kb.style.cssText = 'border:0;border-radius:11px;background:#475569;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #e2e8f0';
-      kb.addEventListener('click', function () { pickPhotos(true); });
-      bar.appendChild(kb);
     }
     if (!document.getElementById('bkLastBtn')) {
       var lb = document.createElement('button');
