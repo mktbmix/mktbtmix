@@ -3288,6 +3288,7 @@
       return;
     }
     NV._tries = 0;
+    NV.aiLabel = label || '';
     var _needMatch = !data().length;
     var out = [];
     (orows || []).forEach(function (r) {
@@ -3449,6 +3450,20 @@
     if (fr.dataset.ready === '1') send(); else { fr.onload = function () { fr.dataset.ready = '1'; send(); }; }
   }
 
+
+  /* ================= برومبت الفواتير (نفس نافذة القارئ) ================= */
+  function openPrompt() {
+    openReader();
+    var tries = 0;
+    var t = setInterval(function () {
+      var fr = document.getElementById('bkReaderFrame');
+      tries++;
+      if (fr && fr.dataset.ready === '1') {
+        clearInterval(t);
+        try { fr.contentWindow.postMessage({ bk: 'prompt' }, '*'); } catch (e) {}
+      } else if (tries > 40) { clearInterval(t); }
+    }, 250);
+  }
 
   /* ================= إدخال بالكود (مسار مضمون) ================= */
   /* ================= لصق السطور (المسار الأساسي) ================= */
@@ -4177,5 +4192,13 @@
   }
   setInterval(mountBtn, 1200);
   document.addEventListener('DOMContentLoaded', mountBtn);
-  window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; } };
+  window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; },
+    reader: openReader,
+    upload: function () { openUpload(false); },
+    cam: function () { pickPhotos(false); },
+    prompt: openPrompt,
+    save: applyInvoice,
+    edit: function () { if (NV.rows && NV.rows.length) renderPanel(); },
+    info: function () { return { file: NV.fileName || '', label: NV.aiLabel || '', rows: (NV.rows || []).length }; }
+  };
 })();

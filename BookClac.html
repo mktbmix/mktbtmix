@@ -6274,7 +6274,7 @@ mktbPaintBadge();
   }
   window.bkVerifyAdminPass = bkVerifyAdminPass;
 
-  var S = { hideUnreleased: false, hideCards: false };
+  var S = { hideUnreleased: false, hideCards: false, view: 'cards' };
   var ready = false;
 
   function adminOn() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
@@ -6351,42 +6351,57 @@ mktbPaintBadge();
     bar.style.cssText = 'max-width:1400px;margin:0 auto 10px auto;padding:8px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-family:Cairo,sans-serif;background:#fff;border:1.5px solid #b7e0c3;border-radius:14px;';
     bar.innerHTML =
       '<span style="font-weight:800;color:#047857;font-size:13px;background:#ecfdf5;border-radius:999px;padding:3px 12px;">شريط الإدارة</span>' +
-      '<span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#334155;">الأصناف اللي لسه منزلتش:' +
+      '<span id="bkUnrelCell" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;height:auto!important;min-height:44px;overflow:visible!important;font-size:12.5px;font-weight:800;color:#334155;">الأصناف اللي لسه منزلتش:' +
       '<span class="bkseg" data-key="hideUnreleased" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:999px;overflow:hidden;">' +
       '<button type="button" data-val="1" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">إخفاء كامل</button>' +
       '<button type="button" data-val="0" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">باهت زي دلوقتي</button>' +
       '</span></span>' +
-      '<span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#334155;">العرض:' +
-      '<span class="bkseg" data-key="hideCards" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:999px;overflow:hidden;">' +
-      '<button type="button" data-val="1" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">فاتورة</button>' +
-      '<button type="button" data-val="0" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">كروت</button>' +
-      '</span></span>';
+      '<span id="bkViewCell" class="bksegwrap" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;height:auto!important;min-height:44px;overflow:visible!important;font-size:12.5px;font-weight:800;color:#334155;">' +
+      '<span style="display:inline-flex;align-items:center;gap:8px;">العرض:' +
+      '<span class="bkseg" data-key="view" style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:999px;overflow:hidden;">' +
+      '<button type="button" data-val="inv" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">فاتورة</button>' +
+      '<button type="button" data-val="cards" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;">كروت</button>' +
+      '<button type="button" data-val="ai" title="العرض بالـAI — اقرأ الفاتورة وأنا أملّي البنود" style="border:0;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><span class="bkAiLogo" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:900;letter-spacing:.6px;line-height:1.5">AI</span><span>قراءة</span></button>' +
+      '</span></span>' +
+      '<button type="button" id="bkAiReadTop" title="اقرأ الفاتورة بعين الـAI (محرك arabic-ocr-nano)" style="border:1.5px solid #7c3aed;border-radius:999px;background:#f5f3ff;color:#6d28d9;font-family:inherit;font-weight:900;font-size:12px;padding:6px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">👁️ اقرأ بعينك</button>';
     host.parentNode.insertBefore(bar, host);
-    bar.addEventListener('click', function (ev) {
-      var b = ev.target.closest('button[data-val]');
-      if (!b) return;
-      var seg = b.closest('.bkseg');
-      var key = seg.getAttribute('data-key');
-      S[key] = b.getAttribute('data-val') === '1';
-      paintBar();
-      applySwitches();
-      /* إخفاء القسم: أوبشن محلي للأدمن — مش بيتحفظ في الإعدادات ولا على الجهاز */
-      if (key === 'hideCards') return;
-      saveLocal();
-      saveRemote().then(function (ok) {
-        if (!ok) toast('الاختيار اتغير على الجهاز ده، بس ماتحفظش على الموقع — مفتاح الحفظ مش متسجل.', 'warn', 12000);
+    /* كل مفتاح بيسمع على نفسه — السويتش بيتنقل للشريط العلوي بعد كده، فالليسنر على الشريط مايوصلهوش */
+    bar.querySelectorAll('.bkseg').forEach(function (seg) {
+      seg.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-val]');
+        if (!b) return;
+        onSeg(seg.getAttribute('data-key'), b.getAttribute('data-val'));
       });
+    });
+    var rd = document.getElementById('bkAiReadTop');
+    if (rd) rd.addEventListener('click', function () { aiRead(); });
+  }
+  function onSeg(key, val) {
+    if (key === 'view') { S.view = val; }
+    else { S[key] = (val === '1'); }
+    paintBar();
+    applySwitches();
+    /* العرض والاختيارات المحلية: للأدمن على الجهاز ده بس — مش بتتحفظ في الإعدادات */
+    if (key === 'view') return;
+    saveLocal();
+    saveRemote().then(function (ok) {
+      if (!ok) toast('الاختيار اتغير على الجهاز ده، بس ماتحفظش على الموقع — مفتاح الحفظ مش متسجل.', 'warn', 12000);
     });
   }
   function paintBar() {
-    var bar = document.getElementById('bkSwitchBar');
-    if (!bar) return;
-    bar.querySelectorAll('.bkseg').forEach(function (seg) {
+    /* السويتشات بتتنقل للشريط العلوي بعد البناء — فنلوّن من الصفحة كلها مش من الشريط */
+    document.querySelectorAll('.bkseg').forEach(function (seg) {
       var key = seg.getAttribute('data-key');
       seg.querySelectorAll('button').forEach(function (b) {
-        var on = (b.getAttribute('data-val') === '1') === !!S[key];
-        b.style.background = on ? (key === 'hideUnreleased' && S[key] ? '#dc2626' : '#16a34a') : '#f8fafc';
+        var val = b.getAttribute('data-val');
+        var on = (key === 'view') ? (String(S.view || 'cards') === val) : ((val === '1') === !!S[key]);
+        var actBg = '#16a34a';
+        if (key === 'hideUnreleased' && S[key]) actBg = '#dc2626';
+        if (key === 'view' && val === 'ai') actBg = '#7c3aed';
+        b.style.background = on ? actBg : '#f8fafc';
         b.style.color = on ? '#fff' : '#64748b';
+        var lg = b.querySelector('.bkAiLogo');
+        if (lg) { lg.style.background = on ? 'rgba(255,255,255,.22)' : 'linear-gradient(135deg,#7c3aed,#4f46e5)'; lg.style.color = '#fff'; }
       });
     });
   }
@@ -6394,11 +6409,14 @@ mktbPaintBadge();
   /* ---------- تطبيق السويتشين ---------- */
   function applySwitches() {
     syncAllItems();
-    /* «إخفاء القسم» أوبشن للأدمن بس: بيتقفل أول ما يخرج من وضع الأدمن ومش بيتحفظ في الإعدادات */
-    if (!adminOn()) S.hideCards = false;
-    var effHide = S.hideCards && adminOn();
+    /* «العرض» و«إخفاء القسم» أوبشنز للأدمن بس: بيتقفلوا أول ما يخرج من وضع الأدمن ومش بيتحفظوا في الإعدادات */
+    var isAdm = adminOn();
+    var view = isAdm ? String(S.view || 'cards') : 'cards';
+    S.hideCards = isAdm && (view === 'inv');
+    var effHide = S.hideCards;
+    var showAi = isAdm && (view === 'ai');
     var bar = document.getElementById('bkSwitchBar');
-    if (bar) bar.style.display = adminOn() ? 'flex' : 'none';
+    if (bar) bar.style.display = isAdm ? 'flex' : 'none';
 
     /* ١: إخفاء الأصناف اللي لسه منزلتش */
     var cards = [].slice.call(document.querySelectorAll('#sectionsWrapper .book-card'));
@@ -6423,9 +6441,9 @@ mktbPaintBadge();
     if (pb) pb.style.display = effHide ? '' : 'none';
 
     var scrollArea = document.querySelector('.scroll-nav-container');
-    if (scrollArea) scrollArea.style.display = effHide ? 'none' : '';
+    if (scrollArea) scrollArea.style.display = (effHide || showAi) ? 'none' : '';
     if (effHide) {
-      if (adminOn()) {
+      if (isAdm) {
         buildPanel();
         if (panelEl) panelEl.style.display = '';
         renderTable();
@@ -6437,6 +6455,171 @@ mktbPaintBadge();
     } else if (panelEl) {
       panelEl.style.display = 'none';
     }
+    setAiVisible(showAi);
+  }
+
+  /* ---------- وضع الـAI: لوحة شغل جوه مستطيل العرض ---------- */
+  var aiPanelEl = null;
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function aiApi() { return (window.__bkNewInvoice && window.__bkNewInvoice.reader) ? window.__bkNewInvoice : null; }
+  function aiNum(v) {
+    var t = String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, function (d) { return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)); });
+    t = t.replace(/[^\d.\-]/g, '');
+    var n = parseFloat(t);
+    return isFinite(n) ? n : NaN;
+  }
+  function aiRowsNow() {
+    try {
+      var api = aiApi();
+      var rows = (api && api.rows) ? (api.rows() || []) : [];
+      return rows.filter(function (r) { return r && (String(r.name || '').trim() || String(r.code || '').trim()); });
+    } catch (e) { return []; }
+  }
+  function aiRead() {
+    var api = aiApi();
+    if (!api || !api.reader) { toast('القارئ لسه بيحمّل — استنى ثانية وجرب تاني.', 'warn', 6000); try { window.__bkLoadInvoice && window.__bkLoadInvoice(); } catch (e) {} return; }
+    /* نعرض لوحة الـAI في نفس الوقت — النتيجة بتوصل هنا */
+    try { if (adminOn()) { S.view = 'ai'; paintBar(); applySwitches(); } } catch (e0) {}
+    try { api.reader(); } catch (e) { toast('مش عارف أفتح القارئ: ' + (e && e.message ? e.message : ''), 'warn', 9000); }
+  }
+  function aiDo(what) {
+    var api = aiApi();
+    if (!api) { toast('أدوات الفاتورة لسه بتتحمّل — استنى ثانية.', 'warn', 6000); try { window.__bkLoadInvoice && window.__bkLoadInvoice(); } catch (e) {} return; }
+    try {
+      if (what === 'upload' && api.upload) api.upload();
+      else if (what === 'cam' && api.cam) api.cam();
+      else if (what === 'reader') aiRead();
+      else if (what === 'prompt' && api.prompt) api.prompt();
+      else if (what === 'save' && api.save) api.save();
+      else if (what === 'edit' && api.edit) api.edit();
+    } catch (e) { toast('مش عارف أنفّذ الأمر: ' + (e && e.message ? e.message : ''), 'warn', 9000); }
+  }
+  function aiBtn(id, icon, label, bg, color, border) {
+    return '<button type="button" id="' + id + '" style="display:inline-flex;align-items:center;gap:7px;border:' + (border ? '1.5px solid ' + border : '0') + ';border-radius:12px;background:' + bg + ';color:' + color + ';font-family:inherit;font-weight:900;font-size:12.5px;padding:10px 14px;cursor:pointer;white-space:nowrap;">' +
+      '<span style="font-size:15px;line-height:1">' + icon + '</span><span>' + label + '</span></button>';
+  }
+  function buildAiPanel() {
+    if (aiPanelEl && document.body.contains(aiPanelEl)) return;
+    var host = document.querySelector('.main-container');
+    if (!host) return;
+    aiPanelEl = document.createElement('div');
+    aiPanelEl.id = 'bkAiPanel';
+    aiPanelEl.style.cssText = 'max-width:1400px;margin:0 auto;padding:0 20px 20px;font-family:Cairo,sans-serif;';
+    host.parentNode.insertBefore(aiPanelEl, host.nextSibling);
+  }
+  function setAiVisible(on) {
+    if (!on) { if (aiPanelEl) aiPanelEl.style.display = 'none'; return; }
+    buildAiPanel();
+    if (!aiPanelEl) return;
+    aiPanelEl.style.display = '';
+    renderAiPanel();
+  }
+  function renderAiPanel() {
+    if (!aiPanelEl) return;
+    var rows = aiRowsNow();
+    var info = {};
+    try { info = (aiApi() && aiApi().info) ? (aiApi().info() || {}) : {}; } catch (e) {}
+    var okN = rows.filter(function (r) { return r.flag === 'ok' || r.flag == null; }).length;
+    var stat = rows.length
+      ? (rows.length + ' سطر مستخرج · ' + okN + ' حسابهم مظبوط' + (info.file ? ' · ' + esc(info.file) : ''))
+      : 'لسه مفيش قراءة — ابدأ من الأزرار تحت';
+
+    var head =
+      '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(90deg,#f5f3ff,#eef2ff);border-bottom:1.5px solid #ddd6fe;">' +
+      '<span class="bkAiLogo" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:900;letter-spacing:.5px">AI</span>' +
+      '<b style="font-size:13.5px;color:#5b21b6">اقرأ الفاتورة بعين الـAI — والبنود تتنزّل هنا لوحدها</b>' +
+      '<span id="bkAiStat" style="font-size:11.5px;font-weight:800;color:#64748b">' + stat + '</span>' +
+      '</div>';
+
+    var tools =
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:11px 14px;background:#fff;border-bottom:1px solid #f1f5f9">' +
+      aiBtn('bkAiUpload', '\ud83d\udce4', 'رفع صورة/ملف الفاتورة', '#0ea5e9', '#fff') +
+      aiBtn('bkAiCam', '\ud83d\udcf7', 'كاميرا', '#0f766e', '#fff') +
+      aiBtn('bkAiRead', '\ud83d\udc41\ufe0f', 'اقرأ بعينك', 'linear-gradient(135deg,#7c3aed,#4f46e5)', '#fff') +
+      aiBtn('bkAiPrompt', '\ud83e\uddfe', 'البرومبت', '#f5f3ff', '#6d28d9', '#c4b5fd') +
+      aiBtn('bkAiEdit', '\u270f\ufe0f', 'افتحها في الفاتورة', '#fff', '#0f766e', '#0f766e') +
+      aiBtn('bkAiSave', '\ud83d\udcbe', 'حفظ', '#16a34a', '#fff') +
+      '</div>';
+
+    var body;
+    if (!rows.length) {
+      body = '<div style="padding:22px 16px;text-align:center;color:#64748b;font-weight:800;font-size:12.5px;line-height:2">' +
+        'مفيش بنود مستخرجة لسه.<br>' +
+        '<span style="color:#5b21b6">ارفع ملف الفاتورة (PDF) أو صوّرها، وبعدها «اقرأ بعينك» — والقراءة هتظهر هنا في جدول قابل للتعديل.</span>' +
+        '<div style="margin-top:10px;font-size:11px;color:#94a3b8;font-weight:800">القراءة بتشتغل على الكمبيوتر (المحرك بينزل مرة واحدة). على الموبايل: صوّر الفاتورة وارفعها.</div>' +
+        '</div>';
+    } else {
+      var tr = rows.map(function (r, i) {
+        var q = aiNum(r.qty), p = aiNum(r.pub);
+        var tot = (isFinite(q) && isFinite(p)) ? (q * p) : aiNum(r.total);
+        var flag = r.flag === 'bad' ? '<span class="bkAiFlag" data-f="' + i + '" style="color:#b91c1c;font-weight:900">\u2717 \u0645\u0634 \u0645\u0642\u0631\u0648\u0621</span>'
+          : (r.flag === 'check' ? '<span class="bkAiFlag" data-f="' + i + '" style="color:#b45309;font-weight:900">\u26a0 \u0631\u0627\u062c\u0639</span>'
+          : '<span class="bkAiFlag" data-f="' + i + '" style="color:#047857;font-weight:900">\u2713</span>');
+        var inp = 'border:1px solid #d1d5db;border-radius:7px;padding:5px 6px;font-family:inherit;font-weight:800;font-size:12px;';
+        return '<tr data-i="' + i + '">' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;color:#94a3b8;font-weight:800">' + (i + 1) + '</td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-weight:800;direction:ltr;text-align:center">' + esc(r.code || '\u2014') + '</td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="name" data-i="' + i + '" value="' + esc(r.name || '') + '" placeholder="اسم الصنف" style="width:100%;min-width:150px;' + inp + 'text-align:right"></td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="qty" data-i="' + i + '" value="' + esc(r.qty == null ? '' : r.qty) + '" inputmode="numeric" style="width:60px;' + inp + 'text-align:center"></td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9"><input class="bkAiIn" data-k="pub" data-i="' + i + '" value="' + esc(r.pub == null ? '' : r.pub) + '" inputmode="decimal" style="width:74px;' + inp + 'text-align:center"></td>' +
+          '<td class="bkAiTot" data-t="' + i + '" style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-weight:900;color:#065f46;direction:ltr;text-align:center">' + (isFinite(tot) ? tot.toFixed(2) : '\u2014') + '</td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-size:11px">' + flag + '</td>' +
+          '</tr>';
+      }).join('');
+      body = '<div style="max-height:calc(100vh - 340px);overflow:auto">' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:36px">\u0645</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:64px">\u0643\u0648\u062f</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;text-align:right">\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:70px">\u0627\u0644\u0643\u0645\u064a\u0629</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:86px">\u0627\u0644\u0633\u0639\u0631</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:92px">\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</th>' +
+        '<th style="background:#f8fafc;color:#475569;padding:8px;border-bottom:1.5px solid #e2e8f0;width:88px">\u0627\u0644\u062d\u0627\u0644\u0629</th>' +
+        '</tr></thead><tbody>' + tr + '</tbody></table></div>';
+    }
+
+    aiPanelEl.innerHTML =
+      '<div style="background:#fff;border:1.5px solid #ddd6fe;border-radius:14px;overflow:hidden">' + head + tools + body +
+      '<div style="padding:8px 14px;background:#faf5ff;border-top:1px solid #f1f5f9;font-size:10.5px;font-weight:800;color:#7c3aed">' +
+      '\u0627\u0644\u062a\u0639\u062f\u064a\u0644 \u0641\u064a \u0627\u0644\u062c\u062f\u0648\u0644 \u0628\u064a\u0631\u0648\u062d \u0644\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0632\u064a \u0645\u0627 \u0647\u0648 \u2014 \u0648«\u0627\u0641\u062a\u062d\u0647\u0627 \u0641\u064a \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629» \u0628\u062a\u0641\u062a\u062d \u0627\u0644\u0628\u0646\u0648\u062f \u0628\u0627\u0644\u0643\u0631\u0648\u062a \u0644\u0644\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0643\u0627\u0645\u0644.' +
+      '</div></div>';
+
+    var wire = function (id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', fn); };
+    wire('bkAiUpload', function () { aiDo('upload'); });
+    wire('bkAiCam', function () { aiDo('cam'); });
+    wire('bkAiRead', function () { aiRead(); });
+    wire('bkAiPrompt', function () { aiDo('prompt'); });
+    wire('bkAiEdit', function () { aiDo('edit'); });
+    wire('bkAiSave', function () { aiDo('save'); });
+
+    [].slice.call(aiPanelEl.querySelectorAll('.bkAiIn')).forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var i = Number(inp.getAttribute('data-i')), k = inp.getAttribute('data-k');
+        var rows2 = (aiApi() && aiApi().rows) ? (aiApi().rows() || []) : [];
+        var r = rows2[i];
+        if (!r) return;
+        if (k === 'name') { r.name = String(inp.value || ''); r.nameEdited = true; }
+        else if (k === 'qty') r.qty = String(inp.value || '');
+        else if (k === 'pub') { r.pub = String(inp.value || ''); if (r.invoicePub == null || String(r.invoicePub) === '') r.invoicePub = r.pub; }
+        var q = aiNum(r.qty), p = aiNum(r.pub);
+        var tot = (isFinite(q) && isFinite(p)) ? q * p : NaN;
+        if (isFinite(tot)) { r.total = tot.toFixed(2); r.flag = 'ok'; }
+        else r.flag = 'check';
+        var tc = aiPanelEl.querySelector('.bkAiTot[data-t="' + i + '"]');
+        if (tc) tc.textContent = isFinite(tot) ? tot.toFixed(2) : '\u2014';
+        var fc = aiPanelEl.querySelector('.bkAiFlag[data-f="' + i + '"]');
+        if (fc) {
+          fc.innerHTML = r.flag === 'ok' ? '\u2713' : '\u26a0 \u0631\u0627\u062c\u0639';
+          fc.style.color = r.flag === 'ok' ? '#047857' : '#b45309';
+        }
+        var st = document.getElementById('bkAiStat');
+        if (st) {
+          var rs = aiRowsNow();
+          var okn = rs.filter(function (x) { return x.flag === 'ok' || x.flag == null; }).length;
+          st.textContent = rs.length + ' \u0633\u0637\u0631 \u0645\u0633\u062a\u062e\u0631\u062c \u00b7 ' + okn + ' \u062d\u0633\u0627\u0628\u0647\u0645 \u0645\u0638\u0628\u0648\u0637';
+        }
+      });
+    });
   }
 
   /* ---------- اللوحة البديلة ---------- */
@@ -6852,6 +7035,17 @@ mktbPaintBadge();
     buildBar();
     paintBar();
     bindSearch();
+    /* القراءة البصرية خلصت؟ نعرض النتيجة في وضع الـAI */
+    window.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (!d || d.bk !== 'rows') return;
+      setTimeout(function () {
+        if (!adminOn()) return;
+        S.view = 'ai';
+        paintBar();
+        applySwitches();
+      }, 150);
+    });
     var _rs = window.renderStore;
     if (typeof _rs === 'function' && !window.__bkSwWrapped) {
       window.__bkSwWrapped = true;
@@ -6890,7 +7084,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=9';
+    sc.src = 'BookClac-invoice.js?v=10';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -8494,7 +8688,7 @@ mktbPaintBadge();
   /* الصف الأول: الصف الدراسي + إعادة ضبط — الصف التاني: طباعة + مسح المعلقة */
   var ALWAYS = ['comboBox_1', 'bkReloadBtn'];
   var CUSTOMER = ['PrntBtn'];
-  var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn', 'editItemBtn', 'addItemBtn',
+  var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn',
                  'bkNewInvBtn', 'bkLastBtn', 'bkUpBtn', 'bkPasteBtn', 'bkCodeBtn', 'bkCamBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn', 'bkLockBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
@@ -8573,12 +8767,26 @@ mktbPaintBadge();
     }
     var sw = switchCells();
     for (i = 0; i < sw.length; i++) {
-      var isViewSwitch = !!sw[i].querySelector('.bkseg[data-key="hideCards"]');
+      var isViewSwitch = !!sw[i].querySelector('.bkseg[data-key="view"], .bkseg[data-key="hideCards"]');
       if (isViewSwitch && !admin()) { sw[i].style.display = 'none'; continue; }
       sw[i].style.display = '';
       if (sw[i].parentNode !== box) box.appendChild(sw[i]);
       list.push(sw[i]);
     }
+    /* «صنف جديد» و«تعديل صنف» جوّا مربع «الأصناف اللي لسه منزلتش» عشان الشريط يتفرّغ */
+    var unrel = document.getElementById('bkUnrelCell');
+    ['addItemBtn', 'editItemBtn'].forEach(function (id2) {
+      var b2 = document.getElementById(id2);
+      if (!b2 || !unrel) return;
+      if (b2.parentNode !== unrel) unrel.appendChild(b2);
+      b2.style.setProperty('height', '34px', 'important');
+      b2.style.setProperty('min-height', '34px', 'important');
+      b2.style.setProperty('flex', '0 0 auto', 'important');
+      b2.style.setProperty('font-size', '11.5px', 'important');
+      b2.style.setProperty('padding', '0 12px', 'important');
+      b2.style.setProperty('border-radius', '9px', 'important');
+      b2.style.setProperty('box-shadow', 'none', 'important');
+    });
     for (i = 0; i < CIRCLES.length; i++) {
       el = document.getElementById(CIRCLES[i]);
       if (!el) continue;

@@ -547,6 +547,7 @@
   window.addEventListener('message', function (ev) {
     var d = ev.data || {};
     if (d.bk === 'admin') setAdm(d.on);
+    if (d.bk === 'prompt') { setAdm(true); showPrompt('nahda', 'برومبت فواتير النهضة — تحويل PDF إلى Excel'); }
   });
   setAdm(ADM);
 })();
