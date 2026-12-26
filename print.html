@@ -336,6 +336,14 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 #pcamBtn{margin-inline-start:auto;width:44px;height:44px;min-width:44px;border:0;border-radius:50%;background:#0f766e;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 9px rgba(15,118,110,.35);padding:0;}
 #pcamBtn:active{transform:scale(.95);}
 #pcamBtn svg{width:23px;height:23px;}
+.ficonbtn{width:38px;height:38px;min-width:38px;border:0;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.ficonbtn:active{transform:scale(.95);}
+.ficonbtn svg{width:20px;height:20px;}
+#hwBtn{background:#16a34a;box-shadow:0 2px 9px rgba(22,163,74,.35);}
+#prPdfCleanBtn{background:#b45309;box-shadow:0 2px 9px rgba(180,83,9,.35);}
+#prPdfCleanBtn[hidden]{display:none !important;}
+#secFiles h2{flex-wrap:wrap;row-gap:6px;}
+@media(max-width:520px){#pcamBtn{margin-inline-start:0;}#secFiles h2{gap:5px;}}
 #pcardBtn{margin-inline-start:8px;width:44px;height:44px;min-width:44px;border:0;border-radius:50%;background:#334155;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 9px rgba(51,65,85,.35);padding:0;}
 #pcardBtn:active{transform:scale(.95);}
 #pcardBtn svg{width:23px;height:23px;}
@@ -374,10 +382,10 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
   <a class="pnav-btn pnav-basket" href="basket.html" aria-label="سلة المشتريات"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="bcount">0</span></a>
 </div>
 <h1>🖨️ ارفع ملفاتك <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-4px;margin:0 2px;color:#16a34a" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="M6 11l6 6 6-6"/></svg> اعرف سعرك 🔚 ابعت لواتس المكتبة</h1>
-<div class="hwtools" id="hwtools"><button type="button" class="hwbtn" id="hwBtn">✍️ أي صورة بخط اليد إلى ورد</button><button type="button" class="prpagebtn" id="prPageBtn" hidden>📋 برومبت صفحة الطباعة</button></div>
+<div class="hwtools" id="hwtools"><button type="button" class="prpagebtn" id="prPageBtn" hidden>📋 برومبت صفحة الطباعة</button></div>
 
 <section class="sec" id="secFiles">
-  <h2><span class="n">1</span> الملفات<button type="button" id="pcamBtn" aria-label="صوّر بالكاميرا" title="صوّر بالكاميرا"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h2.6L8.2 6h7.6l1.6 2.5H20a1.4 1.4 0 0 1 1.4 1.4v8.1A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18V9.9A1.4 1.4 0 0 1 4 8.5Z"/><circle cx="12" cy="13.8" r="3.5"/></svg></button><button type="button" id="pcardBtn" aria-label="بطاقة — وش وظهر في صفحة واحدة" title="بطاقة — كاميرا أو صورتين من الملفات"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="4.8" width="18.8" height="14.4" rx="2.4"/><circle cx="8.4" cy="11" r="2.2"/><path d="M4.9 16.6c.6-1.7 2-2.6 3.5-2.6s2.9.9 3.5 2.6"/><path d="M14.6 9.4h4.2M14.6 12.4h4.2M14.6 15.4h2.6"/></svg></button><span class="pfolder-wrap"><button type="button" id="pfolderBtn" aria-label="اختيار مجلد" title="اختيار مجلد"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.4h7.4A2.5 2.5 0 0 1 21 9.9v7.6A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></button><span class="pfolder-lbl">اختيار مجلد</span></span><button type="button" id="pfoldBtn" aria-label="لصق رابط فيسبوك" title="لصق رابط فيسبوك"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="4.5" y="2.5" width="19" height="19" rx="5" fill="#1877F2"/><path d="M16.4 8.6h1.5V6.2h-2c-1.8 0-2.9 1.1-2.9 2.9v1.2h-1.8v2.3h1.8v6h2.5v-6h1.9l.4-2.3h-2.3V9.4c0-.5.3-.8.9-.8z" fill="#fff"/><circle cx="7.4" cy="19.2" r="5.4" fill="#fff" stroke="#1877F2" stroke-width="1.3"/><path d="M6.1 20.6a1.7 1.7 0 0 1 0-2.4l.9-.9a1.7 1.7 0 0 1 2.4 0" fill="none" stroke="#1877F2" stroke-width="1.35" stroke-linecap="round"/><path d="M8.7 17.3a1.7 1.7 0 0 1 0 2.4l-.9.9a1.7 1.7 0 0 1-2.4 0" fill="none" stroke="#1877F2" stroke-width="1.35" stroke-linecap="round"/></svg></button></h2>
+  <h2><span class="n">1</span> الملفات<button type="button" id="pcamBtn" aria-label="صوّر بالكاميرا" title="صوّر بالكاميرا"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h2.6L8.2 6h7.6l1.6 2.5H20a1.4 1.4 0 0 1 1.4 1.4v8.1A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18V9.9A1.4 1.4 0 0 1 4 8.5Z"/><circle cx="12" cy="13.8" r="3.5"/></svg></button><button type="button" id="hwBtn" class="ficonbtn hw" aria-label="أي صورة بخط اليد إلى ورد" title="أي صورة بخط اليد إلى ورد"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5z"/><path d="M13.5 7.5 16.5 10.5"/></svg></button><button type="button" id="prPdfCleanBtn" class="ficonbtn" hidden aria-label="تحسين ملف PDF" title="تحسين ملف PDF — تنظيف كتيب الامتحان"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></button><button type="button" id="pcardBtn" aria-label="بطاقة — وش وظهر في صفحة واحدة" title="بطاقة — كاميرا أو صورتين من الملفات"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="4.8" width="18.8" height="14.4" rx="2.4"/><circle cx="8.4" cy="11" r="2.2"/><path d="M4.9 16.6c.6-1.7 2-2.6 3.5-2.6s2.9.9 3.5 2.6"/><path d="M14.6 9.4h4.2M14.6 12.4h4.2M14.6 15.4h2.6"/></svg></button><span class="pfolder-wrap"><button type="button" id="pfolderBtn" aria-label="اختيار مجلد" title="اختيار مجلد"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.4h7.4A2.5 2.5 0 0 1 21 9.9v7.6A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></button><span class="pfolder-lbl">اختيار مجلد</span></span><button type="button" id="pfoldBtn" aria-label="لصق رابط فيسبوك" title="لصق رابط فيسبوك"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="4.5" y="2.5" width="19" height="19" rx="5" fill="#1877F2"/><path d="M16.4 8.6h1.5V6.2h-2c-1.8 0-2.9 1.1-2.9 2.9v1.2h-1.8v2.3h1.8v6h2.5v-6h1.9l.4-2.3h-2.3V9.4c0-.5.3-.8.9-.8z" fill="#fff"/><circle cx="7.4" cy="19.2" r="5.4" fill="#fff" stroke="#1877F2" stroke-width="1.3"/><path d="M6.1 20.6a1.7 1.7 0 0 1 0-2.4l.9-.9a1.7 1.7 0 0 1 2.4 0" fill="none" stroke="#1877F2" stroke-width="1.35" stroke-linecap="round"/><path d="M8.7 17.3a1.7 1.7 0 0 1 0 2.4l-.9.9a1.7 1.7 0 0 1-2.4 0" fill="none" stroke="#1877F2" stroke-width="1.35" stroke-linecap="round"/></svg></button></h2>
   <div class="drop" id="drop">
     <div class="drop-row"><div class="drop-loaded" id="dropLoaded"></div><div class="drop-loaded" id="dropComing"></div></div>
     <div class="drop-prog" id="dropProg"><i id="dropProgFill"></i></div>
@@ -5099,6 +5107,18 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
     loadPrompts().then(function(){ if (curKey === 'printpage') fillPrompt('printpage'); }).catch(promptFail);
   }
 
+  function openPdfClean(){
+    if (!isAdmin()) return;
+    curKey = 'pdfclean';
+    byId('prTitle').textContent = 'تحسين ملف PDF — تنظيف كتيب الامتحان';
+    setShown('prDesc', false); setShown('prWa', false);
+    setShown('prSrc', false); setShown('prBtns', false);
+    var pre = byId('prText'); pre.textContent = 'جارٍ التحميل…'; pre.setAttribute('dir','rtl');
+    setShown('prText', true);
+    openModal();
+    loadPrompts().then(function(){ if (curKey === 'pdfclean') fillPrompt('pdfclean'); }).catch(promptFail);
+  }
+
   function copyDone(btn){
     if (!btn) return;
     var old = btn.getAttribute('data-lbl') || btn.textContent;
@@ -5130,15 +5150,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
   }
 
   function syncAdmin(){
-    var b = byId('prPageBtn');
-    if (!b) return;
     var a = isAdmin();
-    b.hidden = !a;
+    var b = byId('prPageBtn'); if (b) b.hidden = !a;
+    var c = byId('prPdfCleanBtn'); if (c) c.hidden = !a;
     if (!a && curKey) closeModal();
   }
 
   byId('hwBtn').addEventListener('click', openHandwriting);
   byId('prPageBtn').addEventListener('click', openPrintPage);
+  byId('prPdfCleanBtn').addEventListener('click', openPdfClean);
   byId('prClose').addEventListener('click', closeModal);
   byId('prCopy').addEventListener('click', copyPrompt);
   byId('prModal').addEventListener('click', function(e){ if (e.target === this) closeModal(); });

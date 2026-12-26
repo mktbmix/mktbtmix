@@ -215,7 +215,6 @@ body{padding-top:34px;}
     <span class="chip" id="typeChip"></span>
     <button type="button" class="change" id="changeType">تغيير النوع</button>
     <button type="button" class="change adm-only" id="admPrompt" hidden>📄 البرومبت</button>
-    <button type="button" class="change adm-only" id="admPdfClean" hidden>🧹 تحسين ملف PDF</button>
   </div>
   <div class="fields" id="fields"></div>
   <div class="micnote" id="micNote" hidden>المايك شغال على كروم — اكتب بياناتك بالكتابة</div>
@@ -256,7 +255,6 @@ body{padding-top:34px;}
 
 <div id="admBar">
   <span class="msg" id="admMsg">وضع المسئول: افتح الخدمة أو نوع البحث اللي عايز تعدّل حقوله (ظاهر / مطلوب)، وبعدين احفظ.</span>
-  <button type="button" class="ghost" id="admPdfCleanBar">🧹 تحسين ملف PDF</button>
   <button type="button" id="admSave">💾 حفظ على الموقع</button>
   <button type="button" class="ghost" id="admExit">🚪 خروج</button>
 </div>
@@ -615,9 +613,6 @@ body{padding-top:34px;}
     showPromptKey(state.type, 'البرومبت — ' + SVC[state.type].label);
   }
 
-  function showPdfClean(){
-    showPromptKey('pdfclean', 'تحسين ملف PDF — تنظيف كتيب الامتحان');
-  }
 
   function fallbackCopy(txt){
     var ta = document.createElement('textarea');
@@ -1022,8 +1017,6 @@ body{padding-top:34px;}
     if(document.getElementById('secs')) renderSections();
     var pb = document.getElementById('admPrompt');
     if(pb) pb.hidden = !adminMode;
-    var pc = document.getElementById('admPdfClean');
-    if(pc) pc.hidden = !adminMode;
   }
 
   function openForm(key){
@@ -1239,8 +1232,6 @@ body{padding-top:34px;}
       if(e.key === 'Enter'){ document.getElementById('admGo').click(); }
     });
     document.getElementById('admPrompt').addEventListener('click', showPrompt);
-    document.getElementById('admPdfClean').addEventListener('click', showPdfClean);
-    document.getElementById('admPdfCleanBar').addEventListener('click', showPdfClean);
     document.getElementById('prClose').addEventListener('click', function(){ document.getElementById('prModal').classList.remove('on'); });
     document.getElementById('prCopy').addEventListener('click', copyPrompt);
     document.getElementById('prModal').addEventListener('click', function(e){ if(e.target === this) this.classList.remove('on'); });
