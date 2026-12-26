@@ -410,52 +410,52 @@
     '.bkNiRow .bkLinkArea button{border:1px solid #7f1d1d;background:#fff;color:#7f1d1d;border-radius:7px;font-family:inherit;font-weight:900;font-size:9px;padding:2px 7px;cursor:pointer}' +
     '.bkNiRow .bkLinkArea select{width:100%;box-sizing:border-box;font-family:inherit;font-weight:900;font-size:9.5px;padding:2px;border:1.5px solid #7f1d1d;border-radius:7px;color:#7f1d1d}' +
     '.bkNiRow b{font-size:7.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:400;color:#64748b;display:block}' +
-    '.bkNiRow input,.bkNiRow select{width:100%;box-sizing:border-box;padding:1px 2px;font-size:9.5px;min-width:0;height:24px;text-align:center;font-weight:900;font-family:inherit}' +
-    '.bkNiRow select{font-size:9px;padding:0 1px;text-align:right;text-overflow:ellipsis;font-weight:900}' +
-    '.bkNiHead{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px;gap:7px;margin-bottom:10px;min-width:0;max-width:100%}' +
-    '.bkNiNum{width:21px;height:21px;border-radius:50%;background:#0f172a;color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
-    '.bkNiCode{font-size:10.5px;font-weight:900;color:#0891b2;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
-    '.bkNiIn{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:9px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
-    '.bkNiIn:focus{outline:none;border-color:#10b981}' +
-    '.bkNiRo{background:#eef2f6;color:#475569}' +
-    '.bkNiCodeWrap{display:inline-flex;align-items:center;gap:5px;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:3px 9px;flex:0 0 auto;margin-inline-end:auto;cursor:text}' +
-    '.bkNiCodeLbl{font-size:10px;font-weight:900;color:#0e7490}' +
-    '.bkNiCodeIn{width:46px;border:0;background:transparent;font-family:inherit;font-weight:900;font-size:12px;color:#0e7490;text-align:center;padding:0;outline:none}' +
-    '.bkNiCodeIn:focus{background:#fff;border-radius:6px;box-shadow:0 0 0 2px #67e8f9}' +
-    '.bkNiTag{font-size:9.5px;font-weight:900;border-radius:999px;padding:2px 8px;margin-inline-start:auto;white-space:nowrap}' +
-    '.bkNiTag.upd{color:#047857;background:#ecfdf5;border:1px solid #6ee7b7}.bkNiTag.same{color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}.bkNiTag.new{color:#b45309;background:#fffbeb;border:1px solid #fcd34d}' +
-    '.bkNiQ{display:flex;align-items:center;gap:4px}' +
-    '.bkNiQ span{font-size:9.5px;font-weight:900;color:#64748b}' +
-    '.bkNiName{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:14px;padding:11px 12px;font-family:inherit;font-weight:800;font-size:14.5px;color:#0f172a;background:#fff;text-align:right}' +
-    '.bkNiOld{font-size:10.5px;font-weight:700;color:#94a3b8;margin:2px 2px 6px;line-height:1.6}.bkNiOld s{color:#ef4444}' +
-    '.bkNiCombos{display:flex;gap:7px;margin-top:11px}' +
-    '.bkNiCombo{flex:1;min-width:0}.bkNiCombo b{display:block;font-size:10.5px;font-weight:900;color:#334155;margin-bottom:4px}' +
-    '.bkNiCombo select{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:9px 5px;font-family:inherit;font-weight:800;font-size:13px;color:#0f172a;background:#fff;text-align:center;text-align-last:center}' +
-    '.bkNiPrices{display:flex;gap:7px;margin-top:11px;align-items:flex-end}' +
-    '.bkNiP{flex:1;min-width:0}.bkNiP b{display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px}' +
-    '.bkNiP input{width:100%;border:1.5px solid #c5b8c3;border-radius:9px;padding:8px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
-    '.bkNiLink{display:flex;align-items:center;gap:3px;font-size:9px;font-weight:900;color:#b45309;background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px;padding:3px 5px;white-space:nowrap}' +
-    '.bkNiFoot{padding:9px 10px;background:#fff;border-top:1.5px solid #e2e8f0}' +
-    '.bkNiNote{font-size:10px;font-weight:800;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:6px 8px;line-height:1.6;margin-bottom:8px}' +
-    '.bkNiBtns{display:flex;gap:7px}' +
-    '.bkNiSave{flex:1;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer}' +
-    '.bkNiCancel{flex:0 0 32%;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:11px;cursor:pointer}' +
-    '.bkNiDel{flex:0 0 auto;border:0;border-radius:8px;background:#fef2f2;color:#b91c1c;font-weight:900;font-size:11px;padding:3px 8px;cursor:pointer}' +
-    /* ترتيب حقول البند زي أعمدة فاتورة الموزع: الكمية · سعر الناشر · سعر الغلاف · خصم */
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(3) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-column:53/63 !important;}' +
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(1) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-column:63/77 !important;}' +
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(2) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-column:77/89 !important;}' +
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(4) input{grid-column:89/101 !important;}' +
-    /* عناوين أسعار البند تبان كاملة من غير قص */
-    '.bkNiRow .bkNiPrices .bkNiP b{overflow:visible !important;white-space:nowrap !important;}' +
+    '.bkNiRow input,.bkNiRow select{width:100%;box-sizing:border-box;padding:1px 2px;font-size:9.5px;min-width:0;height:24px;text-align:center;font-weight:900;font-family:inherit}';
+    // '.bkNiRow select{font-size:9px;padding:0 1px;text-align:right;text-overflow:ellipsis;font-weight:900}' +
+    // '.bkNiHead{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px;gap:7px;margin-bottom:10px;min-width:0;max-width:100%}' +
+    // '.bkNiNum{width:21px;height:21px;border-radius:50%;background:#0f172a;color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
+    // '.bkNiCode{font-size:10.5px;font-weight:900;color:#0891b2;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
+    // '.bkNiIn{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:9px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
+    // '.bkNiIn:focus{outline:none;border-color:#10b981}' +
+    // '.bkNiRo{background:#eef2f6;color:#475569}' +
+    // '.bkNiCodeWrap{display:inline-flex;align-items:center;gap:5px;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:3px 9px;flex:0 0 auto;margin-inline-end:auto;cursor:text}' +
+    // '.bkNiCodeLbl{font-size:10px;font-weight:900;color:#0e7490}' +
+    // '.bkNiCodeIn{width:46px;border:0;background:transparent;font-family:inherit;font-weight:900;font-size:12px;color:#0e7490;text-align:center;padding:0;outline:none}' +
+    // '.bkNiCodeIn:focus{background:#fff;border-radius:6px;box-shadow:0 0 0 2px #67e8f9}' +
+    // '.bkNiTag{font-size:9.5px;font-weight:900;border-radius:999px;padding:2px 8px;margin-inline-start:auto;white-space:nowrap}' +
+    // '.bkNiTag.upd{color:#047857;background:#ecfdf5;border:1px solid #6ee7b7}.bkNiTag.same{color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}.bkNiTag.new{color:#b45309;background:#fffbeb;border:1px solid #fcd34d}' +
+    // '.bkNiQ{display:flex;align-items:center;gap:4px}' +
+    // '.bkNiQ span{font-size:9.5px;font-weight:900;color:#64748b}' +
+    // '.bkNiName{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:14px;padding:11px 12px;font-family:inherit;font-weight:800;font-size:14.5px;color:#0f172a;background:#fff;text-align:right}' +
+    // '.bkNiOld{font-size:10.5px;font-weight:700;color:#94a3b8;margin:2px 2px 6px;line-height:1.6}.bkNiOld s{color:#ef4444}' +
+    // '.bkNiCombos{display:flex;gap:7px;margin-top:11px}' +
+    // '.bkNiCombo{flex:1;min-width:0}.bkNiCombo b{display:block;font-size:10.5px;font-weight:900;color:#334155;margin-bottom:4px}' +
+    // '.bkNiCombo select{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:9px 5px;font-family:inherit;font-weight:800;font-size:13px;color:#0f172a;background:#fff;text-align:center;text-align-last:center}' +
+    // '.bkNiPrices{display:flex;gap:7px;margin-top:11px;align-items:flex-end}' +
+    // '.bkNiP{flex:1;min-width:0}.bkNiP b{display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px}' +
+    // '.bkNiP input{width:100%;border:1.5px solid #c5b8c3;border-radius:9px;padding:8px 6px;font-family:inherit;font-weight:900;font-size:13.5px;text-align:center;color:#0f172a;background:#fff}' +
+    // '.bkNiLink{display:flex;align-items:center;gap:3px;font-size:9px;font-weight:900;color:#b45309;background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px;padding:3px 5px;white-space:nowrap}' +
+    // '.bkNiFoot{padding:9px 10px;background:#fff;border-top:1.5px solid #e2e8f0}' +
+    // '.bkNiNote{font-size:10px;font-weight:800;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:6px 8px;line-height:1.6;margin-bottom:8px}' +
+    // '.bkNiBtns{display:flex;gap:7px}' +
+    // '.bkNiSave{flex:1;border:0;border-radius:12px;background:#16a34a;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer}' +
+    // '.bkNiCancel{flex:0 0 32%;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:11px;cursor:pointer}' +
+    // '.bkNiDel{flex:0 0 auto;border:0;border-radius:8px;background:#fef2f2;color:#b91c1c;font-weight:900;font-size:11px;padding:3px 8px;cursor:pointer}' +
+    // /* ترتيب حقول البند زي أعمدة فاتورة الموزع: الكمية · سعر الناشر · سعر الغلاف · خصم */
+    // '.bkNiRow .bkNiPrices .bkNiP:nth-child(3) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-column:53/63 !important;}' +
+    // '.bkNiRow .bkNiPrices .bkNiP:nth-child(1) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-column:63/77 !important;}' +
+    // '.bkNiRow .bkNiPrices .bkNiP:nth-child(2) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-column:77/89 !important;}' +
+    // '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) b,.bkNiRow .bkNiPrices .bkNiP:nth-child(4) input{grid-column:89/101 !important;}' +
+    // /* عناوين أسعار البند تبان كاملة من غير قص */
+    // '.bkNiRow .bkNiPrices .bkNiP b{overflow:visible !important;white-space:nowrap !important;}' +
     /* شاشة الكمبيوتر: نافذة الفاتورة بتوسع والبنود بتترتب في أعمدة عشان تملأ المساحة */
-    '@media (min-width:1100px){#bkNiBox{max-width:min(1400px,calc(100vw - 36px)) !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;max-height:none !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
-    '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;max-height:none !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
-    '#bkNewInvBtn{border:0;border-radius:11px;background:#0f172a;color:#fff;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 10px;cursor:pointer;margin-inline-start:auto;box-shadow:0 0 0 3px #fde68a}';
+  var CSS_DESK = '@media (min-width:1100px){#bkNiBox{max-width:min(1400px,calc(100vw - 36px)) !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;max-height:none !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
+    '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;max-height:none !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}'
+    // '#bkNewInvBtn{border:0;border-radius:11px;background:#0f172a;color:#fff;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 10px;cursor:pointer;margin-inline-start:auto;box-shadow:0 0 0 3px #fde68a}';
 
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
-    var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS; document.head.appendChild(st);
+    var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS + (typeof CSS_DESK !== 'undefined' ? CSS_DESK : ''); document.head.appendChild(st);
   }
 
   function guessCombo(name) {
