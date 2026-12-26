@@ -411,7 +411,7 @@
     '.bkNiRow .bkLinkArea select{width:100%;box-sizing:border-box;font-family:inherit;font-weight:900;font-size:9.5px;padding:2px;border:1.5px solid #7f1d1d;border-radius:7px;color:#7f1d1d}' +
     '.bkNiRow b{font-size:7.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:400;color:#64748b;display:block}' +
     '.bkNiRow input,.bkNiRow select{width:100%;box-sizing:border-box;padding:1px 2px;font-size:9.5px;min-width:0;height:24px;text-align:center;font-weight:900;font-family:inherit}' +
-    '#bkNiOv #bkNiImgBody{min-height:240px}' +
+    '#bkNiOv #bkNiImgBody{min-height:160px}' +
     '#bkNiOv #bkNiImgPane{flex:0 0 auto}';
     // '.bkNiRow select{font-size:9px;padding:0 1px;text-align:right;text-overflow:ellipsis;font-weight:900}' +
     // '.bkNiHead{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px;gap:7px;margin-bottom:10px;min-width:0;max-width:100%}' +
@@ -451,8 +451,8 @@
     // /* عناوين أسعار البند تبان كاملة من غير قص */
     // '.bkNiRow .bkNiPrices .bkNiP b{overflow:visible !important;white-space:nowrap !important;}' +
     /* شاشة الكمبيوتر: نافذة الفاتورة بتوسع والبنود بتترتب في أعمدة عشان تملأ المساحة */
-  var CSS_DESK = '@media (min-width:1100px){#bkNiBox{max-width:min(1400px,calc(100vw - 36px)) !important;}#bkNiOv .bkNiBody{max-height:none !important;}#bkNiOv .bkNiBody:not(:has(#bkNiImgPane[style*="block"])){display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody:has(#bkNiImgPane[style*="block"]){display:grid !important;grid-template-columns:1fr !important;grid-template-rows:auto !important;grid-auto-rows:minmax(min-content,1fr) !important;gap:6px !important;align-content:stretch !important;}#bkNiOv #bkNiImgPane{grid-row:1 !important;}#bkNiOv #bkNiImgBody{min-height:320px !important;}#bkNiOv #bkNiImgPane{height:auto !important;flex:0 0 auto !important;}#bkNiOv #bkNiImgBody{height:25vh !important;min-height:25vh !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
-    '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{max-height:none !important;}#bkNiOv .bkNiBody:not(:has(#bkNiImgPane[style*="block"])){display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody:has(#bkNiImgPane[style*="block"]){display:grid !important;grid-template-columns:1fr !important;grid-template-rows:auto !important;grid-auto-rows:minmax(min-content,1fr) !important;gap:6px !important;align-content:stretch !important;}#bkNiOv #bkNiImgPane{grid-row:1 !important;}#bkNiOv #bkNiImgBody{min-height:320px !important;}#bkNiOv #bkNiImgPane{height:auto !important;flex:0 0 auto !important;}#bkNiOv #bkNiImgBody{height:25vh !important;min-height:25vh !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}'
+  var CSS_DESK = '@media (min-width:1100px){#bkNiBox{max-width:min(1400px,calc(100vw - 36px)) !important;}#bkNiOv .bkNiBody{max-height:none !important;}#bkNiOv .bkNiBody:not(:has(#bkNiImgPane[style*="block"])){display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody:has(#bkNiImgPane[style*="block"]){display:grid !important;grid-template-columns:1fr !important;grid-template-rows:auto !important;grid-auto-rows:minmax(min-content,1fr) !important;gap:6px !important;align-content:stretch !important;}#bkNiOv #bkNiImgPane{grid-row:1 !important;}#bkNiOv #bkNiImgBody{min-height:200px !important;}#bkNiOv #bkNiImgPane{height:auto !important;flex:0 0 auto !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
+    '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{max-height:none !important;}#bkNiOv .bkNiBody:not(:has(#bkNiImgPane[style*="block"])){display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody:has(#bkNiImgPane[style*="block"]){display:grid !important;grid-template-columns:1fr !important;grid-template-rows:auto !important;grid-auto-rows:minmax(min-content,1fr) !important;gap:6px !important;align-content:stretch !important;}#bkNiOv #bkNiImgPane{grid-row:1 !important;}#bkNiOv #bkNiImgBody{min-height:200px !important;}#bkNiOv #bkNiImgPane{height:auto !important;flex:0 0 auto !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}'
     // '#bkNewInvBtn{border:0;border-radius:11px;background:#0f172a;color:#fff;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 10px;cursor:pointer;margin-inline-start:auto;box-shadow:0 0 0 3px #fde68a}';
 
   function styleOnce() {
@@ -1877,9 +1877,9 @@
     imgBtn('👁 الصورة');
   }
   function bkImgPct() {
-    var v = 50;
+    var v = 25;
     try { var raw = localStorage.getItem('bkImgPct2'); if (raw != null && raw !== '') v = parseFloat(raw); } catch (e) {}
-    if (!isFinite(v)) v = 50;
+    if (!isFinite(v)) v = 25;
     return Math.max(15, Math.min(90, Math.round(v)));
   }
   function bkImgSetPct(v) {
