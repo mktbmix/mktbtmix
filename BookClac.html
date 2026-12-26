@@ -262,10 +262,7 @@
         #bkTopBarIn > #comboBox_1, #bkTopBarIn > #bkReloadBtn, #bkTopBarIn > #clearPendingBtn{grid-column:span 2;}
         #bkTopBarIn > #PrntBtn{grid-column:span 2;}
         #bkTopBarIn > #PrntBtn.bk-wide{grid-column:1/-1;}
-        /* وضع العملاء: الصف الدراسي + إعادة ضبط + طباعة فاتورة في سطر واحد */
-        #editToolsPanel.bk-cust #bkTopBarIn{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:7px !important;align-items:stretch !important;}
-        #editToolsPanel.bk-cust #bkTopBarIn > #PrntBtn.bk-wide{grid-column:auto !important;}
-        #editToolsPanel.bk-cust #bkTopBarIn > *{grid-column:auto !important;min-width:0 !important;width:auto !important;height:46px !important;box-sizing:border-box !important;}
+
           #bkTopBar #bkExtraCell{grid-column:span 2;}
         }
         @media print{ #bkTopBar{display:none !important;} }
@@ -620,6 +617,12 @@ body.bkembed2 .category-body{max-height:none !important;height:auto;flex:1 1 aut
 body .category-body{touch-action:auto !important;}
 </style>
 <style id="bkcellokcss">@media (max-width:520px){#bkInvBody .bk-cellok{width:42px!important;height:42px!important;font-size:17px!important;border-radius:10px!important;}#bkSwitchBar .bkseg button{padding:9px 18px!important;font-size:13.5px!important;}}</style>
+<style id="bkcust-css">
+/* وضع العملاء: الصف الدراسي + إعادة ضبط + طباعة فاتورة في سطر واحد (خارج أي media) */
+#editToolsPanel.bk-cust #bkTopBarIn{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:7px !important;align-items:stretch !important;}
+#editToolsPanel.bk-cust #bkTopBarIn > #PrntBtn.bk-wide{grid-column:auto !important;}
+#editToolsPanel.bk-cust #bkTopBarIn > *{grid-column:auto !important;min-width:0 !important;width:auto !important;height:46px !important;box-sizing:border-box !important;}
+</style>
 </head>
 <body>
 <div id="topHeader" class="top-header">
