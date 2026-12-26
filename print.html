@@ -2348,14 +2348,39 @@ function applyPricesText(txt){
   });
   return any;
 }
+/* ===== أسعار الطباعة على الدرايف (نفس رابط ومفتاح لوحة «المفاتيح والاتصال») ===== */
+function bkDrv(){ try { return { u: localStorage.getItem('bkDriveUrl') || '', k: localStorage.getItem('bkDriveKey') || '' }; } catch (e) { return { u:'', k:'' }; } }
+function bkDrvPost(op, params){
+  return new Promise(function(res, rej){
+    var c = bkDrv();
+    if (!c.u || !c.k) { rej(new Error('no-drive')); return; }
+    var body = new URLSearchParams();
+    body.set('key', c.k); body.set('op', op);
+    for (var k in (params || {})) body.set(k, params[k]);
+    fetch(c.u, { method:'POST', body: body })
+      .then(function(r){ return r.text(); })
+      .then(function(t){ var o; try { o = JSON.parse(t); } catch (e) { rej(new Error('bad')); return; } if (!o || !o.ok) { rej(new Error((o && o.error) || 'fail')); return; } res(o); })
+      .catch(rej);
+  });
+}
 function loadPrices(){
-  return fetch(PRICE_FILE + '?t=' + Date.now(), { cache:'no-store' }).then(function(r){
-    if (!r.ok) throw new Error('missing');
-    return r.text();
-  }).then(function(t){
-    if (applyPricesText(t)){ priceState.loaded = true; priceState.missing = false; }
-    else { priceState.missing = true; }
-  }).catch(function(){ priceState.missing = true; });
+  return bkDrvPost('getFile', { folder: '\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631', name: PRICE_FILE })
+    .then(function(o){
+      var txt = '';
+      try { txt = atob(String(o.b64 || '').replace(/\s/g,'')); } catch (e) { txt = ''; }
+      try { txt = decodeURIComponent(escape(txt)); } catch (e2) {}
+      if (applyPricesText(txt)) { priceState.loaded = true; priceState.missing = false; return true; }
+      throw new Error('empty');
+    })
+    .catch(function(){
+      return fetch(PRICE_FILE + '?t=' + Date.now(), { cache:'no-store' }).then(function(r){
+        if (!r.ok) throw new Error('missing');
+        return r.text();
+      }).then(function(t){
+        if (applyPricesText(t)){ priceState.loaded = true; priceState.missing = false; }
+        else { priceState.missing = true; }
+      }).catch(function(){ priceState.missing = true; });
+    });
 }
 function pgMsg(t){ var m = $('#pgMsg'); if (m) m.textContent = t || ''; }
 function fillRateInputs(){
@@ -2396,6 +2421,19 @@ function b64utf8(str){
   return btoa(bin);
 }
 window.pgSave = function(){
+  var txt = pricesToText();
+  pgMsg('جارٍ الحفظ…');
+  bkDrvPost('writeRows', { name: PRICE_FILE, json: txt })
+    .then(function(){
+      priceState.loaded = true; priceState.missing = false;
+      pgMsg('اتحفظ على الدرايف ✅');
+    })
+    .catch(function(err){
+      if (err && err.message === 'no-drive') pgSaveGithub();
+      else pgMsg('الحفظ فشل: ' + ((err && err.message) || ''));
+    });
+};
+window.pgSaveGithub = function(){
   var token = '';
   try { token = localStorage.getItem('printPricesGhToken') || ''; } catch(e){}
   if (!token){
