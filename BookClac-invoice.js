@@ -374,7 +374,7 @@
     '.bkNiX{margin-inline-start:auto;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #cbd5e1;color:#64748b;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
     '.bkNiSub{font-size:12px;color:#475569;font-weight:700;margin-top:5px;line-height:1.7}' +
     '.bkNiBody{padding:12px 11px;max-height:none;flex:1 1 auto;min-height:0;overflow:auto;background:#dde3eb}' +
-    '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:8px;padding:3px 5px;margin-bottom:5px;display:grid;grid-template-columns:repeat(101,minmax(0,1fr));position:relative;gap:2px 3px;align-items:center;font-size:10px;max-width:100%;overflow:hidden}' +
+    '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:8px;padding:3px 5px;margin-bottom:5px;display:grid;grid-template-columns:repeat(101,minmax(0,1fr));position:relative;gap:2px 3px;align-items:center;align-content:start;font-size:10px;max-width:100%;overflow:hidden}' +
     '.bkNiRow:hover{border-color:#10b981}' +
     '.bkNiRow .bkNiHead{display:contents}' +
     '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
@@ -449,8 +449,8 @@
     /* عناوين أسعار البند تبان كاملة من غير قص */
     '.bkNiRow .bkNiPrices .bkNiP b{overflow:visible !important;white-space:nowrap !important;}' +
     /* شاشة الكمبيوتر: نافذة الفاتورة بتوسع والبنود بتترتب في أعمدة عشان تملأ المساحة */
-    '@media (min-width:1100px){#bkNiBox{max-width:1240px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;align-content:start !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
-    '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;align-content:start !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
+    '@media (min-width:1100px){#bkNiBox{max-width:1240px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
+    '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
     '#bkNewInvBtn{border:0;border-radius:11px;background:#0f172a;color:#fff;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 10px;cursor:pointer;margin-inline-start:auto;box-shadow:0 0 0 3px #fde68a}';
 
   function styleOnce() {
