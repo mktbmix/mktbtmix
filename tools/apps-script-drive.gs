@@ -82,8 +82,16 @@ function allowed_() {
   return true;
 }
 
-/* حذف نهائي (مش سلة مهملات) — المساحة على الدرايف ١٥ جيجا والسلة بتحسب عليها */
+/* حذف نهائي (مش سلة مهملات) — المساحة على الدرايف ١٥ جيجا والسلة بتحسب عليها.
+   بنجرّب خدمة Drive المتقدمة الأول (لو مفعّلة)، وبعدها النداء المباشر REST. */
 function hardDelete_(id) {
+  var dErr = '';
+  try {
+    if (typeof Drive !== 'undefined' && Drive.Files && Drive.Files.remove) {
+      Drive.Files.remove(id);
+      return { ok: true, via: 'drive-service' };
+    }
+  } catch (e1) { dErr = String(e1).slice(0, 200); }
   try {
     var res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), {
       method: 'delete',
@@ -91,10 +99,10 @@ function hardDelete_(id) {
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
     });
     var c = res.getResponseCode();
-    if (c === 204 || c === 200) return { ok: true };
-    return { ok: false, code: c, body: String(res.getContentText() || '').slice(0, 220) };
+    if (c === 204 || c === 200) return { ok: true, via: 'rest' };
+    return { ok: false, via: 'rest', code: c, body: String(res.getContentText() || '').slice(0, 220), driveErr: dErr };
   } catch (e) {
-    return { ok: false, code: 0, body: String(e).slice(0, 220) };
+    return { ok: false, via: 'rest', code: 0, body: String(e).slice(0, 220), driveErr: dErr };
   }
 }
 
@@ -168,7 +176,11 @@ function doGet(e) {
         names.push(fc.getName());
         var r = hardDelete_(fc.getId());
         if (r.ok) n++;
-        else { bad++; if (errs.length < 3) errs.push({ name: fc.getName(), code: r.code, body: r.body }); }
+        else {
+          bad++;
+          if (errs.length < 3) errs.push({ name: fc.getName(), code: r.code, body: r.body, driveErr: r.driveErr || '' });
+          try { fc.setTrashed(true); } catch (e2) {}   /* احتياطي: الفولدر يتفضى على الأقل */
+        }
       }
       return out({ ok: true, deleted: n, failed: bad, names: names, errors: errs });
     }
@@ -189,7 +201,7 @@ function doGet(e) {
       }
     }
     orders.sort(function (a, b) { return a.created < b.created ? 1 : -1; });
-    return out({ ok: true, orders: orders, files: files });
+    return out({ ok: true, orders: orders, files: files, build: 'v4-drive-service' });
   } catch (err) {
     return out({ ok: false, error: String(err) });
   }
@@ -226,7 +238,7 @@ function cleanup() {
     var f = it.next();
     if (f.getDateCreated().getTime() >= cut) { kept++; continue; }
     var r2 = hardDelete_(f.getId());
-    if (r2.ok) n++; else bad++;
+    if (r2.ok) n++; else { bad++; try { f.setTrashed(true); } catch (e3) {} }
   }
   return { deleted: n, failed: bad, kept: kept };
 }
