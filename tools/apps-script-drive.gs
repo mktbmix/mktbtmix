@@ -92,21 +92,28 @@ function allowed_() {
   return true;
 }
 
-/* قايمة معرّفات الملفات اللي في سلة المهملات (خدمة Drive المتقدمة الأول، وبعدها REST) */
+/* قايمة معرّفات الملفات اللي في سلة المهملات.
+   الترتيب: DriveApp (أوثق حاجة وبتشوف نفس الملفات اللي بنحذفها)، وبعدها خدمة Drive المتقدمة، وبعدها REST. */
 function trashIds_(max) {
-  var ids = [], dErr = '', lim = max || 200;
+  var ids = [], lim = max || 200;
+  try {
+    var it = DriveApp.getTrashedFiles();
+    while (it.hasNext() && ids.length < lim) ids.push(it.next().getId());
+    return { ids: ids, via: 'driveapp', err: '' };
+  } catch (e0) {}
+  var dErr = '';
   try {
     if (typeof Drive !== 'undefined' && Drive.Files && Drive.Files.list) {
       var tok = null;
       do {
         var opt = { q: 'trashed = true', maxResults: 200 };
         if (tok) opt.pageToken = tok;
-        var r = Drive.Files.list(opt);
-        var items = (r && r.items) || [];
+        var r = Drive.Files.list(opt) || {};
+        var items = r.items || r.files || [];
         for (var i = 0; i < items.length && ids.length < lim; i++) ids.push(String(items[i].id));
-        tok = r && r.nextPageToken;
+        tok = r.nextPageToken;
       } while (tok && ids.length < lim);
-      return { ids: ids, via: 'drive-service', err: '' };
+      if (ids.length) return { ids: ids, via: 'drive-service', err: '' };
     }
   } catch (e1) { dErr = String(e1).slice(0, 200); }
   var t = null;
@@ -210,7 +217,7 @@ function doGet(e) {
       });
       var itn = tempFolder_().getFiles(), cnt = 0;
       while (itn.hasNext()) { itn.next(); cnt++; }
-      return out({ ok: true, triggers: trs, tempCount: cnt, folder: tempFolder_().getId(), build: 'v5-trash' });
+      return out({ ok: true, triggers: trs, tempCount: cnt, folder: tempFolder_().getId(), build: 'v6-trash' });
     }
     if (op === 'clearTemp') {
       var itc = tempFolder_().getFiles();
@@ -230,7 +237,7 @@ function doGet(e) {
     }
     if (op === 'trashInfo') {
       var ti = trashIds_(500);
-      return out({ ok: true, count: ti.ids.length, via: ti.via, err: ti.err || '', build: 'v5-trash' });
+      return out({ ok: true, count: ti.ids.length, via: ti.via, err: ti.err || '', build: 'v6-trash' });
     }
     if (op === 'emptyTrash') {
       var ei = trashIds_(200);
@@ -245,7 +252,7 @@ function doGet(e) {
         }
       }
       var after = trashIds_(500);
-      return out({ ok: true, deleted: dN, failed: dBad, remaining: after.count, errors: dErrs, build: 'v5-trash' });
+      return out({ ok: true, deleted: dN, failed: dBad, remaining: after.count, errors: dErrs, build: 'v6-trash' });
     }
     if (op !== 'listOrders') return out({ ok: false, error: 'op' });
     var it = tempFolder_().getFiles();
@@ -264,7 +271,7 @@ function doGet(e) {
       }
     }
     orders.sort(function (a, b) { return a.created < b.created ? 1 : -1; });
-    return out({ ok: true, orders: orders, files: files, build: 'v5-trash' });
+    return out({ ok: true, orders: orders, files: files, build: 'v6-trash' });
   } catch (err) {
     return out({ ok: false, error: String(err) });
   }
