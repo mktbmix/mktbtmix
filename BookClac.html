@@ -7118,7 +7118,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=31';
+    sc.src = 'BookClac-invoice.js?v=33';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -8172,6 +8172,8 @@ mktbPaintBadge();
     });
   }
 
+  try { window.__bkOpenFactoryDlg = openDlg; } catch (eOFD) {}
+
   function mountBtn() {
     var b = document.getElementById('bkBkBtn');
     if (!isAdmin()) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
@@ -8236,6 +8238,51 @@ mktbPaintBadge();
   }
 
 
+  var BASE_HEADERS = ['كود الصنف', 'لقب العمود', 'بيان الأصناف', 'بعد الخصم', 'دار نشر', 'مادة', 'الصف الدراسي', 'خصم الناشر', 'سعر الشراء', 'سعر الغلاف', 'فرق صورة الفاتورة'];
+  /* أعمدة الفواتير في شيت الأصناف: بنعرفها من صف العناوين — أي عمود عنوانه مش من عناوين الأصناف الأساسية */
+  function invoiceColumnLetters(xml, keep) {
+    var row1 = xml.match(/<row\b[^>]*\br="1"[^>]*>([\s\S]*?)<\/row>/);
+    if (!row1) return [];
+    var letters = [];
+    row1[1].replace(/<c\b[^>]*\br="([A-Z]+)1"[^>]*>([\s\S]*?)<\/c>/g, function (t, col, inner) {
+      var txt = ((inner.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1] || '').replace(/&amp;/g, '&').trim();
+      if (keep.indexOf(txt) === -1) letters.push(col);
+      return t;
+    });
+    return letters;
+  }
+  /* تفضية خلايا أعمدة معينة من صف معين (من غير ما نشيل الصفوف ولا العناوين) */
+  function clearCellsInColumns(xml, letters, minRow) {
+    if (!letters || !letters.length) return { xml: xml, count: 0 };
+    var n = 0;
+    var pat = new RegExp('<c\\b[^>]*\\br="(?:' + letters.join('|') + ')(\\d+)"[^>]*(?:/>|>[\\s\\S]*?</c>)', 'g');
+    var out = xml.replace(pat, function (cell, rowNum) {
+      if (Number(rowNum) < (minRow || 1)) return cell;
+      n++;
+      return '';
+    });
+    return { xml: out, count: n };
+  }
+  /* حذف أعمدة الفواتير بالكامل (عناوين + بيانات) من الشيت الرئيسي */
+  function dropInvoiceColumns(xml, keep) {
+    var letters = invoiceColumnLetters(xml, keep);
+    if (!letters.length) return { xml: xml, cols: [] };
+    var res = clearCellsInColumns(xml, letters, 1);
+    var out = res.xml;
+    out = out.replace(/<dimension ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/, function (t, c1, rr1, c2, rr2) {
+      var last = null;
+      (out.match(/\br="([A-Z]+)\d+"/g) || []).forEach(function (m) {
+        var c = m.replace(/[^A-Z]/g, '');
+        if (!last || c.length > last.length || (c.length === last.length && c > last)) last = c;
+      });
+      return last ? '<dimension ref="' + c1 + rr1 + ':' + last + rr2 + '"/>' : t;
+    });
+    return { xml: out, cols: letters };
+  }
+  try { window.__bkDropInvoiceColumns = dropInvoiceColumns; } catch (eDIC) {}
+  try { window.__bkClearCellsInColumns = clearCellsInColumns; } catch (eCIC) {}
+  try { window.__bkInvoiceColumnLetters = invoiceColumnLetters; } catch (eICL) {}
+
   /* شيل شيتات اتولدت من الفواتير (اسمها يبدأ بـ«شراء») من ملف الأكسيل:
      الملف نفسه + مرجعه في workbook.xml + الـ relationship + الـ content-type */
   async function removeSheetsByPrefix(zip, map, prefix) {
@@ -8295,7 +8342,14 @@ mktbPaintBadge();
     return map;
   }
 
-  window.__bkFactoryReset = async function (user, pass, statusEl) {
+  window.__bkFactoryReset = async function (user, pass, statusEl, opts) {
+    opts = opts || {};
+    var doBase = opts.base !== false;
+    var doInvCols = opts.invCols !== false;
+    var doLocal = opts.local !== false;
+    var doInvList = opts.invList !== false;
+    var doDrive = opts.drive === true;
+
     say(statusEl, '⏳ بتأكد بيانات الأدمن…');
     var cfg = await fetch('BookClac-settings.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
     var adm = cfg && cfg.admin;
@@ -8307,106 +8361,129 @@ mktbPaintBadge();
     say(statusEl, '⏳ باخد نسخة احتياطية قبل المسح…');
     try { if (window.__bkBackupNow) await window.__bkBackupNow('قبل استعادة بيانات المصنع'); } catch (eB) { console.warn(eB); }
 
-    say(statusEl, '⏳ بفضّي خلايا الأسعار والكميات في الأكسيل…');
-    var raw = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
-    if (!raw.ok) throw new Error('مش قادر أقرا ملف الأكسيل (' + raw.status + ')');
-    var buf = new Uint8Array(await raw.arrayBuffer());
-    if (!window.JSZip) { try { await window.__bkLib('jszip'); } catch (e) {} }
-    if (!window.JSZip) throw new Error('مكتبة الضغط مش متاحة');
-    var zip = await JSZip.loadAsync(buf);
-    var map = await sheetPathMap(zip);
-    var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات', 'الإجماليات'];
-    var cleared = 0, rowsGone = 0;
-    for (var i = 0; i < targets.length; i++) {
-      var nm = targets[i], pth = map[nm];
-      if (!pth) continue;
-      var f = zip.file(pth);
-      if (!f) continue;
-      var xml = await f.async('string');
-      var res = clearNumericCells(xml);
-      xml = res.xml;
-      cleared += res.count;
-      /* الأصناف والفواتير بيتشالوا بالكامل: صفوف الورقة1 وملخص الفواتير */
-      if (nm === 'الورقة1' || nm === 'ملخص الفواتير') {
-        var rr = clearRowsFrom(xml, 2);
-        if (rr.count) { xml = rr.xml; rowsGone += rr.count; }
-      }
-      zip.file(pth, xml);
-    }
-    /* شيتات «شراء…» اللي بتتولد مع كل فاتورة تتشال بالكامل */
-    var sheetsGone = 0;
-    try { sheetsGone = await removeSheetsByPrefix(zip, map, 'شراء'); } catch (eSG) { console.warn('sheets reset', eSG); }
-    var out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-    var meta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
-    var mj = meta.ok ? await meta.json() : null;
-    var body = { message: 'استعادة بيانات المصنع: تفريغ خلايا الأسعار والكميات', content: b64(out), branch: BR };
-    if (mj && mj.sha) body.sha = mj.sha;
-    var put = await fetch(api(SHEET), { method: 'PUT', headers: hdrs(), body: JSON.stringify(body) });
-    if (!put.ok) throw new Error('الكتابة فشلت (' + put.status + ')');
+    var cleared = 0, rowsGone = 0, sheetsGone = 0, colsGone = 0, invGone = 0;
 
-    /* نسجّل أسماء الفواتير الموجودة دلوقتي — بتتشال من قايمة «آخر الفواتير المقروءة» بعد الإعادة */
-    try {
-      var seenNames = [];
-      if (window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()) {
-        try {
-          var dr = await new Promise(function (res) { try { window.bkDrive.post('listFiles', { folder: 'الفواتير' }, res); } catch (eL) { res(null); } });
-          (dr && dr.items ? dr.items : []).forEach(function (f) { if (f && f.name) seenNames.push(f.name); });
-        } catch (eLD) {}
-      }
-      if (!seenNames.length) {
-        try {
-          var ir0 = localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox';
-          var it0 = localStorage.getItem('bkInboxToken') || tok();
-          var lr0 = await fetch('https://api.github.com/repos/' + ir0 + '/contents/invoices?ref=main&t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + it0, 'Accept': 'application/vnd.github+json' } });
-          if (lr0.ok) { var lj0 = await lr0.json(); (Array.isArray(lj0) ? lj0 : []).forEach(function (f) { if (f && f.name) seenNames.push(f.name); }); }
-        } catch (eL0) {}
-      }
-      try { localStorage.setItem('bkInvClearedNames', JSON.stringify(seenNames)); window.__bkInvClearedCount = seenNames.length; } catch (eSN) {}
-      /* ومحاولة حذف حقيقية من الدرايف لو الخدمة بتدعم deleteFile */
-      for (var di = 0; di < seenNames.length; di++) {
-        try { await new Promise(function (res) { try { window.bkDrive.post('deleteFile', { folder: 'الفواتير', name: seenNames[di] }, res); } catch (eD) { res(null); } }); } catch (eD2) {}
-      }
-    } catch (eInvNames) { console.warn('inv names', eInvNames); }
-
-    /* ملفات الفواتير المقروءة المحفوظة (invoices/*.rows.json) في مستودع الفواتير */
-    var invGone = 0;
-    try {
-      var invRepo = (function () { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } })();
-      var invTok = (function () { try { return localStorage.getItem('bkInboxToken') || tok(); } catch (e) { return tok(); } })();
-      var iH = { 'Authorization': 'Bearer ' + invTok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
-      var lr = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices?ref=main&t=' + Date.now(), { headers: iH });
-      if (lr.ok) {
-        var lj = await lr.json();
-        var arr = Array.isArray(lj) ? lj : [];
-        for (var k = 0; k < arr.length; k++) {
-          var del = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices/' + encodeURIComponent(arr[k].name), {
-            method: 'DELETE', headers: iH,
-            body: JSON.stringify({ message: 'استعادة بيانات المصنع: مسح ملفات الفواتير', sha: arr[k].sha, branch: 'main' })
-          });
-          if (del.ok) invGone++;
+    if (doBase || doInvCols) {
+      say(statusEl, '⏳ بعدّل ملف الأكسيل…');
+      var raw = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
+      if (!raw.ok) throw new Error('مش قادر أقرا ملف الأكسيل (' + raw.status + ')');
+      var buf = new Uint8Array(await raw.arrayBuffer());
+      if (!window.JSZip) { try { await window.__bkLib('jszip'); } catch (e) {} }
+      if (!window.JSZip) throw new Error('مكتبة الضغط مش متاحة');
+      var zip = await JSZip.loadAsync(buf);
+      var map = await sheetPathMap(zip);
+      var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات', 'الإجماليات'];
+      for (var i = 0; i < targets.length; i++) {
+        var nm = targets[i], pth = map[nm];
+        if (!pth) continue;
+        var f = zip.file(pth);
+        if (!f) continue;
+        var xml = await f.async('string');
+        if (doBase) {
+          if (nm === 'الورقة1') {
+            /* الأصناف بتفضل — بنفضّي بيانات الفواتير بس (أعمدة الكميات/الأسعار/الفرق) */
+            var ltrs = invoiceColumnLetters(xml, BASE_HEADERS);
+            var cc = clearCellsInColumns(xml, ltrs, 2);
+            xml = cc.xml; cleared += cc.count;
+          } else if (nm === 'ملخص الفواتير') {
+            var rr = clearRowsFrom(xml, 2);
+            if (rr.count) { xml = rr.xml; rowsGone += rr.count; }
+          } else {
+            var res = clearNumericCells(xml);
+            xml = res.xml; cleared += res.count;
+          }
         }
+        if (doInvCols && nm === 'الورقة1') {
+          var dc = dropInvoiceColumns(xml, BASE_HEADERS);
+          xml = dc.xml; colsGone += dc.cols.length;
+        }
+        zip.file(pth, xml);
       }
-    } catch (eInv) { console.warn('invoices reset', eInv); }
+      if (doInvCols) {
+        try { sheetsGone = await removeSheetsByPrefix(zip, map, 'شراء'); } catch (eSG) { console.warn('sheets reset', eSG); }
+      }
+      var out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+      var meta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+      var mj = meta.ok ? await meta.json() : null;
+      var body = { message: 'استعادة بيانات المصنع: ' + [doBase ? 'تفريغ بيانات الأكسيل' : '', doInvCols ? 'حذف أعمدة وشيتات الفواتير' : ''].filter(Boolean).join(' + '), content: b64(out), branch: BR };
+      if (mj && mj.sha) body.sha = mj.sha;
+      var put = await fetch(api(SHEET), { method: 'PUT', headers: hdrs(), body: JSON.stringify(body) });
+      if (!put.ok) throw new Error('الكتابة فشلت (' + put.status + ')');
+    }
 
-    /* قايمة المخفيين على الموقع تتفضّى كمان — عشان مايفضلش صنف مخفي من شغل قديم */
-    try {
-      var hidMeta = await fetch(api(BK_HIDDEN_PATH) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
-      var hidSha = null;
-      if (hidMeta.ok) { try { var hj = await hidMeta.json(); hidSha = hj && hj.sha; } catch (eHJ) {} }
-      var hidBody = { message: 'استعادة بيانات المصنع: تفريغ قايمة الأصناف المخفية', content: b64(new TextEncoder().encode(JSON.stringify({ updated: new Date().toISOString(), hidden: [] }, null, 2) + '\n')), branch: BR };
-      if (hidSha) hidBody.sha = hidSha;
-      await fetch(api(BK_HIDDEN_PATH), { method: 'PUT', headers: hdrs(), body: JSON.stringify(hidBody) });
-    } catch (eHid) { console.warn('hidden reset', eHid); }
+    if (doInvList || doDrive) {
+      /* نسجّل أسماء الفواتير الموجودة دلوقتي — بتتشال من قايمة «آخر الفواتير المقروءة» بعد الإعادة */
+      try {
+        var seenNames = [];
+        if (window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()) {
+          try {
+            var dr = await new Promise(function (res) { try { window.bkDrive.post('listFiles', { folder: 'الفواتير' }, res); } catch (eL) { res(null); } });
+            (dr && dr.items ? dr.items : []).forEach(function (f) { if (f && f.name) seenNames.push(f.name); });
+          } catch (eLD) {}
+        }
+        if (!seenNames.length) {
+          try {
+            var ir0 = localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox';
+            var it0 = localStorage.getItem('bkInboxToken') || tok();
+            var lr0 = await fetch('https://api.github.com/repos/' + ir0 + '/contents/invoices?ref=main&t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + it0, 'Accept': 'application/vnd.github+json' } });
+            if (lr0.ok) { var lj0 = await lr0.json(); (Array.isArray(lj0) ? lj0 : []).forEach(function (f) { if (f && f.name) seenNames.push(f.name); }); }
+          } catch (eL0) {}
+        }
+        try { localStorage.setItem('bkInvClearedNames', JSON.stringify(seenNames)); window.__bkInvClearedCount = seenNames.length; } catch (eSN) {}
+        if (doDrive) {
+          for (var di = 0; di < seenNames.length; di++) {
+            try { await new Promise(function (res) { try { window.bkDrive.post('deleteFile', { folder: 'الفواتير', name: seenNames[di] }, res); } catch (eD) { res(null); } }); } catch (eD2) {}
+          }
+        }
+      } catch (eInvNames) { console.warn('inv names', eInvNames); }
 
-    say(statusEl, '⏳ بفضّي بيانات البرنامج في المتصفح…');
-    DROP.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
-    try { sessionStorage.clear(); } catch (eSS) {}
-    try { BK_HIDDEN = {}; } catch (eBH) {}
-    try { BK_PENDING = []; } catch (eBP) {}
-    try { window.BK_NEW_ITEMS = []; } catch (eNI) {}
-    try { globalExcelData = []; } catch (eGE) {}
+      /* ملفات الفواتير المقروءة المحفوظة (invoices/*.rows.json) في مستودع الفواتير */
+      try {
+        var invRepo = (function () { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } })();
+        var invTok = (function () { try { return localStorage.getItem('bkInboxToken') || tok(); } catch (e) { return tok(); } })();
+        var iH = { 'Authorization': 'Bearer ' + invTok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+        var lr = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices?ref=main&t=' + Date.now(), { headers: iH });
+        if (lr.ok) {
+          var lj = await lr.json();
+          var arr = Array.isArray(lj) ? lj : [];
+          for (var k = 0; k < arr.length; k++) {
+            var del = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices/' + encodeURIComponent(arr[k].name), {
+              method: 'DELETE', headers: iH,
+              body: JSON.stringify({ message: 'استعادة بيانات المصنع: مسح ملفات الفواتير', sha: arr[k].sha, branch: 'main' })
+            });
+            if (del.ok) invGone++;
+          }
+        }
+      } catch (eInv) { console.warn('invoices reset', eInv); }
+    }
 
-    say(statusEl, '✅ تم — الصفحة هتتحدّث. صفوف اتشالت: ' + rowsGone + ' · خلايا اتفضّت: ' + cleared + ' · شيتات فواتير اتشالت: ' + sheetsGone + ' · ملفات فواتير اتمسحت: ' + invGone + ' · فواتير قديمة اتشالت من القايمة: ' + (window.__bkInvClearedCount || 0));
+    if (doLocal) {
+      /* قايمة المخفيين على الموقع تتفضّى كمان — عشان مايفضلش صنف مخفي من شغل قديم */
+      try {
+        var hidMeta = await fetch(api(BK_HIDDEN_PATH) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+        var hidSha = null;
+        if (hidMeta.ok) { try { var hj = await hidMeta.json(); hidSha = hj && hj.sha; } catch (eHJ) {} }
+        var hidBody = { message: 'استعادة بيانات المصنع: تفريغ قايمة الأصناف المخفية', content: b64(new TextEncoder().encode(JSON.stringify({ updated: new Date().toISOString(), items: [] }))), branch: BR };
+        if (hidSha) hidBody.sha = hidSha;
+        await fetch(api(BK_HIDDEN_PATH), { method: 'PUT', headers: hdrs(), body: JSON.stringify(hidBody) });
+      } catch (eHid) { console.warn('hidden reset', eHid); }
+
+      say(statusEl, '⏳ بفضّي بيانات البرنامج في المتصفح…');
+      DROP.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+      try { sessionStorage.clear(); } catch (eSS) {}
+      try { BK_HIDDEN = {}; } catch (eBH) {}
+      try { BK_PENDING = []; } catch (eBP) {}
+      try { window.BK_NEW_ITEMS = []; } catch (eNI) {}
+      try { globalExcelData = []; } catch (eGE) {}
+    }
+
+    var parts = [];
+    if (doBase) parts.push('صفوف اتشالت: ' + rowsGone + ' · خلايا اتفضّت: ' + cleared);
+    if (doInvCols) parts.push('أعمدة فواتير اتشالت: ' + colsGone + ' · شيتات فواتير اتشالت: ' + sheetsGone);
+    if (doInvList) parts.push('قايمة الفواتير اتمسحت (' + (window.__bkInvClearedCount || 0) + ' اسم) · ملفات فواتير من المستودع: ' + invGone);
+    if (doDrive) parts.push('محاولة حذف من الدرايف: ' + (window.__bkInvClearedCount || 0) + ' ملف');
+    if (doLocal) parts.push('بيانات الجهاز اتمسحت');
+    say(statusEl, '✅ تم — الصفحة هتتحدّث. ' + parts.join(' · '));
     setTimeout(function () { location.reload(); }, 1800);
   };
 
@@ -8415,32 +8492,82 @@ mktbPaintBadge();
     if (ov) ov.remove();
     ov = document.createElement('div');
     ov.id = 'bkFactOv';
-    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:99998;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
-    ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:430px;padding:14px">' +
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:99998;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif;overflow:auto';
+    var row = function (id, checked, title, sub, extra) {
+      return '<label style="display:flex;gap:8px;align-items:flex-start;border:1.5px solid #e2e8f0;border-radius:10px;padding:8px;margin-bottom:7px;background:#fff;cursor:pointer">' +
+        '<input type="checkbox" id="' + id + '"' + (checked ? ' checked' : '') + ' style="width:18px;height:18px;margin-top:2px;flex:0 0 auto;accent-color:#b91c1c">' +
+        '<span style="flex:1;min-width:0"><span style="display:block;font-size:12.5px;font-weight:900;color:#0f172a">' + title + '</span>' +
+        '<span style="display:block;font-size:10.5px;font-weight:800;color:#64748b;line-height:1.7">' + sub + '</span>' + (extra || '') + '</span></label>';
+    };
+    ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:460px;padding:14px;margin:auto">' +
       '<div style="font-weight:900;font-size:16px;color:#b91c1c;margin-bottom:6px">🏭 استعادة بيانات المصنع</div>' +
-      '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:9px;font-size:12px;font-weight:800;color:#991b1b;line-height:1.8;margin-bottom:10px">' +
-        '⚠️ تحذير: العملية دي مش بترجع.<br>هتتشال كل الأصناف من ملف الأكسيل (الصفوف نفسها: الاسم والكود والأسعار والكميات)، وهيتفضّى ملف الفواتير (الفواتير المسجلة وملخصها، وقايمة «آخر الفواتير المقروءة» وملفات الصفوف المحفوظة)، وهتترجع بيانات البرنامج في المتصفح فاضية (الأصناف اللي على الجهاز، الأسعار المعتمدة، آخر فاتورة، رصيد الفروق، الإعدادات، السلة)، وقايمة الأصناف المخفية على الموقع هتتفضّى.<br>' +
-        'اللي هيفضل: صف العناوين بس، ومفتاح الحفظ ومفتاح الفواتير (المفاتيح مش بتتمسح).<br>' +
-        'وهتتاخد نسخة احتياطية من الملف قبل المسح وتظهر في قائمة «↩️».' +
+      '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:9px;font-size:11.5px;font-weight:800;color:#991b1b;line-height:1.8;margin-bottom:10px">' +
+        '⚠️ العملية دي مش بترجع. علّم على اللي عايز يتشال بس — الباقي هيفضل زي ما هو.<br>' +
+        'مفتاح الحفظ ومفتاح الفواتير مش بيتلمسوا، وهتتاخد نسخة احتياطية قبل أي مسح.' +
       '</div>' +
-      '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">اسم الأدمن</div>' +
+      row('bkFactA', true, '١) تفريغ بيانات الفواتير من الأكسيل', 'الكميات والأسعار والفرق في أعمدة الفواتير + محتوى «ملخص الفواتير» + أرقام «الحسابات» و«الإجماليات». الأصناف وأسماؤها وأكوادها بتفضل زي ما هي.') +
+      row('bkFactB', true, '٢) حذف أعمدة الفواتير وشيتاتها', 'أعمدة الفواتير في الشيت الرئيسي + شيتات «شراء…» تتشال بالكامل. الأصناف مش بتتأثر.') +
+      row('bkFactC', true, '٣) بيانات الجهاز', 'الأصناف اللي لسه منزلتش، الأصناف المخفية، وإعدادات الصفحة (localStorage).') +
+      row('bkFactD', true, '٤) قايمة «آخر الفواتير المقروءة»', 'أسماء الفواتير المحفوظة وملفات الصفوف في مستودع الفواتير.') +
+      row('bkFactE', false, '٥) فواتير الدرايف (PDF + ملف الصفوف)', 'مسح ملفات الفواتير من درايف. مقفول افتراضيًا.', '<div id="bkFactEState" style="font-size:10.5px;font-weight:900;color:#b45309;margin-top:3px">بجرّب إمكانية الحذف…</div>') +
+      '<div style="font-size:11px;font-weight:900;color:#334155;margin:8px 0 3px">اسم الأدمن</div>' +
       '<input id="bkFactUser" autocomplete="username" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;margin-bottom:7px">' +
       '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">الباسورد</div>' +
-      '<input id="bkFactPass" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;margin-bottom:8px">' +
+      '<input id="bkFactPass" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;margin-bottom:7px">' +
       '<div id="bkFactMsg" style="font-size:11.5px;font-weight:900;color:#065f46;min-height:16px;margin-bottom:8px"></div>' +
       '<div style="display:flex;gap:7px">' +
-      '<button type="button" id="bkFactGo" disabled style="flex:1;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:11px;opacity:.45">متأكد، امسح</button>' +
+      '<button type="button" id="bkFactGo" disabled style="flex:1;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:11px;opacity:.45">🗑 امسح المعلّم عليه</button>' +
       '<button type="button" id="bkFactX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إلغاء</button>' +
       '</div></div>';
     document.body.appendChild(ov);
     var u = document.getElementById('bkFactUser'), pw = document.getElementById('bkFactPass'), go = document.getElementById('bkFactGo'), msg = document.getElementById('bkFactMsg');
-    var sync = function () { var on = String(u.value || '').trim().length > 0 && String(pw.value || '').length > 0; go.disabled = !on; go.style.opacity = on ? '1' : '.45'; };
+    var boxes = ['bkFactA', 'bkFactB', 'bkFactC', 'bkFactD', 'bkFactE'].map(function (id) { return document.getElementById(id); });
+    var picked = function () { return boxes.map(function (b) { return !!(b && b.checked); }); };
+    var summary = function () {
+      var p = picked(), names = [];
+      if (p[0]) names.push('بيانات الأكسيل الأساسية');
+      if (p[1]) names.push('الفواتير في ملف الأكسيل');
+      if (p[2]) names.push('بيانات الجهاز');
+      if (p[3]) names.push('قايمة آخر الفواتير');
+      if (p[4]) names.push('فواتير الدرايف');
+      return names.length ? 'هيتشال: ' + names.join(' · ') : 'مفيش حاجة معلّمة';
+    };
+    var sync = function () {
+      var on = String(u.value || '').trim().length > 0 && String(pw.value || '').length > 0 && picked().some(Boolean);
+      go.disabled = !on; go.style.opacity = on ? '1' : '.45';
+      if (msg && !msg.getAttribute('data-busy')) say(msg, summary());
+    };
+    boxes.forEach(function (b) { if (b) b.addEventListener('change', sync); });
     u.addEventListener('input', sync); pw.addEventListener('input', sync);
     document.getElementById('bkFactX').onclick = function () { ov.remove(); };
+    sync();
+
+    /* هل خدمة الدرايف بتسمح بالحذف؟ بنسأل بخدمة القايمة الأولى، وبنعلّم المربع «مش متاح» لو مش مدعوم */
+    (async function () {
+      var st = document.getElementById('bkFactEState');
+      try {
+        if (!(window.bkDrive && window.bkDrive.ready && window.bkDrive.ready())) {
+          if (st) { st.textContent = '⚠️ خدمة الدرايف مش متصلة على الجهاز ده — الحذف مش متاح.'; st.style.color = '#b45309'; }
+          return;
+        }
+        var r = await new Promise(function (res) { try { window.bkDrive.post('deleteFile', { folder: 'الفواتير', name: '__bk_probe__' }, res); } catch (e) { res(null); } });
+        var okDel = !!(r && (r.ok === true || r.deleted === true || r.success === true));
+        var msgTxt = String((r && (r.error || r.message)) || '');
+        window.__bkDriveDelOk = okDel;
+        if (st) {
+          if (okDel) { st.textContent = '✅ خدمة الدرايف بتسمح بالحذف.'; st.style.color = '#065f46'; }
+          else { st.textContent = '⚠️ الحذف من الدرايف مش متاح من الصفحة' + (msgTxt ? ' (' + msgTxt + ')' : '') + ' — المربع ده مش هينفّذ حذف.'; st.style.color = '#b45309'; }
+        }
+      } catch (eP) { if (st) { st.textContent = '⚠️ مش عارف أتأكد من إمكانية الحذف على الدرايف.'; } }
+    })();
+
     go.onclick = async function () {
+      var p = picked();
+      if (!p.some(Boolean)) { say(msg, '⚠️ علّم على حاجة واحدة على الأقل', true); return; }
       go.disabled = true; go.style.opacity = '.45';
-      try { await window.__bkFactoryReset(u.value, pw.value, msg); }
-      catch (e) { say(msg, '⚠️ ' + (e && e.message ? e.message : e), true); go.disabled = false; go.style.opacity = '1'; }
+      msg.setAttribute('data-busy', '1');
+      try { await window.__bkFactoryReset(u.value, pw.value, msg, { base: p[0], invCols: p[1], local: p[2], invList: p[3], drive: p[4] }); }
+      catch (e) { msg.removeAttribute('data-busy'); say(msg, '⚠️ ' + (e && e.message ? e.message : e), true); go.disabled = false; go.style.opacity = '1'; }
     };
   }
 
