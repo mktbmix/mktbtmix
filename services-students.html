@@ -52,6 +52,22 @@ h1{color:#0f172a;font-size:24px;text-align:center;margin-bottom:4px;font-weight:
 .op-head .op-danger{border-color:#dc2626;background:#fef2f2;color:#b91c1c;margin-inline-start:auto;}
 .op-head{flex-wrap:wrap;justify-content:flex-start;}
 .op-note{font-size:11px;color:#64748b;font-weight:700;margin-bottom:10px;line-height:1.5;}
+/* تأكيد الحذف النهائي (أدمن بس) */
+#cfmOverlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.8);z-index:100002;align-items:center;justify-content:center;padding:18px;}
+#cfmOverlay.on{display:flex;}
+.cfm-box{background:#fff;border-radius:14px;padding:20px;width:370px;max-width:100%;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+.cfm-box h3{color:#b91c1c;font-size:16.5px;}
+.cfm-box .cfm-cnt{color:#0f172a;font-size:15px;font-weight:900;}
+.cfm-box p{color:#64748b;font-size:12.5px;line-height:1.8;}
+.cfm-box .cfm-list{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;font-size:11.5px;color:#475569;line-height:1.8;max-height:104px;overflow:auto;text-align:right;}
+.cfm-box input{padding:10px;border:1.5px solid #d1d5db;border-radius:9px;font-size:14px;font-family:'Cairo',sans-serif;text-align:center;outline:none;}
+.cfm-box input:focus{border-color:#dc2626;}
+.cfm-box .cfm-hint{color:#b91c1c;font-size:11.5px;font-weight:700;}
+.cfm-box .btns{display:flex;gap:9px;justify-content:center;}
+.cfm-box .btns button{padding:9px 16px;border-radius:9px;border:0;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.cfm-box .go{background:#dc2626;color:#fff;}
+.cfm-box .go:disabled{background:#e2e8f0;color:#94a3b8;cursor:not-allowed;}
+.cfm-box .no{background:#e2e8f0;color:#334155;}
 .op-row{border:1.5px solid #e8eef4;border-radius:13px;padding:9px 10px;margin-bottom:8px;background:#f8fafc;}
 .op-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
 .op-top b{font-size:13.5px;color:#0f172a;}
@@ -285,9 +301,22 @@ body{padding-top:34px;}
     <b>📋 طلبات الطلاب</b>
     <button type="button" id="opRefresh">🔄 تحديث</button>
     <button type="button" id="opClear" class="op-danger">🧹 تفريغ temp</button>
+    <button type="button" id="opTrash" class="op-danger">🗑️ تفضي السلة</button>
   </div>
   <div class="op-note" id="opNote">بتتقرأ من ملفات الطلبات على درايف المكتبة.</div>
   <div id="opList"></div>
+</div>
+
+<div id="cfmOverlay">
+  <div class="cfm-box">
+    <h3 id="cfmTitle"></h3>
+    <div class="cfm-cnt" id="cfmCnt"></div>
+    <p id="cfmBody"></p>
+    <div class="cfm-list" id="cfmList" hidden></div>
+    <input id="cfmWord" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="cfm-hint" id="cfmHint"></div>
+    <div class="btns"><button type="button" id="cfmGo" class="go" disabled>تأكيد الحذف النهائي</button><button type="button" id="cfmNo" class="no">إلغاء</button></div>
+  </div>
 </div>
 
 <div class="admin-gate">
@@ -1512,26 +1541,97 @@ body{padding-top:34px;}
     });
     list.innerHTML = h;
   }
+  /* ---------- تأكيد الحذف النهائي (أدمن بس) ---------- */
+  var cfmCb = null, cfmWord = 'احذف';
+  function cfmOpen(opt){
+    cfmCb = opt.onOk || null;
+    cfmWord = opt.word || 'احذف';
+    document.getElementById('cfmTitle').textContent = opt.title || '';
+    document.getElementById('cfmCnt').textContent = opt.countLine || '';
+    document.getElementById('cfmBody').textContent = opt.body || '';
+    var lst = document.getElementById('cfmList');
+    var names = opt.list || [];
+    lst.textContent = names.slice(0, 14).join(' · ') + (names.length > 14 ? (' … و' + (names.length - 14) + ' كمان') : '');
+    lst.hidden = !names.length;
+    var w = document.getElementById('cfmWord');
+    w.value = '';
+    w.placeholder = 'اكتب: ' + cfmWord;
+    var h = document.getElementById('cfmHint');
+    h.style.color = '#b91c1c';
+    h.textContent = 'لازم تكتب «' + cfmWord + '» بالحرف عشان زرار التأكيد يفتح.';
+    var go = document.getElementById('cfmGo');
+    go.disabled = true;
+    go.textContent = opt.goText || 'تأكيد الحذف النهائي';
+    document.getElementById('cfmOverlay').classList.add('on');
+    setTimeout(function(){ try{ w.focus(); }catch(e){} }, 80);
+  }
+  function cfmClose(){
+    document.getElementById('cfmOverlay').classList.remove('on');
+    cfmCb = null;
+  }
+
   function opClear(){
     var note = document.getElementById('opNote');
+    if(!adminMode){ openLogin(); return; }
     if(!opLast){ if(note) note.textContent = 'استنى القائمة تحمّل الأول.'; return; }
     var names = [];
     (opLast.orders || []).forEach(function(o){ if(o && o.name) names.push(o.name); });
     (opLast.files || []).forEach(function(f){ if(f && f.name) names.push(f.name); });
     if(!names.length){ if(note) note.textContent = 'الفولدر فاضي أصلاً — مفيش حاجة تتفضي.'; return; }
-    var head = 'هيتم حذف ' + names.length + ' ملف نهائيًا من فولدر temp (مش سلة مهملات — مش هينفع ترجّعهم). باقي الدرايف ما يتلمسش.';
-    var list = names.slice(0, 12).join('\n') + (names.length > 12 ? ('\n… و' + (names.length - 12) + ' ملف كمان') : '');
-    if(!confirm(head + '\n\n' + list + '\n\nتكمل؟')) return;
-    if(note) note.textContent = 'بيفضّي…';
-    opJsonp({ op: 'clearTemp' }, function(res){
-      if(res && res.ok){
-        if(note) note.textContent = 'اتحذف ' + (res.deleted || 0) + ' ملف نهائيًا' + (res.failed ? (' — فشل ' + res.failed) : '') + '.';
-        loadOrders();
-      } else {
-        if(note) note.textContent = (res && res.error === 'op') ? 'السكربت لسه محتاج تحديث (نسخة فيها التفريغ).' : 'مش عارف أفضّي دلوقتي.';
+    cfmOpen({
+      title: '🧹 تفريغ فولدر temp',
+      countLine: 'الفولدر فيه ' + names.length + ' ملف',
+      body: 'هيتم حذف الملفات دي نهائيًا من فولدر temp (مش سلة مهملات — مش هينفع ترجّعهم). باقي الدرايف ما يتلمسش.',
+      list: names,
+      onOk: function(){
+        if(note) note.textContent = 'بيفضّي…';
+        opJsonp({ op: 'clearTemp' }, function(res){
+          if(res && res.ok){
+            if(note) note.textContent = 'اتحذف ' + (res.deleted || 0) + ' ملف نهائيًا' + (res.failed ? (' — فشل ' + res.failed) : '') + '.';
+            loadOrders();
+          } else {
+            if(note) note.textContent = (res && res.error === 'op') ? 'السكربت لسه محتاج تحديث (نسخة فيها التفريغ).' : 'مش عارف أفضّي دلوقتي.';
+          }
+        });
       }
     });
   }
+
+  function opTrash(){
+    var note = document.getElementById('opNote');
+    if(!adminMode){ openLogin(); return; }
+    if(note) note.textContent = 'بيسأل عن عدد ملفات السلة…';
+    opJsonp({ op: 'trashInfo' }, function(res){
+      if(!res || !res.ok){
+        if(note) note.textContent = (res && res.error === 'op') ? 'السكربت لسه محتاج تحديث (نسخة فيها تفضية السلة).' : 'مش عارف أقرأ السلة دلوقتي.';
+        return;
+      }
+      var cnt = Number(res.count || 0);
+      if(note) note.textContent = 'سلة المهملات فيها ' + cnt + ' ملف.';
+      if(!cnt){ alert('سلة المهملات فاضية أصلاً — مفيش حاجة تتفضي.'); return; }
+      cfmOpen({
+        title: '🗑️ تفضي سلة المهملات',
+        countLine: 'السلة فيها ' + cnt + ' ملف',
+        body: 'هيتم حذف كل الملفات اللي في سلة مهملات حساب المكتبة نهائيًا، ومساحتهم تتفضى (السلة بتحسب على الـ15 جيجا). مش هينفع ترجّعهم.',
+        goText: 'افضّي السلة نهائي',
+        onOk: function(){
+          if(note) note.textContent = 'بيفضّي السلة… (ممكن ياخد شوية)';
+          opJsonp({ op: 'emptyTrash' }, function(r2){
+            if(r2 && r2.ok){
+              var msg = 'اتحذف ' + (r2.deleted || 0) + ' ملف نهائيًا من السلة';
+              if(r2.failed) msg += ' — فشل ' + r2.failed;
+              msg += r2.remaining ? (' — فاضل ' + r2.remaining + ' (دوس تاني).') : ' — السلة فضيت.';
+              if(note) note.textContent = msg;
+              loadOrders();
+            } else {
+              if(note) note.textContent = (r2 && r2.error === 'op') ? 'السكربت لسه محتاج تحديث (نسخة فيها تفضية السلة).' : 'مش عارف أفضّي السلة دلوقتي.';
+            }
+          });
+        }
+      });
+    });
+  }
+
   function loadOrders(){
     var note = document.getElementById('opNote');
     if(note) note.textContent = 'بيحمّل…';
@@ -1578,6 +1678,26 @@ body{padding-top:34px;}
     if(opr) opr.addEventListener('click', loadOrders);
     var opc = document.getElementById('opClear');
     if(opc) opc.addEventListener('click', opClear);
+    var opt2 = document.getElementById('opTrash');
+    if(opt2) opt2.addEventListener('click', opTrash);
+    var cfmW = document.getElementById('cfmWord');
+    if(cfmW) cfmW.addEventListener('input', function(){
+      var ok = (this.value || '').trim() === cfmWord;
+      var go = document.getElementById('cfmGo');
+      go.disabled = !ok;
+      var h = document.getElementById('cfmHint');
+      h.style.color = ok ? '#15803d' : '#b91c1c';
+      h.textContent = ok ? 'تمام — دوس التأكيد.' : ('لازم تكتب «' + cfmWord + '» بالحرف عشان زرار التأكيد يفتح.');
+    });
+    var cfmNo = document.getElementById('cfmNo');
+    if(cfmNo) cfmNo.addEventListener('click', cfmClose);
+    var cfmGo = document.getElementById('cfmGo');
+    if(cfmGo) cfmGo.addEventListener('click', function(){
+      if(this.disabled || !cfmCb) return;
+      var cb = cfmCb; cfmClose(); cb();
+    });
+    var cfmOv = document.getElementById('cfmOverlay');
+    if(cfmOv) cfmOv.addEventListener('click', function(e){ if(e.target === this) cfmClose(); });
     elPillResearch.addEventListener('click', toggleResearch);
     elPillCV.addEventListener('click', function(){
       if(state.type === 'cv' && !elForm.hidden){ closeForm(); elHint.hidden = false; return; }
