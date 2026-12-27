@@ -7186,7 +7186,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=94';
+    sc.src = 'BookClac-invoice.js?v=95';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -8322,7 +8322,9 @@ mktbPaintBadge();
   var SHEET = 'BookClac.xlsx';
   var KEEP = { offersGhToken: 1, bkInboxToken: 1, bkInboxRepo: 1 };
   var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart',
-              'bkPendingItems', 'bkPendingDeleted', 'bkImgPct', 'bkScanOpts', 'bkLastInvFile'];
+              'bkPendingItems', 'bkPendingDeleted', 'bkImgPct', 'bkImgPct2', 'bkScanOpts', 'bkLastInvFile',
+              /* أي أثر إن فيه فاتورة اتسجلت: قايمة الأسماء اللي اتشالت + آخر فاتورة */
+              'bkInvClearedNames'];
   function tok() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
   function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + tok(), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
   function api(path) { return 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path; }
@@ -8496,6 +8498,10 @@ mktbPaintBadge();
     var doLocal = opts.local !== false;
     var doInvList = opts.invList !== false;
     var doDrive = opts.drive === true;
+    /* إعادة المصنع بتمسح الفواتير المسجلة: أي أثر ليها في المتصفح بيتشال دايمًا،
+       وقايمة «آخر الفواتير المقروءة» بتتمسح لما المستخدم يأكّد إنه عايز يمسح الفواتير */
+    try { ['bkInvClearedNames', 'bkLastInvFile', 'bkLastInvName'].forEach(function (k) { localStorage.removeItem(k); }); } catch (eIVK) {}
+    if (opts.wipeInvoices === true) doInvList = true;
 
     say(statusEl, '⏳ بتأكد بيانات الأدمن…');
     var cfg = await fetch('BookClac-settings.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
@@ -8658,6 +8664,10 @@ mktbPaintBadge();
       row('bkFactC', true, '٣) بيانات الجهاز', 'الأصناف اللي لسه منزلتش، الأصناف المخفية، وإعدادات الصفحة (localStorage).') +
       row('bkFactD', true, '٤) قايمة «آخر الفواتير المقروءة»', 'أسماء الفواتير المحفوظة وملفات الصفوف في مستودع الفواتير.') +
       row('bkFactE', false, '٥) فواتير الدرايف (PDF + ملف الصفوف)', 'مسح ملفات الفواتير من درايف. مقفول افتراضيًا.', '<div id="bkFactEState" style="font-size:10.5px;font-weight:900;color:#b45309;margin-top:3px">بجرّب إمكانية الحذف…</div>') +
+      '<label id="bkFactOkWrap" style="display:flex;gap:8px;align-items:flex-start;border:2px solid #b91c1c;border-radius:10px;padding:9px;margin:4px 0 9px;background:#fff5f5;cursor:pointer">' +
+        '<input type="checkbox" id="bkFactOK" style="width:20px;height:20px;margin-top:2px;flex:0 0 auto;accent-color:#b91c1c">' +
+        '<span style="flex:1;min-width:0"><span style="display:block;font-size:12.5px;font-weight:900;color:#b91c1c">✔️ أأكّد: الإعادة هتمسح الفواتير المسجلة</span>' +
+        '<span style="display:block;font-size:10.5px;font-weight:800;color:#7f1d1d;line-height:1.8">أسماء الفواتير المسجلة وملفات صفوفها وقايمة «آخر الفواتير المقروءة» هتتشال — مش هيفضل أي أثر إن فيه فاتورة اتسجلت. لازم تعلّم هنا قبل المسح.</span></span></label>' +
       '<div style="font-size:11px;font-weight:900;color:#334155;margin:8px 0 3px">اسم الأدمن</div>' +
       '<input id="bkFactUser" autocomplete="username" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;margin-bottom:7px">' +
       '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:3px">الباسورد</div>' +
@@ -8680,12 +8690,18 @@ mktbPaintBadge();
       if (p[4]) names.push('فواتير الدرايف');
       return names.length ? 'هيتشال: ' + names.join(' · ') : 'مفيش حاجة معلّمة';
     };
+    var okBox = document.getElementById('bkFactOK');
+    var okWrap = document.getElementById('bkFactOkWrap');
     var sync = function () {
-      var on = String(u.value || '').trim().length > 0 && String(pw.value || '').length > 0 && picked().some(Boolean);
+      var on = String(u.value || '').trim().length > 0 && String(pw.value || '').length > 0 && picked().some(Boolean) && !!(okBox && okBox.checked);
       go.disabled = !on; go.style.opacity = on ? '1' : '.45';
       if (msg && !msg.getAttribute('data-busy')) say(msg, summary());
     };
     boxes.forEach(function (b) { if (b) b.addEventListener('change', sync); });
+    if (okBox) okBox.addEventListener('change', function () {
+      if (okWrap) { okWrap.style.borderColor = okBox.checked ? '#15803d' : '#b91c1c'; okWrap.style.background = okBox.checked ? '#f0fdf4' : '#fff5f5'; }
+      sync();
+    });
     u.addEventListener('input', sync); pw.addEventListener('input', sync);
     document.getElementById('bkFactX').onclick = function () { ov.remove(); };
     sync();
@@ -8712,9 +8728,10 @@ mktbPaintBadge();
     go.onclick = async function () {
       var p = picked();
       if (!p.some(Boolean)) { say(msg, '⚠️ علّم على حاجة واحدة على الأقل', true); return; }
+      if (!(okBox && okBox.checked)) { say(msg, '⚠️ لازم تأكّد الأول إن الفواتير المسجلة هتتمسح (المربع الأحمر فوق)', true); return; }
       go.disabled = true; go.style.opacity = '.45';
       msg.setAttribute('data-busy', '1');
-      try { await window.__bkFactoryReset(u.value, pw.value, msg, { base: p[0], invCols: p[1], local: p[2], invList: p[3], drive: p[4] }); }
+      try { await window.__bkFactoryReset(u.value, pw.value, msg, { base: p[0], invCols: p[1], local: p[2], invList: true, drive: p[4], wipeInvoices: true }); }
       catch (e) { msg.removeAttribute('data-busy'); say(msg, '⚠️ ' + (e && e.message ? e.message : e), true); go.disabled = false; go.style.opacity = '1'; }
     };
   }
