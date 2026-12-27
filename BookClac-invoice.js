@@ -4318,6 +4318,32 @@
     var path = 'invoices/' + name + '.prompt.txt';
     return bkGhPut(path, b64bytes(new TextEncoder().encode(t)), 'prompt attached: ' + name);
   }
+  function bkFileSha256(buf) {
+    try {
+      if (!(window.crypto && window.crypto.subtle)) return Promise.resolve('');
+      return window.crypto.subtle.digest('SHA-256', buf).then(function (d) {
+        var b = new Uint8Array(d), out = '';
+        for (var i = 0; i < b.length; i++) out += ('0' + b[i].toString(16)).slice(-2);
+        return out;
+      }, function () { return ''; });
+    } catch (e) { return Promise.resolve(''); }
+  }
+  /* نفس الفاتورة مرفوعة قبل كده؟ نفس الاسم، أو نفس البصمة، أو نفس الحجم خلال ١٠ دقايق */
+  function bkFindSameInvoice(name, size, sha) {
+    return bkGhList('invoices').then(function (L) {
+      if (!L || !L.ok) return null;
+      var now = Date.now(), TEN = 10 * 60 * 1000;
+      var pdfs = (L.items || []).filter(function (x) { return /\.pdf$/i.test(String(x.name || '')); });
+      var hit = pdfs.filter(function (x) {
+        if (x.name === name) return true;
+        if (sha && x.sha && x.sha === sha) return true;
+        if (!(Number(x.size) === Number(size))) return false;
+        var t = x.updated ? Date.parse(x.updated) : NaN;
+        return !isFinite(t) || (now - t) < TEN;
+      });
+      return hit.length ? hit[0] : null;
+    }, function () { return null; });
+  }
   function doUpload() {
     var f = (document.getElementById('bkUpFile') || {}).files;
     var file = f && f[0];
@@ -4329,8 +4355,34 @@
     typed = typed.replace(/\.(pdf|jpe?g|png)$/i, '').replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
     var name = (typed || ('شراء' + bkuStamp())) + ext2;
     file.arrayBuffer().then(function (buf) {
-      return bkGhPut('invoices/' + name, b64bytes(new Uint8Array(buf)), 'invoice upload ' + name);
+      /* قبل الرفع: الفاتورة دي مرفوعة قبل كده؟ (نفس الاسم، أو نفس البصمة/الحجم خلال 10 دقايق)
+         مش بنرفع نسخة تانية — بنكمّل على اللي موجود */
+      return bkFileSha256(buf).then(function (sha) {
+        return bkFindSameInvoice(name, file.size, sha).then(function (same) {
+          if (!same) return null;
+          return bkGhGet('invoices/' + same.name + '.rows.json').then(function (g) {
+            var uo = document.getElementById('bkUpOv');
+            if (g.ok) {
+              if (uo) uo.style.display = 'none';
+              bkUpProg(100, 'تم');
+              toast('دي نفس الفاتورة اللي اترفعت قبل كده — فتحتلك سطورها من غير رفع نسخة جديدة', 'ok', 10000);
+              applyRowsJson(g.text);
+              return { dup: true, withRows: true };
+            }
+            bkUpStatus('🔁 نفس الفاتورة مرفوعة قبل كده (<b>' + esc(same.name) + '</b>) — مش هرفع نسخة تانية، بستنى قراءتها.');
+            bkUpProg(60, 'بستنى القراءة');
+            toast('الفاتورة دي مرفوعة قبل كده — بستنى قراءتها بدل ما تترفع تاني', 'warn', 10000);
+            startPoll(same.name);
+            return { dup: true, withRows: false };
+          });
+        });
+      }).then(function (dupRes) {
+        if (dupRes) return dupRes;
+        return bkGhPut('invoices/' + name, b64bytes(new Uint8Array(buf)), 'invoice upload ' + name);
+      });
     }).then(function (r) {
+      if (!r) return;
+      if (r.dup) return;   /* اتكمّل على نسخة موجودة */
       if (!r.ok) { bkUpStatus('❌ مش اترفع: ' + esc(r.message || '') + '<br>راجع الإعداد (مفتاح/مستودع).'); bkUpProg(null); return; }
       /* البرومبت بيترفع مع الملف — الاتنين مع بعض */
       bkAttachPromptToUpload(name).then(function (pr) {
@@ -4338,20 +4390,7 @@
         if (st) st.textContent = (pr && pr.ok) ? ('✅ اترفع مع الملف: ' + name + '.prompt.txt') : ('⚠️ البرومبت مش اترفع' + (pr && pr.message ? ' — ' + pr.message : ''));
       });
       bkUpProg(45, 'اترفع — بستنى قراءة الفاتورة');
-      /* نفس الفاتورة اترفعت قبل كده؟ */
-      bkGhList('invoices').then(function (L) {
-        if (!L.ok || !r.sha) { afterUploadNew(name); return; }
-        var same = L.items.filter(function (f) { return /\.pdf$/i.test(f.name) && f.sha === r.sha && f.name !== name; });
-        if (!same.length) { afterUploadNew(name); return; }
-        var twin = same[0].name;
-        bkGhGet('invoices/' + twin + '.rows.json').then(function (g) {
-          if (!g.ok) { afterUploadNew(name); return; }
-          bkGhDelete('invoices/' + name, r.sha);
-          var uo = document.getElementById('bkUpOv'); if (uo) uo.style.display = 'none';
-          toast('دي نفس الفاتورة اللي اتقرأت قبل كده — فتحتلك سطورها', 'ok', 9000);
-          applyRowsJson(g.text);
-        });
-      });
+      afterUploadNew(name);
     });
   }
   function afterUploadNew(name) {
