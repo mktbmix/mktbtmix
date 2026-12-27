@@ -7117,7 +7117,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=34';
+    sc.src = 'BookClac-invoice.js?v=35';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -8171,8 +8171,6 @@ mktbPaintBadge();
     });
   }
 
-  try { window.__bkOpenFactoryDlg = openDlg; } catch (eOFD) {}
-
   function mountBtn() {
     var b = document.getElementById('bkBkBtn');
     if (!isAdmin()) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
@@ -8595,6 +8593,7 @@ mktbPaintBadge();
       catch (e) { msg.removeAttribute('data-busy'); say(msg, '⚠️ ' + (e && e.message ? e.message : e), true); go.disabled = false; go.style.opacity = '1'; }
     };
   }
+  try { window.__bkOpenFactoryDlg = openDlg; } catch (eOFD) {}
 
   function mountBtn() {
     var b = document.getElementById('bkFactBtn');
