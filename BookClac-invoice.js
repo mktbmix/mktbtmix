@@ -557,6 +557,11 @@
     '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffLine[style*="inline-flex"]{display:inline-flex !important}' +
     '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffP{display:inline-block !important;white-space:nowrap !important;min-width:0 !important;flex:0 0 auto !important;overflow:visible !important}' +
     '#bkNiOv .bkNiRow .bkNoteRow .bkLinkArea{grid-column:1/-1 !important;margin-top:2px !important}' +
+    /* نص التنبيه رمادي عادي، والمثلث لوحده أصفر — الأحمر بيروح على خانة الغلط نفسها */
+    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiff{color:#64748b !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffLine span{color:#64748b !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffP{color:#475569 !important;background:#f8fafc !important;border-color:#e2e8f0 !important}' +
+    '#bkNiOv .bkNiRow .bkErr{border-color:#dc2626 !important;background:#fef2f2 !important;box-shadow:0 0 0 1px #fca5a5 !important}' +
     /* عناوين القوائم بنفس ستايل عناوين الأسعار بالظبط (نفس المقاس واللون والسنترة) — بس اتضافت فوق التلات قوائم */
     '#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap{display:block !important;width:auto !important;min-width:0 !important;align-self:stretch !important;margin:0 0 2px !important;padding:0 1px !important;font-size:8.5px !important;font-weight:400 !important;color:#64748b !important;text-align:center !important;line-height:1.15 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:8.5px !important;font-weight:400 !important;color:#64748b !important;text-align:center !important;line-height:1.15 !important;margin:0 0 2px !important;white-space:nowrap !important}' +
@@ -1005,11 +1010,14 @@
         var hide2 = function () { if (line2) line2.style.display = 'none'; };
         var chip2 = el2.querySelector('.bkNiDiffChip');
         var hideChip2 = function () { if (chip2) chip2.style.display = 'none'; };
-        if (!(pv2 > 0) || !(cv2 > 0)) { box2.textContent = '—'; hide2(); hideChip2(); continue; }
+        var pi2 = el2.querySelector('[data-k="pubPrice"]');
+        var ci2 = el2.querySelector('[data-k="covPrice"]');
+        var clearErr2 = function () { if (pi2) pi2.classList.remove('bkErr'); if (ci2) ci2.classList.remove('bkErr'); };
+        if (!(pv2 > 0) || !(cv2 > 0)) { box2.textContent = '—'; hide2(); hideChip2(); clearErr2(); continue; }
         var comp2 = Math.round(cv2 * (1 - dp2 / 100) * 100) / 100;
         var ref2 = bkRefPubOf(el2); if (ref2 == null) ref2 = pv2;
         var df2 = Math.round((ref2 - comp2) * 100) / 100;
-        if (Math.abs(df2) < 0.005) { box2.textContent = '0.00'; hide2(); hideChip2(); }
+        if (Math.abs(df2) < 0.005) { box2.textContent = '0.00'; hide2(); hideChip2(); clearErr2(); }
         else {
           if (chip2) {
             chip2.style.display = 'inline-block';
@@ -1019,6 +1027,12 @@
           box2.textContent = (df2 > 0 ? '+' : '−') + (Math.round(Math.abs(df2) * 100) / 100).toFixed(2);
           box2.style.color = '#b91c1c'; box2.style.background = '#fef2f2'; box2.style.borderColor = '#fecaca';
           if (line2) line2.style.display = 'inline-flex';
+          /* الأحمر على الخانة الغلط بس: لو سعر الناشر مختلف عن المسجّل في الشيت → خانته، وإلا يبقى الغلاف هو اللي مش مظبوط */
+          var refPub2b = bkRefPubOf(el2);
+          var pubWrong2 = (refPub2b != null) && (Math.abs(pv2 - refPub2b) >= 0.005);
+          clearErr2();
+          var bad2 = pubWrong2 ? pi2 : ci2;
+          if (bad2) bad2.classList.add('bkErr');
         }
       }
       try { bkBalCalc(); } catch (eBal2) {}
