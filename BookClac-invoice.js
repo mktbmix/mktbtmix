@@ -379,6 +379,9 @@
     '.bkNiRow .bkNiHead{display:contents}' +
     '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
     '.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/35;display:flex;align-items:center;gap:3px}' +
+    '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:35/63;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
+    '.bkNiRow .bkNiDiscLbl{font-size:8.5px;font-weight:900;color:#475569;white-space:nowrap}' +
+    '.bkNiRow .bkNiDiscIn{width:42px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-family:inherit;font-weight:900;font-size:10.5px;text-align:center;padding:1px 2px;height:20px}' +
     '.bkNiRow .bkNiCodeLbl{font-size:8px}' +
     '.bkNiRow .bkNiCodeIn{width:66px;padding:2px 4px;font-size:10px}' +
     '.bkNiRow .bkNiTot{grid-row:1;grid-column:40/95;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
@@ -680,20 +683,20 @@
       return '<div class="bkNiRow" data-i="' + idx + '">' +
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
         '<span class="bkNiCodeWrap" title="اضغط على الكود لتعديله"><span class="bkNiCodeLbl">كود</span><input class="bkNiCodeIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric"></span>' +
+        (function () {
+          var pd = bkPubDiscOf(r.pubName);
+          var shown = (pd != null) ? pd : (r.disc != null && r.disc !== '' ? r.disc : '');
+          return '<span class="bkNiDiscWrap" title="خصم الناشر %"><span class="bkNiDiscLbl">خصم الناشر %</span><input class="bkNiDiscIn" data-k="discPct" value="' + esc(shown) + '" inputmode="decimal" placeholder="%" style="' + (pd == null ? 'border-color:#10b981' : '') + '"></span>';
+        })() +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') +
         '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
         oldLine + '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
+        '<label class="bkNiP" style="flex:0 0 66px"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric"></label>' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP" style="flex:0 0 88px" title="' + (r.covSuggested ? 'محسوب من سعر الناشر وخصم الدار' : '') + '"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"' + (r.covSuggested ? ' style="border-color:#10b981"' : '') + '></label>' +
-        '<label class="bkNiP" style="flex:0 0 66px"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric"></label>' +
-        (function () {
-          var pd = bkPubDiscOf(r.pubName);
-          var shown = (pd != null) ? pd : (r.disc != null && r.disc !== '' ? r.disc : '');
-          return '<label class="bkNiP" style="flex:0 0 88px"><b>خصم الناشر %' + (pd == null ? ' (جديدة)' : '') + '</b><input class="bkNiIn" data-k="discPct" value="' + esc(shown) + '" inputmode="decimal" placeholder="اكتب %" style="' + (pd == null ? 'border-color:#10b981' : '') + '"></label>';
-        })() +
         '</div>' +
         '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
         '<input class="bkNiDiffChip" data-k="diffAdj" value="" inputmode="decimal" title="\u0641\u0631\u0642 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u2014 \u0644\u0648 \u0627\u0644\u0631\u0642\u0645 \u063a\u0644\u0637 \u0627\u0643\u062a\u0628 \u0627\u0644\u0635\u062d \u0648\u0627\u0644\u062d\u0633\u0627\u0628 \u064a\u062a\u0639\u062f\u0644 \u0639\u0644\u064a\u0647" style="display:none;width:56px;font-size:10px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1px 4px;direction:ltr;text-align:center;margin-inline-start:3px;font-family:inherit">' +
