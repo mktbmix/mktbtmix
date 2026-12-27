@@ -520,7 +520,7 @@
     '#bkNiOv{align-items:stretch !important;padding:6px !important;overflow:hidden !important}' +
     '#bkNiBox{height:auto !important;max-height:100% !important;margin:0 auto !important}' +
     '@supports (height:100dvh){#bkNiBox{max-height:calc(100dvh - 12px) !important}}' +
-    '#bkNiOv .bkNiRow .bkNiDiffP{display:none !important}' +
+    '#bkNiOv .bkNiRow .bkNiDiffChip{display:none !important}' +
     /* الكارت 4 سطور بالظبط، وكل خانة بنسبة من عرض السطر — مفيش عرض ثابت بالبكسل */
     '#bkNiOv .bkNiRow{display:grid !important;grid-template-columns:repeat(100,minmax(0,1fr)) !important;gap:3px !important;padding:4px 6px !important;max-width:100% !important;box-sizing:border-box !important}' +
     '#bkNiOv .bkNiRow>*{min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
@@ -550,10 +550,13 @@
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{direction:ltr !important;font-size:9px !important;padding:1px 1px !important}' +
     /* سطر 4: الملاحظات */
     '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4 !important;grid-column:1/101 !important;min-width:0 !important}' +
-    /* سطر الملاحظات: بيبدأ من أول السطر على اليمين، على عرض السطر كله */
-    '#bkNiOv .bkNiRow .bkNoteRow{display:flex !important;flex-wrap:wrap !important;align-items:center !important;justify-content:flex-start !important;gap:2px 6px !important;width:100% !important;max-width:100% !important;direction:rtl !important;text-align:right !important;box-sizing:border-box !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiff{flex:1 1 100% !important;min-width:0 !important;max-width:100% !important;text-align:right !important;direction:rtl !important;white-space:normal !important;overflow:visible !important;margin:0 !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffLine{margin-inline-start:0 !important;justify-content:flex-start !important;width:100% !important;max-width:100% !important}' +
+    /* سطر 4: الملاحظات بتبدأ من اليمين، ومؤشر «فرق صورة الفاتورة» ليه مكان محجوز على الشمال — مش بيتزحم ولا يختفي */
+    '#bkNiOv .bkNiRow .bkNoteRow{display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;align-items:start !important;column-gap:6px !important;row-gap:2px !important;width:100% !important;max-width:100% !important;direction:rtl !important;text-align:right !important;box-sizing:border-box !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiff{grid-column:1 !important;min-width:0 !important;max-width:100% !important;text-align:right !important;direction:rtl !important;white-space:normal !important;overflow:visible !important;margin:0 !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffLine{grid-column:2 !important;grid-row:1/-1 !important;align-self:start !important;display:none;align-items:center !important;justify-content:flex-start !important;gap:4px !important;margin:0 !important;min-width:0 !important;white-space:nowrap !important;flex-wrap:nowrap !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffLine[style*="inline-flex"]{display:inline-flex !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffP{display:inline-block !important;white-space:nowrap !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow .bkLinkArea{grid-column:1/-1 !important;margin-top:2px !important}' +
     /* عناوين القوائم بنفس ستايل عناوين الأسعار بالظبط (نفس المقاس واللون والسنترة) — بس اتضافت فوق التلات قوائم */
     '#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap{display:block !important;width:auto !important;min-width:0 !important;align-self:stretch !important;margin:0 0 2px !important;padding:0 1px !important;font-size:8.5px !important;font-weight:400 !important;color:#64748b !important;text-align:center !important;line-height:1.15 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:8.5px !important;font-weight:400 !important;color:#64748b !important;text-align:center !important;line-height:1.15 !important;margin:0 0 2px !important;white-space:nowrap !important}' +
