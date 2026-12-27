@@ -396,26 +396,26 @@
     '.bkNiRow .bkNiHead{display:contents}' +
     '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
     '.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/35;display:flex;align-items:center;gap:3px}' +
-    '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:35/63;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
+    '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:33/64;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
     '.bkNiRow .bkNiDiscLbl{font-size:8.5px;font-weight:900;color:#475569;white-space:nowrap}' +
     '.bkNiRow .bkNiDiscIn{width:42px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-family:inherit;font-weight:900;font-size:10.5px;text-align:center;padding:1px 2px;height:20px}' +
     '.bkNiRow .bkNiCodeLbl{font-size:8px}' +
     '.bkNiRow .bkNiCodeIn{width:66px;padding:2px 4px;font-size:10px}' +
-    '.bkNiRow .bkNiTot{grid-row:1;grid-column:40/95;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
+    '.bkNiRow .bkNiTot{grid-row:1;grid-column:64/101;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
     '.bkNiRow .bkNiDel{position:absolute;top:4px;left:4px;grid-row:auto;grid-column:auto;justify-self:auto;padding:1px 6px;font-size:10px;z-index:3}' +
-    '.bkNiRow .bkNiName{grid-row:2;grid-column:1/53;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}' +
+    '.bkNiRow .bkNiName{grid-row:2;grid-column:1/47;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}' +
     '.bkNiRow .bkNiCombos{display:contents}' +
     '.bkNiRow .bkNiCombos>*:nth-child(1){grid-row:3;grid-column:1/19}' +
     '.bkNiRow .bkNiCombos>*:nth-child(2){grid-row:3;grid-column:19/36}' +
     '.bkNiRow .bkNiCombos>*:nth-child(3){grid-row:3;grid-column:36/53}' +
     '.bkNiRow .bkNiPrices{display:contents}' +
     '.bkNiRow .bkNiPrices .bkNiP{display:contents}' +
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(1) b{grid-row:2;grid-column:53/70}' +
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-row:3;grid-column:53/70}' +
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(2) b{grid-row:2;grid-column:70/82}' +
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-row:3;grid-column:70/82}' +
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(3) b{grid-row:2;grid-column:82/91}' +
-    '.bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-row:3;grid-column:82/91}' +
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(1) b{grid-row:2;grid-column:47/65}' +
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-row:3;grid-column:47/65}' +
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(2) b{grid-row:2;grid-column:65/83}' +
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-row:3;grid-column:65/83}' +
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(3) b{grid-row:2;grid-column:83/101}' +
+    '.bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-row:3;grid-column:83/101}' +
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) b{grid-row:2;grid-column:91/101}' +
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) input{grid-row:3;grid-column:91/101}' +
     '.bkNiRow .bkNiDiff{grid-row:4;font-size:9px;font-weight:900;color:#7f1d1d;line-height:1.45;display:none}' +
@@ -479,16 +479,9 @@
   /* شاشة الموبايل الضيقة (أقل من 700px): الأرقام بتتقص من غير ما تبان — الكمية · سعر الناشر · سعر الغلاف
      كل واحد بياخد عرض كافي لـ 7 خانات، والاسم بياخد الباقي. التصميم والترتيب زي ما هما. */
   var CSS_MOB = '@media (max-width:699px){' +
-    '#bkNiOv .bkNiRow{column-gap:2px !important}' +
-    '#bkNiOv .bkNiRow .bkNiName{grid-column:1/47 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-column:47/65 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-column:65/83 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-column:83/101 !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:7px !important;letter-spacing:0 !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:9px !important;padding:1px 1px !important;direction:ltr !important}' +
-    '#bkNiOv .bkNiRow .bkNiDiscWrap{grid-column:33/64 !important}' +
     '#bkNiOv .bkNiRow .bkNiDiscIn{width:34px !important}' +
-    '#bkNiOv .bkNiRow .bkNiTot{grid-column:64/101 !important}' +
     '}';
 
   function styleOnce() {
