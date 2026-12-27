@@ -4976,6 +4976,12 @@ function bkHBarBind() {
             return g2;
         }
 
+        function bkUnreleasedItem(it) {
+            if (!it) return true;
+            var raw = String(it.rawPriceBefore == null ? '' : it.rawPriceBefore).trim();
+            if (!Number.isFinite(it.priceBefore)) return true;
+            return raw === '0' || raw === '0.0' || raw === '0.00' || raw === 'لسة منزلش' || raw === 'ما نزلش';
+        }
         function renderStore(mode) {
             bkMode = mode;
             let wrapper = document.getElementById('sectionsWrapper');
@@ -4987,6 +4993,9 @@ function bkHBarBind() {
                 if (!item || item._deleted) return;
                 /* وضع العميل: الصنف المخفي والأصناف اللي على الجهاز بس مش بتظهر خالص */
                 if (!bkAdminNow && (item.hidden || item._pending)) return;
+                /* وضع العميل: الصنف اللي لسه ما نزلش (ملوش سعر في الشيت) مايتعرضش خالص —
+                   لا كارت ولا شارة ولا قسم فاضي. الأدمن بس هو اللي بيشوفه. */
+                if (!bkAdminNow && bkUnreleasedItem(item)) return;
                 let key = mode === 'publisher' ? item.publisher : (mode === 'subject' ? item.subject : bkGradeColumnName(item.grade2));
                 if (!groups[key]) groups[key] = [];
                 groups[key].push(item);
@@ -5051,7 +5060,7 @@ function bkHBarBind() {
                     let rawAfterStr = String(item.rawPriceAfter ?? '').trim();
                     
                     let statusBadgeHtml = '';
-                    let isUnreleased = !Number.isFinite(item.priceBefore) || rawBeforeStr === '0' || rawBeforeStr === '0.0' || rawBeforeStr === '0.00' || rawBeforeStr === 'لسة منزلش' || rawBeforeStr === 'ما نزلش';
+                    let isUnreleased = bkUnreleasedItem(item);
                     let showSelectionControls = document.getElementById('priceTypeCheckbox').checked || (!isUnreleased && !item.hidden);
                     let isNoDiscount = item.priceBefore === item.priceAfter;
                     let isSoldOut = item.priceAfter === 0 || rawAfterStr === '0' || rawAfterStr === '0.0' || rawAfterStr === '0.00' || rawAfterStr === 'خلصان';
@@ -6809,7 +6818,7 @@ mktbPaintBadge();
       if (p && it.publisher !== p) return false;
       if (s && it.subject !== s) return false;
       if (g && (it.grade2 || it.grade) !== g) return false;
-      if (S.hideUnreleased && isUnreleased(it)) return false;
+      if ((S.hideUnreleased || !adminOn()) && isUnreleased(it)) return false;
       if (q && String(it.title || it.rawName || '').indexOf(q) === -1) return false;
       return true;
     });
@@ -7187,7 +7196,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=95';
+    sc.src = 'BookClac-invoice.js?v=96';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -8323,9 +8332,9 @@ mktbPaintBadge();
   var SHEET = 'BookClac.xlsx';
   var KEEP = { offersGhToken: 1, bkInboxToken: 1, bkInboxRepo: 1 };
   var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart',
-              'bkPendingItems', 'bkPendingDeleted', 'bkImgPct', 'bkImgPct2', 'bkScanOpts', 'bkLastInvFile',
-              /* أي أثر إن فيه فاتورة اتسجلت: قايمة الأسماء اللي اتشالت + آخر فاتورة */
-              'bkInvClearedNames'];
+              'bkPendingItems', 'bkPendingDeleted', 'bkImgPct', 'bkImgPct2', 'bkScanOpts', 'bkLastInvFile'];
+  /* ملاحظة: bkInvClearedNames مش بيتشال هنا — إعادة المصنع بتكتبه بعد تفريغ الجهاز
+     عشان قايمة «آخر الفواتير المقروءة» تفضل فاضية حتى لو ملفاتها على الدرايف */
   function tok() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
   function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + tok(), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
   function api(path) { return 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path; }
@@ -8584,7 +8593,7 @@ mktbPaintBadge();
             if (lr0.ok) { var lj0 = await lr0.json(); (Array.isArray(lj0) ? lj0 : []).forEach(function (f) { if (f && f.name) seenNames.push(f.name); }); }
           } catch (eL0) {}
         }
-        try { localStorage.setItem('bkInvClearedNames', JSON.stringify(seenNames)); window.__bkInvClearedCount = seenNames.length; } catch (eSN) {}
+        try { window.__bkInvSeenNames = seenNames.slice(); window.__bkInvClearedCount = seenNames.length; } catch (eSN) {}
         if (doDrive) {
           for (var di = 0; di < seenNames.length; di++) {
             try { await new Promise(function (res) { try { window.bkDrive.post('deleteFile', { folder: 'الفواتير', name: seenNames[di] }, res); } catch (eD) { res(null); } }); } catch (eD2) {}
@@ -8632,6 +8641,15 @@ mktbPaintBadge();
       try { globalExcelData = []; } catch (eGE) {}
     }
 
+    /* بعد تفريغ بيانات الجهاز: نكتب قايمة الفواتير اللي كانت موجودة وقت الإعادة
+       عشان قايمة «آخر الفواتير المقروءة» تطلع فاضية فعلًا — حتى لو الملفات على الدرايف والحذف منه مش متاح */
+    if (doInvList) {
+      try {
+        var seenFinal = (window.__bkInvSeenNames || []).slice();
+        localStorage.setItem('bkInvClearedNames', JSON.stringify(seenFinal));
+        window.__bkInvClearedCount = seenFinal.length;
+      } catch (eSN2) {}
+    }
     var parts = [];
     if (doBase) parts.push('صفوف اتشالت: ' + rowsGone + ' · خلايا اتفضّت: ' + cleared);
     if (doInvCols) parts.push('أعمدة فواتير اتشالت: ' + colsGone + ' · شيتات فواتير اتشالت: ' + sheetsGone);
