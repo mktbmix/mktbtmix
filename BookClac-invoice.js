@@ -395,13 +395,13 @@
     '.bkNiRow:hover{border-color:#10b981}' +
     '.bkNiRow .bkNiHead{display:contents}' +
     '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
-    '.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/35;display:flex;align-items:center;gap:3px}' +
-    '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:35/63;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
+    '.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/34;display:flex;align-items:center;gap:3px}' +
+    '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:34/69;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
     '.bkNiRow .bkNiDiscLbl{font-size:8.5px;font-weight:900;color:#475569;white-space:nowrap}' +
     '.bkNiRow .bkNiDiscIn{width:42px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-family:inherit;font-weight:900;font-size:10.5px;text-align:center;padding:1px 2px;height:20px}' +
     '.bkNiRow .bkNiCodeLbl{font-size:8px}' +
     '.bkNiRow .bkNiCodeIn{width:66px;padding:2px 4px;font-size:10px}' +
-    '.bkNiRow .bkNiTot{grid-row:1;grid-column:40/95;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
+    '.bkNiRow .bkNiTot{grid-row:1;grid-column:70/97;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
     '.bkNiRow .bkNiDel{position:absolute;top:4px;left:4px;grid-row:auto;grid-column:auto;justify-self:auto;padding:1px 6px;font-size:10px;z-index:3}' +
     '.bkNiRow .bkNiName{grid-row:2;grid-column:1/47;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}' +
     '.bkNiRow .bkNiCombos{display:contents}' +
@@ -724,9 +724,9 @@
         oldLine + '<input class="bkNiName" data-k="name" value="' + esc(r.name) + '">' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
-        '<label class="bkNiP" style="flex:0 0 66px"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric"></label>' +
-        '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
-        '<label class="bkNiP" style="flex:0 0 88px" title="' + (r.covSuggested ? 'محسوب من سعر الناشر وخصم الدار' : '') + '"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"' + (r.covSuggested ? ' style="border-color:#10b981"' : '') + '></label>' +
+        '<label class="bkNiP"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +
+        '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
+        '<label class="bkNiP" title="' + (r.covSuggested ? 'محسوب من سعر الناشر وخصم الدار' : '') + '"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(bkDisp(r.cov)) + '" inputmode="decimal"' + (r.covSuggested ? ' style="border-color:#10b981"' : '') + '></label>' +
         '</div>' +
         '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
         '<input class="bkNiDiffChip" data-k="diffAdj" value="" inputmode="decimal" title="\u0641\u0631\u0642 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u2014 \u0644\u0648 \u0627\u0644\u0631\u0642\u0645 \u063a\u0644\u0637 \u0627\u0643\u062a\u0628 \u0627\u0644\u0635\u062d \u0648\u0627\u0644\u062d\u0633\u0627\u0628 \u064a\u062a\u0639\u062f\u0644 \u0639\u0644\u064a\u0647" style="display:none;width:56px;font-size:10px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1px 4px;direction:ltr;text-align:center;margin-inline-start:3px;font-family:inherit">' +
@@ -912,7 +912,7 @@
         /* الإجمالي = الكمية × سعر الناشر زي الفاتورة الحقيقية — خصم الناشر بيستخدم في استنتاج الغلاف بس */
         var tot = q * p;
         var cell = el.querySelector('.bkNiTot');
-        if (cell) cell.textContent = (Math.round(tot * 100) / 100).toFixed(2);
+        if (cell) cell.textContent = bkFmt(tot);
       }
       /* فرق صورة الفاتورة = سعر الناشر اللي في الفاتورة − (الغلاف × (1 − خصم الناشر)) */
       for (var di2 = 0; di2 < rows.length; di2++) {
@@ -988,7 +988,12 @@
       } catch (e) {}
       return null;
     }
-    function bkF2(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+    function bkF2(n) {
+      var v = Number(n);
+      if (!isFinite(v)) return '';
+      var r = Math.round(v * 100) / 100;
+      return (Math.abs(r - Math.round(r)) < 1e-9) ? String(Math.round(r)) : r.toFixed(2);
+    }
     function bkDiffNotes() {
       var rows = ov.querySelectorAll('.bkNiRow');
       var counts = {};
@@ -1462,7 +1467,21 @@
       renderPanel();
     };
     function bkNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
-    function bkFmt(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+    /* العرض بس: الرقم الصحيح بيتكتب من غير كسور (205 مش 205.00)، والكسر الحقيقي بيفضل زي ما هو */
+    function bkDisp(v) {
+      var s = String(v == null ? '' : v).trim();
+      if (!s) return '';
+      var n = Number(arDigits(s).replace(/[^0-9.\-]/g, ''));
+      if (!isFinite(n)) return s;
+      var r = Math.round(n * 100) / 100;
+      return (Math.abs(r - Math.round(r)) < 1e-9) ? String(Math.round(r)) : s;
+    }
+    function bkFmt(n) {
+      var v = Number(n);
+      if (!isFinite(v)) return '';
+      var r = Math.round(v * 100) / 100;
+      return (Math.abs(r - Math.round(r)) < 1e-9) ? String(Math.round(r)) : r.toFixed(2);
+    }
     function bkTotRecalc() {
       var T = document.getElementById('bkTotTotal'), D = document.getElementById('bkTotDisc'),
           N = document.getElementById('bkTotNet'), P = document.getElementById('bkTotPaid'), R = document.getElementById('bkTotRest');
