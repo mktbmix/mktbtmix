@@ -13,6 +13,7 @@
     s = s.replace(/(^|\s)(بلاس|بلص)(?=\s|$)/g, '$1بلس');
     s = s.replace(/رياضيات|رياضه|رياضة|ماث|ماس/g, 'حساب');
     s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
+    s = s.replace(/bit\s*by\s*bit|bitbybit|\bbit\b/gi, 'بت');
     s = s.replace(/لافي\s*الكتب\s*رو[ويى]/g, 'لافي').replace(/لافى\s*الكتب\s*رو[ويى]/g, 'لافي');
     return s;
   }
