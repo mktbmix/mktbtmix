@@ -300,7 +300,7 @@ function doPost(e) {
     if (!body.secret || body.secret !== props_().getProperty('SECRET')) return out({ ok: false, error: 'secret' });
     if (String(body.op || 'uploadPrint') === 'order') return saveOrder_(body, out);
     if (!body.data) return out({ ok: false, error: 'no-data' });
-    if (!allowed_('order')) return out({ ok: false, error: 'orders-limit' });
+    if (!allowed_('print')) return out({ ok: false, error: 'daily-limit' });
     var bytes = Utilities.base64Decode(String(body.data));
     if (bytes.length > MAX_BYTES) return out({ ok: false, error: 'too-big' });
     var name = String(body.name || 'طلب-طباعة.pdf').replace(/[\\\/:*?"<>|]/g, '-').slice(0, 90);
