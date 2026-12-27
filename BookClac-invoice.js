@@ -391,17 +391,17 @@
     '.bkNiX{margin-inline-start:auto;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #cbd5e1;color:#64748b;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
     '.bkNiSub{font-size:12px;color:#475569;font-weight:700;margin-top:5px;line-height:1.7}' +
     '.bkNiBody{padding:12px 11px;max-height:none;flex:1 1 auto;min-height:0;overflow:auto;background:#dde3eb}' +
-    '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:8px;padding:3px 5px;margin-bottom:5px;display:grid;grid-template-columns:repeat(101,minmax(0,1fr));position:relative;gap:2px 3px;align-items:center;align-content:start;font-size:10px;max-width:100%;overflow:hidden}' +
+    '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:8px;padding:3px 5px;margin-bottom:5px;display:grid;grid-template-columns:repeat(101,minmax(0,1fr));position:relative;gap:2px 2px;align-items:center;align-content:start;font-size:10px;max-width:100%;overflow:hidden}' +
     '.bkNiRow:hover{border-color:#10b981}' +
     '.bkNiRow .bkNiHead{display:contents}' +
     '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
     '.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/35;display:flex;align-items:center;gap:3px}' +
-    '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:33/64;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
+    '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:35/63;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
     '.bkNiRow .bkNiDiscLbl{font-size:8.5px;font-weight:900;color:#475569;white-space:nowrap}' +
     '.bkNiRow .bkNiDiscIn{width:42px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-family:inherit;font-weight:900;font-size:10.5px;text-align:center;padding:1px 2px;height:20px}' +
     '.bkNiRow .bkNiCodeLbl{font-size:8px}' +
     '.bkNiRow .bkNiCodeIn{width:66px;padding:2px 4px;font-size:10px}' +
-    '.bkNiRow .bkNiTot{grid-row:1;grid-column:64/101;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
+    '.bkNiRow .bkNiTot{grid-row:1;grid-column:40/95;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
     '.bkNiRow .bkNiDel{position:absolute;top:4px;left:4px;grid-row:auto;grid-column:auto;justify-self:auto;padding:1px 6px;font-size:10px;z-index:3}' +
     '.bkNiRow .bkNiName{grid-row:2;grid-column:1/47;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}' +
     '.bkNiRow .bkNiCombos{display:contents}' +
