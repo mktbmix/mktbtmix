@@ -136,7 +136,14 @@ function doGet(e) {
   }
   try {
     if (!p.secret || p.secret !== props_().getProperty('SECRET')) return out({ ok: false, error: 'secret' });
-    if (String(p.op || '') !== 'listOrders') return out({ ok: false, error: 'op' });
+    var op = String(p.op || '');
+    if (op === 'clearTemp') {
+      var itc = tempFolder_().getFiles();
+      var n = 0, names = [];
+      while (itc.hasNext()) { var fc = itc.next(); names.push(fc.getName()); fc.setTrashed(true); n++; }
+      return out({ ok: true, trashed: n, names: names });
+    }
+    if (op !== 'listOrders') return out({ ok: false, error: 'op' });
     var it = tempFolder_().getFiles();
     var orders = [], files = [];
     while (it.hasNext()) {
