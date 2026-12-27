@@ -6,7 +6,7 @@
 
   var STOP = { 'من': 1, 'في': 1, 'على': 1, 'الى': 1, 'الي': 1, 'او': 1, 'و': 1, 'مع': 1, 'the': 1, 'of': 1 };
   /* كلمات مش أسماء: بتتولد لما خانة فاضية في الشيت، مش اسم صنف */
-  var PLACEHOLDER = { 'غير محدد': 1, 'غيرمحدد': 1, 'عام': 1, 'اخري': 1, 'بدون': 1, 'ناقص الاسم': 1 };
+  var PLACEHOLDER = { 'غير محدد': 1, 'غيرمحدد': 1, 'عام': 1, 'اخري': 1, 'أخرى': 1, 'اخرى': 1, 'بدون': 1, 'ناقص الاسم': 1 };
 
   function str(v) { return String(v == null ? '' : v); }
 
@@ -102,7 +102,10 @@
   function composeName(item) {
     if (!item) return '';
     /* الصف في اسم العميل = الاسم الكامل اللي صفحة العميل بتجمّع بيه (grade2) — مش الكود (ب1/كج1) */
-    var gradeFull = cleanName(item && (item.grade2 || item.gradeName || '')) || cleanName(gradeOf(item));
+    /* الصف من عمود «لقب العمود» في الشيت زي ما هو؛ ولو فاضي أو «أخرى» نرجع لكود الصف */
+    var g2raw = String((item && (item.grade2 || item.gradeName)) || '').trim();
+    var g2clean = cleanName(g2raw);
+    var gradeFull = (g2clean && !isPlaceholderWord(g2clean)) ? g2clean : cleanName(gradeOf(item));
     var parts = [publisherOf(item), subjectOf(item), gradeFull].map(function (p) { return cleanName(p); })
       .filter(function (t) { return t && !isPlaceholderWord(t); });
     /* لازم التلاتة كاملين — أي جزء ناقص معناها اسم ناقص، فنرجع لاسم الشيت المنظّف */
