@@ -25,7 +25,8 @@
  */
 
 var MAX_BYTES = 40 * 1024 * 1024;
-var MAX_PER_DAY = 40;
+var MAX_PER_DAY = 40;            /* ملفات الطباعة المرفوعة في اليوم */
+var MAX_ORDERS_PER_DAY = 200;    /* سجلات الطلبات — عدّاد منفصل عشان الطلبات ما تتوقفش بسبب ملفات الطباعة */
 var TEMP_FOLDER_NAME = 'temp';
 var DEFAULT_SECRET = 'b599b962c0155b053070a0e5f6e7f186d0074b41'; /* نفس القيمة اللي في print.html و services-students.html */
 var TZ = 'Africa/Cairo';
@@ -83,13 +84,26 @@ function setup() {
 
 function dayKey_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
 
-function allowed_() {
+function allowed_(kind) {
   var p = props_();
-  var key = 'COUNT_' + dayKey_();
+  var isOrder = (kind === 'order');
+  var key = (isOrder ? 'ORD_' : 'COUNT_') + dayKey_();
+  var cap = isOrder ? MAX_ORDERS_PER_DAY : MAX_PER_DAY;
   var n = Number(p.getProperty(key) || 0);
-  if (n >= MAX_PER_DAY) return false;
+  if (n >= cap) return false;
   p.setProperty(key, String(n + 1));
   return true;
+}
+
+/* أرقام العدّادات النهاردة (من غير ما تزوّد) — للتشخيص */
+function counters_() {
+  var p = props_(), d = dayKey_();
+  return {
+    prints: Number(p.getProperty('COUNT_' + d) || 0),
+    printsMax: MAX_PER_DAY,
+    orders: Number(p.getProperty('ORD_' + d) || 0),
+    ordersMax: MAX_ORDERS_PER_DAY
+  };
 }
 
 /* قايمة معرّفات الملفات اللي في سلة المهملات.
@@ -160,7 +174,7 @@ function hardDelete_(id) {
 /* طلب خدمة من صفحة خدمات الطلاب: يتخزن JSON في temp (خاص) + إيميل للمكتبة */
 function saveOrder_(body, out) {
   if (!body.data) return out({ ok: false, error: 'no-data' });
-  if (!allowed_()) return out({ ok: false, error: 'daily-limit' });
+  if (!allowed_('order')) return out({ ok: false, error: 'orders-limit' });
   var json = Utilities.newBlob(Utilities.base64Decode(String(body.data))).getDataAsString('UTF-8');
   var o;
   try { o = JSON.parse(json); } catch (err) { return out({ ok: false, error: 'bad-json' }); }
@@ -217,7 +231,7 @@ function doGet(e) {
       });
       var itn = tempFolder_().getFiles(), cnt = 0;
       while (itn.hasNext()) { itn.next(); cnt++; }
-      return out({ ok: true, triggers: trs, tempCount: cnt, folder: tempFolder_().getId(), build: 'v6-trash' });
+      return out({ ok: true, triggers: trs, tempCount: cnt, folder: tempFolder_().getId(), counters: counters_(), build: 'v7-counters' });
     }
     if (op === 'clearTemp') {
       var itc = tempFolder_().getFiles();
@@ -237,7 +251,7 @@ function doGet(e) {
     }
     if (op === 'trashInfo') {
       var ti = trashIds_(500);
-      return out({ ok: true, count: ti.ids.length, via: ti.via, err: ti.err || '', build: 'v6-trash' });
+      return out({ ok: true, count: ti.ids.length, via: ti.via, err: ti.err || '', build: 'v7-counters' });
     }
     if (op === 'emptyTrash') {
       var ei = trashIds_(200);
@@ -252,7 +266,7 @@ function doGet(e) {
         }
       }
       var after = trashIds_(500);
-      return out({ ok: true, deleted: dN, failed: dBad, remaining: after.count, errors: dErrs, build: 'v6-trash' });
+      return out({ ok: true, deleted: dN, failed: dBad, remaining: after.count, errors: dErrs, build: 'v7-counters' });
     }
     if (op !== 'listOrders') return out({ ok: false, error: 'op' });
     var it = tempFolder_().getFiles();
@@ -271,7 +285,7 @@ function doGet(e) {
       }
     }
     orders.sort(function (a, b) { return a.created < b.created ? 1 : -1; });
-    return out({ ok: true, orders: orders, files: files, build: 'v6-trash' });
+    return out({ ok: true, orders: orders, files: files, build: 'v7-counters' });
   } catch (err) {
     return out({ ok: false, error: String(err) });
   }
@@ -286,7 +300,7 @@ function doPost(e) {
     if (!body.secret || body.secret !== props_().getProperty('SECRET')) return out({ ok: false, error: 'secret' });
     if (String(body.op || 'uploadPrint') === 'order') return saveOrder_(body, out);
     if (!body.data) return out({ ok: false, error: 'no-data' });
-    if (!allowed_()) return out({ ok: false, error: 'daily-limit' });
+    if (!allowed_('order')) return out({ ok: false, error: 'orders-limit' });
     var bytes = Utilities.base64Decode(String(body.data));
     if (bytes.length > MAX_BYTES) return out({ ok: false, error: 'too-big' });
     var name = String(body.name || 'طلب-طباعة.pdf').replace(/[\\\/:*?"<>|]/g, '-').slice(0, 90);

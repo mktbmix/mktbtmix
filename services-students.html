@@ -148,6 +148,10 @@ body.nomic .ibox input,body.nomic .ibox textarea{padding-inline-end:14px;}
 .send:hover{filter:brightness(1.04);}
 .send svg{width:21px;height:21px;flex:0 0 auto;}
 .foot{margin-top:10px;color:#94a3b8;font-size:12.5px;line-height:1.7;text-align:center;}
+.order-warn{margin-top:12px;background:#fef2f2;border:1.5px solid #dc2626;border-radius:12px;padding:11px 13px;color:#991b1b;font-size:12.5px;line-height:1.85;font-weight:700;text-align:center;}
+.order-warn b{display:block;font-size:13.5px;margin-bottom:3px;}
+.order-warn .ow-why{color:#b91c1c;font-weight:900;}
+.order-warn .ow-try{display:inline-block;margin-top:8px;border:1.5px solid #dc2626;background:#fff;color:#b91c1c;border-radius:999px;padding:6px 14px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:900;cursor:pointer;}
 
 /* توست */
 .sf-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#0f172a;color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:600;padding:11px 18px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.3);z-index:99999;max-width:88vw;text-align:center;opacity:1;transition:opacity .35s,transform .35s;}
@@ -294,6 +298,7 @@ body{padding-top:34px;}
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.13h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.19-.31a8.18 8.18 0 0 1-1.26-4.36c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.24-8.23 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.4-.12-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.44.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.44-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.42h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.43 1.03 2.6.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.47-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.11-.23-.17-.48-.29z"/></svg>
   </button>
   <p class="foot">هنراجع الطلب ونتواصل معاك على الواتس لتأكيد السعر وميعاد الاستلام.</p>
+  <div class="order-warn" id="orderWarn" hidden></div>
 </div>
 
 <div id="ordersPanel" hidden>
@@ -1377,9 +1382,41 @@ body{padding-top:34px;}
     var d = new Date(), z = function(n){ return (n < 10 ? '0' : '') + n; };
     return z(d.getDate()) + '-' + z(d.getMonth() + 1) + '-' + z(d.getHours()) + z(d.getMinutes()) + '-' + z(d.getSeconds());
   }
+  function orderErrAr(code){
+    var c = String(code || '').toLowerCase();
+    if(c === 'orders-limit') return 'تعدى حد الطلبات اليومي';
+    if(c === 'daily-limit') return 'تعدى حد الرفع اليومي';
+    if(c === 'too-big') return 'الملف أكبر من الحد المسموح';
+    if(c === 'no-data') return 'بيانات الطلب ناقصة';
+    if(c === 'bad-json') return 'بيانات الطلب مش مقروءة';
+    if(c === 'secret') return 'إعداد الاتصال بالسكربت مش مظبوط';
+    if(c === 'net' || c === 'network' || c === 'failed' || c === 'timeout' || c === 'empty') return 'مشكلة في الاتصال';
+    if(c === 'no-endpoint') return 'رابط التسجيل مش متظبط';
+    if(c === 'read') return 'الملف مش مقروء';
+    return 'خطأ غير متوقع (' + (code || 'unknown') + ')';
+  }
+
+  var orderQueue = null;
+  function orderWarn(show, reason, code){
+    var box = document.getElementById('orderWarn');
+    if(!box) return;
+    if(!show){ box.hidden = true; box.textContent = ''; box.removeAttribute('data-code'); return; }
+    box.innerHTML = '';
+    var b = document.createElement('b'); b.textContent = '⚠️ الطلب مااتسجلش عند المكتبة';
+    var why = document.createElement('div'); why.className = 'ow-why'; why.textContent = 'السبب: ' + reason;
+    var todo = document.createElement('div'); todo.textContent = 'ابعت التفاصيل على واتساب في نفس المحادثة عشان المكتبة تستلمها.';
+    var again = document.createElement('button'); again.type = 'button'; again.className = 'ow-try'; again.textContent = '🔄 جرّب التسجيل تاني';
+    again.addEventListener('click', function(){ if(orderQueue) deliverOrder(orderQueue); });
+    box.appendChild(b); box.appendChild(why); box.appendChild(todo); box.appendChild(again);
+    box.setAttribute('data-code', String(code || ''));
+    box.hidden = false;
+  }
+
   function deliverOrder(order){
     if(!ORDER_UPLOAD) return;
-    try{
+    orderQueue = order;
+    orderWarn(false);
+    function attempt(n){
       var form = new FormData();
       form.set('secret', ORDER_SECRET);
       form.set('op', 'order');
@@ -1388,9 +1425,20 @@ body{padding-top:34px;}
       form.set('data', b64utf8(JSON.stringify(order, null, 1)));
       fetch(ORDER_UPLOAD, { method: 'POST', body: form })
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(!j || !j.ok) console.warn('order-copy', j); })
-        .catch(function(e){ console.warn('order-copy failed', e); });
-    }catch(e){ console.warn('order-copy error', e); }
+        .then(function(j){
+          if(j && j.ok){ orderWarn(false); return; }
+          var code = (j && j.error) || 'unknown';
+          console.warn('order-copy', code, j);
+          if(n < 2){ setTimeout(function(){ attempt(n + 1); }, 900); return; }
+          orderWarn(true, orderErrAr(code), code);
+        })
+        .catch(function(e){
+          console.warn('order-copy failed', e);
+          if(n < 2){ setTimeout(function(){ attempt(n + 1); }, 900); return; }
+          orderWarn(true, orderErrAr('net'), 'net');
+        });
+    }
+    attempt(1);
   }
 
   function send(){
