@@ -395,13 +395,13 @@
     '.bkNiRow:hover{border-color:#10b981}' +
     '.bkNiRow .bkNiHead{display:contents}' +
     '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
-    '.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/34;display:flex;align-items:center;gap:3px}' +
-    '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:34/69;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
+    '.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/27;display:flex;align-items:center;gap:3px}' +
+    '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:27/58;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
     '.bkNiRow .bkNiDiscLbl{font-size:8.5px;font-weight:900;color:#475569;white-space:nowrap}' +
     '.bkNiRow .bkNiDiscIn{width:42px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-family:inherit;font-weight:900;font-size:10.5px;text-align:center;padding:1px 2px;height:20px}' +
     '.bkNiRow .bkNiCodeLbl{font-size:8px}' +
     '.bkNiRow .bkNiCodeIn{width:66px;padding:2px 4px;font-size:10px}' +
-    '.bkNiRow .bkNiTot{grid-row:1;grid-column:70/97;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
+    '.bkNiRow .bkNiTot{grid-row:1;grid-column:58/85;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
     '.bkNiRow .bkNiDel{position:absolute;top:4px;left:4px;grid-row:auto;grid-column:auto;justify-self:auto;padding:1px 6px;font-size:10px;z-index:3}' +
     '.bkNiRow .bkNiName{grid-row:2;grid-column:1/47;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}' +
     '.bkNiRow .bkNiCombos{display:contents}' +
@@ -435,6 +435,7 @@
     '.bkNiRow .bkLinkArea button{border:1px solid #7f1d1d;background:#fff;color:#7f1d1d;border-radius:7px;font-family:inherit;font-weight:900;font-size:9px;padding:2px 7px;cursor:pointer}' +
     '.bkNiRow .bkLinkArea select{width:100%;box-sizing:border-box;font-family:inherit;font-weight:900;font-size:9.5px;padding:2px;border:1.5px solid #7f1d1d;border-radius:7px;color:#7f1d1d}' +
     '.bkNiRow b{font-size:7.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:400;color:#64748b;display:block}' +
+    '.bkNiRow .bkNiPrices .bkNiP b{overflow:visible;text-overflow:clip}' +
     '.bkNiRow input,.bkNiRow select{width:100%;box-sizing:border-box;padding:1px 2px;font-size:9.5px;min-width:0;height:24px;text-align:center;font-weight:900;font-family:inherit}' +
     '#bkNiOv .bkNiBody{max-height:none !important;overflow:auto !important;flex:1 1 auto !important;min-height:0 !important}' +
     '#bkNiOv #bkNiImgBody{min-height:160px}' +
@@ -1707,8 +1708,8 @@
         try { dv = bkNum(localStorage.getItem('bkAdminDisc') || '2'); } catch (e) { dv = 2; }
         d.value = bkFmt(bkNum(document.getElementById('bkTotTotal') ? document.getElementById('bkTotTotal').value : 0) * dv / 100);
       }
-      if (p && !p.value) p.value = '0.00';
-      var pvEl = document.getElementById('bkTotPrev'); if (pvEl && !pvEl.value) pvEl.value = '0.00';
+      if (p && !p.value) p.value = '0';
+      var pvEl = document.getElementById('bkTotPrev'); if (pvEl && !pvEl.value) pvEl.value = '0';
       bkTotRecalc();
       [t, d, p, document.getElementById('bkTotPrev')].forEach(function (el) { if (el) { el.addEventListener('input', bkTotRecalc); el.addEventListener('change', bkTotRecalc); } });
       if (t) { t.addEventListener('input', function () { NV.totManual = true; }); }
