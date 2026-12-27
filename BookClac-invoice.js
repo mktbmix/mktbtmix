@@ -923,6 +923,27 @@
          بنرجّعه لمكانه بس لما يكون عدّى الكارت الأول فعلًا */
       var nb2 = document.querySelector('#bkNiOv .bkNiBody');
       if (nb2) nb2.scrollTop = (prevScroll > 60 ? prevScroll : 0);
+      /* ضمان إن الكارت الأول يبان من أوله: بنعيد التصفير بعد ما المتصفح يخلص تخطيط،
+         لأن التركيز/الخطوط/الصورة ممكن يزحزحوا السكرول بعد السطر اللي فوق */
+      (function () {
+        var pinTop = function () {
+          var b = document.querySelector('#bkNiOv .bkNiBody');
+          if (!b) return;
+          if (prevScroll > 60) {
+            /* المستخدم كان نازل: نضمن بس إن الكارت الأول مش مقصوص من فوق */
+            var fr0 = b.querySelector('.bkNiRow');
+            if (fr0) {
+              var bt = b.getBoundingClientRect().top, rt = fr0.getBoundingClientRect().top;
+              if (rt < bt) b.scrollTop = Math.max(0, b.scrollTop - (bt - rt));
+            }
+          } else {
+            b.scrollTop = 0;
+          }
+        };
+        try { requestAnimationFrame(pinTop); } catch (eR) { setTimeout(pinTop, 0); }
+        setTimeout(pinTop, 120);
+        setTimeout(pinTop, 420);
+      })();
       if (prevImgOpen) setTimeout(function () {
         var p0 = imgPane(); if (!p0) return;
         p0.style.display = '';
@@ -1380,8 +1401,8 @@
           var v = String(x || '').trim();
           return v && !(BMx && BMx.isPlaceholderWord(v));   /* «غير محدد / عام» مش اسم صنف */
         });
-        /* الاسم اللي جاي من الفاتورة مايتغيّرش من الكومبو — بيتخزن زي ما هو عشان يطابق الفواتير الجاية */
-        if (parts.length && !r.fromInvoice && !r.needPick) r.name = parts.join(' ');
+        /* الاسم في خانة «اسم الصنف كما جاء في الفاتورة» ثابت زي ما هو في فاتورة المورد —
+           مش بيتغيّر مع القوائم التلاتة (القوائم بتتخزن في pubName/subjName/gradeName بس) */
         bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true });
         return;
       }
