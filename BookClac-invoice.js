@@ -550,6 +550,10 @@
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{direction:ltr !important;font-size:9px !important;padding:1px 1px !important}' +
     /* سطر 4: الملاحظات */
     '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4 !important;grid-column:1/101 !important;min-width:0 !important}' +
+    /* سطر الملاحظات: بيبدأ من أول السطر على اليمين، على عرض السطر كله */
+    '#bkNiOv .bkNiRow .bkNoteRow{display:flex !important;flex-wrap:wrap !important;align-items:center !important;justify-content:flex-start !important;gap:2px 6px !important;width:100% !important;max-width:100% !important;direction:rtl !important;text-align:right !important;box-sizing:border-box !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiff{flex:1 1 100% !important;min-width:0 !important;max-width:100% !important;text-align:right !important;direction:rtl !important;white-space:normal !important;overflow:visible !important;margin:0 !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffLine{margin-inline-start:0 !important;justify-content:flex-start !important;width:100% !important;max-width:100% !important}' +
     /* عناوين القوائم بنفس ستايل عناوين الأسعار بالظبط (نفس المقاس واللون والسنترة) — بس اتضافت فوق التلات قوائم */
     '#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap{display:block !important;width:auto !important;min-width:0 !important;align-self:stretch !important;margin:0 0 2px !important;padding:0 1px !important;font-size:8.5px !important;font-weight:400 !important;color:#64748b !important;text-align:center !important;line-height:1.15 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:8.5px !important;font-weight:400 !important;color:#64748b !important;text-align:center !important;line-height:1.15 !important;margin:0 0 2px !important;white-space:nowrap !important}' +
