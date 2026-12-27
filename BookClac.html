@@ -7117,7 +7117,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=33';
+    sc.src = 'BookClac-invoice.js?v=34';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -8239,16 +8239,40 @@ mktbPaintBadge();
 
   var BASE_HEADERS = ['كود الصنف', 'لقب العمود', 'بيان الأصناف', 'بعد الخصم', 'دار نشر', 'مادة', 'الصف الدراسي', 'خصم الناشر', 'سعر الشراء', 'سعر الغلاف', 'فرق صورة الفاتورة'];
   /* أعمدة الفواتير في شيت الأصناف: بنعرفها من صف العناوين — أي عمود عنوانه مش من عناوين الأصناف الأساسية */
-  function invoiceColumnLetters(xml, keep) {
+  function invoiceColumnLetters(xml, keep, shared) {
     var row1 = xml.match(/<row\b[^>]*\br="1"[^>]*>([\s\S]*?)<\/row>/);
     if (!row1) return [];
     var letters = [];
-    row1[1].replace(/<c\b[^>]*\br="([A-Z]+)1"[^>]*>([\s\S]*?)<\/c>/g, function (t, col, inner) {
-      var txt = ((inner.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1] || '').replace(/&amp;/g, '&').trim();
-      if (keep.indexOf(txt) === -1) letters.push(col);
+    row1[1].replace(/<c\b([^>]*)>([\s\S]*?)<\/c>/g, function (t, attrs, inner) {
+      var col = (attrs.match(/\br="([A-Z]+)1"/) || [])[1];
+      if (!col) return t;
+      var txt = '';
+      if (/t="s"/.test(attrs)) {
+        var idx = Number(((inner.match(/<v>([\s\S]*?)<\/v>/) || [])[1] || '-1'));
+        txt = (shared && shared[idx] != null) ? String(shared[idx]) : '';
+      } else {
+        txt = ((inner.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1] || '');
+      }
+      txt = txt.replace(/&amp;/g, '&').trim();
+      /* عمود فاتورة = عنوانه موجود ومش من عناوين الأصناف الأساسية */
+      if (txt && keep.indexOf(txt) === -1) letters.push(col);
       return t;
     });
     return letters;
+  }
+  /* نصوص الخلايا المشتركة (sharedStrings) — عناوين الأكسيل بتتخزن أرقام هنا مش نص */
+  async function sharedStringsOf(zip) {
+    var f = zip.file('xl/sharedStrings.xml');
+    if (!f) return [];
+    var xml = await f.async('string');
+    var out = [];
+    xml.replace(/<si>([\s\S]*?)<\/si>/g, function (t, inner) {
+      var txt = '';
+      inner.replace(/<t[^>]*>([\s\S]*?)<\/t>/g, function (tt, v) { txt += v; return tt; });
+      out.push(txt.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+      return t;
+    });
+    return out;
   }
   /* تفضية خلايا أعمدة معينة من صف معين (من غير ما نشيل الصفوف ولا العناوين) */
   function clearCellsInColumns(xml, letters, minRow) {
@@ -8263,8 +8287,8 @@ mktbPaintBadge();
     return { xml: out, count: n };
   }
   /* حذف أعمدة الفواتير بالكامل (عناوين + بيانات) من الشيت الرئيسي */
-  function dropInvoiceColumns(xml, keep) {
-    var letters = invoiceColumnLetters(xml, keep);
+  function dropInvoiceColumns(xml, keep, shared) {
+    var letters = invoiceColumnLetters(xml, keep, shared);
     if (!letters.length) return { xml: xml, cols: [] };
     var res = clearCellsInColumns(xml, letters, 1);
     var out = res.xml;
@@ -8281,6 +8305,7 @@ mktbPaintBadge();
   try { window.__bkDropInvoiceColumns = dropInvoiceColumns; } catch (eDIC) {}
   try { window.__bkClearCellsInColumns = clearCellsInColumns; } catch (eCIC) {}
   try { window.__bkInvoiceColumnLetters = invoiceColumnLetters; } catch (eICL) {}
+  try { window.__bkSharedStringsOf = sharedStringsOf; } catch (eSSO) {}
 
   /* شيل شيتات اتولدت من الفواتير (اسمها يبدأ بـ«شراء») من ملف الأكسيل:
      الملف نفسه + مرجعه في workbook.xml + الـ relationship + الـ content-type */
@@ -8371,6 +8396,7 @@ mktbPaintBadge();
       if (!window.JSZip) throw new Error('مكتبة الضغط مش متاحة');
       var zip = await JSZip.loadAsync(buf);
       var map = await sheetPathMap(zip);
+      var shared = await sharedStringsOf(zip);
       var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات', 'الإجماليات'];
       for (var i = 0; i < targets.length; i++) {
         var nm = targets[i], pth = map[nm];
@@ -8381,7 +8407,7 @@ mktbPaintBadge();
         if (doBase) {
           if (nm === 'الورقة1') {
             /* الأصناف بتفضل — بنفضّي بيانات الفواتير بس (أعمدة الكميات/الأسعار/الفرق) */
-            var ltrs = invoiceColumnLetters(xml, BASE_HEADERS);
+            var ltrs = invoiceColumnLetters(xml, BASE_HEADERS, shared);
             var cc = clearCellsInColumns(xml, ltrs, 2);
             xml = cc.xml; cleared += cc.count;
           } else if (nm === 'ملخص الفواتير') {
@@ -8393,7 +8419,7 @@ mktbPaintBadge();
           }
         }
         if (doInvCols && nm === 'الورقة1') {
-          var dc = dropInvoiceColumns(xml, BASE_HEADERS);
+          var dc = dropInvoiceColumns(xml, BASE_HEADERS, shared);
           xml = dc.xml; colsGone += dc.cols.length;
         }
         zip.file(pth, xml);
