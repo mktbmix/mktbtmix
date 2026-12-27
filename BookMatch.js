@@ -14,9 +14,9 @@
   function syn(s) {
     s = s.replace(/(^|\s)(القمه|قمه)(?=\s|$)/g, '$1توب');
     s = s.replace(/(^|\s)(بلاس|بلص)(?=\s|$)/g, '$1بلس');
-    s = s.replace(/رياضيات|رياضه|رياضة|ماث|ماس/g, 'حساب');
+    s = s.replace(/رياضيات|رياضه|رياضة/g, 'حساب');   /* ماث/ماس اتشالوا: بيفضلوا زي ما هم */
     s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
-    s = s.replace(/bit\s*by\s*bit|bitbybit|\bbit\b/gi, 'بت');
+    s = s.replace(/bit\s*by\s*bit|bitbybit|\bbit\b|بنت/gi, 'بت');
     s = s.replace(/(^|\s)(جيم|gem)(?=\s|$)/gi, '$1انجليزي');
     s = s.replace(/\benglish\b|\beng\b/gi, 'انجليزي');
     var _t = s.split(/\s+/), _seen = {}, _o = [];
