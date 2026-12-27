@@ -118,6 +118,10 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 .total{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#0f172a;color:#fff;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:700;margin-bottom:12px;}
 .total span{font-size:13px;font-weight:600;opacity:.85;}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+.wa-pair{display:flex;align-items:center;gap:8px;flex:1 1 100%;min-width:0;flex-wrap:wrap;}
+.wa-pair input{flex:1 1 140px;min-width:0;padding:12px 11px;border:1.5px solid #cbd5e1;border-radius:12px;font-family:inherit;font-size:14px;background:#fff;color:#0f172a;direction:ltr;text-align:left;}
+.wa-pair input:focus{outline:none;border-color:#0f766e;}
+.wa-pair .btn{flex:1 1 190px;min-width:0;}
 .btn{flex:1;min-width:170px;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700;font-family:inherit;color:#fff;cursor:pointer;transition:.2s;}
 .btn.primary{background:#059669;}
 .btn.primary:hover{background:#047857;}
@@ -461,10 +465,6 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <section class="sec" id="secSend">
   <h2><span class="n">5</span> إرسال أو تحميل الملف الجاهز للطباعة</h2>
 <div class="mergenote" id="mergeNote" hidden>كل الملفات اندمجت في ملف واحد للإرسال، والمكتبة هتسلمك كل ملف لوحده عادي. ودا اوبشن سحري لمنع الأخطاء.</div>
-<div class="fblink" id="waPhoneWrap">
-  <label for="waPhone">رقم الموبايل (واتساب) — اختياري</label>
-  <input type="tel" id="waPhone" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:left">
-</div>
 <div class="fblink" id="fbLinkWrap">
   <label for="fbLink">رابط صور فيسبوك (اختياري)</label>
   <input type="url" id="fbLink" name="fbposturl" inputmode="url" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" placeholder="https://www.facebook.com/share/p/...">
@@ -473,7 +473,10 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <div class="actions">
   <button class="btn primary" id="btnDl">⬇️ تنزيل PDF</button>
   <button class="btn dark" id="btnOpen">🖨️ فتح وطباعة</button>
-  <button class="btn wa" id="btnWa">📤 ابعت الملف على واتساب</button>
+  <div class="wa-pair">
+    <input type="tel" id="waPhone" inputmode="tel" autocomplete="off" placeholder="رقم الموبايل (واتساب) — اختياري" dir="ltr" aria-label="رقم الموبايل (واتساب)">
+    <button class="btn wa" id="btnWa">📤 ابعت الملف على واتساب</button>
+  </div>
 </div>
 <div class="bar" id="barWa"><i></i></div>
 <!--printseq-start-->
