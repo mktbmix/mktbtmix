@@ -443,11 +443,6 @@
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-row:3;grid-column:83/101}' +
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) b{grid-row:2;grid-column:91/101}' +
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) input{grid-row:3;grid-column:91/101}' +
-    /* صف الأسعار: ثلاث خانات بعرض متساوي على أي شاشة — الرقم بيفضل كامل ومش بيتقص */
-    '.bkNiRow .bkNiPrices{display:flex !important;grid-row:2/4 !important;grid-column:38/101 !important;gap:4px !important;align-items:flex-end !important}' +
-    '.bkNiRow .bkNiPrices .bkNiP{display:flex !important;flex-direction:column !important;flex:1 1 0 !important;min-width:0 !important;grid-row:auto !important;grid-column:auto !important}' +
-    '.bkNiRow .bkNiPrices .bkNiP b{display:block !important;grid-row:auto !important;grid-column:auto !important;margin-bottom:2px !important}' +
-    '.bkNiRow .bkNiPrices .bkNiP input{display:block !important;width:100% !important;box-sizing:border-box !important;grid-row:auto !important;grid-column:auto !important;direction:ltr !important;font-size:9px !important;padding:1px 1px !important;letter-spacing:-0.1px !important}' +
     '.bkNiRow .bkNiDiff{grid-row:4;font-size:9px;font-weight:900;color:#7f1d1d;line-height:1.45;display:none}' +
     '.bkNiRow .bkDN{grid-column:1/53}' +
     '.bkNiRow .bkDP{grid-column:53/72}' +
@@ -503,76 +498,28 @@
     // /* عناوين أسعار البند تبان كاملة من غير قص */
     // '.bkNiRow .bkNiPrices .bkNiP b{overflow:visible !important;white-space:nowrap !important;}' +
     /* شاشة الكمبيوتر: نافذة الفاتورة بتوسع والبنود بتترتب في أعمدة عشان تملأ المساحة */
-  var CSS_DESK = '@media (min-width:1100px){#bkNiBox{max-width:min(1400px,calc(100vw - 36px)) !important;}#bkNiOv .bkNiBody{max-height:none !important;}#bkNiOv .bkNiBody:has(#bkNiImgPane[style*="none"]){display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody:not(:has(#bkNiImgPane[style*="none"])){display:grid !important;grid-template-columns:1fr !important;grid-template-rows:auto !important;grid-auto-rows:minmax(min-content,1fr) !important;gap:6px !important;align-content:stretch !important;}#bkNiOv #bkNiImgPane{grid-row:1 !important;}#bkNiOv #bkNiImgBody{min-height:200px !important;}#bkNiOv #bkNiImgPane{height:auto !important;flex:0 0 auto !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}' +
-    '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{max-height:none !important;}#bkNiOv .bkNiBody:has(#bkNiImgPane[style*="none"]){display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody:not(:has(#bkNiImgPane[style*="none"])){display:grid !important;grid-template-columns:1fr !important;grid-template-rows:auto !important;grid-auto-rows:minmax(min-content,1fr) !important;gap:6px !important;align-content:stretch !important;}#bkNiOv #bkNiImgPane{grid-row:1 !important;}#bkNiOv #bkNiImgBody{min-height:200px !important;}#bkNiOv #bkNiImgPane{height:auto !important;flex:0 0 auto !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}'
+  var CSS_DESK = ''
     // '#bkNewInvBtn{border:0;border-radius:11px;background:#0f172a;color:#fff;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 10px;cursor:pointer;margin-inline-start:auto;box-shadow:0 0 0 3px #fde68a}';
 
   /* شاشة الموبايل الضيقة (أقل من 700px): الأرقام بتتقص من غير ما تبان — الكمية · سعر الناشر · سعر الغلاف
      كل واحد بياخد عرض كافي لـ 7 خانات، والاسم بياخد الباقي. التصميم والترتيب زي ما هما. */
-  var CSS_MOB = '@media (max-width:699px){' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:7px !important;letter-spacing:0 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:9px !important;padding:1px 1px !important;direction:ltr !important}' +
-    '#bkNiOv .bkNiRow .bkNiDiscIn{width:34px !important}' +
-    '}';
+  var CSS_MOB = '';
 
   /* إصلاحات مش تخص ترتيب كارت السطر (الترتيب رجع زي ما كان): صندوق البانل جوه الشاشة + رقم الفرق مرة واحدة */
   var CSS_FIX = '' +
-    '#bkNiOv{align-items:stretch !important;padding:6px !important;overflow:hidden !important}' +
-    '#bkNiBox{height:auto !important;max-height:100% !important;margin:0 auto !important}' +
-    '@supports (height:100dvh){#bkNiBox{max-height:calc(100dvh - 12px) !important}}' +
-    '#bkNiOv .bkNiRow .bkNiDiffChip{display:none !important}' +
-    /* كارت السطر بشكل نسخة الكلاود: 4 سطور — كود · إجمالي · ✕ / الاسم + عناوين الخانات / الدار · المادة · الصف + خصم · العدد · سعر الغلاف · سعر الناشر / الملاحظات */
-    '#bkNiOv .bkNiRow{display:grid !important;grid-template-columns:repeat(101,minmax(0,1fr)) !important;gap:2px 3px !important;padding:3px 5px !important;background:#f8fcf7 !important;border:1px solid #d7dee5 !important;border-radius:8px !important;align-items:center !important;align-content:start !important;max-width:100% !important;box-sizing:border-box !important}' +
-    '#bkNiOv .bkNiRow>*{min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
-    /* سطر 1: كود · إجمالي الفاتورة · ✕ */
-    '#bkNiOv .bkNiRow .bkNiCodeWrap{grid-row:1 !important;grid-column:1/40 !important;display:flex !important;align-items:center !important;gap:3px !important;width:auto !important}' +
-    '#bkNiOv .bkNiRow .bkNiTot{grid-row:1 !important;grid-column:42/88 !important;min-width:0 !important;width:auto !important;text-align:center !important;font-weight:900 !important;color:#065f46 !important;font-size:10.5px !important;white-space:nowrap !important}' +
-    '#bkNiOv .bkNiRow .bkNiDel{position:static !important;grid-row:1 !important;grid-column:90/101 !important;width:100% !important;max-width:100% !important;height:22px !important;padding:0 !important;margin:0 !important;justify-self:stretch !important;box-sizing:border-box !important;border-radius:6px !important;z-index:1 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCodeIn{flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
-    '#bkNiOv .bkNiRow .bkNiCodeLbl{flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}' +
-    /* سطر 2: اسم الصنف على اليمين · عناوين الخانات الأربعة على الشمال */
-    '#bkNiOv .bkNiRow .bkNiNameRow{grid-row:2 !important;grid-column:1/50 !important;display:flex !important;align-items:center !important;gap:4px !important;min-width:0 !important;flex-wrap:nowrap !important}' +
-    '#bkNiOv .bkNiRow .bkNiNameRow .bkNiName{grid-row:auto !important;grid-column:auto !important;flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
-    '#bkNiOv .bkNiRow .bkNiNameRow .bkNiNoMatch{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important;font-size:8px !important;white-space:nowrap !important;overflow:visible !important;text-overflow:clip !important}' +
-    /* الخانات الأربعة من اليمين للشمال: خصم · العدد · سعر الغلاف · سعر الناشر */
-    '#bkNiOv .bkNiRow .bkNiPrices{display:contents !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP{display:contents !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{grid-row:2 !important;display:block !important;margin:0 !important;font-size:7.5px !important;font-weight:400 !important;color:#64748b !important;line-height:1.15 !important;text-align:center !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{grid-row:3 !important;display:block !important;width:100% !important;min-width:0 !important;box-sizing:border-box !important;height:24px !important;font-size:9.5px !important;font-weight:900 !important;text-align:center !important;direction:ltr !important;padding:1px 2px !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-column:86/101 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-column:73/86 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-column:62/73 !important}' +
-    '#bkNiOv .bkNiRow .bkNiDiscWrap{display:contents !important}' +
-    '#bkNiOv .bkNiRow .bkNiDiscLbl{grid-row:2 !important;grid-column:50/62 !important;display:block !important;font-size:7.5px !important;font-weight:400 !important;color:#64748b !important;line-height:1.15 !important;text-align:center !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
-    '#bkNiOv .bkNiRow .bkNiDiscIn{grid-row:3 !important;grid-column:50/62 !important;width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important;height:24px !important;font-size:9.5px !important;font-weight:900 !important;text-align:center !important;padding:1px 2px !important;border:1px solid #cbd5e1 !important;border-radius:5px !important;background:#fff !important;font-family:inherit !important}' +
-    /* سطر 3: الدار · المادة · الصف */
-    '#bkNiOv .bkNiRow .bkNiCombos{display:contents !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*{display:flex !important;flex-direction:column !important;min-width:0 !important;max-width:100% !important;grid-row:3 !important;width:auto !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(1){grid-column:1/17 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(2){grid-column:17/34 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(3){grid-column:34/50 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos select,#bkNiOv .bkNiRow .bkNiCombos b,#bkNiOv .bkNiRow .bkNiPrices input,#bkNiOv .bkNiRow .bkNiPrices b{width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
-    /* سطر 4: الملاحظات */
-    '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4 !important;grid-column:1/101 !important;min-width:0 !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow{display:grid !important;grid-template-columns:minmax(0,1fr) max-content !important;align-items:start !important;column-gap:6px !important;row-gap:2px !important;width:100% !important;max-width:100% !important;direction:rtl !important;text-align:right !important;box-sizing:border-box !important;overflow:visible !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiff{grid-column:1 !important;min-width:0 !important;max-width:100% !important;text-align:right !important;direction:rtl !important;white-space:normal !important;overflow:visible !important;margin:0 !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffLine{grid-column:2 !important;grid-row:1 !important;align-self:start !important;display:none;align-items:center !important;justify-content:flex-start !important;gap:4px !important;margin:0 !important;min-width:0 !important;white-space:nowrap !important;flex-wrap:nowrap !important;overflow:visible !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffLine[style*="inline-flex"]{display:inline-flex !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffP{display:inline-block !important;white-space:nowrap !important;min-width:0 !important;flex:0 0 auto !important;overflow:visible !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow .bkLinkArea{grid-column:1/-1 !important;margin-top:2px !important}' +
-    /* نص التنبيه رمادي عادي، والمثلث لوحده أصفر — الأحمر بيروح على خانة الغلط نفسها */
-    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiff{color:#64748b !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffLine span{color:#64748b !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow .bkNiDiffP{color:#475569 !important;background:#f8fafc !important;border-color:#e2e8f0 !important}' +
-    '#bkNiOv .bkNiRow .bkErr{border-color:#dc2626 !important;background:#fef2f2 !important;box-shadow:0 0 0 1px #fca5a5 !important}' +
-    /* عناوين القوائم بنفس ستايل عناوين الأسعار بالظبط (نفس المقاس واللون والسنترة) */
-    '#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap{display:block !important;width:auto !important;min-width:0 !important;align-self:stretch !important;margin:0 !important;padding:0 1px !important;font-size:7.5px !important;font-weight:400 !important;color:#64748b !important;text-align:center !important;line-height:1.15 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
-    /* على الموبايل الخط أصغر شوية عشان الأرقام تبان كاملة */
-    '@media (max-width:560px){#bkNiOv .bkNiRow .bkNiCombo select{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiPrices .bkNiP input,#bkNiOv .bkNiRow .bkNiDiscIn{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiPrices .bkNiP b,#bkNiOv .bkNiRow .bkNiDiscLbl,#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap{font-size:7px !important}}'
+    '#bkNiOv #bkNiImgBody{min-height:160px}' +
+    '#bkNiOv #bkNiImgPane{flex:0 0 auto !important;max-height:45vh !important}' +
+    '#bkNiOv .bkNiRow .bkNiNameWrap{grid-row:2 !important;grid-column:1/53 !important}' +
+    '#bkNiOv .bkNiRow .bkNiNameWrap .bkNiName{grid-row:auto !important;grid-column:auto !important;flex:1 1 0 !important;min-width:0 !important;width:100% !important}' +
+    '#bkNiOv .bkNiRow .bkNiNoMatch{flex:0 0 auto !important;font-size:8px !important;font-weight:900 !important;color:#b45309 !important;background:#fffbeb !important;border:1px solid #fcd34d !important;border-radius:6px !important;padding:1px 5px !important;white-space:nowrap !important}' +
+    '#bkNiOv .bkNiRow .bkErr{border-color:#dc2626 !important;background:#fef2f2 !important;box-shadow:0 0 0 1px #fca5a5 !important}';
+
+  /* نسخة كارت الكلاود حرفيًا — CSS مأخوذ من صفحة mktbmix.pages.dev زي ما هو */
+  var CSS_CF = '.bkNiRow{background:#f8fcf7;border:1px solid #d7dee5;border-radius:8px;padding:3px 5px;margin-bottom:5px;display:grid;grid-template-columns:repeat(101,minmax(0,1fr));position:relative;gap:2px 3px;align-items:center;font-size:10px;max-width:100%;overflow:hidden}.bkNiRow:hover{border-color:#10b981}.bkNiRow .bkNiHead{display:contents}.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/35;display:flex;align-items:center;gap:3px}.bkNiRow .bkNiCodeLbl{font-size:8px}.bkNiRow .bkNiCodeIn{width:66px;padding:2px 4px;font-size:10px}.bkNiRow .bkNiTot{grid-row:1;grid-column:40/95;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}.bkNiRow .bkNiDel{position:absolute;top:4px;left:4px;grid-row:auto;grid-column:auto;justify-self:auto;padding:1px 6px;font-size:10px;z-index:3}.bkNiRow .bkNiName{grid-row:2;grid-column:1/53;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}.bkNiRow .bkNiCombos{display:contents}.bkNiRow .bkNiCombos>*:nth-child(1){grid-row:3;grid-column:1/19}.bkNiRow .bkNiCombos>*:nth-child(2){grid-row:3;grid-column:19/36}.bkNiRow .bkNiCombos>*:nth-child(3){grid-row:3;grid-column:36/53}.bkNiRow .bkNiPrices{display:contents}.bkNiRow .bkNiPrices .bkNiP{display:contents}.bkNiRow .bkNiPrices .bkNiP:nth-child(1) b{grid-row:2;grid-column:53/70}.bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-row:3;grid-column:53/70}.bkNiRow .bkNiPrices .bkNiP:nth-child(2) b{grid-row:2;grid-column:70/82}.bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-row:3;grid-column:70/82}.bkNiRow .bkNiPrices .bkNiP:nth-child(3) b{grid-row:2;grid-column:82/91}.bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-row:3;grid-column:82/91}.bkNiRow .bkNiPrices .bkNiP:nth-child(4) b{grid-row:2;grid-column:91/101}.bkNiRow .bkNiPrices .bkNiP:nth-child(4) input{grid-row:3;grid-column:91/101}.bkNiRow .bkNiDiff{grid-row:4;font-size:9px;font-weight:900;color:#7f1d1d;line-height:1.45;display:none}.bkNiRow .bkDN{grid-column:1/53}.bkNiRow .bkDP{grid-column:53/72}.bkNiRow .bkDQ{grid-column:72/86}.bkNiRow .bkNoteRow{grid-row:4;grid-column:1/101;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}.bkNiRow .bkNoteRow .bkNiDiff{grid-row:auto;grid-column:auto;flex:0 1 auto;min-width:0}.bkNiRow .bkNoteRow .bkDN{white-space:normal}.bkNiRow .bkLinkArea{display:flex;align-items:center;gap:4px;flex:0 0 auto}.bkNiRow .bkSep{font-weight:900;color:#7f1d1d;font-size:10px;line-height:1}.bkNiRow .bkLinkArea button{border:1px solid #7f1d1d;background:#fff;color:#7f1d1d;border-radius:7px;font-family:inherit;font-weight:900;font-size:9px;padding:2px 7px;cursor:pointer}.bkNiRow .bkLinkArea select{width:100%;box-sizing:border-box;font-family:inherit;font-weight:900;font-size:9.5px;padding:2px;border:1.5px solid #7f1d1d;border-radius:7px;color:#7f1d1d}.bkNiRow b{font-size:7.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:400;color:#64748b;display:block}.bkNiRow input,.bkNiRow select{width:100%;box-sizing:border-box;padding:1px 2px;font-size:9.5px;min-width:0;height:24px;text-align:center;font-weight:900;font-family:inherit}';
 
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
-    var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS + (typeof CSS_DESK !== 'undefined' ? CSS_DESK : '') + (typeof CSS_MOB !== 'undefined' ? CSS_MOB : '') + (typeof CSS_FIX !== 'undefined' ? CSS_FIX : ''); document.head.appendChild(st);
+    var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS + (typeof CSS_FIX !== 'undefined' ? CSS_FIX : '') + (typeof CSS_CF !== 'undefined' ? CSS_CF : ''); document.head.appendChild(st);
   }
 
   function guessCombo(name) {
@@ -674,7 +621,7 @@
   }
   function comboHtml(id, label, val, options, idx) {
     if (NV.editingNew && NV.editingNew.idx === idx && NV.editingNew.key === id) {
-      return '<label class="bkNiCombo" title="' + label + '"><b class="bkCmbCap">' + label + '</b><input class="bkNiIn" data-k="newName" data-for="' + id + '" data-idx="' + idx + '" placeholder="' + label + ' الجديدة" autofocus></label>';
+      return '<label class="bkNiCombo" title="' + label + '"><input class="bkNiIn" data-k="newName" data-for="' + id + '" data-idx="' + idx + '" placeholder="' + label + ' الجديدة" autofocus></label>';
     }
     var html = '<option value="">—</option>';
     options.forEach(function (o) {
@@ -683,7 +630,7 @@
     });
     if (val && options.indexOf(String(val)) === -1) html += '<option value="' + esc(val) + '" selected>' + esc(val) + '</option>';
     html += '<option value="__new">＋ جديد…</option>';
-    return '<label class="bkNiCombo" title="' + label + '" style="position:relative"><b class="bkCmbCap">' + label + '</b><select data-k="' + id + '" style="pointer-events:none">' + html + '</select>' +
+    return '<label class="bkNiCombo" title="' + label + '" style="position:relative"><select data-k="' + id + '" style="pointer-events:none">' + html + '</select>' +
       '<span class="bkComboLP" data-lp="' + id + '" data-lpi="' + idx + '" style="position:absolute;inset:0;border-radius:7px"></span></label>';
   }
 
@@ -795,21 +742,21 @@
       return '<div class="bkNiRow" data-i="' + idx + '">' +
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
         '<span class="bkNiCodeWrap" title="اضغط على الكود لتعديله"><span class="bkNiCodeLbl">كود</span><input class="bkNiCodeIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric"></span>' +
-        (function () {
-          var pd = bkPubDiscOf(r.pubName);
-          var shown = (pd != null) ? pd : (r.disc != null && r.disc !== '' ? r.disc : '');
-          return '<span class="bkNiDiscWrap" title="' + (pd == null ? 'نسبة خصم الدار دي مش مسجّلة — اكتبها مرة واحدة وهتتخزن' : 'خصم الناشر %') + '"><span class="bkNiDiscLbl">خصم' + (pd == null ? ' (جديدة)' : '') + '</span><input class="bkNiDiscIn" data-k="discPct" value="' + esc(shown) + '" inputmode="decimal" placeholder="%" style="' + (pd == null ? 'border-color:#10b981' : '') + '"></span>';
-        })() +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') +
         '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
-        oldLine + '<div class="bkNiNameRow"><input class="bkNiName" data-k="name" title="' + esc(bkClean(r.name)) + '" value="' + esc(bkClean(r.name)) + '">' +
+        oldLine + '<div class="bkNiNameWrap" style="grid-row:2;grid-column:1/53;display:flex;align-items:center;gap:3px;min-width:0"><input class="bkNiName" data-k="name" title="' + esc(bkClean(r.name)) + '" value="' + esc(bkClean(r.name)) + '">' +
         (itChk ? '' : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي ومش داخل في الإجمالي">⚠ مش في الشيت</span>') + '</div>' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'الناشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
-        '<label class="bkNiP"><b>العدد</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP" title="' + (r.covSuggested ? 'محسوب من سعر الناشر وخصم الدار' : '') + '"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(bkDisp(r.cov)) + '" inputmode="decimal"' + (r.covSuggested ? ' style="border-color:#10b981"' : '') + '></label>' +
+        '<label class="bkNiP"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +
+        (function () {
+          var pd = bkPubDiscOf(r.pubName);
+          var shown = (pd != null) ? pd : (r.disc != null && r.disc !== '' ? r.disc : '');
+          return '<label class="bkNiP" title="' + (pd == null ? 'نسبة خصم الدار دي مش مسجّلة — اكتبها مرة واحدة وهتتخزن' : 'خصم الناشر %') + '"><b>خصم الناشر %</b><input class="bkNiIn" data-k="discPct" value="' + esc(shown) + '" inputmode="decimal" placeholder="%"' + (pd == null ? ' style="border-color:#10b981"' : '') + '></label>';
+        })() +
         '</div>' +
         '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
         '<input class="bkNiDiffChip" data-k="diffAdj" value="" inputmode="decimal" title="\u0641\u0631\u0642 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u2014 \u0644\u0648 \u0627\u0644\u0631\u0642\u0645 \u063a\u0644\u0637 \u0627\u0643\u062a\u0628 \u0627\u0644\u0635\u062d \u0648\u0627\u0644\u062d\u0633\u0627\u0628 \u064a\u062a\u0639\u062f\u0644 \u0639\u0644\u064a\u0647" style="display:none;width:56px;font-size:10px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1px 4px;direction:ltr;text-align:center;margin-inline-start:3px;font-family:inherit">' +
