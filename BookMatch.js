@@ -102,11 +102,9 @@
   function composeName(item) {
     if (!item) return '';
     /* الصف في اسم العميل = الاسم الكامل اللي صفحة العميل بتجمّع بيه (grade2) — مش الكود (ب1/كج1) */
-    /* الصف من عمود «لقب العمود» في الشيت زي ما هو؛ ولو فاضي أو «أخرى» نرجع لكود الصف */
-    var g2raw = String((item && (item.grade2 || item.gradeName)) || '').trim();
-    var g2clean = cleanName(g2raw);
-    var gradeFull = (g2clean && !isPlaceholderWord(g2clean)) ? g2clean : cleanName(gradeOf(item));
-    var parts = [publisherOf(item), subjectOf(item), gradeFull].map(function (p) { return cleanName(p); })
+    /* الصف بكوده زي ما هو في عمود «الصف الدراسي» (ب1/ع1/كج1) — عمود «لقب العمود» مش داخل في الاسم */
+    var gradeCode = cleanName(String((item && item.grade) || '').trim());
+    var parts = [publisherOf(item), subjectOf(item), gradeCode].map(function (p) { return cleanName(p); })
       .filter(function (t) { return t && !isPlaceholderWord(t); });
     /* لازم التلاتة كاملين — أي جزء ناقص معناها اسم ناقص، فنرجع لاسم الشيت المنظّف */
     if (parts.length === 3) return parts.join(' ').replace(/\s+/g, ' ').trim();
