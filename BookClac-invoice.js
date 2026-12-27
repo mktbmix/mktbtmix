@@ -548,7 +548,17 @@
       });
       return best;
     }
-    return { pub: pick(pubs), subj: pick(subs), grade: pick(grs) };
+    /* «بت» / «بنت» إشارة مادة إنجليزي (من غير أي استبدال نص — عشان دار «بت باي بت» تفضل زي ما هي) */
+    var subjOut = pick(subs);
+    if (!subjOut && (nameSet['\u0628\u062a'] || nameSet['\u0628\u0646\u062a'])) {
+      var wantEn = BMx.norm('\u0627\u0646\u062c\u0644\u064a\u0632\u064a');
+      (subs || []).forEach(function (raw) {
+        if (subjOut) return;
+        var label = (typeof raw === 'string') ? raw : (raw && (raw.name || raw.label || raw.value)) || '';
+        if (BMx.norm(label) === wantEn) subjOut = label;
+      });
+    }
+    return { pub: pick(pubs), subj: subjOut, grade: pick(grs) };
   }
   function guessCombo(name) {
     var n = nvNorm(name || ''); var list = data();
