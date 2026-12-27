@@ -1519,13 +1519,13 @@ body{padding-top:34px;}
     (opLast.orders || []).forEach(function(o){ if(o && o.name) names.push(o.name); });
     (opLast.files || []).forEach(function(f){ if(f && f.name) names.push(f.name); });
     if(!names.length){ if(note) note.textContent = 'الفولدر فاضي أصلاً — مفيش حاجة تتفضي.'; return; }
-    var head = 'هيتم نقل ' + names.length + ' ملف من فولدر temp إلى سلة مهملات درايف (مش حذف نهائي — تقدر ترجّعهم من السلة).';
+    var head = 'هيتم حذف ' + names.length + ' ملف نهائيًا من فولدر temp (مش سلة مهملات — مش هينفع ترجّعهم). باقي الدرايف ما يتلمسش.';
     var list = names.slice(0, 12).join('\n') + (names.length > 12 ? ('\n… و' + (names.length - 12) + ' ملف كمان') : '');
     if(!confirm(head + '\n\n' + list + '\n\nتكمل؟')) return;
     if(note) note.textContent = 'بيفضّي…';
     opJsonp({ op: 'clearTemp' }, function(res){
       if(res && res.ok){
-        if(note) note.textContent = 'اتنقل ' + res.trashed + ' ملف لسلة المهملات.';
+        if(note) note.textContent = 'اتحذف ' + (res.deleted || 0) + ' ملف نهائيًا' + (res.failed ? (' — فشل ' + res.failed) : '') + '.';
         loadOrders();
       } else {
         if(note) note.textContent = (res && res.error === 'op') ? 'السكربت لسه محتاج تحديث (نسخة فيها التفريغ).' : 'مش عارف أفضّي دلوقتي.';

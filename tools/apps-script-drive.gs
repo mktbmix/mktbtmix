@@ -61,15 +61,14 @@ function tempFolder_() {
 
 function setup() {
   var f = tempFolder_();
-  /* بنخلي السيكرت مطابق للصفحات دايمًا — الصفحات بتستخدم نفس القيمة دي */
+  /* السيكرت مطابق للصفحات دايمًا */
   props_().setProperty('SECRET', DEFAULT_SECRET);
-  var have = ScriptApp.getProjectTriggers().some(function (t) {
-    return t.getHandlerFunction() === 'cleanup';
+  /* نشيل أي ترايجر تنضيف قديم ونحط واحد كل ١٠ أيام */
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'cleanup') ScriptApp.deleteTrigger(t);
   });
-  if (!have) {
-    ScriptApp.newTrigger('cleanup').timeBased().onWeekDay(ScriptApp.WeekDay.FRIDAY).atHour(7).create();
-  }
-  return 'temp folder ready: ' + f.getId();
+  ScriptApp.newTrigger('cleanup').timeBased().everyDays(10).atHour(7).create();
+  return 'temp folder ready: ' + f.getId() + ' | cleanup every 10 days';
 }
 
 function dayKey_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
@@ -81,6 +80,21 @@ function allowed_() {
   if (n >= MAX_PER_DAY) return false;
   p.setProperty(key, String(n + 1));
   return true;
+}
+
+/* حذف نهائي (مش سلة مهملات) — المساحة على الدرايف ١٥ جيجا والسلة بتحسب عليها */
+function hardDelete_(id) {
+  try {
+    var res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), {
+      method: 'delete',
+      muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
+    });
+    var c = res.getResponseCode();
+    return (c === 204 || c === 200);
+  } catch (e) {
+    return false;
+  }
 }
 
 /* طلب خدمة من صفحة خدمات الطلاب: يتخزن JSON في temp (خاص) + إيميل للمكتبة */
@@ -139,9 +153,13 @@ function doGet(e) {
     var op = String(p.op || '');
     if (op === 'clearTemp') {
       var itc = tempFolder_().getFiles();
-      var n = 0, names = [];
-      while (itc.hasNext()) { var fc = itc.next(); names.push(fc.getName()); fc.setTrashed(true); n++; }
-      return out({ ok: true, trashed: n, names: names });
+      var n = 0, bad = 0, names = [];
+      while (itc.hasNext()) {
+        var fc = itc.next();
+        names.push(fc.getName());
+        if (hardDelete_(fc.getId())) n++; else bad++;
+      }
+      return out({ ok: true, deleted: n, failed: bad, names: names });
     }
     if (op !== 'listOrders') return out({ ok: false, error: 'op' });
     var it = tempFolder_().getFiles();
@@ -188,21 +206,17 @@ function doPost(e) {
   }
 }
 
-/* كل جمعة الصبح: اللي أقدم من الخميس يروح التراش، وملفات الخميس تفضل */
+/* تنضيف أوتوماتيك كل ١٠ أيام: حذف نهائي لأي ملف في temp أقدم من ٢٤ ساعة */
 function cleanup() {
-  var t = cairoToday_();
-  var cur = ymd_(t.y, t.m, t.d);
-  var back = (cur.dow - 4 + 7) % 7;          /* كام يوم فاتوا من آخر خميس */
-  var thu = ymd_(t.y, t.m, t.d - back);
-  var cutStr = thu.y + '-' + pad2_(thu.m) + '-' + pad2_(thu.d);
   var it = tempFolder_().getFiles();
-  var trashed = 0, kept = 0;
+  var cut = new Date().getTime() - 24 * 60 * 60 * 1000;
+  var n = 0, bad = 0, kept = 0;
   while (it.hasNext()) {
     var f = it.next();
-    var ds = Utilities.formatDate(f.getDateCreated(), TZ, 'yyyy-MM-dd');
-    if (ds < cutStr) { f.setTrashed(true); trashed++; } else { kept++; }
+    if (f.getDateCreated().getTime() >= cut) { kept++; continue; }
+    if (hardDelete_(f.getId())) n++; else bad++;
   }
-  return { cutoff: cutStr, trashed: trashed, kept: kept };
+  return { deleted: n, failed: bad, kept: kept };
 }
 
 /* اختبار سريع من محرر السكربت */
