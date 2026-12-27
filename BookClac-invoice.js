@@ -515,9 +515,27 @@
     '#bkNiOv .bkNiRow .bkNiDiscIn{width:34px !important}' +
     '}';
 
+  /* تصليح تراكب خانات سطر الفاتورة: بدل شبكة الـ101 عمود، صفوف مرنة بتلف لوحدها —
+     الكود وخصم الناشر في سطر، الاسم لوحده، القوائم التلاتة في سطر، الأسعار في سطر، والملاحظات آخر سطر */
+  var CSS_FIX = '' +
+    '.bkNiRow{display:flex !important;flex-wrap:wrap !important;gap:4px 4px !important;align-items:flex-end !important;padding:4px 6px !important}' +
+    '.bkNiRow .bkNiHead{display:flex !important;flex:1 1 100% !important;order:1 !important;align-items:center !important;gap:5px !important;flex-wrap:wrap !important}' +
+    '.bkNiRow .bkNiCodeWrap{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important}' +
+    '.bkNiRow .bkNiDiscWrap{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important}' +
+    '.bkNiRow .bkNiNoMatch{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important;justify-self:auto !important}' +
+    '.bkNiRow .bkNiTot{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important;margin-inline-start:auto !important}' +
+    '.bkNiRow .bkNiDel{position:static !important;order:0 !important;flex:0 0 auto !important;top:auto !important;left:auto !important}' +
+    '.bkNiRow .bkNiName{grid-row:auto !important;grid-column:auto !important;flex:1 1 100% !important;order:2 !important;width:100% !important}' +
+    '.bkNiRow .bkNiCombos{display:flex !important;flex:1 1 100% !important;order:3 !important;gap:4px !important;min-width:0 !important}' +
+    '.bkNiRow .bkNiCombos>*{flex:1 1 0 !important;min-width:0 !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiPrices{display:flex !important;flex:1 1 100% !important;order:4 !important;gap:4px !important;align-items:flex-end !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP{display:flex !important;flex-direction:column !important;flex:1 1 0 !important;min-width:0 !important;gap:1px !important}' +
+    '.bkNiRow .bkNoteRow{grid-row:auto !important;grid-column:auto !important;flex:1 1 100% !important;order:5 !important;display:flex !important;flex-wrap:wrap !important;gap:3px 6px !important}' +
+    '.bkNiRow .bkNoteRow>*{grid-row:auto !important;grid-column:auto !important;flex:0 1 auto !important;min-width:0 !important}';
+
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
-    var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS + (typeof CSS_DESK !== 'undefined' ? CSS_DESK : '') + (typeof CSS_MOB !== 'undefined' ? CSS_MOB : ''); document.head.appendChild(st);
+    var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS + (typeof CSS_DESK !== 'undefined' ? CSS_DESK : '') + (typeof CSS_MOB !== 'undefined' ? CSS_MOB : '') + (typeof CSS_FIX !== 'undefined' ? CSS_FIX : ''); document.head.appendChild(st);
   }
 
   function guessCombo(name) {
