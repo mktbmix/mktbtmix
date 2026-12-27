@@ -1298,6 +1298,7 @@ body.adm-on #admBar{display:flex;}
     try{
       var form = new FormData();
       form.set('secret', ORDER_SECRET);
+      form.set('op', 'order');
       form.set('name', 'طلب-' + order.service + '-' + orderStamp() + '.json');
       form.set('mime', 'application/json');
       form.set('data', b64utf8(JSON.stringify(order, null, 1)));
