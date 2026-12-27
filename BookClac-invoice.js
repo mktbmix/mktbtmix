@@ -659,6 +659,18 @@
         if (!r.subjName && (it.subj || it.subject)) r.subjName = it.subj || it.subject;
         if (!r.gradeName && (it.grade || it.grade2)) r.gradeName = it.grade || it.grade2;
       }
+      /* سعر الغلاف لو مش مقروء: يتحسب من سعر الناشر وخصم الدار (غلاف = ناشر ÷ (1 − الخصم)) */
+      try {
+        var covNow = parseFloat(String(r.cov == null ? '' : r.cov).replace(/[^\d.]/g, ''));
+        var pubNow = parseFloat(String(r.pub == null ? '' : r.pub).replace(/[^\d.]/g, ''));
+        if ((!isFinite(covNow) || covNow <= 0) && isFinite(pubNow) && pubNow > 0) {
+          var dCov = bkPubDiscOf(r.pubName);
+          if (dCov != null && dCov > 0 && dCov < 100) {
+            r.cov = fmt2(Math.round((pubNow / (1 - dCov / 100)) * 100) / 100);
+            r.covSuggested = true;
+          }
+        }
+      } catch (eCov) {}
       var tag = !it ? '<span class="bkNiTag new">صنف جديد</span>'
         : (it.rawName && nvNorm(it.rawName) !== nvNorm(r.name)
           ? '<span class="bkNiTag upd">موجود — الاسم هيتحدّث</span>'
@@ -675,7 +687,7 @@
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(r.pub) + '" inputmode="decimal"></label>' +
-        '<label class="bkNiP" style="flex:0 0 88px"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"></label>' +
+        '<label class="bkNiP" style="flex:0 0 88px" title="' + (r.covSuggested ? 'محسوب من سعر الناشر وخصم الدار' : '') + '"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(r.cov) + '" inputmode="decimal"' + (r.covSuggested ? ' style="border-color:#10b981"' : '') + '></label>' +
         '<label class="bkNiP" style="flex:0 0 66px"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(r.qty) + '" inputmode="numeric"></label>' +
         (function () {
           var pd = bkPubDiscOf(r.pubName);
