@@ -401,6 +401,7 @@
     '.bkNiRow .bkNiDiscIn{width:42px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-family:inherit;font-weight:900;font-size:10.5px;text-align:center;padding:1px 2px;height:20px}' +
     '.bkNiRow .bkNiCodeLbl{font-size:8px}' +
     '.bkNiRow .bkNiCodeIn{width:66px;padding:2px 4px;font-size:10px}' +
+    '.bkNiRow .bkNiAp{display:none !important}' +
     '.bkNiRow .bkNiTot{grid-row:1;grid-column:58/85;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
     '.bkNiRow .bkNiDel{position:absolute;top:4px;left:4px;grid-row:auto;grid-column:auto;justify-self:auto;padding:1px 6px;font-size:10px;z-index:3}' +
     '.bkNiRow .bkNiName{grid-row:2;grid-column:1/47;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}' +
