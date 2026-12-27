@@ -7117,7 +7117,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=39';
+    sc.src = 'BookClac-invoice.js?v=40';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -7357,7 +7357,24 @@ mktbPaintBadge();
         return r.arrayBuffer().then(function (b) { return { ok: true, bytes: new Uint8Array(b) }; });
       }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
   }
+  /* لو الدرايف متصل: صورة/ملف الفاتورة بتتجاب منه مباشرة (نفس الفولدر) */
+  function driveBytes(path) {
+    if (!(window.bkDrive && window.bkDrive.ready && window.bkDrive.ready())) return null;
+    var folder = /^cards/i.test(String(path || '')) ? 'البطاقات' : 'الفواتير';
+    var name = String(path || '').split('/').pop();
+    if (!name) return null;
+    return new Promise(function (res) {
+      try {
+        window.bkDrive.post('getFile', { folder: folder, name: name }, function (r) {
+          if (!r || !r.ok) { res({ ok: false, message: (r && (r.error || r.message)) || 'الملف مش موجود على الدرايف' }); return; }
+          try { res({ ok: true, bytes: b64ToBytes(r.b64) }); } catch (e) { res({ ok: false, message: 'رد الملف مش سليم' }); }
+        });
+      } catch (e) { res({ ok: false, message: String(e) }); }
+    });
+  }
   function ghBytes(path) {
+    var dv = driveBytes(path);
+    if (dv) return dv;
     /* الأسرع والمضمون للريبو الخاص: contents API بيرجّع البايتس مباشرة */
     var T = bkTok();
     if (!T) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
@@ -7587,6 +7604,45 @@ mktbPaintBadge();
     return out;
   }
   function findPdf(name) {
+    if (window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()) {
+      return driveFindPdf(name).then(function (p) { return p || findPdfGh(name); });
+    }
+    return findPdfGh(name);
+  }
+  /* البحث عن ملف صورة/PDF الفاتورة في فولدر الدرايف */
+  function driveFindPdf(name) {
+    return new Promise(function (res) {
+      try {
+        window.bkDrive.post('listFiles', { folder: 'الفواتير' }, function (r) {
+          if (!r || !r.ok) { res(null); return; }
+          var files = (r.items || []).filter(function (f) { return /\.(pdf|jpe?g|png)$/i.test(f.name); });
+          if (!files.length) { res(null); return; }
+          var want = bkNormName(name);
+          var bare = function (n) { return String(n).replace(/\.(pdf|jpe?g|png)$/i, ''); };
+          for (var i = 0; i < files.length; i++) { if (bkNormName(bare(files[i].name)) === want) { res('invoices/' + files[i].name); return; } }
+          for (var j = 0; j < files.length; j++) {
+            var k = bkNormName(bare(files[j].name));
+            if (k && want && (want.indexOf(k) > -1 || k.indexOf(want) > -1)) { res('invoices/' + files[j].name); return; }
+          }
+          var kk = sheetKey(name), code = String(kk.code || '').replace(/\s+/g, '');
+          if (code) {
+            for (var a = 0; a < files.length; a++) {
+              var fn = String(files[a].name).replace(/\s+/g, '');
+              if (fn.indexOf(code) > -1 || (code.length > 1 && fn.indexOf(code.slice(0, 3)) > -1)) { res('invoices/' + files[a].name); return; }
+            }
+          }
+          var dts = bkDatesIn(name);
+          if (dts.length) {
+            var hits = files.filter(function (f) { return bkDatesIn(f.name).some(function (d) { return dts.indexOf(d) > -1; }); });
+            if (hits.length === 1) { res('invoices/' + hits[0].name); return; }
+          }
+          if (files.length === 1) { res('invoices/' + files[0].name); return; }
+          res(null);
+        });
+      } catch (e) { res(null); }
+    });
+  }
+  function findPdfGh(name) {
     return readLinks().then(function (L) {
       L = L || {};
       var keys = Object.keys(L);
