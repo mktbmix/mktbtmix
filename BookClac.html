@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>حاسبة خصم الكتب بالـ 15%</title>
     <link href="fonts/cairo.css" rel="stylesheet">
-    <script src="BookMatch.js?v=11"></script>
+    <script src="BookMatch.js?v=12"></script>
     <script>
       /* المكتبات التقيلة بتتحمّل وقت الحاجة بس — مش بتحجب ظهور الصفحة */
       window.__bkLibCache = {};
@@ -5286,7 +5286,7 @@ mktbPaintBadge();
   };
   /* مرادفات المواد: انجليزي / إنجليزي / إنجليزى / english / لغة إنجليزية … كلهم لكلمة واحدة */
   var SUBJ_SYN = {};
-  [['انجليزي', ['انجليزي', 'انجليزى', 'انجليزيه', 'انجلش', 'english', 'eng']],
+  [['انجليزي', ['انجليزي', 'انجليزى', 'انجليزيه', 'انجلش', 'english', 'eng', 'بت', 'bit', 'bit by bit', 'bitbybit', 'بيت باي بت', 'بت باي بت']],
    ['عربي', ['عربي', 'عربى', 'عربيه', 'arabic']],
    ['رياضه', ['رياضه', 'رياضيات', 'رياضة', 'ماث', 'math', 'maths', 'حساب', 'حسابي']],
    ['علوم', ['علوم', 'ساينس', 'science']],
@@ -5294,7 +5294,8 @@ mktbPaintBadge();
    ['دين', ['دين', 'تربيه دينيه', 'religion']],
    ['بلس', ['بلس', 'بلاس', 'بلص', 'plus']],
    ['توب', ['توب', 'القمه', 'قمه', 'top']],
-   ['ستيب اهيد', ['ستيب اهيد', 'ستيب أهيد', 'استب هيد', 'استبهد', 'استب', 'ستيب', 'ستب', 'step ahead', 'stepahead', 'step', 'ahead']]].forEach(function (g) {
+   ['ستيب اهيد', ['ستيب اهيد', 'ستيب أهيد', 'استب هيد', 'استبهد', 'استب', 'ستيب', 'ستب', 'step ahead', 'stepahead', 'step', 'ahead']],
+]].forEach(function (g) {
     var all = g[1].map(norm);
     all.forEach(function (v) { SUBJ_SYN[v] = all; });
   });
@@ -7121,7 +7122,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=65';
+    sc.src = 'BookClac-invoice.js?v=68';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
