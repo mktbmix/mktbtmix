@@ -2169,9 +2169,19 @@ function bkHBarBind() {
                 if (/^xl\/tables\/table\d+\.xml$/i.test(pp)) tblIds.push(parseInt(pp.replace(/\D/g, ''), 10));
             });
             var tblId = Math.max.apply(null, tblIds.concat([1])) + 1;
+            /* id الجدول لازم يكون فريد في الملف — بنقرا الـid الفعلي من كل جدول موجود (مش من اسم الملف) */
+            var tblMaxNumericId = 0;
+            for (var tq = 0; tq < tblIds.length; tq++) {
+                var tqFile = zip.file('xl/tables/table' + tblIds[tq] + '.xml');
+                if (!tqFile) continue;
+                var tqTxt = await tqFile.async('string');
+                var tqId = parseInt((tqTxt.match(/<table\b[^>]*\bid="(\d+)"/i) || [])[1] || '0', 10) || 0;
+                if (tqId > tblMaxNumericId) tblMaxNumericId = tqId;
+            }
+            var tblNumericId = Math.max(tblMaxNumericId + 1, tblId);
             var tblPath = 'xl/tables/table' + tblId + '.xml';
             var tblXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="' + tblId + '" name="' + bkXmlEsc(tblName) + '" displayName="' + bkXmlEsc(tblName) + '" ref="A7:G' + lastItemRow + '" headerRowCount="1" totalsRowShown="0">'
+                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="' + tblNumericId + '" name="' + bkXmlEsc(tblName) + '" displayName="' + bkXmlEsc(tblName) + '" ref="A7:G' + lastItemRow + '" headerRowCount="1" totalsRowShown="0">'
                 + '<autoFilter ref="A7:G' + lastItemRow + '"/><tableColumns count="7">'
                 + head.map(function (h, i) { return '<tableColumn id="' + (i + 1) + '" name="' + bkXmlEsc(h) + '"/>'; }).join('')
                 + '</tableColumns><tableStyleInfo name="TableStyleMedium4" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>';
@@ -2385,7 +2395,24 @@ function bkHBarBind() {
             var usedSheets = (rels.match(/worksheets\/sheet(\d+)\.xml/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
             var freeIdx = Math.max.apply(null, usedSheets.concat([1])) + 1;
             var sheetPath = 'xl/worksheets/sheet' + freeIdx + '.xml';
-            var tablePath = 'xl/tables/table2.xml';
+            /* جدول «الإجماليات»: لو الملف فيه جدول بنفس الاسم، بنحدّث ref بتاعه بدل ما نضيف جدول تاني
+               بنفس الاسم — اسمين متكررين بيخلّوا الملف مش بيفتح (openpyxl/إكسل) */
+            var tablePath = '';
+            var tableId = 0;
+            var tablePartRid = 'rId1';
+            var allTablePaths = [];
+            zip.forEach(function (pth) { if (/^xl\/tables\/table\d+\.xml$/i.test(pth)) allTablePaths.push(pth); });
+            var maxTableId = 0, maxTableN = 0;
+            for (var tp = 0; tp < allTablePaths.length; tp++) {
+                var txp = await zip.file(allTablePaths[tp]).async('string');
+                var idp = parseInt((txp.match(/<table\b[^>]*\bid="(\d+)"/i) || [])[1] || '0', 10) || 0;
+                var np = parseInt((allTablePaths[tp].match(/table(\d+)\.xml/i) || [])[1] || '0', 10) || 0;
+                if (idp > maxTableId) maxTableId = idp;
+                if (np > maxTableN) maxTableN = np;
+                var nmp = (txp.match(/<table\b[^>]*\bname="([^"]*)"/i) || [])[1] || '';
+                if (nmp === BK_TOTALS_SHEET && !tablePath) { tablePath = allTablePaths[tp]; tableId = idp; }
+            }
+            if (!tablePath) { tablePath = 'xl/tables/table' + (maxTableN + 1) + '.xml'; tableId = maxTableId + 1; }
             var existing = wb.match(new RegExp('<sheet\\b[^>]*name="' + BK_SUMMARY_SHEET + '"[^>]*/>'));
             if (existing) {
                 var rid0 = (existing[0].match(/r:id="([^"]+)"/) || [])[1];
@@ -2400,12 +2427,31 @@ function bkHBarBind() {
                 rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + sheetPath.replace(/^xl\//, '') + '"/></Relationships>');
                 wb = wb.replace('</sheets>', '<sheet name="' + bkXmlEsc(BK_SUMMARY_SHEET) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
                 ct = ct.replace('</Types>', '<Override PartName="/' + sheetPath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/' + tablePath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>');
-                var sheetRelsPath = 'xl/worksheets/_rels/' + sheetPath.replace(/^xl\/worksheets\//, '') + '.rels';
-                zip.file(sheetRelsPath, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table2.xml"/></Relationships>');
                 zip.file(relsPath, rels);
                 zip.file('xl/workbook.xml', wb);
-                zip.file('[Content_Types].xml', ct);
             }
+            /* ربط ورقة الملخص بالجدول الصح + تسجيل نوع الجدول في Content_Types لو جديد */
+            var sheetRelsPath2 = 'xl/worksheets/_rels/' + sheetPath.replace(/^xl\/worksheets\//, '') + '.rels';
+            var relsSheetXml = zip.file(sheetRelsPath2) ? await zip.file(sheetRelsPath2).async('string') : '';
+            var tableBase = '../tables/' + tablePath.split('/').pop();
+            var tableRelM = relsSheetXml.match(/<Relationship\b[^>]*Type="[^"]*\/table"[^>]*\/>/i);
+            if (tableRelM) {
+                tablePartRid = (tableRelM[0].match(/Id="([^"]+)"/) || [])[1] || 'rId1';
+                if (relsSheetXml.indexOf(tableBase) === -1) {
+                    relsSheetXml = relsSheetXml.replace(tableRelM[0], '<Relationship Id="' + tablePartRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="' + tableBase + '"/>');
+                    zip.file(sheetRelsPath2, relsSheetXml);
+                }
+            } else {
+                var baseRels = relsSheetXml || '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+                var usedRid = (baseRels.match(/Id="rId(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
+                tablePartRid = 'rId' + (Math.max.apply(null, usedRid.concat([0])) + 1);
+                baseRels = baseRels.replace('</Relationships>', '<Relationship Id="' + tablePartRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="' + tableBase + '"/></Relationships>');
+                zip.file(sheetRelsPath2, baseRels);
+            }
+            if (ct.indexOf('PartName="/' + tablePath + '"') === -1) {
+                ct = ct.replace('</Types>', '<Override PartName="/' + tablePath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>');
+            }
+            zip.file('[Content_Types].xml', ct);
 
             var header = ['اسم الفاتورة', 'الدار', 'الإجمالي', 'خصم 2%', 'الصافي', 'المدفوع', 'المتبقي', 'ملاحظات'];
             var rowsXml = '<row r="1">' + header.map(function (h, i) {
@@ -2472,11 +2518,11 @@ function bkHBarBind() {
                 + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>'
                 + '<cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="7" width="14" customWidth="1"/><col min="8" max="8" width="34" customWidth="1"/></cols>'
                 + '<sheetData>' + rowsXml + '<row r="' + gt + '">' + gCells + '</row></sheetData>'
-                + '<tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>';
+                + '<tableParts count="1"><tablePart r:id="' + tablePartRid + '"/></tableParts></worksheet>';
 
             var tcols = header.map(function (h, i) { return '<tableColumn id="' + (i + 1) + '" name="' + bkXmlEsc(h) + '"/>'; }).join('');
             var table2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="2" name="' + BK_TOTALS_SHEET + '" displayName="' + BK_TOTALS_SHEET + '" ref="A1:H' + last + '" headerRowCount="1" totalsRowShown="0">'
+                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="' + tableId + '" name="' + BK_TOTALS_SHEET + '" displayName="' + BK_TOTALS_SHEET + '" ref="A1:H' + last + '" headerRowCount="1" totalsRowShown="0">'
                 + '<autoFilter ref="A1:H' + last + '"/><tableColumns count="8">' + tcols + '</tableColumns>'
                 + '<tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>';
 
@@ -2962,12 +3008,26 @@ function bkHBarBind() {
                 let updatedSheetXml = sheetXml;
                 /* ===== إدراج الأصناف الجديدة اللي اتضافت من فورم «صنف جديد» ===== */
                 if (BK_NEW_ITEMS.length) {
+                    /* 1) نحسب مكان كل صنف مرة واحدة قبل أي زحزحة (الصفوف الجديدة = endRow + رقمها) */
+                    let planItems = [];
+                    let newRowsCount = 0;
+                    /* أول صف جديد: تحت آخر صنف — ولو فيه صف إجمالي جوه الجدول بياخد مكانه قبله وينزل هو */
+                    let firstNewRow = (totalsRowCount > 0) ? endRow : (endRow + 1);
                     for (let ni = 0; ni < BK_NEW_ITEMS.length; ni++) {
                         let newIt = BK_NEW_ITEMS[ni];
                         let itKey = (typeof bkItemKey === 'function') ? bkItemKey(newIt) : '';
                         let existingRow = itKey ? (sheetKeyRow[itKey] || 0) : 0;
-                        let insertAt = existingRow || endRow;  /* صف الإجمالي ينزل لتحت */
-                        if (itKey) keyRowMap[itKey] = insertAt;   /* عشان كتابة عمود الفاتورة تروح للصف الصح */
+                        planItems.push({ it: newIt, key: itKey, existingRow: existingRow, at: existingRow || (firstNewRow + newRowsCount) });
+                        if (!existingRow) newRowsCount += 1;
+                    }
+                    /* 2) زحزحة واحدة بعدد الصفوف الجديدة — مش زحزحة صف-صف لكل صنف */
+                    if (newRowsCount > 0) updatedSheetXml = bkShiftSheetRows(updatedSheetXml, firstNewRow, newRowsCount);
+                    /* 3) نكتب كل صف في مكانه المحسوب */
+                    for (let ni = 0; ni < planItems.length; ni++) {
+                        let newIt = planItems[ni].it;
+                        let existingRow = planItems[ni].existingRow;
+                        let insertAt = planItems[ni].at;
+                        if (planItems[ni].key) keyRowMap[planItems[ni].key] = insertAt;   /* عشان كتابة عمود الفاتورة تروح للصف الصح */
                         let styleRow = existingRow || (insertAt - 1);  /* مصدر التنسيق */
                         let styleRowXml = (updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + styleRow + '"[^>]*>[\\s\\S]*?</row>', 'i')) || [''])[0];
                         let stOf = function (col) { return getCellStyle(getCellXml(styleRowXml, col + styleRow)); };
@@ -3006,6 +3066,12 @@ function bkHBarBind() {
                             } else {
                                 cellsXml += buildNumberCell(cPur + insertAt, stOf(cPur), purVal);
                             }
+                        } else {
+                            /* مفيش خصم ناشر للدار: سعر الشراء اللي جاي من الفاتورة يتكتب زي ما هو في العمود I */
+                            let purOnly = Number(newIt.purchasePrice);
+                            if (cPur && isFinite(purOnly) && purOnly > 0) {
+                                cellsXml += buildNumberCell(cPur + insertAt, stOf(cPur), Math.round(purOnly * 100) / 100);
+                            }
                         }
                         if (existingRow) {
                             /* الصف موجود بالفعل في الأكسيل: نحدّث خاناته بدل ما نضيف صف مكرر */
@@ -3021,7 +3087,6 @@ function bkHBarBind() {
                             }
                             continue;
                         }
-                        updatedSheetXml = bkShiftSheetRows(updatedSheetXml, insertAt, 1);
                         let prevRowRe = new RegExp('<row\\b[^>]*\\br="' + (insertAt - 1) + '"[^>]*>[\\s\\S]*?</row>', 'i');
                         let prevMatch = updatedSheetXml.match(prevRowRe);
                         if (!prevMatch) return { ok: false, message: '⚠️ مش لاقي مكان الصف الجديد في الملف.' };
@@ -3257,7 +3322,8 @@ function bkHBarBind() {
                         if (!m) return xml;
                         return xml.replace(m[0], m[0].replace(/<v>[^<]*<\/v>/, '<v>' + v + '</v>'));
                     }
-                    updatedSheetXml = putVal(updatedSheetXml, newColLetters + endRow, sumNew);
+                    /* صف الإجمالي جوه الجدول بس — لو الجدول مفيهوش صف إجمالي، endRow هو آخر صنف وممنوع نكتب عليه */
+                    if (totalsRowCount > 0) updatedSheetXml = putVal(updatedSheetXml, newColLetters + endRow, sumNew);
                     updatedSheetXml = putVal(updatedSheetXml, newColLetters + discountRow, discNew);
                     updatedSheetXml = putVal(updatedSheetXml, newColLetters + netRow, netNew);
                 })();
@@ -3327,7 +3393,22 @@ function bkHBarBind() {
 
                     if (pubDiscount === null) {
                         // دار نسبة خصمها فاضية: الغلاف يتسجل زي ما هو، ومفيش حساب لسعر الشراء
-                        if (!hasCover) { skippedNoDiscount.push({ title: coverItem.title, publisher: coverItem.publisher }); continue; }
+                        if (!hasCover) {
+                            /* لو فيه سعر شراء للصنف، بيتكتب في العمود I بدل ما يتجاهله الحفظ */
+                            if (hasPurchase) {
+                                let puColN = bkCol('سعر الشراء', 'I');
+                                let prRowM = updatedSheetXml.match(new RegExp(`<row\\b[^>]*\\br="${rowNumber}"[^>]*>[\\s\\S]*?</row>`, 'i'));
+                                if (puColN && prRowM) {
+                                    let oldPu = getCellXmlExact(prRowM[0], puColN + rowNumber);
+                                    let newPu = buildNumberCell(puColN + rowNumber, getCellStyle(oldPu), Math.round(typedPurchaseNum * 100) / 100);
+                                    let prRowX = oldPu ? prRowM[0].replace(oldPu, newPu) : prRowM[0].replace('</row>', newPu + '</row>');
+                                    updatedSheetXml = updatedSheetXml.replace(prRowM[0], prRowX);
+                                }
+                            } else {
+                                skippedNoDiscount.push({ title: coverItem.title, publisher: coverItem.publisher });
+                            }
+                            continue;
+                        }
                         finalCover = Math.round(typedCoverNum * 100) / 100;
                         coverOnly = true;
                     } else if (coverItem.lastPriceEdit === 'cover' && hasCover) {
@@ -7259,7 +7340,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=105';
+    sc.src = 'BookClac-invoice.js?v=106';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
