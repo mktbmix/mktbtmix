@@ -107,15 +107,15 @@ function counters_() {
 }
 
 /* قايمة معرّفات الملفات اللي في سلة المهملات.
-   الترتيب: DriveApp (أوثق حاجة وبتشوف نفس الملفات اللي بنحذفها)، وبعدها خدمة Drive المتقدمة، وبعدها REST. */
+   بنجمع من أكتر من مصدر (خدمة Drive المتقدمة + DriveApp) وبنشيل المكرر،
+   لأن كل مصدر ممكن يشوف عدد مختلف شوية. REST آخر حل. */
 function trashIds_(max) {
-  var ids = [], lim = max || 200;
-  try {
-    var it = DriveApp.getTrashedFiles();
-    while (it.hasNext() && ids.length < lim) ids.push(it.next().getId());
-    return { ids: ids, via: 'driveapp', err: '' };
-  } catch (e0) {}
-  var dErr = '';
+  var lim = max || 200, seen = {}, ids = [], vias = [], dErr = '';
+  function add(id) {
+    id = String(id || '');
+    if (!id || seen[id] || ids.length >= lim) return;
+    seen[id] = 1; ids.push(id);
+  }
   try {
     if (typeof Drive !== 'undefined' && Drive.Files && Drive.Files.list) {
       var tok = null;
@@ -124,12 +124,18 @@ function trashIds_(max) {
         if (tok) opt.pageToken = tok;
         var r = Drive.Files.list(opt) || {};
         var items = r.items || r.files || [];
-        for (var i = 0; i < items.length && ids.length < lim; i++) ids.push(String(items[i].id));
+        for (var i = 0; i < items.length; i++) add(items[i].id);
         tok = r.nextPageToken;
       } while (tok && ids.length < lim);
-      if (ids.length) return { ids: ids, via: 'drive-service', err: '' };
+      if (ids.length) vias.push('drive-service');
     }
   } catch (e1) { dErr = String(e1).slice(0, 200); }
+  try {
+    var it = DriveApp.getTrashedFiles();
+    while (it.hasNext() && ids.length < lim) add(it.next().getId());
+    vias.push('driveapp');
+  } catch (e2) {}
+  if (ids.length) return { ids: ids, via: vias.join('+'), err: '' };
   var t = null;
   do {
     var url = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent('trashed = true')
@@ -139,9 +145,9 @@ function trashIds_(max) {
     var code = res.getResponseCode();
     if (code !== 200) return { ids: ids, via: 'rest', err: dErr || ('HTTP ' + code + ' ' + String(res.getContentText() || '').slice(0, 160)) };
     var j = {};
-    try { j = JSON.parse(res.getContentText() || '{}'); } catch (e2) { j = {}; }
+    try { j = JSON.parse(res.getContentText() || '{}'); } catch (e3) { j = {}; }
     var fl = j.files || [];
-    for (var k = 0; k < fl.length && ids.length < lim; k++) ids.push(String(fl[k].id));
+    for (var k = 0; k < fl.length; k++) add(fl[k].id);
     t = j.nextPageToken;
   } while (t && ids.length < lim);
   return { ids: ids, via: 'rest', err: dErr };
@@ -231,7 +237,7 @@ function doGet(e) {
       });
       var itn = tempFolder_().getFiles(), cnt = 0;
       while (itn.hasNext()) { itn.next(); cnt++; }
-      return out({ ok: true, triggers: trs, tempCount: cnt, folder: tempFolder_().getId(), counters: counters_(), build: 'v7-counters' });
+      return out({ ok: true, triggers: trs, tempCount: cnt, folder: tempFolder_().getId(), counters: counters_(), build: 'v8-trash-merge' });
     }
     if (op === 'clearTemp') {
       var itc = tempFolder_().getFiles();
@@ -251,7 +257,7 @@ function doGet(e) {
     }
     if (op === 'trashInfo') {
       var ti = trashIds_(500);
-      return out({ ok: true, count: ti.ids.length, via: ti.via, err: ti.err || '', build: 'v7-counters' });
+      return out({ ok: true, count: ti.ids.length, via: ti.via, err: ti.err || '', build: 'v8-trash-merge' });
     }
     if (op === 'emptyTrash') {
       var ei = trashIds_(200);
@@ -266,7 +272,7 @@ function doGet(e) {
         }
       }
       var after = trashIds_(500);
-      return out({ ok: true, deleted: dN, failed: dBad, remaining: after.count, errors: dErrs, build: 'v7-counters' });
+      return out({ ok: true, deleted: dN, failed: dBad, remaining: after.count, errors: dErrs, build: 'v8-trash-merge' });
     }
     if (op !== 'listOrders') return out({ ok: false, error: 'op' });
     var it = tempFolder_().getFiles();
@@ -285,7 +291,7 @@ function doGet(e) {
       }
     }
     orders.sort(function (a, b) { return a.created < b.created ? 1 : -1; });
-    return out({ ok: true, orders: orders, files: files, build: 'v7-counters' });
+    return out({ ok: true, orders: orders, files: files, build: 'v8-trash-merge' });
   } catch (err) {
     return out({ ok: false, error: String(err) });
   }
@@ -300,7 +306,7 @@ function doPost(e) {
     if (!body.secret || body.secret !== props_().getProperty('SECRET')) return out({ ok: false, error: 'secret' });
     if (String(body.op || 'uploadPrint') === 'order') return saveOrder_(body, out);
     if (!body.data) return out({ ok: false, error: 'no-data' });
-    if (!allowed_('order')) return out({ ok: false, error: 'orders-limit' });
+    if (!allowed_('print')) return out({ ok: false, error: 'daily-limit' });
     var bytes = Utilities.base64Decode(String(body.data));
     if (bytes.length > MAX_BYTES) return out({ ok: false, error: 'too-big' });
     var name = String(body.name || 'طلب-طباعة.pdf').replace(/[\\\/:*?"<>|]/g, '-').slice(0, 90);
