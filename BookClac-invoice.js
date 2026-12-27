@@ -1993,8 +1993,42 @@
 
   /* ---------- تطبيق الفاتورة على الأصناف + الحفظ ---------- */
   function applyInvoice() {
-    var rows = NV.rows.filter(function (r) { return String(r.name || '').trim(); });
+    /* ===== حمايات الحفظ: مفيش سطر يضيع بصمت ===== */
+    var allRows = (NV.rows || []);
+    /* (2) سطر فيه كود أو بيانات ومفيهوش اسم: نرفض الحفظ كله */
+    var dropped = allRows.filter(function (r) {
+      if (String(r.name || '').trim()) return false;
+      return !!(String(r.code || '').trim() || String(r.pubName || '').trim() || String(r.pub || '').trim());
+    });
+    if (dropped.length) {
+      var dList = dropped.map(function (r) { return 'كود ' + (String(r.code || '').trim() || '—'); }).join(' · ');
+      toast('⛔ مش هحفظ: ' + dropped.length + ' سطر فيهم كود/بيانات ومفيهمش اسم صنف (' + dList + ') — اكتب الاسم أو امسح السطر', 'err', 14000);
+      return;
+    }
+    var rows = allRows.filter(function (r) { return String(r.name || '').trim(); });
     if (!rows.length) { toast('مفيش أسطر فيها اسم صنف', 'warn', 8000); return; }
+    /* (3) الصنف الجديد لازم مادة حقيقية — «عام»/«غير محدد» مش مادة */
+    var badSubj = rows.filter(function (r) {
+      if (findItem(r)) return false;
+      var s = String(r.subjName || '').trim();
+      return !s || s === 'عام' || s === 'غير محدد' || s === '—' || s === '-';
+    });
+    if (badSubj.length) {
+      var sList = badSubj.map(function (r) { return '• ' + String(r.name).trim().slice(0, 30); }).join(' · ');
+      toast('⛔ صنف جديد لازم مادة حقيقية (مش «عام» ولا فاضية): ' + sList, 'err', 15000);
+      return;
+    }
+    /* (1) الأصناف الجديدة تتعرض في قايمة تأكيد قبل الحفظ — مش تتضاف بصمت */
+    var news = rows.filter(function (r) { return !findItem(r); });
+    if (news.length) {
+      var nNames = news.slice(0, 10).map(function (r) { return '• ' + String(r.name).trim(); }).join('\n');
+      var nMore = news.length > 10 ? ('\n+ ' + (news.length - 10) + ' كمان') : '';
+      var okGo = true;
+      try {
+        okGo = window.confirm('السطور دي مش موجودة في الشيت وهتتضاف كأصناف جديدة (' + news.length + '):\n' + nNames + nMore + '\n\nأكمل الحفظ؟');
+      } catch (eCf) { okGo = true; }
+      if (!okGo) { toast('اتلغى الحفظ — راجع السطور الجديدة', 'warn', 8000); return; }
+    }
     var list = data();
     var updated = 0, created = 0, renamed = 0;
     rows.forEach(function (r) {
