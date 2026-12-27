@@ -1990,7 +1990,14 @@
     try { if (typeof calculateTotals === 'function') calculateTotals(); } catch (e2) {}
     toast('الفاتورة اتطبقت: ' + updated + ' صنف اتحدّث، ' + created + ' صنف جديد، ' + renamed + ' اسم اتغيّر. الكميات هتنزل في عمود «' + NV.colName + '».', 'ok', 15000);
     try {
-      if (typeof saveInvoiceToSite === 'function') saveInvoiceToSite();
+      if (typeof saveInvoiceToSite === 'function') {
+        var __sv = saveInvoiceToSite();
+        if (__sv && typeof __sv.then === 'function') {
+          __sv.then(function () { setTimeout(function () { try { window.__bkRefreshLastList(); } catch (eR1) {} try { window.__bkReloadInvImage(); } catch (eR2) {} }, 1200); });
+        } else {
+          setTimeout(function () { try { window.__bkRefreshLastList(); } catch (eR3) {} }, 2500);
+        }
+      }
     } catch (e3) {}
   }
 
@@ -3634,12 +3641,22 @@
       ov.innerHTML = '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:16px;width:100%;max-width:420px;padding:12px">' +
         '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:6px">📂 آخر الفواتير المقروءة</div>' +
         '<div id="bkLastList" style="font-size:12px;font-weight:800;color:#475569">بجيب القائمة…</div>' +
-        '<button type="button" id="bkLastX" style="width:100%;margin-top:10px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px">إغلاق</button></div>';
+        '<div style="display:flex;gap:7px;margin-top:10px">' +
+        '<button type="button" id="bkLastRefresh" style="flex:1;border:1.5px solid #0f766e;border-radius:12px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;cursor:pointer">🔄 تحديث القايمة</button>' +
+        '</div>' +
+        '<button type="button" id="bkLastX" style="width:100%;margin-top:8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px">إغلاق</button></div>';
       document.body.appendChild(ov);
       document.getElementById('bkLastX').onclick = function () { ov.style.display = 'none'; };
+      var rf = document.getElementById('bkLastRefresh');
+      if (rf) rf.onclick = function () { bkFillLastList(); };
     }
     ov.style.display = 'flex';
+    bkFillLastList();
+  }
+  /* بناء/تحديث قايمة «آخر الفواتير» — بتتنادى وقت الفتح وكل مرة نخلص حفظ فاتورة */
+  function bkFillLastList() {
     var listEl = document.getElementById('bkLastList');
+    if (!listEl) return;
     listEl.innerHTML = 'بجيب القائمة…';
     bkGhList('invoices').then(function (r) {
       if (!r.ok) { listEl.innerHTML = '⚠️ ' + esc(r.message || 'مش عارف أقرا القائمة') + '<br>راجع إعداد 📤 (المستودع/المفتاح).'; return; }
@@ -3728,6 +3745,20 @@
       });
     });
   }
+  /* تحديث القايمة لو مفتوحة + إعادة تحميل صورة الفاتورة بعد الحفظ */
+  window.__bkRefreshLastList = function () {
+    try {
+      var ov = document.getElementById('bkLastOv');
+      if (ov && ov.style.display !== 'none' && document.getElementById('bkLastList')) bkFillLastList();
+    } catch (e) {}
+  };
+  window.__bkReloadInvImage = function (nm) {
+    try {
+      if (nm) { try { delete IMG.pathCache[nm]; } catch (e1) {} }
+      var p = document.getElementById('bkNiImgPane');
+      if (p && p.style.display !== 'none') { IMG.ready = false; IMG.name = ''; IMG.doc = null; loadImg(nm || imgName()); }
+    } catch (e) {}
+  };
 
   /* ================= رفع الفاتورة للمراجعة (PDF → المستودع → ملف السطور) ================= */
   function bkInboxRepo() { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } }
