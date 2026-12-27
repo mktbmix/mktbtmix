@@ -103,7 +103,8 @@
     if (!item) return '';
     var parts = [publisherOf(item), subjectOf(item), gradeOf(item)].map(function (p) { return cleanName(p); })
       .filter(function (t) { return t && !isPlaceholderWord(t); });
-    if (parts.length >= 2) return parts.join(' ').replace(/\s+/g, ' ').trim();
+    /* لازم التلاتة كاملين — أي جزء ناقص معناها اسم ناقص، فنرجع لاسم الشيت المنظّف */
+    if (parts.length === 3) return parts.join(' ').replace(/\s+/g, ' ').trim();
     var rn = cleanName(rawOf(item));
     if (rn && !isPlaceholderName(rn)) return rn;
     var bn = cleanName(bookNameOf(item));

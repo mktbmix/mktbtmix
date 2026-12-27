@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>حاسبة خصم الكتب بالـ 15%</title>
     <link href="fonts/cairo.css" rel="stylesheet">
-    <script src="BookMatch.js?v=7"></script>
+    <script src="BookMatch.js?v=8"></script>
     <script>
       /* المكتبات التقيلة بتتحمّل وقت الحاجة بس — مش بتحجب ظهور الصفحة */
       window.__bkLibCache = {};
@@ -1028,8 +1028,9 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 let gradeNameRaw = bkLabelCell(row).trim();
                 let gradeCodeVal = String(row['الصف الدراسي'] == null ? '' : row['الصف الدراسي']).trim();
                 let gradeVal = gradeCodeVal || gradeNameRaw || 'أخرى';
-                let publisherVal = row['دار نشر'] || row['دار النشر'] || 'غير محدد';
-                let subjectVal = row['مادة'] || row['المادة'] || 'عام';
+                /* الخانة الفاضية تفضل فاضية — ممنوع نخترع «غير محدد» أو «عام» (كانت بتطلع أسماء ناقصة) */
+                let publisherVal = String(row['دار نشر'] == null ? '' : row['دار نشر']).trim() || String(row['دار النشر'] == null ? '' : row['دار النشر']).trim();
+                let subjectVal = String(row['مادة'] == null ? '' : row['مادة']).trim() || String(row['المادة'] == null ? '' : row['المادة']).trim();
                 /* اسم الكارت = اسم الصنف الحقيقي (بيان الأصناف) — والنص المولّد (دار + مادة + صف) للعرض بس
                    لما الاسم ناقص، ووقتها بيتعلّم nameMissing عشان يبان إنه ناقص الاسم مش صنف حقيقي */
                 let titleRes = (window.BookMatch && window.BookMatch.titleFor)
@@ -5020,7 +5021,7 @@ function bkHBarBind() {
                     
                     card.innerHTML = `
                         <div class="book-row-top">
-                            <span class="book-title">${item.title}</span>${item.nameMissing ? '<span class="bk-noname" title="الاسم في الشيت ناقص — اكتبه في عمود «بيان الأصناف»">⚠ ناقص الاسم</span>' : ''}
+                            <span class="book-title">${item.title}</span>${item.nameMissing ? '<span class="bk-noname" title="الاسم في الشيت ناقص — اكتبه في عمود «بيان الأصناف»">⚠ ناقص الاسم</span>' : ''}${(adminMode && (!String(item.publisher||'').trim() || !String(item.subject||'').trim() || !String(item.grade||'').trim())) ? '<span class="bk-noname" title="خانة فاضية في الشيت (دار/مادة/صف) — كمّلها عشان اسم العميل يبقى كامل">⚠ ناقص بيانات</span>' : ''}
                             ${showSelectionControls ? `<input type="checkbox" class="book-checkbox" ${item.selected ? 'checked' : ''} onchange="toggleSelect(${item.id}, this.checked)">` : ``}
                         </div>
                         ${statusBadgeHtml ? `<div style="margin-top:2px;">${statusBadgeHtml}</div>` : ''}
@@ -7121,7 +7122,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=57';
+    sc.src = 'BookClac-invoice.js?v=58';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
