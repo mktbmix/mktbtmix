@@ -127,10 +127,27 @@
     if (changed) bkPubDiscSave(m);
     return m;
   }
+  /* مفتاح الدار للمقارنة: من غير تشكيل ولا همزات ولا «ال» التعريف — عشان «المعاصر» تلاقي «معاصر» */
+  function bkPubKey(pub) {
+    return String(pub == null ? '' : pub).trim()
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\s+/g, ' ');
+  }
   function bkPubDiscOf(pub) {
     var m = bkPubDiscSeed();
     if (!pub) return null;
     var v = m[pub];
+    if (v == null) {
+      var k = bkPubKey(pub), k2 = k.replace(/^\u0627\u0644/, '');
+      for (var kk in m) {
+        if (!Object.prototype.hasOwnProperty.call(m, kk)) continue;
+        var nk = bkPubKey(kk);
+        if (nk === k || nk.replace(/^\u0627\u0644/, '') === k2) { v = m[kk]; break; }
+      }
+    }
     return (v == null || !isFinite(Number(v))) ? null : Number(v);
   }
   function bkPubDiscSet(pub, val) {
@@ -459,9 +476,24 @@
     '@media (min-width:700px) and (max-width:1099px){#bkNiBox{max-width:900px !important;}#bkNiOv .bkNiBody{max-height:none !important;}#bkNiOv .bkNiBody:has(#bkNiImgPane[style*="none"]){display:grid !important;grid-template-columns:1fr !important;gap:6px !important;align-content:stretch !important;grid-auto-rows:minmax(min-content,1fr) !important;}#bkNiOv .bkNiBody:not(:has(#bkNiImgPane[style*="none"])){display:grid !important;grid-template-columns:1fr !important;grid-template-rows:auto !important;grid-auto-rows:minmax(min-content,1fr) !important;gap:6px !important;align-content:stretch !important;}#bkNiOv #bkNiImgPane{grid-row:1 !important;}#bkNiOv #bkNiImgBody{min-height:200px !important;}#bkNiOv #bkNiImgPane{height:auto !important;flex:0 0 auto !important;}#bkNiOv .bkNiBody > .bkNiFoot{grid-column:1 / -1 !important;}#bkNiOv .bkNiBody > div:not(.bkNiRow):not(.bkNiFoot){grid-column:1 / -1 !important;}#bkNiOv .bkNiRow{margin-bottom:0 !important;}}'
     // '#bkNewInvBtn{border:0;border-radius:11px;background:#0f172a;color:#fff;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 10px;cursor:pointer;margin-inline-start:auto;box-shadow:0 0 0 3px #fde68a}';
 
+  /* شاشة الموبايل الضيقة (أقل من 700px): الأرقام بتتقص من غير ما تبان — الكمية · سعر الناشر · سعر الغلاف
+     كل واحد بياخد عرض كافي لـ 7 خانات، والاسم بياخد الباقي. التصميم والترتيب زي ما هما. */
+  var CSS_MOB = '@media (max-width:699px){' +
+    '#bkNiOv .bkNiRow{column-gap:2px !important}' +
+    '#bkNiOv .bkNiRow .bkNiName{grid-column:1/47 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-column:47/65 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-column:65/83 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-column:83/101 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:7px !important;letter-spacing:0 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:9px !important;padding:1px 1px !important;direction:ltr !important}' +
+    '#bkNiOv .bkNiRow .bkNiDiscWrap{grid-column:33/64 !important}' +
+    '#bkNiOv .bkNiRow .bkNiDiscIn{width:34px !important}' +
+    '#bkNiOv .bkNiRow .bkNiTot{grid-column:64/101 !important}' +
+    '}';
+
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
-    var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS + (typeof CSS_DESK !== 'undefined' ? CSS_DESK : ''); document.head.appendChild(st);
+    var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS + (typeof CSS_DESK !== 'undefined' ? CSS_DESK : '') + (typeof CSS_MOB !== 'undefined' ? CSS_MOB : ''); document.head.appendChild(st);
   }
 
   function guessCombo(name) {
@@ -686,7 +718,7 @@
         (function () {
           var pd = bkPubDiscOf(r.pubName);
           var shown = (pd != null) ? pd : (r.disc != null && r.disc !== '' ? r.disc : '');
-          return '<span class="bkNiDiscWrap" title="خصم الناشر %"><span class="bkNiDiscLbl">خصم الناشر %</span><input class="bkNiDiscIn" data-k="discPct" value="' + esc(shown) + '" inputmode="decimal" placeholder="%" style="' + (pd == null ? 'border-color:#10b981' : '') + '"></span>';
+          return '<span class="bkNiDiscWrap" title="' + (pd == null ? 'نسبة خصم الدار دي مش مسجّلة — اكتبها مرة واحدة وهتتخزن' : 'خصم الناشر %') + '"><span class="bkNiDiscLbl">خصم الناشر %' + (pd == null ? ' (جديدة)' : '') + '</span><input class="bkNiDiscIn" data-k="discPct" value="' + esc(shown) + '" inputmode="decimal" placeholder="%" style="' + (pd == null ? 'border-color:#10b981' : '') + '"></span>';
         })() +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') +
         '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
@@ -1279,7 +1311,7 @@
         var dNum = parseFloat(String(dTxt).replace(/[^0-9.\-]/g, ''));
         var cvH = parseFloat(arDigits(r.cov));
         var dvH = bkPubDiscOf(r.pubName);
-        if (dvH == null || !(dvH > 0) || !(dvH < 100)) { var dvH2 = parseFloat(arDigits(r.disc)); dvH = (isFinite(dvH2) && dvH2 > 0 && dvH2 < 100) ? dvH2 : 18; }
+        if (dvH == null || !(dvH > 0) || !(dvH < 100)) { var dvH2 = parseFloat(arDigits(r.disc)); dvH = (isFinite(dvH2) && dvH2 > 0 && dvH2 < 100) ? dvH2 : null; }
         if (isFinite(dNum) && isFinite(cvH) && cvH > 0 && dvH > 0 && dvH < 100) {
           var compH = Math.round(cvH * (1 - dvH / 100) * 100) / 100;
           r.invoicePub = String(Math.round((compH + dNum) * 100) / 100);
@@ -1428,7 +1460,7 @@
     var nb = document.getElementById('bkNiNewUp');
     if (nb) nb.onclick = function () { closePanel(); openUpload(true); };
     document.getElementById('bkNiAdd').onclick = function () {
-      NV.rows.push({ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null });
+      NV.rows.push({ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null });
       renderPanel();
     };
     function bkNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
@@ -1947,7 +1979,7 @@
         /* قاعدة معتمدة: رقم الفاتورة مرجع ثابت. المحسوب = الغلاف × (1 − خصم الناشر) هو اللي بيتسجل في
            «سعر الشراء»، والفرق (الفاتورة − المحسوب) بيتسجل في «فرق صورة الفاتورة»، ومجموعهم = رقم الفاتورة */
         var dPct = bkPubDiscOf(it.publisher || r.pubName);
-        if (dPct == null || !(dPct > 0) || !(dPct < 100)) { var dRaw = parseFloat(arDigits(r.disc)); dPct = (isFinite(dRaw) && dRaw > 0 && dRaw < 100) ? dRaw : 18; }
+        if (dPct == null || !(dPct > 0) || !(dPct < 100)) { var dRaw = parseFloat(arDigits(r.disc)); dPct = (isFinite(dRaw) && dRaw > 0 && dRaw < 100) ? dRaw : null; }
         var compP = (isFinite(cov) && cov > 0 && dPct > 0 && dPct < 100) ? (Math.round(cov * (1 - dPct / 100) * 100) / 100) : NaN;
         if (isFinite(pub) && pub > 0 && isFinite(compP)) {
           var refInv = parseFloat(arDigits(r.invoicePub != null && String(r.invoicePub) !== '' ? r.invoicePub : pub));
@@ -1987,7 +2019,7 @@
           purchasePrice: isFinite(compN) ? compN : (isFinite(pub) ? pub : 0),
           coverDiff: diffN,
           invoicePub: (isFinite(refN) && refN > 0) ? refN : (isFinite(pub) ? pub : 0),
-          publisherDiscount: (bkPubDiscOf(String(r.pubName || '').trim()) != null ? bkPubDiscOf(String(r.pubName || '').trim()) : (Number(r.disc) || 18)),
+          publisherDiscount: (bkPubDiscOf(String(r.pubName || '').trim()) != null ? bkPubDiscOf(String(r.pubName || '').trim()) : (Number(r.disc) || null)),
           purchasePriceInput: isFinite(compN) ? fmt2(compN) : (isFinite(pub) ? fmt2(pub) : ''), coverPriceInput: isFinite(cov) ? fmt2(cov) : '',
           purchasePriceStart: '', coverPriceStart: '',
           lastPriceEdit: (isFinite(compN) ? 'cover' : 'none'), currentStock: 0, qty: qty, selected: qty > 0,
@@ -2165,7 +2197,7 @@
             var nameRight = (code ? code.x : cv.width) - 8;
             var r = {
               code: String(Math.round(code.v)), qty: String(Math.round(qty.v)),
-              pub: fmt2(price.v), cov: '', name: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null,
+              pub: fmt2(price.v), cov: '', name: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null,
               ocr: { qty: qty.v, price: price.v, total: total.v }
             };
             var okMath = Math.abs(Math.round(qty.v) * price.v - total.v) <= Math.max(0.03, total.v * 0.002);
@@ -3359,7 +3391,7 @@
         if (!r.name) r.name = BMf ? BMf.displayName(it) : String(it.rawName || it.title || '');
         r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
         if (/لافي|لافى/.test(r.pubName)) r.subjName = '';
-        r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : 18;
+        r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : null;
         /* السعرين من الأكسيل لو مش مكتوبين */
         var exPub = it.purchasePrice || it.priceBefore || it.priceAfter || '';
         var exCov = it.priceAfter || it.coverPriceInput || it.rawPriceAfter || '';
@@ -3379,7 +3411,7 @@
       out.push(r);
     });
     if (out.length > 300) out = out.slice(0, 300);
-    NV.rows = out.length ? out : [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
+    NV.rows = out.length ? out : [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null }];
     NV.colName = buildColName(NV.rows, []);
     renderPanel();
     /* لو الأكسيل لسه ماحمّلش وقت اللصق: نكمّل المطابقة أول ما يوصل */
@@ -3406,7 +3438,7 @@
     var isPdf = /\.pdf$/i.test(NV.fileName) || file.type === 'application/pdf';
     toast('بقرا الفاتورة…', 'ok', 4000);
     if (!isPdf) {
-      NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
+      NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null }];
       NV.colName = buildColName([]);
       renderPanel();
       toast('الملف مش PDF — ضيف الأسطر يدوي', 'warn', 9000);
@@ -3443,11 +3475,11 @@
         r.pubName = it ? (it.publisher || '') : '';
         r.subjName = it ? (it.subject || '') : '';
         r.gradeName = it ? (it.grade || '') : '';
-        r.disc = (it && it.publisherDiscount != null) ? it.publisherDiscount : 18;
+        r.disc = (it && it.publisherDiscount != null) ? it.publisherDiscount : null;
       });
       if (rows.length) { NV.rows = rows; NV.colName = buildColName(rows, lines); renderPanel(); return; }
       NV.ocrMode = true;
-      NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
+      NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null }];
       NV.colName = buildColName([], lines);
       renderPanel();
       toast('فاتورة صورة — بقراها بالقراءة البصرية… (أول مرة بتاخد وقت)', 'ok', 9000);
@@ -3460,7 +3492,7 @@
       });
     }).catch(function (e) {
       toast('مش قادر أقرا الفاتورة: ' + (e && e.message ? e.message : ''), 'warn', 12000);
-      NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null }];
+      NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null }];
       NV.colName = buildColName([]);
       renderPanel();
     });
@@ -3477,7 +3509,7 @@
         rawName: i.rawName || '', title: i.title || '',
         publisher: i.publisher || '', subject: i.subject || '',
         grade: i.grade || '', grade2: i.grade2 || '',
-        publisherDiscount: i.publisherDiscount != null ? i.publisherDiscount : 18
+        publisherDiscount: i.publisherDiscount != null ? i.publisherDiscount : null
       };
     }).filter(Boolean);
   }
@@ -4061,7 +4093,7 @@
     var rows = (j.rows || []).map(function (r) {
       return { code: String(r.code || ''), name: String(r.name || ''), qty: String(r.qty == null ? '1' : r.qty),
         pub: r.pub == null ? '' : fmt2(r.pub), cov: r.cov == null ? '' : fmt2(r.cov),
-        pubName: r.pubName || '', subjName: r.subjName || '', gradeName: r.gradeName || '', disc: 18, match: null, flag: 'ok' };
+        pubName: r.pubName || '', subjName: r.subjName || '', gradeName: r.gradeName || '', disc: '', match: null, flag: 'ok' };
     });
     try {
       if (j.date && !window.__bkNameEdited) {
@@ -4216,7 +4248,7 @@
       leftover = [];
       if (t && /[\u0621-\u064aA-Za-z]/.test(t)) {
         rows.push({ code: '', name: t, qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '',
-                    disc: 18, match: null, needPick: true, flag: 'check', fromVoice: true, voiceLeftover: true });
+                    disc: '', match: null, needPick: true, flag: 'check', fromVoice: true, voiceLeftover: true });
       }
     }
 
@@ -4241,7 +4273,7 @@
       }
       rows.push({ code: '', name: (BM ? BM.displayName(m.it) : m.name), qty: qty || '1', pub: pub, cov: '',
                   pubName: m.it.publisher || '', subjName: m.it.subject || '', gradeName: m.it.grade || m.it.grade2 || '',
-                  disc: (m.it.publisherDiscount != null) ? m.it.publisherDiscount : 18,
+                  disc: (m.it.publisherDiscount != null) ? m.it.publisherDiscount : null,
                   match: m.it, needPick: false, fromVoice: true });
       i = scan;
     }
@@ -4302,7 +4334,7 @@
       if (pi >= 0) pub = fmt2(rest[pi].v);
       if (ci >= 0) cov = fmt2(rest[ci].v);
       if (!name && !code) return;
-      out.push({ code: code, qty: qty || '1', pub: pub, cov: cov, name: name, pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
+      out.push({ code: code, qty: qty || '1', pub: pub, cov: cov, name: name, pubName: '', subjName: '', gradeName: '', disc: '', match: null, flag: 'ok' });
     });
     return out;
   }
@@ -4375,10 +4407,10 @@
           }
         }
         var nameGuess = keep.join(' ').replace(/\s+/g, ' ').trim();
-        out.push({ code: '', qty: String(qty || 1), pub: price, cov: '', name: nameGuess, pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
+        out.push({ code: '', qty: String(qty || 1), pub: price, cov: '', name: nameGuess, pubName: '', subjName: '', gradeName: '', disc: '', match: null, flag: 'ok' });
         return;
       }
-      out.push({ code: code, qty: String(qty || 1), pub: price, cov: '', name: '', pubName: '', subjName: '', gradeName: '', disc: 18, match: null, flag: 'ok' });
+      out.push({ code: code, qty: String(qty || 1), pub: price, cov: '', name: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null, flag: 'ok' });
     });
     return out;
   }
