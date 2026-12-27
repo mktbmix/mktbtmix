@@ -523,6 +523,33 @@
     var st = document.createElement('style'); st.id = 'bkNiCss'; st.textContent = CSS + (typeof CSS_FIX !== 'undefined' ? CSS_FIX : '') + (typeof CSS_CF !== 'undefined' ? CSS_CF : ''); document.head.appendChild(st);
   }
 
+  /* تصنيف كلمة-كلمة: كل كلمة في اسم السطر تتقارن بقوائم الدار/المادة/الصف بقاموس مرادفات الباحث الصوتي.
+     مطابقة تامة بس (بعد التطبيع والمرادفات) — اللي مالوش مقابل يفضل فاضي، مفيش تخمين ومفيش قيمة جديدة. */
+  function bkWordClassify(name, pubs, subs, grs) {
+    var BMx = (typeof window !== 'undefined' && window.BookMatch) ? window.BookMatch : null;
+    if (!BMx || !BMx.tokens || !BMx.norm) return { pub: '', subj: '', grade: '' };
+    var nameToks = (BMx.tokens(name) || []).slice();
+    /* «١ع» اللي في الفاتورة = «ع1» اللي في الشيت */
+    nameToks.concat(nameToks.map(function (t) { var m = String(t).match(/^(\d)([بع])$/); return m ? (m[2] + m[1]) : null; }).filter(Boolean))
+      .forEach(function (t) {});
+    var extra = nameToks.map(function (t) { var m = String(t).match(/^(\d)([بع])$/); return m ? (m[2] + m[1]) : null; }).filter(Boolean);
+    var nameSet = {};
+    nameToks.concat(extra).forEach(function (t) { nameSet[t] = 1; });
+    function pick(list) {
+      var best = '', bestLen = 0;
+      (list || []).forEach(function (raw) {
+        var label = (typeof raw === 'string') ? raw : (raw && (raw.name || raw.label || raw.value)) || '';
+        var ln = BMx.norm(label);
+        if (!ln) return;
+        var lt = ln.split(' ').filter(Boolean);
+        if (!lt.length) return;
+        var ok = lt.length === 1 ? !!nameSet[lt[0]] : lt.every(function (w) { return nameSet[w]; });
+        if (ok && ln.length > bestLen) { best = label; bestLen = ln.length; }
+      });
+      return best;
+    }
+    return { pub: pick(pubs), subj: pick(subs), grade: pick(grs) };
+  }
   function guessCombo(name) {
     var n = nvNorm(name || ''); var list = data();
     var BMg = (typeof window !== 'undefined' && window.BookMatch) ? window.BookMatch : null;
@@ -684,7 +711,15 @@
         return i && (!r.pubName || i.publisher === r.pubName) && (!r.subjName || i.subject === r.subjName);
       }).map(function (i) { return i.grade || i.grade2; }));
       if (!grsR.length) grsR = grs;
-      /* تعبئة الكومبو بوكس تلقائيًا من اسم الصنف لو فاضية */
+      /* تعبئة الكومبو بوكس تلقائيًا من اسم الصنف لو فاضية — الأول كلمة كلمة بقاموس الباحث الصوتي */
+      if (!r.pubName || !r.subjName || !r.gradeName) {
+        try {
+          var wcA = bkWordClassify(r.name || '', pubs, subsR && subsR.length ? subsR : subs, grsR && grsR.length ? grsR : grs);
+          if (!r.pubName && wcA.pub) r.pubName = wcA.pub;
+          if (!r.subjName && wcA.subj) r.subjName = wcA.subj;
+          if (!r.gradeName && wcA.grade) r.gradeName = wcA.grade;
+        } catch (eWC) {}
+      }
       if (!r.pubName || !r.subjName || !r.gradeName) {
         try {
           var gAuto = guessCombo(r.name || '');
