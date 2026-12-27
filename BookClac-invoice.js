@@ -65,6 +65,18 @@
     try { var BM = window.BookMatch; if (BM && BM.cleanName) return BM.cleanName(x); } catch (e) {}
     return String(x == null ? '' : x);
   }
+  /* اسم العميل في الكارت = الدار + المادة + الصف (منظّفين). لو أقل من جزئين نرجع لاسم السطر المنظّف */
+  function bkCustName(r) {
+    if (!r) return '';
+    try {
+      var BM = window.BookMatch;
+      if (BM && BM.composeName) {
+        var nm = BM.composeName({ publisher: r.pubName, subject: r.subjName, grade: r.gradeName, rawName: r.name });
+        if (nm) return nm;
+      }
+    } catch (e) {}
+    return bkClean(r.name);
+  }
   function arDigits(s) { return String(s == null ? '' : s).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }); }
 
   /* ---------- اسم عمود الفاتورة: فاتورة شراء - <دار> <تاريخ> - <رقم> ---------- */
@@ -728,7 +740,7 @@
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') +
         '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
-        oldLine + '<input class="bkNiName" data-k="name" value="' + esc(bkClean(r.name)) + '">' +
+        oldLine + '<input class="bkNiName" data-k="name" value="' + esc(bkCustName(r)) + '">' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +

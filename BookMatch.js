@@ -97,9 +97,25 @@
     return '';
   }
 
-  /* الاسم اللي بيتعرض وبيتحفظ: الاسم الحقيقي، وبعده النص المولّد (للعرض بس) */
+  /* اسم العميل = الناشر + المادة + الصف (زي ما طلب صاحب المكتبة)، كل جزء منظّف.
+     لو واحد من التلاتة فاضي: نرجع لاسم الشيت المنظّف عشان الاسم ما يطلعش ناقص. */
+  function composeName(item) {
+    if (!item) return '';
+    var parts = [publisherOf(item), subjectOf(item), gradeOf(item)].map(function (p) { return cleanName(p); })
+      .filter(function (t) { return t && !isPlaceholderWord(t); });
+    if (parts.length >= 2) return parts.join(' ').replace(/\s+/g, ' ').trim();
+    var rn = cleanName(rawOf(item));
+    if (rn && !isPlaceholderName(rn)) return rn;
+    var bn = cleanName(bookNameOf(item));
+    if (bn && !isPlaceholderName(bn)) return bn;
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  /* الاسم اللي بيتعرض للعميل */
   function displayName(item) {
     if (!item) return '';
+    var cn = composeName(item);
+    if (cn) return cn;
     var rn = realName(item);
     if (rn) return rn;
     return labelOf(item) || '';
@@ -120,10 +136,9 @@
   function titleFor(o) {
     o = o || {};
     var fake = { rawName: o.rawName, bookName: o.bookName, publisher: o.publisher, subject: o.subject, grade: o.grade };
-    var rn = realName(fake);
-    if (rn) return { title: rn, nameMissing: false };
-    var lbl = labelOf(fake);
-    return { title: lbl || '⚠ ناقص الاسم', nameMissing: true };
+    var cn = composeName(fake);
+    if (cn) return { title: cn, nameMissing: false };
+    return { title: '⚠ ناقص الاسم', nameMissing: true };
   }
 
   /* ===== الأرقام المنطوقة المصرية → رقم ===== */
@@ -318,7 +333,7 @@
   var api = {
     norm: norm, syn: syn, words: words, tokens: tokens, ratio: ratio,
     isPlaceholderName: isPlaceholderName, isPlaceholderWord: isPlaceholderWord,
-    displayName: displayName, realName: realName, cleanName: cleanName, nameMissing: nameMissing, titleFor: titleFor,
+    displayName: displayName, realName: realName, cleanName: cleanName, composeName: composeName, nameMissing: nameMissing, titleFor: titleFor,
     labelOf: labelOf, itemCode: itemCode, matchLine: matchLine, arWordsToNumber: arWordsToNumber, wordVal: wordVal,
     SIM_MIN: SIM_MIN, MAX_TIE: MAX_TIE
   };
