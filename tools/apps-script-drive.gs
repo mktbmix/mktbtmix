@@ -17,6 +17,11 @@
  *     ملفات الخميس بتفضل زي ما هي.
  *   - سقف 40 ميجا للملف، و40 طلب في اليوم.
  *   - السيكرت موجود في كود الصفحة، فبيمنع العبث العابر مش الشخص المصمم.
+ *
+ * إضافة (٢٧/١٢/٢٠٢٦): أمر op=order لصفحة خدمات الطلاب — بيحفظ الطلب JSON في temp
+ * (ملف خاص مش متشير) وبيبعت إيميل بالطلب + البرومبت على إيميل المكتبة نفسه.
+ * بعد أي تعديل هنا لازم: Deploy → Manage deployments → Edit → New version،
+ * وبعدها حط رابط /exec الجديد في print.html (WA_UPLOAD) و services-students.html (ORDER_UPLOAD).
  */
 
 var MAX_BYTES = 40 * 1024 * 1024;
@@ -79,6 +84,48 @@ function allowed_() {
   return true;
 }
 
+/* طلب خدمة من صفحة خدمات الطلاب: يتخزن JSON في temp (خاص) + إيميل للمكتبة */
+function saveOrder_(body, out) {
+  if (!body.data) return out({ ok: false, error: 'no-data' });
+  if (!allowed_()) return out({ ok: false, error: 'daily-limit' });
+  var json = Utilities.newBlob(Utilities.base64Decode(String(body.data))).getDataAsString('UTF-8');
+  var o;
+  try { o = JSON.parse(json); } catch (err) { return out({ ok: false, error: 'bad-json' }); }
+  var name = String(body.name || 'طلب.json').replace(/[\\\/:*?"<>|]/g, '-').slice(0, 90);
+  var file = tempFolder_().createFile(Utilities.newBlob(json, 'application/json', name));
+  try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (err) {}
+  var url = 'https://drive.google.com/file/d/' + file.getId() + '/view';
+  var mail = 'sent';
+  try {
+    MailApp.sendEmail({
+      to: Session.getEffectiveUser().getEmail(),
+      subject: 'طلب خدمة جديد — ' + (o.serviceLabel || o.service || ''),
+      body: orderText_(o),
+      name: 'مكتبة مكس — الطلبات'
+    });
+  } catch (err) { mail = 'failed: ' + err; }
+  return out({ ok: true, id: file.getId(), url: url, mail: mail });
+}
+
+function orderText_(o) {
+  var L = [];
+  L.push('طلب خدمة — مكتبة مكس');
+  L.push('الخدمة: ' + (o.serviceLabel || o.service || ''));
+  if (o.pages) L.push('عدد الصفحات: ' + o.pages);
+  if (o.format) L.push('النوع: ' + o.format);
+  if (o.totalText) L.push('الحساب التقديري: ' + o.totalText);
+  if (o.at) L.push('الوقت: ' + o.at);
+  L.push('');
+  (o.fields || []).forEach(function (f, i) { L.push((i + 1) + ') ' + f.label + ': ' + f.value); });
+  if (o.promptText) {
+    L.push('');
+    L.push('— البرومبت: ' + (o.promptTitle || o.promptKey || '') + ' —');
+    L.push(o.promptText);
+  }
+  if (o.note) { L.push(''); L.push('ملاحظة: ' + o.note); }
+  return L.join('\n');
+}
+
 function doPost(e) {
   var out = function (obj) {
     return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -86,6 +133,7 @@ function doPost(e) {
   try {
     var body = (e && e.parameter) ? e.parameter : {};
     if (!body.secret || body.secret !== props_().getProperty('SECRET')) return out({ ok: false, error: 'secret' });
+    if (String(body.op || 'uploadPrint') === 'order') return saveOrder_(body, out);
     if (!body.data) return out({ ok: false, error: 'no-data' });
     if (!allowed_()) return out({ ok: false, error: 'daily-limit' });
     var bytes = Utilities.base64Decode(String(body.data));
