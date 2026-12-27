@@ -101,7 +101,9 @@
      لو واحد من التلاتة فاضي: نرجع لاسم الشيت المنظّف عشان الاسم ما يطلعش ناقص. */
   function composeName(item) {
     if (!item) return '';
-    var parts = [publisherOf(item), subjectOf(item), gradeOf(item)].map(function (p) { return cleanName(p); })
+    /* الصف في اسم العميل = الاسم الكامل اللي صفحة العميل بتجمّع بيه (grade2) — مش الكود (ب1/كج1) */
+    var gradeFull = cleanName(item && (item.grade2 || item.gradeName || '')) || cleanName(gradeOf(item));
+    var parts = [publisherOf(item), subjectOf(item), gradeFull].map(function (p) { return cleanName(p); })
       .filter(function (t) { return t && !isPlaceholderWord(t); });
     /* لازم التلاتة كاملين — أي جزء ناقص معناها اسم ناقص، فنرجع لاسم الشيت المنظّف */
     if (parts.length === 3) return parts.join(' ').replace(/\s+/g, ' ').trim();
