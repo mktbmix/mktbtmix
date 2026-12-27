@@ -19,6 +19,9 @@
     s = s.replace(/bit\s*by\s*bit|bitbybit|\bbit\b/gi, 'بت');
     s = s.replace(/(^|\s)(جيم|gem)(?=\s|$)/gi, '$1انجليزي');
     s = s.replace(/\benglish\b|\beng\b/gi, 'انجليزي');
+    var _t = s.split(/\s+/), _seen = {}, _o = [];
+    for (var _i = 0; _i < _t.length; _i++) { if (!_t[_i]) continue; if (_seen[_t[_i]]) continue; _seen[_t[_i]] = 1; _o.push(_t[_i]); }
+    s = _o.join(' ');
     s = s.replace(/لافي\s*الكتب\s*رو[ويى]/g, 'لافي').replace(/لافى\s*الكتب\s*رو[ويى]/g, 'لافي');
     return s;
   }
