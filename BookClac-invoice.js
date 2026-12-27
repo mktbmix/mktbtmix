@@ -531,7 +531,7 @@
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(4) b{grid-row:1;grid-column:30/50;font-size:8.5px}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(4) input{grid-row:1;grid-column:50/66;border:1.5px solid #cbd5e1!important;border-radius:7px!important;background:#fff!important;height:24px;box-shadow:none!important}' +
     '#bkNiOv .bkNiRow .bkNiTot{grid-row:1;grid-column:64/92}' +
-    '#bkNiOv .bkNiRow .bkNiTot::before{content:\'الإجمالي \';font-size:7.5px;font-weight:700;color:#64748b}' +
+    '#bkNiOv .bkNiRow .bkNiTot::before{content:\'إجمالي \';font-size:7px;font-weight:700;color:#64748b}' +
     '#bkNiOv .bkNiRow .bkNiDel{top:-11px;left:-5px;width:30px;height:30px;border-radius:50%;background:#fff;border:1.5px solid #ef4444;color:#dc2626;font-size:16px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,23,42,.14);z-index:4}' +
     '#bkNiOv .bkNiRow .bkNiNameWrap{grid-row:2;grid-column:1/101;gap:2px;flex-wrap:nowrap}' +
     '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(1){grid-row:3;grid-column:1/18}' +
@@ -541,8 +541,9 @@
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-row:3;grid-column:69/86}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-row:3;grid-column:86/101}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:7.5px}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:9.5px!important;padding:1px!important;height:22px}' +
-    '#bkNiOv .bkNiRow .bkNiCombos select{font-size:8.5px!important;padding:1px!important;height:24px}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:9.5px!important;padding:1px!important;height:22px;min-width:0}' +
+    '#bkNiOv .bkNiRow .bkNiCombos select{font-size:8.5px!important;padding:1px!important;height:24px;min-width:0}' +
+    '#bkNiOv .bkNiRow .bkNiCombos .bkComboLP{min-width:0}' +
     '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4}' +
     '#bkNiOv .bkNiRow .bkDN{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}' +
     '#bkNiOv .bkNiRow .bkWarnItem{display:inline-flex;align-items:center;gap:5px;min-width:0}' +
