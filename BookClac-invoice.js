@@ -535,12 +535,12 @@
     '#bkNiOv .bkNiRow .bkNiNameRow{grid-row:2 !important;grid-column:1/101 !important;display:flex !important;align-items:center !important;gap:4px !important;min-width:0 !important;flex-wrap:nowrap !important}' +
     '#bkNiOv .bkNiRow .bkNiNameRow .bkNiName{grid-row:auto !important;grid-column:auto !important;flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
     '#bkNiOv .bkNiRow .bkNiNameRow .bkNiNoMatch{grid-row:auto !important;grid-column:auto !important;flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}' +
-    /* سطر 3: المادة · الصف · دار النشر · العدد · سعر الناشر · سعر الغلاف (6 خانات بالتساوي) */
+    /* سطر 3: دار النشر · المادة · الصف · العدد · سعر الناشر · سعر الغلاف (6 خانات بالتساوي) */
     '#bkNiOv .bkNiRow .bkNiCombos{display:contents !important}' +
     '#bkNiOv .bkNiRow .bkNiCombos>*{display:flex !important;flex-direction:column !important;min-width:0 !important;max-width:100% !important;grid-row:3 !important;width:auto !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(2){grid-column:1/17 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(3){grid-column:17/34 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(1){grid-column:34/51 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(1){grid-column:1/17 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(2){grid-column:17/34 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(3){grid-column:34/51 !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices{display:contents !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP{display:flex !important;flex-direction:column !important;min-width:0 !important;max-width:100% !important;grid-row:3 !important;width:auto !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1){grid-column:51/68 !important}' +
@@ -549,7 +549,21 @@
     '#bkNiOv .bkNiRow .bkNiCombos select,#bkNiOv .bkNiRow .bkNiPrices input,#bkNiOv .bkNiRow .bkNiPrices b{width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{direction:ltr !important;font-size:9px !important;padding:1px 1px !important}' +
     /* سطر 4: الملاحظات */
-    '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4 !important;grid-column:1/101 !important;min-width:0 !important}'
+    '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4 !important;grid-column:1/101 !important;min-width:0 !important}' +
+    /* على الموبايل: سطر 3 بيتقسم سطرين (التلات قوائم فوق والتلات خانات تحت) بنسب متساوية — كده كل خانة بعرض مقروء ومفيش قص */
+    '@media (max-width:560px){' +
+    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(1){grid-row:3 !important;grid-column:1/34 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(2){grid-row:3 !important;grid-column:34/68 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(3){grid-row:3 !important;grid-column:68/101 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1){grid-row:4 !important;grid-column:1/34 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2){grid-row:4 !important;grid-column:34/68 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3){grid-row:4 !important;grid-column:68/101 !important}' +
+    '#bkNiOv .bkNiRow .bkNoteRow{grid-row:5 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombo select{font-size:9.5px !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:7.5px !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:9.5px !important}' +
+    '#bkNiOv .bkNiRow .bkNiDiscLbl{font-size:7.5px !important}' +
+    '}'
 
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
