@@ -73,14 +73,27 @@
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
 
+  /* تنظيف اسم العرض للعميل: نقطع عند السهم «⬅/➡»، نشيل الإيموجي، نشيل «خلص/خلصان» من الآخر، ونضم المسافات.
+     عرض بس — القيمة المحفوظة في الشيت ما بتتغيّرش. */
+  function cleanName(x) {
+    var t = str(x == null ? '' : x);
+    if (!t) return '';
+    var cut = t.search(/[\u2B05\u27A1\u2190\u2192\u2794\u27A1]/);
+    if (cut >= 0) t = t.slice(0, cut);
+    t = t.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ');
+    t = t.replace(/[\u2600-\u27BF\u2B00-\u2BFF\u2190-\u21FF\uFE0F\u200D]/g, ' ');
+    t = t.replace(/\s*(خلصان|خلص)\s*$/g, '');
+    return t.replace(/\s+/g, ' ').trim();
+  }
+
   /* الاسم الحقيقي بس (بيان الأصناف أو اسم الكتاب) — من غير النص المولّد */
   function realName(item) {
     if (!item) return '';
     var raw = str(rawOf(item)).replace(/\s+/g, ' ').trim();
     var subj = str(subjectOf(item)).trim();
-    if (raw && raw !== '(' + subj + ')' && !isPlaceholderName(raw)) return raw;
+    if (raw && raw !== '(' + subj + ')' && !isPlaceholderName(raw)) return cleanName(raw) || raw;
     var bn = str(bookNameOf(item)).replace(/\s+/g, ' ').trim();
-    if (bn && !isPlaceholderName(bn)) return bn;
+    if (bn && !isPlaceholderName(bn)) return cleanName(bn) || bn;
     return '';
   }
 
@@ -305,7 +318,7 @@
   var api = {
     norm: norm, syn: syn, words: words, tokens: tokens, ratio: ratio,
     isPlaceholderName: isPlaceholderName, isPlaceholderWord: isPlaceholderWord,
-    displayName: displayName, realName: realName, nameMissing: nameMissing, titleFor: titleFor,
+    displayName: displayName, realName: realName, cleanName: cleanName, nameMissing: nameMissing, titleFor: titleFor,
     labelOf: labelOf, itemCode: itemCode, matchLine: matchLine, arWordsToNumber: arWordsToNumber, wordVal: wordVal,
     SIM_MIN: SIM_MIN, MAX_TIE: MAX_TIE
   };
