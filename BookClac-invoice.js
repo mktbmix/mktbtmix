@@ -529,10 +529,10 @@
     '.bkNiRow .bkNiDiscWrap{order:3 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;gap:2px !important}' +
     '.bkNiRow .bkNiDiscLbl{font-size:6.5px !important}' +
     '.bkNiRow .bkNiDiscIn{width:26px !important;height:22px !important;font-size:9.5px !important}' +
-    '.bkNiRow .bkNiName{order:4 !important;flex:1 1 70px !important;min-width:58px !important;width:auto !important;height:22px !important;padding:1px 4px !important;font-size:10px !important;margin:0 !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiName{order:4 !important;flex:1 1 110px !important;min-width:96px !important;width:auto !important;height:22px !important;padding:1px 4px !important;font-size:10px !important;margin:0 !important;grid-row:auto !important;grid-column:auto !important}' +
     '.bkNiRow .bkNiOld{order:4 !important;flex:0 1 auto !important;margin:0 !important;font-size:8px !important;line-height:1.3 !important}' +
     '.bkNiRow .bkNiTot{order:5 !important;flex:0 0 auto !important;min-width:0 !important;margin:0 !important;font-size:9.5px !important;grid-row:auto !important;grid-column:auto !important}' +
-    '.bkNiRow .bkNiTag,.bkNiRow .bkNiAp,.bkNiRow .bkNiNoMatch{order:6 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;justify-self:auto !important;font-size:7px !important;line-height:1.6 !important;padding:0 2px !important;white-space:nowrap !important}' +
+    '.bkNiRow .bkNiNoMatch{order:9 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;justify-self:auto !important;font-size:7px !important;line-height:1.5 !important;padding:0 2px !important;white-space:nowrap !important}.bkNiRow .bkNiTag,.bkNiRow .bkNiAp{order:6 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;justify-self:auto !important;font-size:6.5px !important;line-height:1.6 !important;padding:0 2px !important;white-space:nowrap !important}' +
     '.bkNiRow .bkNiTag.same{display:none !important}' +
     '.bkNiRow .bkNiCombos{display:flex !important;order:7 !important;flex:1 1 45% !important;min-width:0 !important;gap:3px !important}' +
     '.bkNiRow .bkNiCombos>*{flex:1 1 0 !important;min-width:0 !important;height:22px !important;font-size:9px !important;padding:0 1px !important;grid-row:auto !important;grid-column:auto !important}' +
@@ -540,9 +540,19 @@
     '.bkNiRow .bkNiPrices .bkNiP{display:flex !important;flex-direction:column !important;flex:1 1 0 !important;min-width:0 !important;gap:0 !important;grid-row:auto !important;grid-column:auto !important}' +
     '.bkNiRow .bkNiPrices .bkNiP b{font-size:7px !important;line-height:1 !important;margin:0 !important;white-space:nowrap !important;overflow:visible !important}' +
     '.bkNiRow .bkNiPrices .bkNiP input{height:20px !important;font-size:8.5px !important;padding:0 1px !important;direction:ltr !important;grid-row:auto !important;grid-column:auto !important}' +
-    '.bkNiRow .bkNoteRow{order:9 !important;flex:1 1 100% !important;grid-row:auto !important;grid-column:auto !important;display:flex !important;flex-wrap:wrap !important;gap:1px 6px !important;margin-top:1px !important}' +
+    '.bkNiRow .bkNoteRow{order:10 !important;flex:1 1 auto !important;min-width:0 !important;grid-row:auto !important;grid-column:auto !important;display:flex !important;flex-wrap:wrap !important;gap:1px 6px !important;margin-top:1px !important}' +
     '.bkNiRow .bkNoteRow>*{grid-row:auto !important;grid-column:auto !important;flex:0 1 auto !important;min-width:0 !important}' +
-    '.bkNiBody{scroll-padding-top:4px !important;padding-top:10px !important}';
+    '.bkNiBody{scroll-padding-top:4px !important;padding-top:10px !important}' +
+    /* الموبايل الضيق: خانات السطر الأول تتضغط شوية عشان الاسم ياخد أكبر عرض ممكن والكارت يفضل سطرين */
+    '@media (max-width:430px){' +
+    '.bkNiRow .bkNiCodeLbl{font-size:6.5px !important}' +
+    '.bkNiRow .bkNiCodeIn{width:34px !important}' +
+    '.bkNiRow .bkNiDiscLbl{font-size:6px !important}' +
+    '.bkNiRow .bkNiDiscIn{width:24px !important}' +
+    '.bkNiRow .bkNiTot{font-size:9px !important}' +
+    '.bkNiRow .bkNiNoMatch,.bkNiRow .bkNiTag,.bkNiRow .bkNiAp{font-size:6px !important;padding:0 1px !important}' +
+    '.bkNiRow .bkNiName{min-width:112px !important}' +
+    '}';
 
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
@@ -777,7 +787,7 @@
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') +
         '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
-        oldLine + '<input class="bkNiName" data-k="name" value="' + esc(bkClean(r.name)) + '">' +
+        oldLine + '<input class="bkNiName" data-k="name" title="' + esc(bkClean(r.name)) + '" value="' + esc(bkClean(r.name)) + '">' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +
