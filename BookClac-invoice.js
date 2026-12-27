@@ -3652,6 +3652,8 @@
       /* «إعادة مصنع» بتمسح القايمة منطقيًا: أي فاتورة كانت موجودة وقت الإعادة بتتشال من العرض
          (الملفات نفسها ممكن تكون على الدرايف اللي الحذف منه مش متاح) */
       var gone = {};
+      /* لو الملفات بتتقري من الدرايف، قايمة الإخفاء القديمة مالهاش لازمة — بنمسحها عشان ما تفضلش تعطّل حاجة */
+      try { if (bkDriveReady() && localStorage.getItem('bkInvClearedNames')) localStorage.removeItem('bkInvClearedNames'); } catch (eGC) {}
       /* لو الملفات بتتقري من الدرايف فمعناها إنها موجودة فعلًا — ما ينفعش نخفيها عشان إعادة مصنع
          سابقة سجّلت اسمها (الحذف من الدرايف مش متاح، فالاسم المتسجل مش دليل على الحذف) */
       var goneApplies = !bkDriveReady();
@@ -3663,7 +3665,14 @@
         .filter(function (f) { return !savedKeys[f.name.replace(/\.rows\.json$/, '')]; })
         .filter(function (f) { return !gone[f.name]; })
         .sort(function (a, b) { return a.name < b.name ? 1 : -1; }).slice(0, 3);
-      if (!names.length && !savedNames.length) { listEl.innerHTML = 'مفيش فواتير مقروءة لسه.'; return; }
+      if (!names.length && !savedNames.length) {
+        var where = bkDriveReady() ? 'الدرايف' : 'مستودع GitHub';
+        var extra = bkDriveReady()
+          ? 'الدرايف متصل والقايمة رجعت ' + (r.items ? r.items.length : 0) + ' ملف، بس مفيش فيها ملفات فواتير (.rows.json).'
+          : 'الدرايف مش متصل على الجهاز، ومستودع الفواتير على GitHub مش موجود — عشان كده القايمة فاضية.';
+        listEl.innerHTML = '<div style="font-weight:900;color:#b45309;margin-bottom:6px">مفيش فواتير مقروءة (' + where + ')</div><div style="font-size:11px;line-height:1.8">' + esc(extra) + '</div>';
+        return;
+      }
       var chain = Promise.resolve(), out = [];
       savedNames.forEach(function (f) {
         chain = chain.then(function () {
