@@ -543,6 +543,11 @@
     '.bkNiRow .bkNoteRow{order:10 !important;flex:1 1 auto !important;min-width:0 !important;grid-row:auto !important;grid-column:auto !important;display:flex !important;flex-wrap:wrap !important;gap:1px 6px !important;margin-top:1px !important}' +
     '.bkNiRow .bkNoteRow>*{grid-row:auto !important;grid-column:auto !important;flex:0 1 auto !important;min-width:0 !important}' +
     '.bkNiBody{scroll-padding-top:4px !important;padding-top:10px !important}' +
+    /* البانل بيقعد جوه الشاشة بالظبط (من غير ما الجزء اللي فوق يتقص) + مفيش تكرار لرقم الفرق */
+    '#bkNiOv{align-items:stretch !important;padding:6px !important;overflow:hidden !important}' +
+    '#bkNiBox{height:auto !important;max-height:100% !important;margin:0 auto !important}' +
+    '@supports (height:100dvh){#bkNiBox{max-height:calc(100dvh - 12px) !important}}' +
+    '.bkNiRow .bkNiDiffP{display:none !important}' +
     /* الموبايل الضيق: خانات السطر الأول تتضغط شوية عشان الاسم ياخد أكبر عرض ممكن والكارت يفضل سطرين */
     '@media (max-width:430px){' +
     '.bkNiRow .bkNiCodeLbl{font-size:6.5px !important}' +
