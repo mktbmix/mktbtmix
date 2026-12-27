@@ -66,6 +66,14 @@
   function adminOn() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
   function data() { try { return (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : []; } catch (e) { return []; } }
   function fmt2(n) { var v = Number(n); return isFinite(v) ? v.toFixed(2) : ''; }
+  /* أيقونة تحذير SVG (مش إيموجي) — أحمر واضح ومنفصلة عن النص */
+  function bkWarnSvg(px) {
+    var z = px || 12;
+    return '<svg class="bkWarnIco" viewBox="0 0 24 24" width="' + z + '" height="' + z + '" aria-hidden="true" focusable="false">' +
+      '<path d="M12 3.4 1.9 20.9h20.2L12 3.4z" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.9" stroke-linejoin="round"/>' +
+      '<path d="M12 9.1v5.1" stroke="#b91c1c" stroke-width="2.1" stroke-linecap="round"/>' +
+      '<circle cx="12" cy="17.7" r="1.2" fill="#b91c1c"/></svg>';
+  }
   /* اسم العرض للعميل: تنظيف من الأسهم والإيموجي و«خلص» — عرض بس، والقيمة اللي بتتحفظ ما بتتغيّرش */
   function bkClean(x) {
     try { var BM = window.BookMatch; if (BM && BM.cleanName) return BM.cleanName(x); } catch (e) {}
@@ -536,6 +544,12 @@
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:9.5px!important;padding:1px!important;height:22px}' +
     '#bkNiOv .bkNiRow .bkNiCombos select{font-size:8.5px!important;padding:1px!important;height:24px}' +
     '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4}' +
+    '#bkNiOv .bkNiRow .bkDN{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}' +
+    '#bkNiOv .bkNiRow .bkWarnItem{display:inline-flex;align-items:center;gap:5px;min-width:0}' +
+    '#bkNiOv .bkNiRow .bkWarnIco{flex:0 0 auto;display:block}' +
+    '#bkNiOv .bkNiRow .bkWarnSep{display:none}' +
+    '#bkNiOv .bkNiRow .bkLinkArea .bkSep{display:none}' +
+    '#bkNiOv .bkNiRow .bkNiDiffLine .bkWarnIco{flex:0 0 auto}' +
     '#bkNiOv .bkNiRow .bkNiName{flex:1 1 auto;min-width:0;width:auto!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:14px!important;font-weight:900!important;color:#0f172a!important;text-align:right!important;padding:3px 2px!important;height:28px!important;line-height:1.5}' +
     '#bkNiOv .bkNiRow .bkNiName:focus{outline:1.5px dashed #0f766e;outline-offset:2px;border-radius:6px;background:#fff!important}' +
     '#bkNiOv .bkNiRow .bkNiNamePen{font-size:9px;opacity:.5;flex:0 0 auto;white-space:nowrap;line-height:1}' +
@@ -835,8 +849,8 @@
         '<div class="bkNiDiff bkDP" data-diff="p' + idx + '"></div>' +
         '<div class="bkNiDiff bkDQ" data-diff="q' + idx + '"></div>' +
         '<span class="bkNiDiffLine" style="display:none;align-items:center;gap:4px;margin-inline-start:auto;min-width:0;flex-wrap:wrap">' +
-        '<span style="font-size:10px;line-height:1">\u26a0\ufe0f</span>' +
-        '<span style="font-size:9.5px;font-weight:900;color:#64748b">\u0641\u0631\u0642 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629</span>' +
+        bkWarnSvg(13) +
+        '<span style="font-size:9.5px;font-weight:900;color:#b91c1c">\u0641\u0631\u0642 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629</span>' +
         '<span class="bkNiDiffP" style="border:1px solid #e2e8f0;border-radius:7px;padding:1px 7px;font-size:10.5px;font-weight:900;background:#f8fafc;color:#475569;direction:ltr">\u2014</span>' +
         '</span>' +
         '<div class="bkLinkArea" data-linkarea="' + idx + '" style="display:none"></div>' +
@@ -1216,7 +1230,15 @@
           }
         } catch (eM) {}
         var bN = el.querySelector('.bkDN'), bP = el.querySelector('.bkDP'), bQ = el.querySelector('.bkDQ');
-        if (bN) { if (msgs.length) { bN.style.display = 'block'; bN.textContent = msgs.join(' • '); } else { bN.style.display = 'none'; bN.textContent = ''; } }
+        if (bN) {
+          if (msgs.length) {
+            bN.style.display = 'flex';
+            bN.innerHTML = msgs.map(function (m, mi) {
+              var t = String(m == null ? '' : m).replace(/^[\s\u26a0\ufe0f]+/, '');
+              return '<span class="bkWarnItem">' + bkWarnSvg(12) + '<span>' + esc(t) + '</span></span>';
+            }).join('');
+          } else { bN.style.display = 'none'; bN.innerHTML = ''; }
+        }
         if (bP) { bP.style.display = 'none'; bP.textContent = ''; }
         if (bQ) { bQ.style.display = 'none'; bQ.textContent = ''; }
         /* مربع سعر الغلاف يفضل ظاهر وبيعته محفوظة للسطر — حتى لو راح لصنف تاني أو التنبيه اتغيّر */
