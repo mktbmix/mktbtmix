@@ -525,13 +525,13 @@
     '#bkNiOv .bkNiRow{display:grid !important;grid-template-columns:repeat(101,minmax(0,1fr)) !important;gap:2px 3px !important;padding:3px 5px !important;background:#f8fcf7 !important;border:1px solid #d7dee5 !important;border-radius:8px !important;align-items:center !important;align-content:start !important;max-width:100% !important;box-sizing:border-box !important}' +
     '#bkNiOv .bkNiRow>*{min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
     /* سطر 1: كود · إجمالي الفاتورة · ✕ */
-    '#bkNiOv .bkNiRow .bkNiCodeWrap{grid-row:1 !important;grid-column:1/35 !important;display:flex !important;align-items:center !important;gap:3px !important;width:auto !important}' +
-    '#bkNiOv .bkNiRow .bkNiTot{grid-row:1 !important;grid-column:40/95 !important;min-width:0 !important;width:auto !important;text-align:center !important;font-weight:900 !important;color:#065f46 !important;font-size:10.5px !important;white-space:nowrap !important}' +
-    '#bkNiOv .bkNiRow .bkNiDel{position:static !important;grid-row:1 !important;grid-column:95/101 !important;width:100% !important;max-width:100% !important;height:22px !important;padding:0 !important;margin:0 !important;justify-self:stretch !important;box-sizing:border-box !important;border-radius:6px !important;z-index:1 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCodeWrap{grid-row:1 !important;grid-column:1/40 !important;display:flex !important;align-items:center !important;gap:3px !important;width:auto !important}' +
+    '#bkNiOv .bkNiRow .bkNiTot{grid-row:1 !important;grid-column:42/88 !important;min-width:0 !important;width:auto !important;text-align:center !important;font-weight:900 !important;color:#065f46 !important;font-size:10.5px !important;white-space:nowrap !important}' +
+    '#bkNiOv .bkNiRow .bkNiDel{position:static !important;grid-row:1 !important;grid-column:90/101 !important;width:100% !important;max-width:100% !important;height:22px !important;padding:0 !important;margin:0 !important;justify-self:stretch !important;box-sizing:border-box !important;border-radius:6px !important;z-index:1 !important}' +
     '#bkNiOv .bkNiRow .bkNiCodeIn{flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
     '#bkNiOv .bkNiRow .bkNiCodeLbl{flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}' +
     /* سطر 2: اسم الصنف على اليمين · عناوين الخانات الأربعة على الشمال */
-    '#bkNiOv .bkNiRow .bkNiNameRow{grid-row:2 !important;grid-column:1/53 !important;display:flex !important;align-items:center !important;gap:4px !important;min-width:0 !important;flex-wrap:nowrap !important}' +
+    '#bkNiOv .bkNiRow .bkNiNameRow{grid-row:2 !important;grid-column:1/50 !important;display:flex !important;align-items:center !important;gap:4px !important;min-width:0 !important;flex-wrap:nowrap !important}' +
     '#bkNiOv .bkNiRow .bkNiNameRow .bkNiName{grid-row:auto !important;grid-column:auto !important;flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
     '#bkNiOv .bkNiRow .bkNiNameRow .bkNiNoMatch{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important;font-size:8px !important;white-space:nowrap !important;overflow:visible !important;text-overflow:clip !important}' +
     /* الخانات الأربعة من اليمين للشمال: خصم · العدد · سعر الغلاف · سعر الناشر */
@@ -539,18 +539,18 @@
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP{display:contents !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{grid-row:2 !important;display:block !important;margin:0 !important;font-size:7.5px !important;font-weight:400 !important;color:#64748b !important;line-height:1.15 !important;text-align:center !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{grid-row:3 !important;display:block !important;width:100% !important;min-width:0 !important;box-sizing:border-box !important;height:24px !important;font-size:9.5px !important;font-weight:900 !important;text-align:center !important;direction:ltr !important;padding:1px 2px !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-column:91/101 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-column:82/91 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-column:70/82 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1) input{grid-column:86/101 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2) input{grid-column:73/86 !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) b,#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-column:62/73 !important}' +
     '#bkNiOv .bkNiRow .bkNiDiscWrap{display:contents !important}' +
-    '#bkNiOv .bkNiRow .bkNiDiscLbl{grid-row:2 !important;grid-column:53/70 !important;display:block !important;font-size:7.5px !important;font-weight:400 !important;color:#64748b !important;line-height:1.15 !important;text-align:center !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
-    '#bkNiOv .bkNiRow .bkNiDiscIn{grid-row:3 !important;grid-column:53/70 !important;width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important;height:24px !important;font-size:9.5px !important;font-weight:900 !important;text-align:center !important;padding:1px 2px !important;border:1px solid #cbd5e1 !important;border-radius:5px !important;background:#fff !important;font-family:inherit !important}' +
+    '#bkNiOv .bkNiRow .bkNiDiscLbl{grid-row:2 !important;grid-column:50/62 !important;display:block !important;font-size:7.5px !important;font-weight:400 !important;color:#64748b !important;line-height:1.15 !important;text-align:center !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
+    '#bkNiOv .bkNiRow .bkNiDiscIn{grid-row:3 !important;grid-column:50/62 !important;width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important;height:24px !important;font-size:9.5px !important;font-weight:900 !important;text-align:center !important;padding:1px 2px !important;border:1px solid #cbd5e1 !important;border-radius:5px !important;background:#fff !important;font-family:inherit !important}' +
     /* سطر 3: الدار · المادة · الصف */
     '#bkNiOv .bkNiRow .bkNiCombos{display:contents !important}' +
     '#bkNiOv .bkNiRow .bkNiCombos>*{display:flex !important;flex-direction:column !important;min-width:0 !important;max-width:100% !important;grid-row:3 !important;width:auto !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(1){grid-column:1/19 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(2){grid-column:19/36 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(3){grid-column:36/53 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(1){grid-column:1/17 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(2){grid-column:17/34 !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(3){grid-column:34/50 !important}' +
     '#bkNiOv .bkNiRow .bkNiCombos select,#bkNiOv .bkNiRow .bkNiCombos b,#bkNiOv .bkNiRow .bkNiPrices input,#bkNiOv .bkNiRow .bkNiPrices b{width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
     /* سطر 4: الملاحظات */
     '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4 !important;grid-column:1/101 !important;min-width:0 !important}' +
