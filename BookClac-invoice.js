@@ -3992,6 +3992,14 @@
         '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">📤 ارفع الفاتورة للمراجعة</div>' +
         '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:8px">اختار ملف الفاتورة (PDF أو صورة). بيتحفظ في المستودع، وأنا بقراه وأرجّع السطور هنا لوحدها.</div>' +
         '<input type="file" id="bkUpFile" accept="application/pdf,image/*" style="width:100%;font-family:inherit;font-size:12px;font-weight:800;padding:8px;border:1.5px dashed #94a3b8;border-radius:10px;background:#f8fafc">' +
+        '<div id="bkUpPromptNote" style="margin-top:7px;border:1.5px solid #a5b4fc;background:#eef2ff;border-radius:10px;padding:7px 9px">' +
+          '<div style="font-size:11px;font-weight:900;color:#3730a3;display:flex;align-items:center;gap:6px;flex-wrap:wrap">📎 البرومبت بيتبعت مع الملف تلقائي<span id="bkUpPromptSt" style="font-weight:800;color:#475569;font-size:10px">…</span></div>' +
+          '<div id="bkUpPromptPrev" style="font-size:10px;color:#334155;font-weight:800;line-height:1.6;margin-top:4px;white-space:pre-wrap;max-height:52px;overflow:hidden"></div>' +
+          '<div style="display:flex;gap:6px;margin-top:5px">' +
+            '<button type="button" id="bkUpPromptMore" style="border:1px solid #6366f1;background:#fff;color:#4338ca;border-radius:8px;font-family:inherit;font-weight:900;font-size:10.5px;padding:3px 8px">👁 اعرض البرومبت كامل</button>' +
+            '<button type="button" id="bkUpPromptCopy" style="border:1px solid #6366f1;background:#fff;color:#4338ca;border-radius:8px;font-family:inherit;font-weight:900;font-size:10.5px;padding:3px 8px">📋 نسخ</button>' +
+          '</div>' +
+        '</div>' +
         '<div id="bkUpSeq" style="font-size:10.5px;color:#64748b;font-weight:800;margin-top:5px;line-height:1.7"></div>' +
         '<div style="font-size:11px;font-weight:900;color:#334155;margin-top:7px">اسم الفاتورة (بيتولّد لوحده — تقدر تعدّله)</div>' +
         '<input id="bkUpName" type="text" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:8px;font-family:inherit;font-size:12.5px;font-weight:900;margin-top:4px;direction:ltr;text-align:left">' +
@@ -4031,9 +4039,20 @@
         } catch (e) {}
       };
       document.getElementById('bkUpGo').onclick = doUpload;
+      var pm = document.getElementById('bkUpPromptMore');
+      if (pm) pm.onclick = function () {
+        var pv = document.getElementById('bkUpPromptPrev');
+        if (!pv) return;
+        var open = pv.style.maxHeight === 'none';
+        pv.style.maxHeight = open ? '52px' : 'none';
+        pm.textContent = open ? '👁 اعرض البرومبت كامل' : '🙈 اقفل البرومبت';
+      };
+      var pc = document.getElementById('bkUpPromptCopy');
+      if (pc) pc.onclick = function () { bkCopyUpPrompt(); pc.textContent = '✅ اتنسخ'; setTimeout(function () { pc.textContent = '📋 نسخ'; }, 1600); };
     }
     ov.style.display = 'flex';
     document.getElementById('bkUpStatus').innerHTML = '';
+    try { bkLoadUpPrompt(); } catch (eP0) {}
     try {
       window.__bkNameEdited = false;
       var nmInp = document.getElementById('bkUpName');
@@ -4078,6 +4097,46 @@
     if (t) t.textContent = (label ? label + ' — ' : '') + v + '%';
   }
   function bkUpStatus(html) { var el = document.getElementById('bkUpStatus'); if (el) el.innerHTML = html; var e2 = document.getElementById('bkPhStatus'); if (e2) e2.innerHTML = html; }
+  /* ===== البرومبت المرفق مع كل ملف PDF بيترفع ===== */
+  var BK_UP_PROMPT = { text: '', key: 'nahda' };
+  function bkLoadUpPrompt() {
+    var st = document.getElementById('bkUpPromptSt');
+    var prev = document.getElementById('bkUpPromptPrev');
+    if (BK_UP_PROMPT.text) { bkPaintUpPrompt(); return; }
+    fetch('prompts.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var rec = (j && j[BK_UP_PROMPT.key]) || null;
+        var t = rec ? ((typeof rec === 'string') ? rec : (rec.text || '')) : '';
+        BK_UP_PROMPT.text = t || '';
+        bkPaintUpPrompt();
+      })
+      .catch(function () { if (st) st.textContent = '⚠️ مش قادر أحمّل البرومبت'; });
+  }
+  function bkPaintUpPrompt() {
+    var st = document.getElementById('bkUpPromptSt');
+    var prev = document.getElementById('bkUpPromptPrev');
+    var t = BK_UP_PROMPT.text || '';
+    if (st) st.textContent = t ? ('✅ جاهز — ' + t.length + ' حرف، هيترفع مع الملف') : '⚠️ مفيش برومبت محفوظ';
+    if (prev) prev.textContent = t;
+  }
+  function bkCopyUpPrompt() {
+    var t = BK_UP_PROMPT.text || '';
+    if (!t) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); return; }
+    } catch (e) {}
+    try {
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    } catch (e2) {}
+  }
+  function bkAttachPromptToUpload(name) {
+    var t = BK_UP_PROMPT.text || '';
+    if (!t) return Promise.resolve({ ok: false, message: 'مفيش برومبت' });
+    var path = 'invoices/' + name + '.prompt.txt';
+    return bkGhPut(path, b64bytes(new TextEncoder().encode(t)), 'prompt attached: ' + name);
+  }
   function doUpload() {
     var f = (document.getElementById('bkUpFile') || {}).files;
     var file = f && f[0];
@@ -4092,6 +4151,11 @@
       return bkGhPut('invoices/' + name, b64bytes(new Uint8Array(buf)), 'invoice upload ' + name);
     }).then(function (r) {
       if (!r.ok) { bkUpStatus('❌ مش اترفع: ' + esc(r.message || '') + '<br>راجع الإعداد (مفتاح/مستودع).'); bkUpProg(null); return; }
+      /* البرومبت بيترفع مع الملف — الاتنين مع بعض */
+      bkAttachPromptToUpload(name).then(function (pr) {
+        var st = document.getElementById('bkUpPromptSt');
+        if (st) st.textContent = (pr && pr.ok) ? ('✅ اترفع مع الملف: ' + name + '.prompt.txt') : ('⚠️ البرومبت مش اترفع' + (pr && pr.message ? ' — ' + pr.message : ''));
+      });
       bkUpProg(45, 'اترفع — بستنى قراءة الفاتورة');
       /* نفس الفاتورة اترفعت قبل كده؟ */
       bkGhList('invoices').then(function (L) {
