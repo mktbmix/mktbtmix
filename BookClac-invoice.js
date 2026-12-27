@@ -550,8 +550,11 @@
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{direction:ltr !important;font-size:9px !important;padding:1px 1px !important}' +
     /* سطر 4: الملاحظات */
     '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4 !important;grid-column:1/101 !important;min-width:0 !important}' +
-    /* على الموبايل: نفس السطر بست خانات متساوية (سدس العرض لكل واحدة) — بس الخط أصغر شوية عشان النص يبان */
-    '@media (max-width:560px){#bkNiOv .bkNiRow .bkNiCombo select{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:6.5px !important}#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiDiscLbl{font-size:7.5px !important}}'
+    /* عناوين واضحة فوق كل خانة في سطر 3 — على اليمين، مقروءة، مش متداخلة */
+    '#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap,#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{display:block !important;font-size:9.5px !important;font-weight:700 !important;color:#475569 !important;text-align:right !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;line-height:1.3 !important;margin:0 0 2px !important;padding:0 1px !important}' +
+    '#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap{align-self:stretch !important;width:auto !important;min-width:0 !important}' +
+    /* على الموبايل: نفس السطر بست خانات متساوية — الخط أصغر شوية بس مقروء */
+    '@media (max-width:560px){#bkNiOv .bkNiRow .bkNiCombo select{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiDiscLbl{font-size:7.5px !important}}'
 
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
@@ -657,7 +660,7 @@
   }
   function comboHtml(id, label, val, options, idx) {
     if (NV.editingNew && NV.editingNew.idx === idx && NV.editingNew.key === id) {
-      return '<label class="bkNiCombo" title="' + label + '"><input class="bkNiIn" data-k="newName" data-for="' + id + '" data-idx="' + idx + '" placeholder="' + label + ' الجديدة" autofocus></label>';
+      return '<label class="bkNiCombo" title="' + label + '"><b class="bkCmbCap">' + label + '</b><input class="bkNiIn" data-k="newName" data-for="' + id + '" data-idx="' + idx + '" placeholder="' + label + ' الجديدة" autofocus></label>';
     }
     var html = '<option value="">—</option>';
     options.forEach(function (o) {
@@ -666,7 +669,7 @@
     });
     if (val && options.indexOf(String(val)) === -1) html += '<option value="' + esc(val) + '" selected>' + esc(val) + '</option>';
     html += '<option value="__new">＋ جديد…</option>';
-    return '<label class="bkNiCombo" title="' + label + '" style="position:relative"><select data-k="' + id + '" style="pointer-events:none">' + html + '</select>' +
+    return '<label class="bkNiCombo" title="' + label + '" style="position:relative"><b class="bkCmbCap">' + label + '</b><select data-k="' + id + '" style="pointer-events:none">' + html + '</select>' +
       '<span class="bkComboLP" data-lp="' + id + '" data-lpi="' + idx + '" style="position:absolute;inset:0;border-radius:7px"></span></label>';
   }
 
@@ -788,9 +791,9 @@
         '</div>' +
         oldLine + '<div class="bkNiNameRow"><input class="bkNiName" data-k="name" title="' + esc(bkClean(r.name)) + '" value="' + esc(bkClean(r.name)) + '">' +
         (itChk ? '' : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي ومش داخل في الإجمالي">⚠ مش في الشيت</span>') + '</div>' +
-        '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grs, idx) + '</div>' +
+        '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
-        '<label class="bkNiP"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +
+        '<label class="bkNiP"><b>العدد</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP" title="' + (r.covSuggested ? 'محسوب من سعر الناشر وخصم الدار' : '') + '"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(bkDisp(r.cov)) + '" inputmode="decimal"' + (r.covSuggested ? ' style="border-color:#10b981"' : '') + '></label>' +
         '</div>' +
