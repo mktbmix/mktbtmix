@@ -740,7 +740,7 @@
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') +
         '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
-        oldLine + '<input class="bkNiName" data-k="name" value="' + esc(bkCustName(r)) + '">' +
+        oldLine + '<input class="bkNiName" data-k="name" value="' + esc(bkClean(r.name)) + '">' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف الدراسي', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +
