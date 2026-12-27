@@ -14,6 +14,8 @@
     s = s.replace(/رياضيات|رياضه|رياضة|ماث|ماس/g, 'حساب');
     s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
     s = s.replace(/bit\s*by\s*bit|bitbybit|\bbit\b/gi, 'بت');
+    s = s.replace(/(^|\s)(جيم|gem)(?=\s|$)/gi, '$1انجليزي');
+    s = s.replace(/\benglish\b|\beng\b/gi, 'انجليزي');
     s = s.replace(/لافي\s*الكتب\s*رو[ويى]/g, 'لافي').replace(/لافى\s*الكتب\s*رو[ويى]/g, 'لافي');
     return s;
   }
