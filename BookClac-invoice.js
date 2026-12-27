@@ -3652,7 +3652,12 @@
       /* «إعادة مصنع» بتمسح القايمة منطقيًا: أي فاتورة كانت موجودة وقت الإعادة بتتشال من العرض
          (الملفات نفسها ممكن تكون على الدرايف اللي الحذف منه مش متاح) */
       var gone = {};
-      try { (JSON.parse(localStorage.getItem('bkInvClearedNames') || '[]') || []).forEach(function (n) { gone[String(n)] = 1; }); } catch (eG) {}
+      /* لو الملفات بتتقري من الدرايف فمعناها إنها موجودة فعلًا — ما ينفعش نخفيها عشان إعادة مصنع
+         سابقة سجّلت اسمها (الحذف من الدرايف مش متاح، فالاسم المتسجل مش دليل على الحذف) */
+      var goneApplies = !bkDriveReady();
+      if (goneApplies) {
+        try { (JSON.parse(localStorage.getItem('bkInvClearedNames') || '[]') || []).forEach(function (n) { gone[String(n)] = 1; }); } catch (eG) {}
+      }
       savedNames = savedNames.filter(function (f) { return !gone[f.name]; });
       var names = r.items.filter(function (f) { return /\.rows\.json$/.test(f.name); })
         .filter(function (f) { return !savedKeys[f.name.replace(/\.rows\.json$/, '')]; })
