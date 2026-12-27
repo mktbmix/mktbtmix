@@ -27,7 +27,7 @@
 var MAX_BYTES = 40 * 1024 * 1024;
 var MAX_PER_DAY = 40;
 var TEMP_FOLDER_NAME = 'temp';
-var DEFAULT_SECRET = 'mktb-print-2026'; /* نفس القيمة اللي في print.html */
+var DEFAULT_SECRET = 'b599b962c0155b053070a0e5f6e7f186d0074b41'; /* نفس القيمة اللي في print.html و services-students.html */
 var TZ = 'Africa/Cairo';
 
 function props_() { return PropertiesService.getScriptProperties(); }
@@ -61,16 +61,15 @@ function tempFolder_() {
 
 function setup() {
   var f = tempFolder_();
-  if (!props_().getProperty('SECRET')) {
-    props_().setProperty('SECRET', DEFAULT_SECRET);
-  }
+  /* بنخلي السيكرت مطابق للصفحات دايمًا — الصفحات بتستخدم نفس القيمة دي */
+  props_().setProperty('SECRET', DEFAULT_SECRET);
   var have = ScriptApp.getProjectTriggers().some(function (t) {
     return t.getHandlerFunction() === 'cleanup';
   });
   if (!have) {
     ScriptApp.newTrigger('cleanup').timeBased().onWeekDay(ScriptApp.WeekDay.FRIDAY).atHour(7).create();
   }
-  return 'temp folder ready: ' + f.getId() + ' | secret: ' + props_().getProperty('SECRET');
+  return 'temp folder ready: ' + f.getId();
 }
 
 function dayKey_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
