@@ -91,9 +91,10 @@ function hardDelete_(id) {
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
     });
     var c = res.getResponseCode();
-    return (c === 204 || c === 200);
+    if (c === 204 || c === 200) return { ok: true };
+    return { ok: false, code: c, body: String(res.getContentText() || '').slice(0, 220) };
   } catch (e) {
-    return false;
+    return { ok: false, code: 0, body: String(e).slice(0, 220) };
   }
 }
 
@@ -151,15 +152,25 @@ function doGet(e) {
   try {
     if (!p.secret || p.secret !== props_().getProperty('SECRET')) return out({ ok: false, error: 'secret' });
     var op = String(p.op || '');
+    if (op === 'info') {
+      var trs = ScriptApp.getProjectTriggers().map(function (t) {
+        return { fn: t.getHandlerFunction(), type: String(t.getEventType()), uid: t.getUniqueId().slice(0, 8) };
+      });
+      var itn = tempFolder_().getFiles(), cnt = 0;
+      while (itn.hasNext()) { itn.next(); cnt++; }
+      return out({ ok: true, triggers: trs, tempCount: cnt, folder: tempFolder_().getId(), build: 'v3-harddelete' });
+    }
     if (op === 'clearTemp') {
       var itc = tempFolder_().getFiles();
-      var n = 0, bad = 0, names = [];
+      var n = 0, bad = 0, names = [], errs = [];
       while (itc.hasNext()) {
         var fc = itc.next();
         names.push(fc.getName());
-        if (hardDelete_(fc.getId())) n++; else bad++;
+        var r = hardDelete_(fc.getId());
+        if (r.ok) n++;
+        else { bad++; if (errs.length < 3) errs.push({ name: fc.getName(), code: r.code, body: r.body }); }
       }
-      return out({ ok: true, deleted: n, failed: bad, names: names });
+      return out({ ok: true, deleted: n, failed: bad, names: names, errors: errs });
     }
     if (op !== 'listOrders') return out({ ok: false, error: 'op' });
     var it = tempFolder_().getFiles();
@@ -214,7 +225,8 @@ function cleanup() {
   while (it.hasNext()) {
     var f = it.next();
     if (f.getDateCreated().getTime() >= cut) { kept++; continue; }
-    if (hardDelete_(f.getId())) n++; else bad++;
+    var r2 = hardDelete_(f.getId());
+    if (r2.ok) n++; else bad++;
   }
   return { deleted: n, failed: bad, kept: kept };
 }
