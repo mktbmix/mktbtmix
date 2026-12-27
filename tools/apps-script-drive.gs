@@ -125,6 +125,40 @@ function orderText_(o) {
   return L.join('\n');
 }
 
+/* قراءة الطلبات لجدول الأدمن في صفحة خدمات الطلاب (JSONP عشان يشتغل من غير CORS) */
+function doGet(e) {
+  var p = (e && e.parameter) ? e.parameter : {};
+  var cb = String(p.callback || '');
+  function out(obj) {
+    var js = JSON.stringify(obj);
+    if (cb) return ContentService.createTextOutput(cb + '(' + js + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+    return ContentService.createTextOutput(js).setMimeType(ContentService.MimeType.JSON);
+  }
+  try {
+    if (!p.secret || p.secret !== props_().getProperty('SECRET')) return out({ ok: false, error: 'secret' });
+    if (String(p.op || '') !== 'listOrders') return out({ ok: false, error: 'op' });
+    var it = tempFolder_().getFiles();
+    var orders = [], files = [];
+    while (it.hasNext()) {
+      var f = it.next();
+      var nm = f.getName() || '';
+      var item = { id: f.getId(), name: nm, created: f.getDateCreated().toISOString(), url: 'https://drive.google.com/file/d/' + f.getId() + '/view' };
+      if (/\.json$/i.test(nm)) {
+        var rec = null;
+        try { rec = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (err) { rec = null; }
+        item.record = rec;
+        orders.push(item);
+      } else {
+        files.push(item);
+      }
+    }
+    orders.sort(function (a, b) { return a.created < b.created ? 1 : -1; });
+    return out({ ok: true, orders: orders, files: files });
+  } catch (err) {
+    return out({ ok: false, error: String(err) });
+  }
+}
+
 function doPost(e) {
   var out = function (obj) {
     return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
