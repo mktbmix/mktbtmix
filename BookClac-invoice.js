@@ -422,7 +422,7 @@
     '.bkNiRow .bkNiNoMatch{grid-row:1;grid-column:1/34;justify-self:end;font-size:8.5px;font-weight:900;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:1px 5px;white-space:nowrap}' +
     '.bkNiRow .bkNiTot{grid-row:1;grid-column:68/89;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
     '.bkNiRow .bkNiDel{position:absolute;top:4px;left:4px;grid-row:auto;grid-column:auto;justify-self:auto;padding:1px 6px;font-size:10px;z-index:3}' +
-    '.bkNiRow .bkNiName{grid-row:2;grid-column:1/47;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}' +
+    '.bkNiRow .bkNiName{grid-row:2;grid-column:1/38;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}' +
     '.bkNiRow .bkNiCombos{display:contents}' +
     '.bkNiRow .bkNiCombos>*:nth-child(1){grid-row:3;grid-column:1/19}' +
     '.bkNiRow .bkNiCombos>*:nth-child(2){grid-row:3;grid-column:19/36}' +
@@ -438,10 +438,10 @@
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) b{grid-row:2;grid-column:91/101}' +
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) input{grid-row:3;grid-column:91/101}' +
     /* صف الأسعار: ثلاث خانات بعرض متساوي على أي شاشة — الرقم بيفضل كامل ومش بيتقص */
-    '.bkNiRow .bkNiPrices{display:flex !important;grid-row:2/4 !important;grid-column:47/101 !important;gap:4px !important;align-items:flex-end !important}' +
+    '.bkNiRow .bkNiPrices{display:flex !important;grid-row:2/4 !important;grid-column:38/101 !important;gap:4px !important;align-items:flex-end !important}' +
     '.bkNiRow .bkNiPrices .bkNiP{display:flex !important;flex-direction:column !important;flex:1 1 0 !important;min-width:0 !important;grid-row:auto !important;grid-column:auto !important}' +
     '.bkNiRow .bkNiPrices .bkNiP b{display:block !important;grid-row:auto !important;grid-column:auto !important;margin-bottom:2px !important}' +
-    '.bkNiRow .bkNiPrices .bkNiP input{display:block !important;width:100% !important;box-sizing:border-box !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP input{display:block !important;width:100% !important;box-sizing:border-box !important;grid-row:auto !important;grid-column:auto !important;direction:ltr !important;font-size:9px !important;padding:1px 1px !important;letter-spacing:-0.1px !important}' +
     '.bkNiRow .bkNiDiff{grid-row:4;font-size:9px;font-weight:900;color:#7f1d1d;line-height:1.45;display:none}' +
     '.bkNiRow .bkDN{grid-column:1/53}' +
     '.bkNiRow .bkDP{grid-column:53/72}' +
