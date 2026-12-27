@@ -1866,14 +1866,28 @@ function waAfterShareFail(built, file, grp){
   return Promise.resolve('fallback');
 }
 /* نسخة طلب الطباعة للمسئول: نفس سجل خدمات الطلاب (رقم + ملفات + سعر) */
+function waOrderErrAr(code){
+  var c = String(code || '').toLowerCase();
+  if (c === 'orders-limit') return 'تعدى حد الطلبات اليومي';
+  if (c === 'daily-limit') return 'تعدى حد الرفع اليومي';
+  if (c === 'too-big') return 'الملف أكبر من الحد المسموح';
+  if (c === 'no-data') return 'بيانات الطلب ناقصة';
+  if (c === 'bad-json') return 'بيانات الطلب مش مقروءة';
+  if (c === 'secret') return 'إعداد الاتصال بالسكربت مش مظبوط';
+  if (c === 'no-endpoint') return 'رابط التسجيل مش متظبط';
+  if (c === 'net' || c === 'network' || c === 'failed' || c === 'timeout' || c === 'empty') return 'مشكلة في الاتصال';
+  return 'خطأ غير متوقع (' + (code || 'unknown') + ')';
+}
 function waSendRecord(grp){
   if (!WA_UPLOAD || !grp) return;
+  var rec, name;
   try {
     var ph = '';
     var pe = document.getElementById('waPhone'); if (pe) ph = String(pe.value || '').replace(/[^0-9+]/g, '');
     var d = new Date(), z = function(n){ return (n < 10 ? '0' : '') + n; };
     var stamp = z(d.getDate()) + '-' + z(d.getMonth() + 1) + '-' + z(d.getHours()) + z(d.getMinutes()) + '-' + z(d.getSeconds());
-    var rec = {
+    name = 'طلب-print-' + stamp + '.json';
+    rec = {
       kind: 'print-order',
       at: new Date().toISOString(),
       service: 'print',
@@ -1892,14 +1906,31 @@ function waSendRecord(grp){
       ],
       promptKey: '', promptTitle: '', promptText: '', note: ''
     };
+  } catch (e) { return; }
+
+  function attempt(n){
     var form = new FormData();
     form.set('secret', WA_UPLOAD_SECRET);
     form.set('op', 'order');
-    form.set('name', 'طلب-print-' + stamp + '.json');
+    form.set('name', name);
     form.set('mime', 'application/json');
     form.set('data', btoa(unescape(encodeURIComponent(JSON.stringify(rec, null, 1)))));
-    fetch(WA_UPLOAD, { method: 'POST', body: form }).catch(function(){});
-  } catch (e) {}
+    fetch(WA_UPLOAD, { method: 'POST', body: form })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j && j.ok) return;
+        var code = (j && j.error) || 'unknown';
+        console.warn('print-order-copy', code, j);
+        if (n < 2) { setTimeout(function(){ attempt(n + 1); }, 900); return; }
+        setStatus('err', 'الطلب مااتسجلش عند المكتبة — ' + waOrderErrAr(code) + '. ابعت التفاصيل على واتساب.');
+      })
+      .catch(function(e){
+        console.warn('print-order-copy failed', e);
+        if (n < 2) { setTimeout(function(){ attempt(n + 1); }, 900); return; }
+        setStatus('err', 'الطلب مااتسجلش عند المكتبة — مشكلة في الاتصال. ابعت التفاصيل على واتساب.');
+      });
+  }
+  attempt(1);
 }
 
 function waPhoneValue(){
