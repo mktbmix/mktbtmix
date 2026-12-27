@@ -527,12 +527,12 @@
     '.bkNiRow .bkNiCodeLbl{font-size:7.5px !important}' +
     '.bkNiRow .bkNiCodeIn{width:40px !important;height:22px !important;font-size:9.5px !important;padding:0 2px !important}' +
     '.bkNiRow .bkNiDiscWrap{order:3 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;gap:2px !important}' +
-    '.bkNiRow .bkNiDiscLbl{font-size:7px !important}' +
-    '.bkNiRow .bkNiDiscIn{width:28px !important;height:22px !important;font-size:9.5px !important}' +
-    '.bkNiRow .bkNiName{order:4 !important;flex:1 1 90px !important;min-width:80px !important;width:auto !important;height:22px !important;padding:1px 4px !important;font-size:10px !important;margin:0 !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiDiscLbl{font-size:6.5px !important}' +
+    '.bkNiRow .bkNiDiscIn{width:26px !important;height:22px !important;font-size:9.5px !important}' +
+    '.bkNiRow .bkNiName{order:4 !important;flex:1 1 70px !important;min-width:58px !important;width:auto !important;height:22px !important;padding:1px 4px !important;font-size:10px !important;margin:0 !important;grid-row:auto !important;grid-column:auto !important}' +
     '.bkNiRow .bkNiOld{order:4 !important;flex:0 1 auto !important;margin:0 !important;font-size:8px !important;line-height:1.3 !important}' +
-    '.bkNiRow .bkNiTot{order:5 !important;flex:0 0 auto !important;min-width:0 !important;margin:0 !important;font-size:10px !important;grid-row:auto !important;grid-column:auto !important}' +
-    '.bkNiRow .bkNiTag,.bkNiRow .bkNiAp,.bkNiRow .bkNiNoMatch{order:6 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;justify-self:auto !important;font-size:7.5px !important;line-height:1.6 !important;padding:0 3px !important;white-space:nowrap !important}' +
+    '.bkNiRow .bkNiTot{order:5 !important;flex:0 0 auto !important;min-width:0 !important;margin:0 !important;font-size:9.5px !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiTag,.bkNiRow .bkNiAp,.bkNiRow .bkNiNoMatch{order:6 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;justify-self:auto !important;font-size:7px !important;line-height:1.6 !important;padding:0 2px !important;white-space:nowrap !important}' +
     '.bkNiRow .bkNiTag.same{display:none !important}' +
     '.bkNiRow .bkNiCombos{display:flex !important;order:7 !important;flex:1 1 45% !important;min-width:0 !important;gap:3px !important}' +
     '.bkNiRow .bkNiCombos>*{flex:1 1 0 !important;min-width:0 !important;height:22px !important;font-size:9px !important;padding:0 1px !important;grid-row:auto !important;grid-column:auto !important}' +
