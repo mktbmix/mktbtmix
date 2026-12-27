@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef2f5;font-family:Cairo,system-ui,sans-serif;direction:rtl;padding:8px 8px 18px}
+  .lbl{display:flex;align-items:center;gap:6px;font-weight:900;font-size:13px;color:#065f46;margin:10px 2px 6px}
+  .lbl .tag{background:#065f46;color:#fff;border-radius:8px;font-size:11px;padding:2px 8px}
+  .panel{background:#f4fbf5;border:1px solid #d7dee5;border-radius:14px;padding:8px}
+  .wrap{position:relative;margin-bottom:14px}
+  .card{background:#f8fcf7;border:1px solid #d7dee5;border-radius:10px;padding:6px 7px;display:grid;
+        grid-template-columns:repeat(101,minmax(0,1fr));gap:3px 3px;align-items:center;position:relative}
+  .code{grid-row:1;grid-column:1/28;display:flex;align-items:center;gap:4px}
+  .code .k{font-size:9px;color:#64748b;font-weight:700}
+  .code .v{border:1.5px solid #cbd5e1;border-radius:7px;background:#fff;font-weight:900;font-size:11px;padding:3px 6px;min-width:66px;text-align:center}
+  .disc{grid-row:1;grid-column:28/62;display:flex;align-items:center;gap:4px;justify-content:center}
+  .disc .k{font-size:9px;color:#64748b;font-weight:700}
+  .disc .v{border:1.5px solid #cbd5e1;border-radius:7px;background:#fff;font-weight:900;font-size:11px;padding:3px 8px;min-width:38px;text-align:center}
+  .tot{grid-row:1;grid-column:66/101;text-align:center;font-weight:900;color:#065f46;font-size:11px}
+  .name{grid-row:2;grid-column:1/46;font-weight:900;font-size:12px;color:#0f172a;padding:3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .name .pen{font-size:9px;opacity:.5}
+  .sel{grid-row:2;border:1.5px solid #cbd5e1;border-radius:7px;background:#fff;font-weight:900;font-size:10px;padding:3px 2px;text-align:center;color:#0f172a}
+  .sel.pub{grid-column:46/64}.sel.subj{grid-column:64/82}.sel.grd{grid-column:82/101}
+  .p{grid-row:3;display:flex;flex-direction:column;align-items:center;gap:1px}
+  .p b{font-size:8.5px;color:#64748b;font-weight:700}
+  .p span{border:1.5px solid #cbd5e1;border-radius:7px;background:#fff;font-weight:900;font-size:11px;padding:3px 6px;width:100%;text-align:center}
+  .p.qty{grid-column:1/33}.p.pubp{grid-column:33/67}.p.covp{grid-column:67/101}
+  .p.covp span{border-color:#fca5a5}
+  .note{grid-row:4;grid-column:1/101;display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center;font-size:9px;font-weight:900;color:#7f1d1d;padding-top:2px;border-top:1px dashed #e2e8f0}
+  .note .pill{border:1px solid #7f1d1d;border-radius:7px;padding:1px 6px;font-size:8.5px;background:#fff}
+
+  /* (أ) الـ× جوه صف الكود على الشمال */
+  .xA{grid-row:1;grid-column:92/101;justify-self:end;display:flex;align-items:center;justify-content:center;
+      width:30px;height:30px;border-radius:9px;border:1.5px solid #fca5a5;background:#fef2f2;color:#b91c1c;
+      font-weight:900;font-size:15px;line-height:1}
+
+  /* (ب) الـ× برّه الكارت فوق على الشمال */
+  .wrapB{padding-top:14px}
+  .xB{position:absolute;top:0;left:0;width:30px;height:30px;border-radius:50%;border:1.5px solid #fca5a5;
+      background:#fff;color:#b91c1c;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;
+      box-shadow:0 2px 6px rgba(15,23,42,.12);z-index:3}
+  .hint{font-size:10px;color:#64748b;font-weight:700;margin:4px 2px 0;line-height:1.7}
+  .hint b{color:#0f172a}
+</style></head>
+<body>
+
+<div class="lbl"><span class="tag">أ</span> الـ× جوه الكارت — في صف الكود على الشمال</div>
+<div class="panel"><div class="wrap">
+  <div class="card">
+    <div class="code"><span class="k">كود</span><span class="v">1583</span></div>
+    <div class="disc"><span class="k">خصم الناشر</span><span class="v">20</span></div>
+    <div class="tot">136</div>
+    <div class="xA">×</div>
+    <div class="name">الامتحان مواد ١ع ترم ثاني <span class="pen">✏️</span></div>
+    <div class="sel pub">توب</div><div class="sel subj">انجليزي</div><div class="sel grd">تاسيس</div>
+    <div class="p qty"><b>الكمية</b><span>2</span></div>
+    <div class="p pubp"><b>سعر الناشر</b><span>68</span></div>
+    <div class="p covp"><b>سعر الغلاف</b><span>80</span></div>
+    <div class="note"><span class="pill">ربط بسعر مسجل</span><span>⚠ فرق سعر الفاتورة +4.00</span></div>
+  </div>
+</div></div>
+<div class="hint">الزر <b>30×30px</b> جوه الكارت، بعيد عن الاسم والقوائم، وثابت في نفس المكان في كل كارت.</div>
+
+<div class="lbl"><span class="tag">ب</span> الـ× برّه الكارت — طايرة على الحرف الشمال</div>
+<div class="panel"><div class="wrap wrapB">
+  <div class="xB">×</div>
+  <div class="card">
+    <div class="code"><span class="k">كود</span><span class="v">4801039</span></div>
+    <div class="disc"><span class="k">خصم الناشر</span><span class="v">15</span></div>
+    <div class="tot">66</div>
+    <div class="name">التوجيه <span class="pen">✏️</span></div>
+    <div class="sel pub">التوجيه</div><div class="sel subj">علوم</div><div class="sel grd">ع1</div>
+    <div class="p qty"><b>الكمية</b><span>3</span></div>
+    <div class="p pubp"><b>سعر الناشر</b><span>22</span></div>
+    <div class="p covp"><b>سعر الغلاف</b><span>26</span></div>
+    <div class="note"><span class="pill">ربط بسعر مسجل</span><span>⚠ فرق سعر الفاتورة -4.00</span></div>
+  </div>
+</div></div>
+<div class="hint">الزر <b>30×30px</b> برّه، بياخد مساحة فوق كل كارت (14px) وبيلزق في الكارت اللي قبله.</div>
+
+</body></html>
