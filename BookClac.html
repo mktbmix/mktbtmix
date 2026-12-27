@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>حاسبة خصم الكتب بالـ 15%</title>
     <link href="fonts/cairo.css" rel="stylesheet">
-    <script src="BookMatch.js?v=15"></script>
+    <script src="BookMatch.js?v=16"></script>
     <script>
       /* المكتبات التقيلة بتتحمّل وقت الحاجة بس — مش بتحجب ظهور الصفحة */
       window.__bkLibCache = {};
@@ -2535,6 +2535,50 @@ function bkHBarBind() {
             bkAutoSaveAfterAdd();
         }
 
+        /* ===== تاب الفاتورة جوه الشيت: بيتضاف جنب التابات القديمة من غير ما يلمسها ===== */
+        async function bkAddInvoiceTabToZip(zip, data) {
+            var escA = function (t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+            var unesc = function (t) { return String(t == null ? '' : t).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'); };
+            var wbFile = zip.file('xl/workbook.xml');
+            if (!wbFile) return { ok: false, message: 'مش لاقي xl/workbook.xml في الملف' };
+            var wbXml = await wbFile.async('string');
+            var names = [], m;
+            var reName = /<sheet\b[^>]*\bname="([^"]*)"/g;
+            while ((m = reName.exec(wbXml)) !== null) names.push(unesc(m[1]));
+            if (names.indexOf(data.tabName) !== -1) {
+                return { ok: false, exists: true, message: 'تاب «' + data.tabName + '» موجود بالفعل في الشيت — مش هكتب فوقه. غيّر تاريخ الفاتورة أو امسح التاب القديم الأول.' };
+            }
+            var ids = [], reId = /<sheet\b[^>]*\bsheetId="(\d+)"/g;
+            while ((m = reId.exec(wbXml)) !== null) ids.push(parseInt(m[1], 10));
+            var newSheetId = (ids.length ? Math.max.apply(null, ids) : 0) + 1;
+            var used = {}, n = 1;
+            zip.forEach(function (pth) { var mm = /^xl\/worksheets\/sheet(\d+)\.xml$/i.exec(pth); if (mm) used[mm[1]] = 1; });
+            while (used[String(n)]) n++;
+            var part = 'xl/worksheets/sheet' + n + '.xml';
+            var relsPath = 'xl/_rels/workbook.xml.rels';
+            var relsFile = zip.file(relsPath);
+            if (!relsFile) return { ok: false, message: 'مش لاقي rels الوركبوك في الملف' };
+            var rels = await relsFile.async('string');
+            var rids = [], reRid = /Id="rId(\d+)"/g;
+            while ((m = reRid.exec(rels)) !== null) rids.push(parseInt(m[1], 10));
+            var newRid = 'rId' + ((rids.length ? Math.max.apply(null, rids) : 0) + 1);
+            rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + n + '.xml"/></Relationships>');
+            var ctPath = '[Content_Types].xml';
+            var ctFile = zip.file(ctPath);
+            if (!ctFile) return { ok: false, message: 'مش لاقي Content_Types في الملف' };
+            var ct = await ctFile.async('string');
+            ct = ct.replace('</Types>', '<Override PartName="/' + part + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+            wbXml = wbXml.replace('</sheets>', '<sheet name="' + escA(data.tabName) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
+            var sheetXml = (typeof window.bkInvoiceSheetXml === 'function') ? window.bkInvoiceSheetXml(data) : '';
+            if (!sheetXml) return { ok: false, message: 'مش عارف أبني ورقة الفاتورة' };
+            zip.file(part, sheetXml);
+            zip.file(relsPath, rels);
+            zip.file(ctPath, ct);
+            zip.file('xl/workbook.xml', wbXml);
+            return { ok: true, tab: data.tabName, part: part };
+        }
+        try { window.__bkAddInvoiceTabToZip = bkAddInvoiceTabToZip; } catch (eAT) {}
+
         async function buildInvoiceWorkbook() {
             if (!originalExcelData) {
                 return { ok: false, message: "يرجى تحميل ملف Excel أولاً!" };
@@ -3498,6 +3542,18 @@ function bkHBarBind() {
                 });
 
 
+                /* ===== تاب الفاتورة جوه الشيت (بيتضاف جنب التابات القديمة من غير ما يلمسها) ===== */
+                try {
+                    var invData = (typeof window.bkInvoiceSheetData === 'function') ? window.bkInvoiceSheetData() : null;
+                    if (invData && invData.checksOk) {
+                        window.__bkInvTabResult = await bkAddInvoiceTabToZip(zip, invData);
+                    } else if (invData) {
+                        window.__bkInvTabResult = { ok: false, skipped: true, message: invData.message };
+                    }
+                } catch (eInvTab) {
+                    window.__bkInvTabResult = { ok: false, message: String(eInvTab) };
+                }
+
                 let outputBuffer = await zip.generateAsync({
                     type: 'blob',
                     compression: 'STORE'
@@ -3892,6 +3948,14 @@ function bkHBarBind() {
 
                 originalExcelData = built.buffer;
                 try { if (typeof window.bkInboxSaveSnapshot === 'function') await window.bkInboxSaveSnapshot(built.columnName); } catch (eSnap) { console.warn('snapshot', eSnap); }
+                /* ملف إكسل الفاتورة المستقل (نسخة احتياطية) + رسالة تاب الشيت */
+                try {
+                    var tabRes = window.__bkInvTabResult || null;
+                    if (tabRes && tabRes.ok) bkToast('✅ تاب «' + tabRes.tab + '» اتضاف للشيت', 'ok', 9000);
+                    else if (tabRes && tabRes.message) bkToast('⚠️ ' + tabRes.message, 'warn', 13000);
+                    var dInv = (typeof window.bkInvoiceSheetData === 'function') ? window.bkInvoiceSheetData() : null;
+                    if (dInv && dInv.checksOk && typeof window.bkInvoiceExcelDownload === 'function') await window.bkInvoiceExcelDownload();
+                } catch (eInvX) { console.warn('inv excel', eInvX); }
                 try {
                     var curD = Number(NV && NV.invDiff ? NV.invDiff : 0) || 0;
                     var prevD = parseFloat(localStorage.getItem('bkDiffBalance') || '0') || 0;
@@ -7123,7 +7187,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=72';
+    sc.src = 'BookClac-invoice.js?v=73';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };

@@ -3741,6 +3741,146 @@
   }
   /* اللقطة بتتنادى من كود الحفظ اللي في بلوك تاني — لازم تبقى متاحة على window */
   try { window.bkInboxSaveSnapshot = bkInboxSaveSnapshot; } catch (eExp) {}
+  /* ===== إكسل الفاتورة: تاب مستقل + تاب جوه شيت الأكسيل ===== */
+  function bkInvP2(n) { return ('0' + n).slice(-2); }
+  function bkInvNf(n) { var v = Number(n); if (!isFinite(v)) return ''; v = Math.round(v * 100) / 100; return String(v); }
+  function bkInvToast(msg, cls, ms) { try { if (typeof bkToast === 'function') bkToast(msg, cls, ms); } catch (eT) {} }
+  function bkInvStatus(msg) { try { if (typeof bkUpStatus === 'function') bkUpStatus(msg); } catch (eS) {} }
+  function bkInvTabName() {
+    var when = String(NV.invWhen || '');
+    var m = when.match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
+    var dd, mm;
+    if (m) { dd = parseInt(m[1], 10); mm = parseInt(m[2], 10); }
+    else { var d0 = new Date(); dd = d0.getDate(); mm = d0.getMonth() + 1; }
+    var y = new Date().getFullYear();
+    return bkInvP2(dd) + '-' + bkInvP2(mm) + '-' + y;
+  }
+  function bkInvSheetData() {
+    var rows = (NV.rows || []).filter(function (r) { return String(r.name || '').trim(); }).map(function (r, i) {
+      var qty = Number(String(r.qty == null ? 1 : r.qty).replace(/[^0-9.\-]/g, '')) || 0;
+      var pr = String((r.invoicePub != null && String(r.invoicePub) !== '') ? r.invoicePub : r.pub).replace(/[^0-9.\-]/g, '');
+      var price = Number(pr) || 0;
+      return { seq: i + 1, code: String(r.code || '').trim(), name: String(r.name || '').trim(),
+               qty: qty, price: price, total: Math.round(qty * price * 100) / 100,
+               tie: String(r.tie == null ? '' : r.tie) };
+    });
+    if (!rows.length) return { ok: false, message: 'مفيش سطور فاتورة — مش هبني تاب.' };
+    var sum = Math.round(rows.reduce(function (a, r) { return a + r.total; }, 0) * 100) / 100;
+    var T = NV.totals || {};
+    var printed = Number(T.total);
+    var disc = Number(T.disc); if (!isFinite(disc)) disc = 0;
+    var net = Number(T.net); if (!isFinite(net)) net = Math.round((sum - disc) * 100) / 100;
+    var notes = [], bad = [];
+    if (isFinite(printed) && Math.abs(sum - printed) > 0.005) {
+      bad.push('مجموع السطور ' + bkInvNf(sum) + ' ≠ الإجمالي ' + bkInvNf(printed) + ' (فرق ' + bkInvNf(Math.round((sum - printed) * 100) / 100) + ')');
+    }
+    rows.forEach(function (r) {
+      if (!(r.price > 0)) bad.push('سطر ' + r.seq + ' «' + r.name + '»: السعر مش مقروء');
+      if (!(r.qty > 0)) bad.push('سطر ' + r.seq + ' «' + r.name + '»: الكمية مش مقروءة');
+      if (!r.code) notes.push('سطر ' + r.seq + ': الكود فاضي');
+      if (!r.tie) notes.push('سطر ' + r.seq + ': الربطة فاضية');
+    });
+    if (isFinite(printed) && Math.abs(sum - printed) > 0.005) notes.push(bad[0]);
+    if (Math.abs((sum - disc) - net) > 0.005) notes.push('الصافي ' + bkInvNf(net) + ' ≠ الإجمالي − الخصم (' + bkInvNf(Math.round((sum - disc) * 100) / 100) + ')');
+    if (!notes.length) notes.push('مفيش ملاحظات — كل الخانات مقروءة ومجموع السطور مطابق للإجمالي.');
+    return { ok: bad.length === 0, checksOk: bad.length === 0, bad: bad, rows: rows, sum: sum,
+             total: isFinite(printed) ? printed : sum, disc: disc, net: net,
+             notes: notes.join(' · '), tabName: bkInvTabName(), code: String(NV.invCode || ''),
+             message: bad.length ? ('مش هكتب تاب الفاتورة: ' + bad.join(' · ')) : '' };
+  }
+  /* XML لورقة الفاتورة (نصوص مضمّنة، من اليمين للشمال، من غير فواصل آلاف) */
+  function bkInvSheetXml(data) {
+    var escX = function (t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    var colL = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    var out = [], rn = 0;
+    function row(cells) {
+      rn++;
+      var s = '<row r="' + rn + '">';
+      cells.forEach(function (v, i) {
+        if (v == null || v === '') return;
+        var ref = colL[i] + rn;
+        if (typeof v === 'number' && isFinite(v)) s += '<c r="' + ref + '"><v>' + v + '</v></c>';
+        else s += '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + escX(v) + '</t></is></c>';
+      });
+      return s + '</row>';
+    }
+    out.push(row(['المسلسل', 'الكود', 'الاسم', 'الكمية', 'السعر', 'الإجمالي', 'الربطة']));
+    data.rows.forEach(function (r) { out.push(row([r.seq, r.code, r.name, r.qty, r.price, r.total, r.tie])); });
+    out.push(row([]));
+    out.push(row(['', '', 'الإجمالي', '', '', data.total, '']));
+    out.push(row(['', '', 'الخصم', '', '', data.disc, '']));
+    out.push(row(['', '', 'الصافي', '', '', data.net, '']));
+    out.push(row([]));
+    out.push(row(['', '', 'ملاحظات المراجعة', '', '', data.notes, '']));
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="15"/>' +
+      '<cols><col min="1" max="1" width="9" customWidth="1"/><col min="2" max="2" width="11" customWidth="1"/>' +
+      '<col min="3" max="3" width="44" customWidth="1"/><col min="4" max="4" width="8" customWidth="1"/>' +
+      '<col min="5" max="6" width="11" customWidth="1"/><col min="7" max="7" width="10" customWidth="1"/></cols>' +
+      '<sheetData>' + out.join('') + '</sheetData></worksheet>';
+  }
+  /* الملف المستقل: تاب «الاجمالي» + تاب بتاريخ الفاتورة */
+  async function bkInvoiceExcelDownload(silent) {
+    var data = bkInvSheetData();
+    if (!data.checksOk) { try { bkUpStatus('⚠️ ' + data.message); } catch (eS0) {} bkInvToast('⚠️ ' + data.message, 'warn', 12000); return data; }
+    try { await window.__bkLib('xlsx'); } catch (eLx) {}
+    try { await window.__bkLib('jszip'); } catch (eLj) {}
+    var XLSX = window.XLSX;
+    if (!XLSX) { bkInvToast('مكتبة الإكسل مش متاحة — جرّب تحدّث الصفحة', 'warn', 9000); return { ok: false, message: 'no xlsx lib' }; }
+    var sum = [['الكود', 'اسم الصنف', 'السعر', data.tabName]];
+    data.rows.forEach(function (r) { sum.push(['', r.name, r.price, r.total]); });
+    sum.push(['', 'الإجمالي', '', data.total]);
+    var inv = [['المسلسل', 'الكود', 'الاسم', 'الكمية', 'السعر', 'الإجمالي', 'الربطة']];
+    data.rows.forEach(function (r) { inv.push([r.seq, r.code, r.name, r.qty, r.price, r.total, r.tie]); });
+    inv.push([]);
+    inv.push(['', '', 'الإجمالي', '', '', data.total, '']);
+    inv.push(['', '', 'الخصم', '', '', data.disc, '']);
+    inv.push(['', '', 'الصافي', '', '', data.net, '']);
+    inv.push([]);
+    inv.push(['', '', 'ملاحظات المراجعة', '', '', data.notes, '']);
+    var wb = XLSX.utils.book_new();
+    var ws1 = XLSX.utils.aoa_to_sheet(sum);
+    ws1['!cols'] = [{ wch: 12 }, { wch: 44 }, { wch: 11 }, { wch: 12 }];
+    XLSX.utils.book_append_sheet(wb, ws1, 'الاجمالي');
+    var ws2 = XLSX.utils.aoa_to_sheet(inv);
+    ws2['!cols'] = [{ wch: 9 }, { wch: 11 }, { wch: 44 }, { wch: 8 }, { wch: 11 }, { wch: 11 }, { wch: 10 }];
+    XLSX.utils.book_append_sheet(wb, ws2, data.tabName);
+    var raw = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    var JSZip = window.JSZip;
+    if (JSZip) {
+      try {
+        var zip = await JSZip.loadAsync(raw);
+        var names = Object.keys(zip.files).filter(function (p) { return /^xl\/worksheets\/sheet\d+\.xml$/i.test(p); });
+        for (var i = 0; i < names.length; i++) {
+          var x = await zip.file(names[i]).async('string');
+          if (x.indexOf('rightToLeft') === -1) {
+            x = x.replace(/<sheetView\b/, '<sheetView rightToLeft="1"');
+            zip.file(names[i], x);
+          }
+        }
+        var wbx = await zip.file('xl/workbook.xml').async('string');
+        if (wbx.indexOf('rightToLeft') === -1) {
+          wbx = wbx.replace(/<workbookView\b/, '<workbookView rightToLeft="1"');
+          zip.file('xl/workbook.xml', wbx);
+        }
+        raw = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      } catch (eRtl) { console.warn('rtl', eRtl); }
+    }
+    var blob = (raw instanceof Blob) ? raw : new Blob([raw], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'فاتورة ' + (data.code ? data.code + ' - ' : '') + data.tabName + '.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (eR2) {} }, 5000);
+    try { bkInvToast('📥 نزّل ملف إكسل الفاتورة: ' + a.download, 'ok', 9000); } catch (eT) {}
+    return data;
+  }
+  try { window.bkInvoiceSheetData = bkInvSheetData; window.bkInvoiceSheetXml = bkInvSheetXml; } catch (eI1) {}
+  try { window.bkInvoiceExcelDownload = bkInvoiceExcelDownload; } catch (eI2) {}
   function applySnapshot(txt) {
     var j = null;
     try { j = JSON.parse(txt); } catch (e) { bkUpStatus('⚠️ اللقطة مش JSON سليم.'); return; }
@@ -3756,7 +3896,7 @@
     NV.rows = rows;
     NV.colName = String(j.savedColumn || '') || buildColName(rows, []);
     renderPanel();
-    bkToast('فاتورة محفوظة — القيم زي ما اتسجلت (عمود ' + NV.colName + ')', 'ok', 9000);
+    bkInvToast('فاتورة محفوظة — القيم زي ما اتسجلت (عمود ' + NV.colName + ')', 'ok', 9000);
   }
   function openLastInvoices() {
     var ov = document.getElementById('bkLastOv');
