@@ -2679,10 +2679,11 @@ function bkHBarBind() {
                     hdrCells0.sort(function (a, b) { return excelColumnNumber(a.L) - excelColumnNumber(b.L); });
                     let lastCol0 = excelColumnLetters(excelColumnNumber(hdrCells0[hdrCells0.length - 1].L));
                     let lastRow0 = Math.max.apply(null, rowNums0);
-                    tableXml = '<table ref="' + hdrCells0[0].L + '1:' + lastCol0 + lastRow0 + '">' +
-                        hdrCells0.map(function (c0) {
-                            return '<tableColumn name="' + String(c0.txt).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"/>';
-                        }).join('') + '</table>';
+                    tableXml = '<table ref="' + hdrCells0[0].L + '1:' + lastCol0 + lastRow0 + '" totalsRowShown="0">' +
+                        '<tableColumns count="' + hdrCells0.length + '">' +
+                        hdrCells0.map(function (c0, i0) {
+                            return '<tableColumn id="' + (i0 + 1) + '" name="' + String(c0.txt).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"/>';
+                        }).join('') + '</tableColumns></table>';
                     window.__bkNoTable1 = true;
                 } else {
                     tableXml = await tableFile.async('string');
@@ -7258,7 +7259,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=104';
+    sc.src = 'BookClac-invoice.js?v=105';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
