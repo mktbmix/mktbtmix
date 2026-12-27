@@ -43,6 +43,25 @@ h1{color:#0f172a;font-size:24px;text-align:center;margin-bottom:4px;font-weight:
 .formwrap.in-list{margin-top:2px;}
 #researchList .formwrap{width:100%;box-sizing:border-box;}
 .pills + .formwrap{margin-top:12px;}
+/* ===== جدول طلبات الطلاب (أدمن فقط) ===== */
+#ordersPanel{margin:18px 0 8px;background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:12px 10px;}
+#ordersPanel[hidden]{display:none;}
+.op-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.op-head b{font-size:14.5px;color:#0f172a;}
+.op-head button{border:1.5px solid #16a34a;background:#ecfdf5;color:#15803d;font-family:'Cairo',sans-serif;font-weight:900;font-size:12px;border-radius:999px;padding:6px 14px;cursor:pointer;}
+.op-note{font-size:11px;color:#64748b;font-weight:700;margin-bottom:10px;line-height:1.5;}
+.op-row{border:1.5px solid #e8eef4;border-radius:13px;padding:9px 10px;margin-bottom:8px;background:#f8fafc;}
+.op-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.op-top b{font-size:13.5px;color:#0f172a;}
+.op-svc{font-size:11px;font-weight:900;color:#fff;background:#0f766e;border-radius:999px;padding:3px 9px;white-space:nowrap;}
+.op-kv{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-top:1px dashed #e2e8f0;}
+.op-kv:first-of-type{border-top:0;}
+.op-kv span{color:#64748b;font-weight:800;}
+.op-kv b{color:#0f172a;font-weight:900;font-family:'Cairo',sans-serif;}
+.op-kv a{color:#1d4ed8;font-weight:900;text-decoration:none;}
+.op-wait{color:#b45309;font-weight:900;}
+.op-empty{font-size:12px;color:#64748b;font-weight:800;text-align:center;padding:10px 0;}
+
 .fhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
 .chip{display:inline-flex;align-items:center;gap:6px;background:#16a34a;color:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:700;line-height:1.3;}
 .change{background:none;border:0;color:#86efac;font-family:'Cairo',sans-serif;font-size:13.5px;font-weight:600;text-decoration:underline;cursor:pointer;padding:4px;}
@@ -238,6 +257,15 @@ body.adm-on #admBar{display:flex;}
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.13h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.19-.31a8.18 8.18 0 0 1-1.26-4.36c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.24-8.23 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.4-.12-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.44.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.44-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.42h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.43 1.03 2.6.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.47-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.11-.23-.17-.48-.29z"/></svg>
   </button>
   <p class="foot">هنراجع الطلب ونتواصل معاك على الواتس لتأكيد السعر وميعاد الاستلام.</p>
+</div>
+
+<div id="ordersPanel" hidden>
+  <div class="op-head">
+    <b>📋 طلبات الطلاب</b>
+    <button type="button" id="opRefresh">🔄 تحديث</button>
+  </div>
+  <div class="op-note" id="opNote">بتتقرأ من ملفات الطلبات على درايف المكتبة.</div>
+  <div id="opList"></div>
 </div>
 
 <div class="admin-gate">
@@ -1349,9 +1377,6 @@ body.adm-on #admBar{display:flex;}
 
     /* نسخة الطلب للمسئول: نفس الرسالة + الحساب + البرومبت الكامل بتاع الخدمة */
     var rows = collect();
-    var safeRows = rows.filter(function(r){
-      return !/^الموبايل$|^الإيميل$/.test(String(r.label || '').trim());
-    });
     var pr = prompts && prompts[key];
     deliverOrder({
       kind: 'service-order',
@@ -1363,15 +1388,105 @@ body.adm-on #admBar{display:flex;}
       rate: snap ? snap.rate : null,
       total: snap ? snap.total : null,
       totalText: snap ? sumMoney(snap.total) : '',
-      fields: safeRows.map(function(r){ return { label: r.label, value: r.value }; }),
+      fields: rows.map(function(r){ return { label: r.label, value: r.value }; }),
       hasImages: hasImage,
       promptKey: key,
       promptTitle: pr ? (pr.title || '') : '',
       promptSource: pr ? (pr.source || '') : '',
       promptText: pr ? (pr.text || '') : '',
       waText: lines.join('\n'),
-      note: 'الموبايل والإيميل مش مرفوعين في النسخة دي — موجودين في رسالة الواتس للمكتبة'
+      note: ''
     });
+  }
+
+  /* ---------- جدول طلبات الطلاب (أدمن فقط، قراءة بس) ---------- */
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function opJsonp(params, cb){
+    if(!ORDER_UPLOAD){ cb({ ok:false, error:'no-endpoint' }); return; }
+    var name = 'opCb' + Math.floor(Math.random() * 1e9);
+    var done = false, sc = null;
+    function finish(o){
+      if(done) return; done = true;
+      try{ delete window[name]; }catch(e){}
+      if(sc && sc.parentNode) sc.parentNode.removeChild(sc);
+      cb(o || { ok:false, error:'empty' });
+    }
+    window[name] = function(o){ finish(o); };
+    var q = 'secret=' + encodeURIComponent(ORDER_SECRET) + '&callback=' + name;
+    for(var k in (params || {})) q += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    sc = document.createElement('script');
+    sc.src = ORDER_UPLOAD + (ORDER_UPLOAD.indexOf('?') >= 0 ? '&' : '?') + q;
+    sc.onerror = function(){ finish({ ok:false, error:'net' }); };
+    document.body.appendChild(sc);
+    setTimeout(function(){ finish({ ok:false, error:'timeout' }); }, 20000);
+  }
+  function opVal(rec, needles){
+    var fs = (rec && rec.fields) || [];
+    for(var i = 0; i < fs.length; i++){
+      var lab = String(fs[i].label || '');
+      for(var j = 0; j < needles.length; j++){ if(lab.indexOf(needles[j]) >= 0) return String(fs[i].value || ''); }
+    }
+    return '';
+  }
+  function opWhen(iso){
+    if(!iso) return '—';
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return '—';
+    var z = function(n){ return (n < 10 ? '0' : '') + n; };
+    var h = d.getHours(), ap = h >= 12 ? 'م' : 'ص', h12 = h % 12 || 12;
+    return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' · ' + h12 + ':' + z(d.getMinutes()) + ' ' + ap;
+  }
+  function opFindFile(order, files){
+    var base = String(order.name || '').replace(/\.json$/i, '');
+    var who = opVal(order.record, ['اسم الطالب', 'اسم الطالبة', 'الاسم الكامل']).trim();
+    for(var i = 0; i < files.length; i++){
+      var n = String(files[i].name || '');
+      if(base && n.indexOf(base) >= 0) return files[i];
+      if(who && who.length > 2 && n.indexOf(who) >= 0) return files[i];
+    }
+    return null;
+  }
+  function opRender(data){
+    var list = document.getElementById('opList');
+    var note = document.getElementById('opNote');
+    if(!list) return;
+    if(!data || !data.ok){
+      var e = data && data.error;
+      note.textContent = (e === 'secret') ? 'السيكرت مش متطابق — راجع إعداد السكربت.'
+        : (e === 'op') ? 'السكربت لسه محتاج تحديث (نسخة فيها قراءة الطلبات).'
+        : (e === 'timeout' || e === 'net') ? 'مش قادر أوصل للسكربت — جرّب تحديث تاني.'
+        : 'مفيش بيانات دلوقتي.';
+      list.innerHTML = '';
+      return;
+    }
+    var orders = (data.orders || []).filter(function(o){ return o && o.record; });
+    var files = data.files || [];
+    note.textContent = orders.length ? (orders.length + ' طلب — بتتقرأ من ملفات الطلبات على درايف المكتبة.') : 'مفيش طلبات مسجلة لسه.';
+    if(!orders.length){ list.innerHTML = '<div class="op-empty">مفيش طلبات لسه</div>'; return; }
+    var h = '';
+    orders.forEach(function(o){
+      var r = o.record;
+      var who = opVal(r, ['اسم الطالب', 'اسم الطالبة', 'الاسم الكامل']) || '—';
+      var phone = opVal(r, ['الموبايل', 'موبايل', 'واتساب']) || '—';
+      var svc = (r.serviceLabel || r.service || '—') + (r.format ? (' · ' + r.format) : '');
+      var pages = (r.pages === null || r.pages === undefined || r.pages === '') ? '—' : r.pages;
+      var total = r.totalText || '—';
+      var f = opFindFile(o, files);
+      h += '<div class="op-row">'
+        + '<div class="op-top"><b>' + esc(who) + '</b><span class="op-svc">' + esc(svc) + '</span></div>'
+        + '<div class="op-kv"><span>واتساب</span><b dir="ltr">' + esc(phone) + '</b></div>'
+        + '<div class="op-kv"><span>الصفحات</span><b>' + esc(String(pages)) + '</b></div>'
+        + '<div class="op-kv"><span>الإجمالي</span><b>' + esc(total) + '</b></div>'
+        + '<div class="op-kv"><span>التاريخ</span><b>' + esc(opWhen(r.at || o.created)) + '</b></div>'
+        + '<div class="op-kv"><span>الملف النهائي</span>' + (f ? '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">افتح الملف</a>' : '<b class="op-wait">لسه</b>') + '</div>'
+        + '</div>';
+    });
+    list.innerHTML = h;
+  }
+  function loadOrders(){
+    var note = document.getElementById('opNote');
+    if(note) note.textContent = 'بيحمّل…';
+    opJsonp({ op: 'listOrders' }, opRender);
   }
 
   /* ---------- الأدمن ---------- */
@@ -1393,6 +1508,8 @@ body.adm-on #admBar{display:flex;}
   function enterAdmin(){
     adminMode = true;
     document.body.classList.add('adm-on');
+    var op = document.getElementById('ordersPanel');
+    if(op){ op.hidden = false; loadOrders(); }
     document.getElementById('admOverlay').classList.remove('on');
     admMsg('وضع المسئول: افتح الخدمة أو نوع البحث اللي عايز تعدّل حقوله (ظاهر / مطلوب)، وبعدين احفظ.');
     if(state.type) renderForm();
@@ -1408,6 +1525,8 @@ body.adm-on #admBar{display:flex;}
     buildOptions();
     if(!SR){ document.body.classList.add('nomic'); elMicNote.hidden = false; }
 
+    var opr = document.getElementById('opRefresh');
+    if(opr) opr.addEventListener('click', loadOrders);
     elPillResearch.addEventListener('click', toggleResearch);
     elPillCV.addEventListener('click', function(){
       if(state.type === 'cv' && !elForm.hidden){ closeForm(); elHint.hidden = false; return; }
