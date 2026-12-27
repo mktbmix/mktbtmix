@@ -872,14 +872,28 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
 
         window.addEventListener('DOMContentLoaded', async () => {
             try {
-                let response = await fetch('BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' });
+                let response = null;
+                /* بعد إعادة المصنع: الملف لسه بيتنشر على جيت هب — بنقراه من المصدر الخام على طول */
+                try {
+                    const ar = Number(localStorage.getItem('bkAfterReset') || 0);
+                    if (ar && (Date.now() - ar) < 10 * 60 * 1000) {
+                        const rr = await fetch('https://raw.githubusercontent.com/mktbmix/mktbtmix/main/BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' });
+                        if (rr.ok) response = rr;
+                    }
+                } catch (eAR2) {}
+                if (!response || !response.ok) response = await fetch('BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' });
                 if (!response.ok) {
                     /* احتياطي: لو الملف الأساسي مش موجود باسمه، نجرب الاسم الاحتياطي */
                     response = await fetch('BookClac (5).xlsx');
                 }
+                if (!response.ok) {
+                    /* آخر احتياطي: النسخة الأساسية المعتمدة */
+                    response = await fetch('BookClac-baseline.xlsx?t=' + Date.now(), { cache: 'no-store' });
+                }
                 if (!response.ok) throw new Error("File not found");
                 let data = await response.arrayBuffer();
                 await parseExcelData(data);
+                try { localStorage.removeItem('bkAfterReset'); } catch (eAR3) {}
                 try { await bkLoadHidden(); renderStore(bkMode || 'grade'); calculateTotals(); } catch (eH) { console.warn('hidden', eH); }
             } catch (e) {
                 console.log("لم يتم العثور على ملف BookClac.xlsx افتراضياً، يرجى تحميله يدوياً.");
@@ -8329,6 +8343,8 @@ mktbPaintBadge();
 (function () {
   var OWNER = 'mktbmix', REPO = 'mktbtmix', BR = 'main';
   var SHEET = 'BookClac.xlsx';
+  /* النسخة الأساسية المعتمدة: إعادة المصنع بترجّع BookClac.xlsx منها، والملف ده مبيتكتبش عليه أبدًا */
+  var BASELINE_FILE = 'BookClac-baseline.xlsx';
   var KEEP = { offersGhToken: 1, bkInboxToken: 1, bkInboxRepo: 1 };
   var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart',
               'bkPendingItems', 'bkPendingDeleted', 'bkImgPct', 'bkImgPct2', 'bkScanOpts', 'bkLastInvFile'];
@@ -8524,54 +8540,88 @@ mktbPaintBadge();
     try { if (window.__bkBackupNow) await window.__bkBackupNow('قبل استعادة بيانات المصنع'); } catch (eB) { console.warn(eB); }
 
     var cleared = 0, rowsGone = 0, sheetsGone = 0, colsGone = 0, invGone = 0;
+    var baselineDone = false, baseOk = false, baselineSha = '', baselineBytes = 0, baselineErr = '';
 
     if (doBase || doInvCols) {
-      say(statusEl, '⏳ بعدّل ملف الأكسيل…');
-      var raw = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
-      if (!raw.ok) throw new Error('مش قادر أقرا ملف الأكسيل (' + raw.status + ')');
-      var buf = new Uint8Array(await raw.arrayBuffer());
-      if (!window.JSZip) { try { await window.__bkLib('jszip'); } catch (e) {} }
-      if (!window.JSZip) throw new Error('مكتبة الضغط مش متاحة');
-      var zip = await JSZip.loadAsync(buf);
-      var map = await sheetPathMap(zip);
-      var shared = await sharedStringsOf(zip);
-      var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات', 'الإجماليات'];
-      for (var i = 0; i < targets.length; i++) {
-        var nm = targets[i], pth = map[nm];
-        if (!pth) continue;
-        var f = zip.file(pth);
-        if (!f) continue;
-        var xml = await f.async('string');
-        if (doBase) {
-          if (nm === 'الورقة1') {
-            /* الأصناف بتفضل — بنفضّي بيانات الفواتير بس (أعمدة الكميات/الأسعار/الفرق) */
-            var ltrs = invoiceColumnLetters(xml, BASE_HEADERS, shared);
-            var cc = clearCellsInColumns(xml, ltrs, 2);
-            xml = cc.xml; cleared += cc.count;
-          } else if (nm === 'ملخص الفواتير') {
-            var rr = clearRowsFrom(xml, 2);
-            if (rr.count) { xml = rr.xml; rowsGone += rr.count; }
-          } else {
-            var res = clearNumericCells(xml);
-            xml = res.xml; cleared += res.count;
+      /* القاعدة الجديدة: أي إعادة مصنع بترجّع ملف الأكسيل لنسخة الأساسي المعتمد بايت ببايت.
+         الأساسي (BookClac-baseline.xlsx) بيتقرا بس — مبيتكتبش عليه أبدًا. */
+      say(statusEl, '⏳ برجّع ملف الأكسيل للنسخة الأساسية…');
+      try {
+        if (SHEET === BASELINE_FILE) throw new Error('هدف الإعادة هو الملف الأساسي نفسه — مرفوض');
+        var bRaw = await fetch(api(BASELINE_FILE) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
+        if (!bRaw.ok) throw new Error('مش قادر أقرا الملف الأساسي (' + bRaw.status + ')');
+        var bBuf = new Uint8Array(await bRaw.arrayBuffer());
+        if (bBuf.length < 1000 || bBuf[0] !== 0x50 || bBuf[1] !== 0x4B) throw new Error('الملف الأساسي مش ملف أكسيل صالح');
+        var bMeta = await fetch(api(BASELINE_FILE) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+        var bMj = bMeta.ok ? await bMeta.json() : null;
+        baselineSha = (bMj && bMj.sha) ? bMj.sha : '';
+        var curMeta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+        var cMj = curMeta.ok ? await curMeta.json() : null;
+        var putB = { message: 'استعادة بيانات المصنع: رجوع ملف الأكسيل للنسخة الأساسية المعتمدة', content: b64(bBuf), branch: BR };
+        if (cMj && cMj.sha) putB.sha = cMj.sha;
+        var putR = await fetch(api(SHEET), { method: 'PUT', headers: hdrs(), body: JSON.stringify(putB) });
+        if (!putR.ok) throw new Error('الكتابة فشلت (' + putR.status + ')');
+        var putJ = await putR.json().catch(function () { return null; });
+        var newSha = (putJ && putJ.content) ? putJ.content.sha : '';
+        baselineBytes = bBuf.length;
+        baselineDone = true;
+        baseOk = !!(baselineSha && newSha && baselineSha === newSha);
+        try { localStorage.setItem('bkAfterReset', String(Date.now())); } catch (eAR) {}
+        if (baselineSha && newSha && baselineSha !== newSha) console.warn('baseline sha mismatch', baselineSha, newSha);
+      } catch (eBL) {
+        baselineErr = (eBL && eBL.message) ? eBL.message : String(eBL);
+        console.warn('baseline restore failed', eBL);
+      }
+      if (!baselineDone) {
+        /* احتياطي: لو الأساسي مش متاح، ننضّف الملف الحالي زي الأول */
+        say(statusEl, '⏳ بعدّل ملف الأكسيل…');
+        var raw = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
+        if (!raw.ok) throw new Error('مش قادر أقرا ملف الأكسيل (' + raw.status + ')');
+        var buf = new Uint8Array(await raw.arrayBuffer());
+        if (!window.JSZip) { try { await window.__bkLib('jszip'); } catch (e) {} }
+        if (!window.JSZip) throw new Error('مكتبة الضغط مش متاحة');
+        var zip = await JSZip.loadAsync(buf);
+        var map = await sheetPathMap(zip);
+        var shared = await sharedStringsOf(zip);
+        var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات', 'الإجماليات'];
+        for (var i = 0; i < targets.length; i++) {
+          var nm = targets[i], pth = map[nm];
+          if (!pth) continue;
+          var f = zip.file(pth);
+          if (!f) continue;
+          var xml = await f.async('string');
+          if (doBase) {
+            if (nm === 'الورقة1') {
+              /* الأصناف بتفضل — بنفضّي بيانات الفواتير بس (أعمدة الكميات/الأسعار/الفرق) */
+              var ltrs = invoiceColumnLetters(xml, BASE_HEADERS, shared);
+              var cc = clearCellsInColumns(xml, ltrs, 2);
+              xml = cc.xml; cleared += cc.count;
+            } else if (nm === 'ملخص الفواتير') {
+              var rr = clearRowsFrom(xml, 2);
+              if (rr.count) { xml = rr.xml; rowsGone += rr.count; }
+            } else {
+              var res = clearNumericCells(xml);
+              xml = res.xml; cleared += res.count;
+            }
           }
+          if (doInvCols && nm === 'الورقة1') {
+            var dc = dropInvoiceColumns(xml, BASE_HEADERS, shared);
+            xml = dc.xml; colsGone += dc.cols.length;
+          }
+          zip.file(pth, xml);
         }
-        if (doInvCols && nm === 'الورقة1') {
-          var dc = dropInvoiceColumns(xml, BASE_HEADERS, shared);
-          xml = dc.xml; colsGone += dc.cols.length;
+        if (doInvCols) {
+          try { sheetsGone = await removeSheetsByPrefix(zip, map, 'شراء'); } catch (eSG) { console.warn('sheets reset', eSG); }
         }
-        zip.file(pth, xml);
+        var out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+        var meta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
+        var mj = meta.ok ? await meta.json() : null;
+        var body = { message: 'استعادة بيانات المصنع: ' + [doBase ? 'تفريغ بيانات الأكسيل' : '', doInvCols ? 'حذف أعمدة وشيتات الفواتير' : ''].filter(Boolean).join(' + '), content: b64(out), branch: BR };
+        if (mj && mj.sha) body.sha = mj.sha;
+        var put = await fetch(api(SHEET), { method: 'PUT', headers: hdrs(), body: JSON.stringify(body) });
+        if (!put.ok) throw new Error('الكتابة فشلت (' + put.status + ')');
+
       }
-      if (doInvCols) {
-        try { sheetsGone = await removeSheetsByPrefix(zip, map, 'شراء'); } catch (eSG) { console.warn('sheets reset', eSG); }
-      }
-      var out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-      var meta = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs(), cache: 'no-store' });
-      var mj = meta.ok ? await meta.json() : null;
-      var body = { message: 'استعادة بيانات المصنع: ' + [doBase ? 'تفريغ بيانات الأكسيل' : '', doInvCols ? 'حذف أعمدة وشيتات الفواتير' : ''].filter(Boolean).join(' + '), content: b64(out), branch: BR };
-      if (mj && mj.sha) body.sha = mj.sha;
-      var put = await fetch(api(SHEET), { method: 'PUT', headers: hdrs(), body: JSON.stringify(body) });
-      if (!put.ok) throw new Error('الكتابة فشلت (' + put.status + ')');
     }
 
     if (doInvList || doDrive) {
@@ -8650,8 +8700,13 @@ mktbPaintBadge();
       } catch (eSN2) {}
     }
     var parts = [];
-    if (doBase) parts.push('صفوف اتشالت: ' + rowsGone + ' · خلايا اتفضّت: ' + cleared);
-    if (doInvCols) parts.push('أعمدة فواتير اتشالت: ' + colsGone + ' · شيتات فواتير اتشالت: ' + sheetsGone);
+    if (baselineDone) {
+      parts.push('ملف الأكسيل رجع للنسخة الأساسية ✅ (' + baselineBytes + ' بايت' + (baseOk ? ' · نفس بصمة الأساسي' : ' · ⚠️ البصمة مش مطابقة') + ')');
+    } else if (baselineErr) {
+      parts.push('⚠️ رجوع الملف للأساسي فشل (' + baselineErr + ')');
+      if (doBase) parts.push('صفوف اتشالت: ' + rowsGone + ' · خلايا اتفضّت: ' + cleared);
+      if (doInvCols) parts.push('أعمدة فواتير اتشالت: ' + colsGone + ' · شيتات فواتير اتشالت: ' + sheetsGone);
+    }
     if (doInvList) parts.push('قايمة الفواتير اتمسحت (' + (window.__bkInvClearedCount || 0) + ' اسم) · ملفات فواتير من المستودع: ' + invGone);
     if (doDrive) parts.push('محاولة حذف من الدرايف: ' + (window.__bkInvClearedCount || 0) + ' ملف');
     if (doLocal) parts.push('بيانات الجهاز اتمسحت');
@@ -8677,8 +8732,8 @@ mktbPaintBadge();
         '⚠️ العملية دي مش بترجع. علّم على اللي عايز يتشال بس — الباقي هيفضل زي ما هو.<br>' +
         'مفتاح الحفظ ومفتاح الفواتير مش بيتلمسوا، وهتتاخد نسخة احتياطية قبل أي مسح.' +
       '</div>' +
-      row('bkFactA', true, '١) تفريغ بيانات الفواتير من الأكسيل', 'الكميات والأسعار والفرق في أعمدة الفواتير + محتوى «ملخص الفواتير» + أرقام «الحسابات» و«الإجماليات». الأصناف وأسماؤها وأكوادها بتفضل زي ما هي.') +
-      row('bkFactB', true, '٢) حذف أعمدة الفواتير وشيتاتها', 'أعمدة الفواتير في الشيت الرئيسي + شيتات «شراء…» تتشال بالكامل. الأصناف مش بتتأثر.') +
+      row('bkFactA', true, '١) رجوع ملف الأكسيل للنسخة الأساسية', 'الملف بيرجع نسخة الأساسي المعتمد (191 صنف) بالحرف: مفيش كميات ولا أسعار ولا فرق ولا محتوى فواتير. الأصناف وأسماؤها وأكوادها هي اللي في الأساسي.') +
+      row('bkFactB', true, '٢) حذف أعمدة الفواتير وشيتاتها', 'بيتم مع رجوع الملف للأساسي: الأساسي مفيهوش أعمدة فواتير ولا شيتات «شراء…» خالص.') +
       row('bkFactC', true, '٣) بيانات الجهاز', 'الأصناف اللي لسه منزلتش، الأصناف المخفية، وإعدادات الصفحة (localStorage).') +
       row('bkFactD', true, '٤) قايمة «آخر الفواتير المقروءة»', 'أسماء الفواتير المحفوظة وملفات الصفوف في مستودع الفواتير.') +
       row('bkFactE', false, '٥) فواتير الدرايف (PDF + ملف الصفوف)', 'مسح ملفات الفواتير من درايف. مقفول افتراضيًا.', '<div id="bkFactEState" style="font-size:10.5px;font-weight:900;color:#b45309;margin-top:3px">بجرّب إمكانية الحذف…</div>') +
