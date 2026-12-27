@@ -2634,11 +2634,59 @@ function bkHBarBind() {
                     }
                 }
 
+                let tableXml = '';
                 if (!tableFile) {
-                    return { ok: false, message: '⚠️ لم يتم العثور على تعريف الجدول "الجدول1" داخل ملف Excel، لذلك لم يتم حفظ الملف.' };
+                    /* ملف المستخدم مفيهوش جدول «الجدول1»: بنبني تعريف جدول مؤقت من الشيت نفسه
+                       (صف العناوين + آخر صف فيه بيانات) عشان الحفظ يشتغل من غير ما نلمس الملف ولا ترتيب أعمدة. */
+                    let ssList0 = [];
+                    let ssF0 = zip.file('xl/sharedStrings.xml');
+                    if (ssF0) {
+                        let ssX0 = await ssF0.async('string');
+                        let parts0 = ssX0.split('<si');
+                        for (let q0 = 1; q0 < parts0.length; q0++) {
+                            let tm0 = parts0[q0].match(/<t\b[^>]*>([\s\S]*?)<\/t>/i);
+                            let tx0 = tm0 ? tm0[1] : '';
+                            tx0 = tx0.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+                            ssList0.push(tx0);
+                        }
+                    }
+                    let rowNums0 = [], rre0 = /<row\b[^>]*\br="(\d+)"/gi, rmm0;
+                    while ((rmm0 = rre0.exec(sheetXml)) !== null) rowNums0.push(parseInt(rmm0[1], 10));
+                    if (!rowNums0.length) {
+                        return { ok: false, message: '⚠️ ورقة الأصناف فاضية — مفيش حاجة تتحفظ.' };
+                    }
+                    let h0 = sheetXml.match(/<row\b[^>]*\br="1"[^>]*>([\s\S]*?)<\/row>/i);
+                    if (!h0) {
+                        return { ok: false, message: '⚠️ مفيش صف عناوين في ورقة الأصناف، لذلك لم يتم حفظ الملف.' };
+                    }
+                    let hdrCells0 = [];
+                    let partsH0 = h0[1].split('<c ');
+                    for (let q1 = 1; q1 < partsH0.length; q1++) {
+                        let seg0 = partsH0[q1];
+                        let refM0 = seg0.slice(0, 80).match(/\br="([A-Z]+)(\d+)"/i);
+                        if (!refM0) continue;
+                        let txt0 = '';
+                        let vm0 = seg0.match(/<v>([\s\S]*?)<\/v>/);
+                        if (seg0.indexOf('t="s"') > -1 && vm0) { txt0 = ssList0[Number(vm0[1])] || ''; }
+                        else if (seg0.indexOf('inlineStr') > -1) { let im0 = seg0.match(/<t\b[^>]*>([\s\S]*?)<\/t>/); txt0 = im0 ? im0[1] : ''; }
+                        else if (vm0) { txt0 = vm0[1]; }
+                        txt0 = String(txt0).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+                        hdrCells0.push({ L: refM0[1].toUpperCase(), txt: txt0 });
+                    }
+                    if (!hdrCells0.length) {
+                        return { ok: false, message: '⚠️ مفيش عناوين أعمدة في ورقة الأصناف، لذلك لم يتم حفظ الملف.' };
+                    }
+                    hdrCells0.sort(function (a, b) { return excelColumnNumber(a.L) - excelColumnNumber(b.L); });
+                    let lastCol0 = excelColumnLetters(excelColumnNumber(hdrCells0[hdrCells0.length - 1].L));
+                    let lastRow0 = Math.max.apply(null, rowNums0);
+                    tableXml = '<table ref="' + hdrCells0[0].L + '1:' + lastCol0 + lastRow0 + '">' +
+                        hdrCells0.map(function (c0) {
+                            return '<tableColumn name="' + String(c0.txt).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"/>';
+                        }).join('') + '</table>';
+                    window.__bkNoTable1 = true;
+                } else {
+                    tableXml = await tableFile.async('string');
                 }
-
-                let tableXml = await tableFile.async('string');
                 let tableRefMatch = tableXml.match(/<table\b[^>]*\bref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/i);
                 if (!tableRefMatch) {
                     return { ok: false, message: '⚠️ تعريف الجدول "الجدول1" غير مكتمل، لذلك لم يتم حفظ الملف.' };
@@ -3502,7 +3550,8 @@ function bkHBarBind() {
                 } catch (eAcct) { console.warn('accounts sheet', eAcct); }
 
                 zip.file(sheetPath, updatedSheetXml);
-                zip.file(tablePath, updatedTableXml);
+                /* لو الملف مفيهوش جدول إكسل أصلاً، مفيش tablePath نكتب فيه */
+                if (tablePath) zip.file(tablePath, updatedTableXml);
 
                 /* تاب الإجماليات (مصفوفة) الأول، بعده الملخص، بعدهم تاب الفاتورة */
                 try {
@@ -7209,7 +7258,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=103';
+    sc.src = 'BookClac-invoice.js?v=104';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
