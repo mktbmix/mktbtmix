@@ -418,6 +418,11 @@
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(3) input{grid-row:3;grid-column:83/101}' +
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) b{grid-row:2;grid-column:91/101}' +
     '.bkNiRow .bkNiPrices .bkNiP:nth-child(4) input{grid-row:3;grid-column:91/101}' +
+    /* صف الأسعار: ثلاث خانات بعرض متساوي على أي شاشة — الرقم بيفضل كامل ومش بيتقص */
+    '.bkNiRow .bkNiPrices{display:flex !important;grid-row:2/4 !important;grid-column:47/101 !important;gap:4px !important;align-items:flex-end !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP{display:flex !important;flex-direction:column !important;flex:1 1 0 !important;min-width:0 !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP b{display:block !important;grid-row:auto !important;grid-column:auto !important;margin-bottom:2px !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP input{display:block !important;width:100% !important;box-sizing:border-box !important;grid-row:auto !important;grid-column:auto !important}' +
     '.bkNiRow .bkNiDiff{grid-row:4;font-size:9px;font-weight:900;color:#7f1d1d;line-height:1.45;display:none}' +
     '.bkNiRow .bkDN{grid-column:1/53}' +
     '.bkNiRow .bkDP{grid-column:53/72}' +
