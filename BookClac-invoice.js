@@ -515,23 +515,34 @@
     '#bkNiOv .bkNiRow .bkNiDiscIn{width:34px !important}' +
     '}';
 
-  /* تصليح تراكب خانات سطر الفاتورة: بدل شبكة الـ101 عمود، صفوف مرنة بتلف لوحدها —
-     الكود وخصم الناشر في سطر، الاسم لوحده، القوائم التلاتة في سطر، الأسعار في سطر، والملاحظات آخر سطر */
+  /* سطر الفاتورة: كارت قصير على سطرين — كل خانة في مكانها ومافيش تراكب
+     سطر ١: ✕ · كود · خصم الناشر % · الاسم · الإجمالي · شارة
+     سطر ٢: دار النشر · المادة · الصف · الكمية · سعر الناشر · سعر الغلاف */
   var CSS_FIX = '' +
-    '.bkNiRow{display:flex !important;flex-wrap:wrap !important;gap:4px 4px !important;align-items:flex-end !important;padding:4px 6px !important}' +
-    '.bkNiRow .bkNiHead{display:flex !important;flex:1 1 100% !important;order:1 !important;align-items:center !important;gap:5px !important;flex-wrap:wrap !important}' +
-    '.bkNiRow .bkNiCodeWrap{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important}' +
-    '.bkNiRow .bkNiDiscWrap{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important}' +
-    '.bkNiRow .bkNiNoMatch{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important;justify-self:auto !important}' +
-    '.bkNiRow .bkNiTot{grid-row:auto !important;grid-column:auto !important;flex:0 0 auto !important;margin-inline-start:auto !important}' +
-    '.bkNiRow .bkNiDel{position:static !important;order:0 !important;flex:0 0 auto !important;top:auto !important;left:auto !important}' +
-    '.bkNiRow .bkNiName{grid-row:auto !important;grid-column:auto !important;flex:1 1 100% !important;order:2 !important;width:100% !important}' +
-    '.bkNiRow .bkNiCombos{display:flex !important;flex:1 1 100% !important;order:3 !important;gap:4px !important;min-width:0 !important}' +
-    '.bkNiRow .bkNiCombos>*{flex:1 1 0 !important;min-width:0 !important;grid-row:auto !important;grid-column:auto !important}' +
-    '.bkNiRow .bkNiPrices{display:flex !important;flex:1 1 100% !important;order:4 !important;gap:4px !important;align-items:flex-end !important;grid-row:auto !important;grid-column:auto !important}' +
-    '.bkNiRow .bkNiPrices .bkNiP{display:flex !important;flex-direction:column !important;flex:1 1 0 !important;min-width:0 !important;gap:1px !important}' +
-    '.bkNiRow .bkNoteRow{grid-row:auto !important;grid-column:auto !important;flex:1 1 100% !important;order:5 !important;display:flex !important;flex-wrap:wrap !important;gap:3px 6px !important}' +
-    '.bkNiRow .bkNoteRow>*{grid-row:auto !important;grid-column:auto !important;flex:0 1 auto !important;min-width:0 !important}';
+    '.bkNiRow{display:flex !important;flex-wrap:wrap !important;gap:3px 4px !important;align-items:flex-end !important;padding:3px 5px !important}' +
+    '.bkNiRow .bkNiHead{display:contents !important}' +
+    '.bkNiRow .bkNiNum{display:none !important}' +
+    '.bkNiRow .bkNiDel{position:static !important;order:1 !important;flex:0 0 auto !important;top:auto !important;left:auto !important;height:22px !important;padding:0 5px !important;line-height:1 !important}' +
+    '.bkNiRow .bkNiCodeWrap{order:2 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;gap:2px !important}' +
+    '.bkNiRow .bkNiCodeLbl{font-size:7.5px !important}' +
+    '.bkNiRow .bkNiCodeIn{width:40px !important;height:22px !important;font-size:9.5px !important;padding:0 2px !important}' +
+    '.bkNiRow .bkNiDiscWrap{order:3 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;gap:2px !important}' +
+    '.bkNiRow .bkNiDiscLbl{font-size:7px !important}' +
+    '.bkNiRow .bkNiDiscIn{width:28px !important;height:22px !important;font-size:9.5px !important}' +
+    '.bkNiRow .bkNiName{order:4 !important;flex:1 1 90px !important;min-width:80px !important;width:auto !important;height:22px !important;padding:1px 4px !important;font-size:10px !important;margin:0 !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiOld{order:4 !important;flex:0 1 auto !important;margin:0 !important;font-size:8px !important;line-height:1.3 !important}' +
+    '.bkNiRow .bkNiTot{order:5 !important;flex:0 0 auto !important;min-width:0 !important;margin:0 !important;font-size:10px !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiTag,.bkNiRow .bkNiAp,.bkNiRow .bkNiNoMatch{order:6 !important;flex:0 0 auto !important;grid-row:auto !important;grid-column:auto !important;justify-self:auto !important;font-size:7.5px !important;line-height:1.6 !important;padding:0 3px !important;white-space:nowrap !important}' +
+    '.bkNiRow .bkNiTag.same{display:none !important}' +
+    '.bkNiRow .bkNiCombos{display:flex !important;order:7 !important;flex:1 1 45% !important;min-width:0 !important;gap:3px !important}' +
+    '.bkNiRow .bkNiCombos>*{flex:1 1 0 !important;min-width:0 !important;height:22px !important;font-size:9px !important;padding:0 1px !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiPrices{display:flex !important;order:8 !important;flex:1 1 45% !important;min-width:0 !important;gap:3px !important;align-items:flex-end !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP{display:flex !important;flex-direction:column !important;flex:1 1 0 !important;min-width:0 !important;gap:0 !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP b{font-size:7px !important;line-height:1 !important;margin:0 !important;white-space:nowrap !important;overflow:visible !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP input{height:20px !important;font-size:8.5px !important;padding:0 1px !important;direction:ltr !important;grid-row:auto !important;grid-column:auto !important}' +
+    '.bkNiRow .bkNoteRow{order:9 !important;flex:1 1 100% !important;grid-row:auto !important;grid-column:auto !important;display:flex !important;flex-wrap:wrap !important;gap:1px 6px !important;margin-top:1px !important}' +
+    '.bkNiRow .bkNoteRow>*{grid-row:auto !important;grid-column:auto !important;flex:0 1 auto !important;min-width:0 !important}' +
+    '.bkNiBody{scroll-padding-top:4px !important;padding-top:10px !important}';
 
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
@@ -884,7 +895,10 @@
     try { bindComboLP(ov); } catch (eLP) {}
     try { bindNumLP(ov); } catch (eNL) {}
     try {
-      if (prevScroll) { var nb2 = document.querySelector('#bkNiOv .bkNiBody'); if (nb2) nb2.scrollTop = prevScroll; }
+      /* الكارت الأول لازم يبان كامل وقت الفتح: من غير قفزة لتحت، ولو المستخدم كان نازل
+         بنرجّعه لمكانه بس لما يكون عدّى الكارت الأول فعلًا */
+      var nb2 = document.querySelector('#bkNiOv .bkNiBody');
+      if (nb2) nb2.scrollTop = (prevScroll > 60 ? prevScroll : 0);
       if (prevImgOpen) setTimeout(function () {
         var p0 = imgPane(); if (!p0) return;
         p0.style.display = '';
