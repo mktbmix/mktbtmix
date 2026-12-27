@@ -164,6 +164,29 @@ body.adm-on #admBar{display:flex;}
 @media(min-width:820px){
   .card{width:560px;padding:30px 26px 26px;}
 }
+/* ===== إجمالي الحساب (نفس ستايل بوكس صفحة الطباعة) ===== */
+.sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;background:#0f172a;border-radius:16px;padding:14px 12px;margin:14px 0 12px;color:#fff;box-shadow:0 8px 22px rgba(15,23,42,.3);}
+.sum[hidden]{display:none;}
+.sum-i{text-align:center;min-width:0;}
+.sum-i b{display:block;font-size:23px;line-height:1.3;color:#34d399;font-weight:800;}
+.sum-i.big b{font-size:34px;}
+.sum-i span{font-size:12px;opacity:.85;display:block;line-height:1.35;}
+.summode{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:800;}
+.summode .sg{display:inline-flex;border:1.5px solid rgba(255,255,255,.28);border-radius:999px;overflow:hidden;}
+.summode .sg button{border:0;background:transparent;color:#cbd5e1;font-family:'Cairo',sans-serif;font-weight:900;font-size:12px;padding:6px 16px;cursor:pointer;}
+.summode .sg button.on{background:#34d399;color:#052e21;}
+.sumhint{grid-column:1/-1;text-align:center;font-size:11px;opacity:.72;line-height:1.5;}
+.sum-row2{grid-column:1 / -1;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:6px;border-top:1px solid rgba(255,255,255,.14);padding-top:7px;margin-top:1px;font-size:12.5px;white-space:nowrap;}
+.sum-row2 .sp-lbl{font-size:12.5px;opacity:.9;flex:0 0 auto;}
+.sum-total{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:800;color:#34d399;font-size:14px;}
+@media(max-width:520px){
+  .sum{padding:10px 8px;gap:6px;}
+  .sum-i b{font-size:19px;}
+  .sum-i.big b{font-size:26px;}
+  .sum-i span{font-size:10.5px;}
+  .summode{font-size:11px;}
+  .summode .sg button{font-size:11px;padding:5px 12px;}
+}
 </style>
 </head>
 <body>
@@ -198,6 +221,14 @@ body.adm-on #admBar{display:flex;}
     <button type="button" class="change adm-only" id="admPrompt" hidden>📄 البرومبت</button>
   </div>
   <div class="fields" id="fields"></div>
+  <div class="sum" id="sumBox" hidden>
+    <div class="sum-i"><b id="sumStat1">0</b><span id="sumStat1Lbl">إجمالي الصفحات</span></div>
+    <div class="sum-i"><b id="sumStat2">0</b><span id="sumStat2Lbl">سعر الصفحة</span></div>
+    <div class="sum-i big"><b id="sumStat3">0</b><span>الإجمالي</span></div>
+    <div class="summode" id="sumModeRow"><span>الطلب:</span><span class="sg"><button type="button" data-smode="print" class="on">مطبوع</button><button type="button" data-smode="pdf">PDF</button></span></div>
+    <div class="sumhint" id="sumHint"></div>
+    <div class="sum-row2"><span class="sp-lbl">إجمالي الحساب</span><span class="sum-total" id="sumTotal">0 ج.م</span></div>
+  </div>
   <div class="micnote" id="micNote" hidden>المايك شغال على كروم — اكتب بياناتك بالكتابة</div>
   <button type="button" class="send" id="sendBtn">
     <span>إرسال لواتس المكتبة</span>
@@ -252,6 +283,11 @@ body.adm-on #admBar{display:flex;}
 (function(){
   var WA_NUMBER = '201093393975';
   var SHOP_MSG_HEAD = 'طلب خدمة — مكتبة مكس';
+  /* نسخة الطلب للمسئول: محتاجة endpoint شغّال (Apps Script / Cloudflare Function).
+     الرابط القديم بتاع صفحة الطباعة بقى ميت (Page Not Found) — سيبه فاضي لحد ما يترد على المسار.
+     لما تحط رابط /exec الجديد هنا، النسخة هتتبعت لوحدها مع كل طلب. */
+  var ORDER_UPLOAD = '';
+  var ORDER_SECRET = '';
   var CONFIG_FILE = 'services-fields.json';
   var PROMPTS_FILE = 'prompts.json';
   var GH_OWNER = 'mktbmix', GH_REPO = 'mktbtmix', GH_BRANCH = 'main';
@@ -357,6 +393,96 @@ body.adm-on #admBar{display:flex;}
 
   var state = {type:null};
   var sw = {pdf:true};
+
+  /* ===== أسعار إجمالي الحساب (من العميل) ===== */
+  var PRICE = {
+    game3y:  {perPage:true, print:3.5, pdf:2},   /* بحث جامعي */
+    madrasy: {perPage:true, print:3.5, pdf:2},   /* بحث مدرسي */
+    cv:      {flat:true,    print:35,  pdf:25}   /* السيرة الذاتية — سعر ثابت */
+  };
+  var sumMode = 'pdf';   /* للـCV بس؛ البحث بياخد النوع من سويتش «ملف PDF أو مطبوع» */
+  function sumMoney(v){
+    var n = Math.round((Number(v) || 0) * 100) / 100;
+    return (n % 1 === 0 ? String(n) : n.toFixed(2)) + ' ج.م';
+  }
+  function sumPagesNow(){
+    var inp = document.getElementById('f-pages');
+    if(!inp) return 0;
+    var v = parseInt(arDigits(inp.value).replace(/[^0-9]/g, ''), 10);
+    return isNaN(v) ? 0 : v;
+  }
+  function sumIsPdf(){
+    var p = state.type && PRICE[state.type];
+    if(!p) return true;
+    return p.flat ? (sumMode === 'pdf') : !!sw.pdf;
+  }
+  function sumPaintMode(){
+    var p = state.type && PRICE[state.type];
+    if(!p) return;
+    var isPdf = sumIsPdf();
+    var btns = document.querySelectorAll('#sumModeRow .sg button');
+    for(var i = 0; i < btns.length; i++){
+      var on = btns[i].getAttribute('data-smode') === (isPdf ? 'pdf' : 'print');
+      if(on) btns[i].classList.add('on'); else btns[i].classList.remove('on');
+    }
+  }
+  function syncPdfSwitchUI(){
+    var wrap = document.querySelector('[data-fid="__pdf"]');
+    if(!wrap) return;
+    var btn = wrap.querySelector('.sw'), tx = wrap.querySelector('.swtx');
+    if(btn) btn.setAttribute('aria-checked', sw.pdf ? 'true' : 'false');
+    if(tx) tx.textContent = sw.pdf ? 'ملف PDF' : 'مطبوع';
+  }
+  function sumCalc(){
+    var box = document.getElementById('sumBox');
+    if(!box) return;
+    var key = state.type, p = key && PRICE[key];
+    if(!p){ box.hidden = true; return; }
+    box.hidden = false;
+    var isPdf = sumIsPdf();
+    var rate = isPdf ? p.pdf : p.print;
+    var s1 = document.getElementById('sumStat1'), s1l = document.getElementById('sumStat1Lbl');
+    var s2 = document.getElementById('sumStat2'), s2l = document.getElementById('sumStat2Lbl');
+    var s3 = document.getElementById('sumStat3'), tot = document.getElementById('sumTotal');
+    var hint = document.getElementById('sumHint');
+    var amount = 0;
+    if(p.perPage){
+      var pages = sumPagesNow();
+      amount = pages * rate;
+      s1.textContent = String(pages);
+      s1l.textContent = 'إجمالي الصفحات';
+      s2.textContent = sumMoney(rate);
+      s2l.textContent = 'سعر الصفحة (' + (isPdf ? 'PDF' : 'مطبوع') + ')';
+      hint.textContent = pages ? (pages + ' صفحة × ' + sumMoney(rate) + ' = ' + sumMoney(amount))
+                               : 'اكتب عدد الصفحات في خانة «عدد الصفحات» اللي فوق والحساب هيظهر هنا';
+    } else {
+      amount = rate;
+      s1.textContent = 'ثابت';
+      s1l.textContent = 'سعر ثابت';
+      s2.textContent = sumMoney(rate);
+      s2l.textContent = 'السعر (' + (isPdf ? 'PDF' : 'مطبوع') + ')';
+      hint.textContent = 'السيرة الذاتية سعر ثابت — مش مربوط بعدد الصفحات';
+    }
+    s3.textContent = sumMoney(amount);
+    tot.textContent = sumMoney(amount);
+    sumPaintMode();
+  }
+  function sumSetMode(mode){
+    var p = state.type && PRICE[state.type];
+    if(!p) return;
+    if(p.flat){ sumMode = (mode === 'print') ? 'print' : 'pdf'; }
+    else { sw.pdf = (mode === 'pdf'); syncPdfSwitchUI(); }
+    sumCalc();
+  }
+  (function(){
+    var row = document.getElementById('sumModeRow');
+    if(!row) return;
+    row.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('button[data-smode]') : null;
+      if(!b) return;
+      sumSetMode(b.getAttribute('data-smode'));
+    });
+  })();
   var choices = {};
   var uploads = {};
   var sections = [];
@@ -718,7 +844,9 @@ body.adm-on #admBar{display:flex;}
       });
       input.addEventListener('blur', function(){
         if(input.value !== '' && parseInt(input.value, 10) < 1) input.value = '1';
+        sumCalc();
       });
+      input.addEventListener('input', function(){ sumCalc(); });
     }
 
     var box = document.createElement('div');
@@ -847,6 +975,7 @@ body.adm-on #admBar{display:flex;}
       sw[id] = !sw[id];
       btn.setAttribute('aria-checked', sw[id] ? 'true' : 'false');
       tx.textContent = sw[id] ? opts.on : opts.off;
+      if(id === 'pdf') sumCalc();
     });
     line.appendChild(btn);
     line.appendChild(tx);
@@ -998,6 +1127,7 @@ body.adm-on #admBar{display:flex;}
     if(document.getElementById('secs')) renderSections();
     var pb = document.getElementById('admPrompt');
     if(pb) pb.hidden = !adminMode;
+    sumCalc();
   }
 
   function openForm(key){
@@ -1032,6 +1162,7 @@ body.adm-on #admBar{display:flex;}
     state.type = null;
     elForm.hidden = true;
     elFields.innerHTML = '';
+    var sbx = document.getElementById('sumBox'); if(sbx) sbx.hidden = true;
     markSelected();
     elPillCV.classList.remove('is-on');
   }
@@ -1109,6 +1240,44 @@ body.adm-on #admBar{display:flex;}
     return out;
   }
 
+  /* ---------- الحساب + نسخة الطلب للمسئول ---------- */
+  function sumSnapshot(){
+    var key = state.type, p = key && PRICE[key];
+    if(!p) return null;
+    var isPdf = sumIsPdf();
+    var rate = isPdf ? p.pdf : p.print;
+    var pages = p.perPage ? sumPagesNow() : 0;
+    return {
+      service: key,
+      format: isPdf ? 'PDF' : 'مطبوع',
+      perPage: !!p.perPage,
+      pages: pages,
+      rate: rate,
+      total: p.perPage ? pages * rate : rate
+    };
+  }
+  function b64utf8(str){
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+  function orderStamp(){
+    var d = new Date(), z = function(n){ return (n < 10 ? '0' : '') + n; };
+    return z(d.getDate()) + '-' + z(d.getMonth() + 1) + '-' + z(d.getHours()) + z(d.getMinutes()) + '-' + z(d.getSeconds());
+  }
+  function deliverOrder(order){
+    if(!ORDER_UPLOAD) return;
+    try{
+      var form = new FormData();
+      form.set('secret', ORDER_SECRET);
+      form.set('name', 'طلب-' + order.service + '-' + orderStamp() + '.json');
+      form.set('mime', 'application/json');
+      form.set('data', b64utf8(JSON.stringify(order, null, 1)));
+      fetch(ORDER_UPLOAD, { method: 'POST', body: form })
+        .then(function(r){ return r.json(); })
+        .then(function(j){ if(!j || !j.ok) console.warn('order-copy', j); })
+        .catch(function(e){ console.warn('order-copy failed', e); });
+    }catch(e){ console.warn('order-copy error', e); }
+  }
+
   function send(){
     if(!state.type){ toast('اختار الخدمة الأول'); return; }
     var key = state.type;
@@ -1134,12 +1303,44 @@ body.adm-on #admBar{display:flex;}
       seq++;
       lines.push(seq + ') ' + r.label + ': ' + r.value);
     });
+    var snap = sumSnapshot();
+    if(snap){
+      if(snap.perPage) lines.push('', 'عدد الصفحات: ' + snap.pages);
+      lines.push('النوع: ' + snap.format);
+      lines.push('الحساب التقديري: ' + sumMoney(snap.total) + (snap.perPage ? ' (' + snap.pages + ' صفحة × ' + sumMoney(snap.rate) + ')' : ''));
+    }
     var hasImage = Object.keys(uploads).some(function(k){ return uploads[k]; }) ||
       (key === 'motawya' && choices.images === 'عندي صور');
     if(hasImage) lines.push('', 'ملحوظة: الصور هتتبعت على واتساب في نفس المحادثة.');
     var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
     window.open(url, '_blank');
     if(hasImage) toast('متنساش تبعت الصورة على واتساب بعد الرسالة');
+
+    /* نسخة الطلب للمسئول: نفس الرسالة + الحساب + البرومبت الكامل بتاع الخدمة */
+    var rows = collect();
+    var safeRows = rows.filter(function(r){
+      return !/^الموبايل$|^الإيميل$/.test(String(r.label || '').trim());
+    });
+    var pr = prompts && prompts[key];
+    deliverOrder({
+      kind: 'service-order',
+      at: new Date().toISOString(),
+      service: key,
+      serviceLabel: serviceLine,
+      format: snap ? snap.format : '',
+      pages: snap && snap.perPage ? snap.pages : null,
+      rate: snap ? snap.rate : null,
+      total: snap ? snap.total : null,
+      totalText: snap ? sumMoney(snap.total) : '',
+      fields: safeRows.map(function(r){ return { label: r.label, value: r.value }; }),
+      hasImages: hasImage,
+      promptKey: key,
+      promptTitle: pr ? (pr.title || '') : '',
+      promptSource: pr ? (pr.source || '') : '',
+      promptText: pr ? (pr.text || '') : '',
+      waText: lines.join('\n'),
+      note: 'الموبايل والإيميل مش مرفوعين في النسخة دي — موجودين في رسالة الواتس للمكتبة'
+    });
   }
 
   /* ---------- الأدمن ---------- */
