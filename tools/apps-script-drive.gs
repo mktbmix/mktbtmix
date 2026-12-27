@@ -68,7 +68,17 @@ function setup() {
     if (t.getHandlerFunction() === 'cleanup') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('cleanup').timeBased().everyDays(10).atHour(7).create();
-  return 'temp folder ready: ' + f.getId() + ' | cleanup every 10 days';
+  /* نداء بسيط لـUrlFetchApp عشان جوجل تطلب صلاحية script.external_request
+     (الحذف النهائي محتاجها) — شغّل setup مرة واحدة ووافق على الصلاحية. */
+  var probe = 'skipped';
+  try {
+    var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', {
+      muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
+    });
+    probe = 'http ' + r.getResponseCode();
+  } catch (e) { probe = 'need-scope: ' + String(e).slice(0, 120); }
+  return 'temp folder ready: ' + f.getId() + ' | cleanup every 10 days | probe: ' + probe;
 }
 
 function dayKey_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
