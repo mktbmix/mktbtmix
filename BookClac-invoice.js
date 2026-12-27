@@ -550,10 +550,10 @@
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{direction:ltr !important;font-size:9px !important;padding:1px 1px !important}' +
     /* سطر 4: الملاحظات */
     '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4 !important;grid-column:1/101 !important;min-width:0 !important}' +
-    /* عناوين واضحة فوق كل خانة في سطر 3 — على اليمين، مقروءة، مش متداخلة */
-    '#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap,#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{display:block !important;font-size:9.5px !important;font-weight:700 !important;color:#475569 !important;text-align:right !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;line-height:1.3 !important;margin:0 0 2px !important;padding:0 1px !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap{align-self:stretch !important;width:auto !important;min-width:0 !important}' +
-    /* على الموبايل: نفس السطر بست خانات متساوية — الخط أصغر شوية بس مقروء */
+    /* عناوين القوائم بنفس ستايل عناوين الأسعار بالظبط (نفس المقاس واللون والسنترة) — بس اتضافت فوق التلات قوائم */
+    '#bkNiOv .bkNiRow .bkNiCombos>* b.bkCmbCap{display:block !important;width:auto !important;min-width:0 !important;align-self:stretch !important;margin:0 0 2px !important;padding:0 1px !important;font-size:8.5px !important;font-weight:400 !important;color:#64748b !important;text-align:center !important;line-height:1.15 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
+    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:8.5px !important;font-weight:400 !important;color:#64748b !important;text-align:center !important;line-height:1.15 !important;margin:0 0 2px !important;white-space:nowrap !important}' +
+    /* على الموبايل: نفس السطر بست خانات متساوية — بس الخط أصغر شوية عشان النص يبان */
     '@media (max-width:560px){#bkNiOv .bkNiRow .bkNiCombo select{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiDiscLbl{font-size:7.5px !important}}'
 
   function styleOnce() {
@@ -791,7 +791,7 @@
         '</div>' +
         oldLine + '<div class="bkNiNameRow"><input class="bkNiName" data-k="name" title="' + esc(bkClean(r.name)) + '" value="' + esc(bkClean(r.name)) + '">' +
         (itChk ? '' : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي ومش داخل في الإجمالي">⚠ مش في الشيت</span>') + '</div>' +
-        '<div class="bkNiCombos">' + comboHtml('pub', 'دار النشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف', r.gradeName, grs, idx) + '</div>' +
+        '<div class="bkNiCombos">' + comboHtml('pub', 'الناشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>العدد</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
