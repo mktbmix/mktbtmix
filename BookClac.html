@@ -3060,7 +3060,9 @@ function bkHBarBind() {
                         if (newIt.publisherDiscount != null && isFinite(newIt.publisherDiscount)) {
                             cellsXml += buildNumberCell(cDisc + insertAt, stOf(cDisc), newIt.publisherDiscount);
                             var purVal = Math.round((coverVal - coverVal * Number(newIt.publisherDiscount) / 100) * 100) / 100;
-                            if (cCover) {
+                            /* معادلة «الجدول1» بتشتغل بس لو الملف فيه الجدول ده فعلاً — من غيره رقم عادي
+                               (المعادلة بتطلع Err:507 لو الصف مش جوه جدول) */
+                            if (cCover && !window.__bkNoTable1) {
                                 cellsXml += buildFormulaCellV(cPur + insertAt, stOf(cPur),
                                     'الجدول1[[#This Row],[سعر الغلاف]]-الجدول1[[#This Row],[سعر الغلاف]]*الجدول1[[#This Row],[خصم الناشر]]%', purVal);
                             } else {
@@ -7340,7 +7342,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=106';
+    sc.src = 'BookClac-invoice.js?v=107';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
