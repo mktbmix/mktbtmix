@@ -111,9 +111,12 @@
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
 
-  /* الاسم اللي بيتعرض للعميل = اسم الشيت منظّف (والنص المولّد بس لو الاسم ناقص) */
+  /* الاسم اللي بيتعرض للعميل = الدار + المادة + الصف (من غير الترم) — منظّفين.
+     لو أقل من جزئين: نرجع لاسم الشيت المنظّف عشان ما يطلعش اسم ناقص. */
   function displayName(item) {
     if (!item) return '';
+    var cn = composeName(item);
+    if (cn) return cn;
     var rn = realName(item);
     if (rn) return rn;
     return labelOf(item) || '';
@@ -134,10 +137,11 @@
   function titleFor(o) {
     o = o || {};
     var fake = { rawName: o.rawName, bookName: o.bookName, publisher: o.publisher, subject: o.subject, grade: o.grade };
+    var cn = composeName(fake);
+    if (cn) return { title: cn, nameMissing: false };
     var rn = realName(fake);
     if (rn) return { title: rn, nameMissing: false };
-    var lbl = labelOf(fake);
-    return { title: lbl || '⚠ ناقص الاسم', nameMissing: true };
+    return { title: '⚠ ناقص الاسم', nameMissing: true };
   }
 
   /* ===== الأرقام المنطوقة المصرية → رقم ===== */
