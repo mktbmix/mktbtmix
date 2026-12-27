@@ -168,7 +168,11 @@ function doGet(e) {
         names.push(fc.getName());
         var r = hardDelete_(fc.getId());
         if (r.ok) n++;
-        else { bad++; if (errs.length < 3) errs.push({ name: fc.getName(), code: r.code, body: r.body }); }
+        else {
+          bad++;
+          if (errs.length < 3) errs.push({ name: fc.getName(), code: r.code, body: r.body });
+          try { fc.setTrashed(true); } catch (e2) {}   /* احتياطي: الفولدر يتفضى على الأقل */
+        }
       }
       return out({ ok: true, deleted: n, failed: bad, names: names, errors: errs });
     }
@@ -226,7 +230,7 @@ function cleanup() {
     var f = it.next();
     if (f.getDateCreated().getTime() >= cut) { kept++; continue; }
     var r2 = hardDelete_(f.getId());
-    if (r2.ok) n++; else bad++;
+    if (r2.ok) n++; else { bad++; try { f.setTrashed(true); } catch (e3) {} }
   }
   return { deleted: n, failed: bad, kept: kept };
 }
