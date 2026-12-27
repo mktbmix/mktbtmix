@@ -4384,6 +4384,13 @@
         if (r.missing) {
           bkUpStatus('📄 جاري قراءة الفاتورة…');
           bkUpProg(60 + Math.min(25, Math.floor(mins / 2)), 'بستنى القراءة');
+          /* بعد دقيقتين: منسيبش الشاشة واقفة على 60% من غير مخرج — نعرض زرار القراءة على التليفون */
+          if (mins >= 2 && !document.getElementById('bkPollLocal')) {
+            bkUpStatus('📄 الفاتورة اترفعت. القراءة لسه ما وصلتش — تقدر تقراها على تليفونك دلوقتي من غير انتظار:' +
+              '<br><button type="button" id="bkPollLocal" style="margin-top:8px;border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13.5px;padding:11px 14px">اقراها هنا على تليفونك</button>');
+            var bl = document.getElementById('bkPollLocal');
+            if (bl) bl.onclick = function () { try { openReader(); } catch (eR) {} };
+          }
           if (mins > 60) { clearInterval(BK_POLL.iv); BK_POLL.iv = null; bkUpStatus('⏱️ عدّت ساعة ومفيش قراءة — ارفع تاني أو استخدم اللصق.'); bkUpProg(null); }
           return;
         }
