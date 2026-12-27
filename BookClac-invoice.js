@@ -738,6 +738,27 @@
     all[k] = { cov: String(r.cov == null ? '' : r.cov), pub: String(r.pub == null ? '' : r.pub), ip: String(r.invoicePub == null ? '' : r.invoicePub), at: Date.now() };
     try { localStorage.setItem('bkApprovedPrices', JSON.stringify(all)); } catch (e) {}
   }
+  /* تأكيد حذف الصنف — الحذف مبيحصلش غير لما المستخدم يأكد */
+  function bkAskDelete(idx, cb) {
+    var r = (NV.rows && NV.rows[idx]) || {};
+    var nm = String(r.name || '').trim() || 'الصنف ده';
+    var old = document.getElementById('bkDelAsk'); if (old) old.remove();
+    var o = document.createElement('div');
+    o.id = 'bkDelAsk';
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:Cairo,sans-serif';
+    o.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:330px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.25)">' +
+      '<div style="font-weight:900;font-size:15px;color:#0f172a;margin-bottom:6px">تحذف الصنف ده من الفاتورة؟</div>' +
+      '<div style="font-weight:800;font-size:12.5px;color:#475569;line-height:1.8;margin-bottom:14px;word-break:break-word">' + esc(nm) + '</div>' +
+      '<div style="display:flex;gap:8px">' +
+      '<button type="button" id="bkDelYes" style="flex:1;border:0;border-radius:12px;background:#dc2626;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer">حذف</button>' +
+      '<button type="button" id="bkDelNo" style="flex:1;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer">إلغاء</button>' +
+      '</div></div>';
+    document.body.appendChild(o);
+    o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
+    var no = document.getElementById('bkDelNo'); if (no) no.onclick = function () { o.remove(); };
+    var yes = document.getElementById('bkDelYes'); if (yes) yes.onclick = function () { o.remove(); cb(); };
+  }
+
   function renderPanel() {
     styleOnce();
     /* اسم العمود اللي هيتحفظ فعلًا: نقراه من خانة الكود الحالية قبل ما نبني النص */
@@ -1599,7 +1620,11 @@
     });
     ov.addEventListener('click', function (ev) {
       var del = ev.target.getAttribute && ev.target.getAttribute('data-del');
-      if (del != null) { NV.rows.splice(Number(del), 1); renderPanel(); return; }
+      if (del != null) {
+        var ixD = Number(del);
+        bkAskDelete(ixD, function () { NV.rows.splice(ixD, 1); renderPanel(); });
+        return;
+      }
     });
     var ci = document.getElementById('bkNiCode');
     if (ci) {

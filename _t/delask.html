@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#e5e7eb}iframe{width:390px;height:760px;border:0;display:block}</style></head>
+<body>
+<iframe id="f" src="../BookClac.html"></iframe>
+<script>
+var f=document.getElementById('f');
+f.onload=async function(){
+  var w=f.contentWindow,d=f.contentDocument;
+  await new Promise(r=>setTimeout(r,4000));
+  var buf=await (await fetch('../BookClac.xlsx')).arrayBuffer();
+  var file=new w.File([buf],'BookClac.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  var dt=new w.DataTransfer();dt.items.add(file);
+  var inp=d.getElementById('excel-file-input');inp.files=dt.files;
+  inp.dispatchEvent(new w.Event('change',{bubbles:true}));
+  await new Promise(r=>setTimeout(r,7000));
+  d.getElementById('bkPasteBtn').click();
+  var ta=d.getElementById('bkPasteTa');
+  ta.value='# S78 19/12/2026 10:20\n1583 | الامتحان مواد ١ع ترم ثاني | 2 | 68 | 80\n4801039 | التوجيه | 3 | 22 | 26\n673 | المعاصر مات ب1 | 4 | 673 | 790';
+  ta.dispatchEvent(new w.Event('input',{bubbles:true}));
+  d.getElementById('bkPasteGo').click();
+  await new Promise(r=>setTimeout(r,4000));
+  var before=w.__bkNewInvoice.rows().length;
+  // 1) اضغط × واختبر «إلغاء»
+  d.querySelector('#bkNiOv .bkNiRow .bkNiDel').click();
+  await new Promise(r=>setTimeout(r,500));
+  var ask=d.getElementById('bkDelAsk');
+  var log=document.createElement('pre'); log.id='log';
+  log.textContent='BEFORE='+before+' ASK='+(ask?'shown':'MISSING');
+  d.getElementById('bkDelNo').click();
+  await new Promise(r=>setTimeout(r,400));
+  log.textContent+=' | AFTER_CANCEL='+w.__bkNewInvoice.rows().length+' ASK_GONE='+(d.getElementById('bkDelAsk')?'no':'yes');
+  // 2) اضغط × تاني واختبر «شيل»
+  d.querySelector('#bkNiOv .bkNiRow .bkNiDel').click();
+  await new Promise(r=>setTimeout(r,400));
+  d.getElementById('bkDelYes').click();
+  await new Promise(r=>setTimeout(r,900));
+  log.textContent+=' | AFTER_DELETE='+w.__bkNewInvoice.rows().length;
+  document.body.appendChild(log);
+  document.title='READY';
+};
+</script></body></html>
