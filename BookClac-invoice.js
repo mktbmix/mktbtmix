@@ -531,7 +531,12 @@
     /* والأسعار التلاتة كمان بالنسب: كل واحد تلت العرض */
     '.bkNiRow .bkNiPrices{display:flex !important;grid-row:4 !important;grid-column:1/101 !important;gap:4px !important}' +
     '.bkNiRow .bkNiPrices .bkNiP{flex:1 1 0 !important;min-width:0 !important}' +
-    '.bkNiRow .bkNiPrices .bkNiP input{width:100% !important;box-sizing:border-box !important}';
+    '.bkNiRow .bkNiPrices .bkNiP input{width:100% !important;box-sizing:border-box !important}' +
+    /* مفيش أي عرض ثابت بالبكسل جوه السطر: كل خانة بتاخد من العرض المتاح */
+    '.bkNiRow .bkNiCodeWrap,.bkNiRow .bkNiDiscWrap{display:flex !important;align-items:center !important;gap:2px !important;min-width:0 !important;max-width:100% !important}' +
+    '.bkNiRow .bkNiCodeIn,.bkNiRow .bkNiDiscIn{flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}' +
+    '.bkNiRow .bkNiTot{min-width:0 !important}' +
+    '.bkNiRow .bkNiName{min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}';
 
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
