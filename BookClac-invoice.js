@@ -668,6 +668,7 @@
 
     var rowsHtml = NV.rows.map(function (r, idx) {
       var it = r.match;
+      var itChk = it; if (!itChk) { try { itChk = findItem(r); } catch (eChk) {} }
       var subsR = r.pubName ? uniq(list.filter(function (i) { return i && i.publisher === r.pubName; }).map(function (i) { return i.subject; })) : subs;
       if (!subsR.length) subsR = subs;
       var grsR = uniq(list.filter(function (i) {
@@ -748,7 +749,7 @@
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP" title="' + (r.covSuggested ? 'محسوب من سعر الناشر وخصم الدار' : '') + '"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(bkDisp(r.cov)) + '" inputmode="decimal"' + (r.covSuggested ? ' style="border-color:#10b981"' : '') + '></label>' +
         '</div>' +
-        (it ? '' : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي ومش داخل في الإجمالي">⚠ مش في الشيت</span>') +
+        (itChk ? '' : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي ومش داخل في الإجمالي">⚠ مش في الشيت</span>') +
         '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
         '<input class="bkNiDiffChip" data-k="diffAdj" value="" inputmode="decimal" title="\u0641\u0631\u0642 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u2014 \u0644\u0648 \u0627\u0644\u0631\u0642\u0645 \u063a\u0644\u0637 \u0627\u0643\u062a\u0628 \u0627\u0644\u0635\u062d \u0648\u0627\u0644\u062d\u0633\u0627\u0628 \u064a\u062a\u0639\u062f\u0644 \u0639\u0644\u064a\u0647" style="display:none;width:56px;font-size:10px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1px 4px;direction:ltr;text-align:center;margin-inline-start:3px;font-family:inherit">' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button>' +
