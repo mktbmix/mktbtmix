@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>حاسبة خصم الكتب بالـ 15%</title>
     <link href="fonts/cairo.css" rel="stylesheet">
-    <script src="BookMatch.js?v=6"></script>
+    <script src="BookMatch.js?v=7"></script>
     <script>
       /* المكتبات التقيلة بتتحمّل وقت الحاجة بس — مش بتحجب ظهور الصفحة */
       window.__bkLibCache = {};
@@ -5030,9 +5030,12 @@ function bkHBarBind() {
                                 <div class="bk3p">${(function () {
                                     var pv = Number(item.purchasePrice), cv = Number(item.priceBefore);
                                     var hp = isFinite(pv) && pv > 0, hc = isFinite(cv) && cv > 0;
-                                    return '<span class="bk3p-i"><b>ناشر</b>' + (hp ? formatPriceShort(pv) : '—') + '</span>' +
-                                           '<span class="bk3p-i"><b>غلاف</b>' + (hc ? formatPriceShort(cv) : '—') + '</span>' +
-                                           '<span class="bk3p-i bk3p-d"><b>فارق</b>' + ((hp && hc) ? formatPriceShort(Math.round((cv - pv) * 100) / 100) : '—') + '</span>';
+                                    /* «ناشر» و«غلاف» و«فارق» أرقام داخلية — تظهر في وضع الأدمن بس. العميل بيشوف السعر بس */
+                                    return adminMode
+                                      ? ('<span class="bk3p-i"><b>ناشر</b>' + (hp ? formatPriceShort(pv) : '—') + '</span>' +
+                                         '<span class="bk3p-i"><b>غلاف</b>' + (hc ? formatPriceShort(cv) : '—') + '</span>' +
+                                         '<span class="bk3p-i bk3p-d"><b>فارق</b>' + ((hp && hc) ? formatPriceShort(Math.round((cv - pv) * 100) / 100) : '—') + '</span>')
+                                      : '';
                                 })()}</div>
                                 ${adminMode ?
                                       adminPriceRow :
@@ -7118,7 +7121,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=54';
+    sc.src = 'BookClac-invoice.js?v=56';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
