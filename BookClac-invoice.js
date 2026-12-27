@@ -550,20 +550,8 @@
     '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{direction:ltr !important;font-size:9px !important;padding:1px 1px !important}' +
     /* سطر 4: الملاحظات */
     '#bkNiOv .bkNiRow .bkNoteRow{grid-row:4 !important;grid-column:1/101 !important;min-width:0 !important}' +
-    /* على الموبايل: سطر 3 بيتقسم سطرين (التلات قوائم فوق والتلات خانات تحت) بنسب متساوية — كده كل خانة بعرض مقروء ومفيش قص */
-    '@media (max-width:560px){' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(1){grid-row:3 !important;grid-column:1/34 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(2){grid-row:3 !important;grid-column:34/68 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombos>*:nth-child(3){grid-row:3 !important;grid-column:68/101 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(1){grid-row:4 !important;grid-column:1/34 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(2){grid-row:4 !important;grid-column:34/68 !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP:nth-child(3){grid-row:4 !important;grid-column:68/101 !important}' +
-    '#bkNiOv .bkNiRow .bkNoteRow{grid-row:5 !important}' +
-    '#bkNiOv .bkNiRow .bkNiCombo select{font-size:9.5px !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:7.5px !important}' +
-    '#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:9.5px !important}' +
-    '#bkNiOv .bkNiRow .bkNiDiscLbl{font-size:7.5px !important}' +
-    '}'
+    /* على الموبايل: نفس السطر بست خانات متساوية (سدس العرض لكل واحدة) — بس الخط أصغر شوية عشان النص يبان */
+    '@media (max-width:560px){#bkNiOv .bkNiRow .bkNiCombo select{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiPrices .bkNiP b{font-size:6.5px !important}#bkNiOv .bkNiRow .bkNiPrices .bkNiP input{font-size:8.5px !important;padding:0 1px !important}#bkNiOv .bkNiRow .bkNiDiscLbl{font-size:7.5px !important}}'
 
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
