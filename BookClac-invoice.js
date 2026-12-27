@@ -419,6 +419,7 @@
     '.bkNiRow .bkNiCodeLbl{font-size:8px}' +
     '.bkNiRow .bkNiCodeIn{width:66px;padding:2px 4px;font-size:10px}' +
     '.bkNiRow .bkNiAp{display:none !important}' +
+    '.bkNiRow .bkNiNoMatch{grid-row:1;grid-column:1/34;justify-self:end;font-size:8.5px;font-weight:900;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:1px 5px;white-space:nowrap}' +
     '.bkNiRow .bkNiTot{grid-row:1;grid-column:68/89;font-weight:900;color:#065f46;font-size:10.5px;text-align:center;white-space:nowrap}' +
     '.bkNiRow .bkNiDel{position:absolute;top:4px;left:4px;grid-row:auto;grid-column:auto;justify-self:auto;padding:1px 6px;font-size:10px;z-index:3}' +
     '.bkNiRow .bkNiName{grid-row:2;grid-column:1/47;width:100%;box-sizing:border-box;padding:3px 5px;font-size:10.5px;margin:0}' +
@@ -747,6 +748,7 @@
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP" title="' + (r.covSuggested ? 'محسوب من سعر الناشر وخصم الدار' : '') + '"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(bkDisp(r.cov)) + '" inputmode="decimal"' + (r.covSuggested ? ' style="border-color:#10b981"' : '') + '></label>' +
         '</div>' +
+        (it ? '' : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي ومش داخل في الإجمالي">⚠ مش في الشيت</span>') +
         '<span class="bkNiTot" style="font-weight:900;color:#065f46;min-width:66px;text-align:center;font-size:11px">0.00</span>' +
         '<input class="bkNiDiffChip" data-k="diffAdj" value="" inputmode="decimal" title="\u0641\u0631\u0642 \u0635\u0648\u0631\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u2014 \u0644\u0648 \u0627\u0644\u0631\u0642\u0645 \u063a\u0644\u0637 \u0627\u0643\u062a\u0628 \u0627\u0644\u0635\u062d \u0648\u0627\u0644\u062d\u0633\u0627\u0628 \u064a\u062a\u0639\u062f\u0644 \u0639\u0644\u064a\u0647" style="display:none;width:56px;font-size:10px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1px 4px;direction:ltr;text-align:center;margin-inline-start:3px;font-family:inherit">' +
         '<button type="button" class="bkNiDel" data-del="' + idx + '">✕</button>' +
@@ -966,6 +968,8 @@
       if (!NV.totManual) {
         var gt = 0;
         for (var j = 0; j < rows.length; j++) {
+          /* السطور اللي مش في الشيت مش بتدخل في الإجمالي */
+          if (rows[j].querySelector('.bkNiNoMatch')) continue;
           var tc = rows[j].querySelector('.bkNiTot');
           gt += parseFloat(String(tc ? tc.textContent : '0').replace(/[^0-9.\-]/g, '')) || 0;
         }
@@ -2018,17 +2022,15 @@
       toast('⛔ صنف جديد لازم مادة حقيقية (مش «عام» ولا فاضية): ' + sList, 'err', 15000);
       return;
     }
-    /* (1) الأصناف الجديدة تتعرض في قايمة تأكيد قبل الحفظ — مش تتضاف بصمت */
+    /* (1) قاعدة صاحب المكتبة: أي سطر مش متطابق مع صنف في الشيت يتساب فاضي — ممنوع نضيف صنف جديد ولا نخمّن */
     var news = rows.filter(function (r) { return !findItem(r); });
     if (news.length) {
-      var nNames = news.slice(0, 10).map(function (r) { return '• ' + String(r.name).trim(); }).join('\n');
-      var nMore = news.length > 10 ? ('\n+ ' + (news.length - 10) + ' كمان') : '';
-      var okGo = true;
-      try {
-        okGo = window.confirm('السطور دي مش موجودة في الشيت وهتتضاف كأصناف جديدة (' + news.length + '):\n' + nNames + nMore + '\n\nأكمل الحفظ؟');
-      } catch (eCf) { okGo = true; }
-      if (!okGo) { toast('اتلغى الحفظ — راجع السطور الجديدة', 'warn', 8000); return; }
+      var nNames = news.slice(0, 6).map(function (r) { return '• ' + String(r.name).trim().slice(0, 34); }).join(' · ');
+      toast('⚠️ ' + news.length + ' سطر مش موجود في الشيت — هيتساب فاضي ومش هيتضاف: ' + nNames + (news.length > 6 ? ' …' : ''), 'warn', 16000);
     }
+    /* السطور غير المطابقة ما بتتحفظش خالص */
+    rows = rows.filter(function (r) { return !!findItem(r); });
+    if (!rows.length) { toast('مفيش سطر مطابق لصنف في الشيت — مفيش حاجة اتحفظت. اكتب الأصناف في الشيت الأول.', 'err', 14000); return; }
     var list = data();
     var updated = 0, created = 0, renamed = 0;
     rows.forEach(function (r) {
