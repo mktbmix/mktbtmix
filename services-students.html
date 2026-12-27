@@ -49,6 +49,8 @@ h1{color:#0f172a;font-size:24px;text-align:center;margin-bottom:4px;font-weight:
 .op-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
 .op-head b{font-size:14.5px;color:#0f172a;}
 .op-head button{border:1.5px solid #16a34a;background:#ecfdf5;color:#15803d;font-family:'Cairo',sans-serif;font-weight:900;font-size:12px;border-radius:999px;padding:6px 14px;cursor:pointer;}
+.op-head .op-danger{border-color:#dc2626;background:#fef2f2;color:#b91c1c;margin-inline-start:auto;}
+.op-head{flex-wrap:wrap;justify-content:flex-start;}
 .op-note{font-size:11px;color:#64748b;font-weight:700;margin-bottom:10px;line-height:1.5;}
 .op-row{border:1.5px solid #e8eef4;border-radius:13px;padding:9px 10px;margin-bottom:8px;background:#f8fafc;}
 .op-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
@@ -282,6 +284,7 @@ body{padding-top:34px;}
   <div class="op-head">
     <b>📋 طلبات الطلاب</b>
     <button type="button" id="opRefresh">🔄 تحديث</button>
+    <button type="button" id="opClear" class="op-danger">🧹 تفريغ temp</button>
   </div>
   <div class="op-note" id="opNote">بتتقرأ من ملفات الطلبات على درايف المكتبة.</div>
   <div id="opList"></div>
@@ -1470,6 +1473,7 @@ body{padding-top:34px;}
     }
     return null;
   }
+  var opLast = null;
   function opRender(data){
     var list = document.getElementById('opList');
     var note = document.getElementById('opNote');
@@ -1483,6 +1487,7 @@ body{padding-top:34px;}
       list.innerHTML = '';
       return;
     }
+    opLast = data;
     var orders = (data.orders || []).filter(function(o){ return o && o.record; });
     var files = data.files || [];
     note.textContent = orders.length ? (orders.length + ' طلب — بتتقرأ من ملفات الطلبات على درايف المكتبة.') : 'مفيش طلبات مسجلة لسه.';
@@ -1506,6 +1511,26 @@ body{padding-top:34px;}
         + '</div>';
     });
     list.innerHTML = h;
+  }
+  function opClear(){
+    var note = document.getElementById('opNote');
+    if(!opLast){ if(note) note.textContent = 'استنى القائمة تحمّل الأول.'; return; }
+    var names = [];
+    (opLast.orders || []).forEach(function(o){ if(o && o.name) names.push(o.name); });
+    (opLast.files || []).forEach(function(f){ if(f && f.name) names.push(f.name); });
+    if(!names.length){ if(note) note.textContent = 'الفولدر فاضي أصلاً — مفيش حاجة تتفضي.'; return; }
+    var head = 'هيتم نقل ' + names.length + ' ملف من فولدر temp إلى سلة مهملات درايف (مش حذف نهائي — تقدر ترجّعهم من السلة).';
+    var list = names.slice(0, 12).join('\n') + (names.length > 12 ? ('\n… و' + (names.length - 12) + ' ملف كمان') : '');
+    if(!confirm(head + '\n\n' + list + '\n\nتكمل؟')) return;
+    if(note) note.textContent = 'بيفضّي…';
+    opJsonp({ op: 'clearTemp' }, function(res){
+      if(res && res.ok){
+        if(note) note.textContent = 'اتنقل ' + res.trashed + ' ملف لسلة المهملات.';
+        loadOrders();
+      } else {
+        if(note) note.textContent = (res && res.error === 'op') ? 'السكربت لسه محتاج تحديث (نسخة فيها التفريغ).' : 'مش عارف أفضّي دلوقتي.';
+      }
+    });
   }
   function loadOrders(){
     var note = document.getElementById('opNote');
@@ -1551,6 +1576,8 @@ body{padding-top:34px;}
 
     var opr = document.getElementById('opRefresh');
     if(opr) opr.addEventListener('click', loadOrders);
+    var opc = document.getElementById('opClear');
+    if(opc) opc.addEventListener('click', opClear);
     elPillResearch.addEventListener('click', toggleResearch);
     elPillCV.addEventListener('click', function(){
       if(state.type === 'cv' && !elForm.hidden){ closeForm(); elHint.hidden = false; return; }

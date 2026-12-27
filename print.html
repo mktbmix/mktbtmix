@@ -461,6 +461,10 @@ input:disabled,select:disabled{background:#f1f5f9;color:#94a3b8;}
 <section class="sec" id="secSend">
   <h2><span class="n">5</span> إرسال أو تحميل الملف الجاهز للطباعة</h2>
 <div class="mergenote" id="mergeNote" hidden>كل الملفات اندمجت في ملف واحد للإرسال، والمكتبة هتسلمك كل ملف لوحده عادي. ودا اوبشن سحري لمنع الأخطاء.</div>
+<div class="fblink" id="waPhoneWrap">
+  <label for="waPhone">رقم الموبايل (واتساب) — اختياري</label>
+  <input type="tel" id="waPhone" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:left">
+</div>
 <div class="fblink" id="fbLinkWrap">
   <label for="fbLink">رابط صور فيسبوك (اختياري)</label>
   <input type="url" id="fbLink" name="fbposturl" inputmode="url" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" placeholder="https://www.facebook.com/share/p/...">
@@ -1728,6 +1732,9 @@ function waCaption(grp, fallback){
   var fbl = '';
   try { var fbe = document.getElementById('fbLink'); fbl = fbe ? String(fbe.value || '').trim() : ''; } catch(e) {}
   if (fbl) lines.push('رابط صور فيسبوك: ' + fbl);
+  var ph = '';
+  try { var pe = document.getElementById('waPhone'); ph = pe ? String(pe.value || '').replace(/[^0-9+]/g, '') : ''; } catch(e) {}
+  if (ph) lines.push('رقم الموبايل (واتساب): ' + ph);
   if (fallback) lines.push('⚠️ الملف اتحمّل على الجهاز — لازم يترفق في المحادثة دي');
   return lines.join('\n');
 }
@@ -1855,9 +1862,47 @@ function waAfterShareFail(built, file, grp){
   waNoteFallback(g, file, 'المتصفح مش عارف يبعت الملف نفسه، فالرسالة بس اللي بتوصل.', !!(navigator.share && navigator.canShare));
   return Promise.resolve('fallback');
 }
+/* نسخة طلب الطباعة للمسئول: نفس سجل خدمات الطلاب (رقم + ملفات + سعر) */
+function waSendRecord(grp){
+  if (!WA_UPLOAD || !grp) return;
+  try {
+    var ph = '';
+    var pe = document.getElementById('waPhone'); if (pe) ph = String(pe.value || '').replace(/[^0-9+]/g, '');
+    var d = new Date(), z = function(n){ return (n < 10 ? '0' : '') + n; };
+    var stamp = z(d.getDate()) + '-' + z(d.getMonth() + 1) + '-' + z(d.getHours()) + z(d.getMinutes()) + '-' + z(d.getSeconds());
+    var rec = {
+      kind: 'print-order',
+      at: new Date().toISOString(),
+      service: 'print',
+      serviceLabel: 'طباعة وتصوير المستندات',
+      format: 'طباعة',
+      pages: grp.sides || null,
+      rate: null,
+      total: grp.amount || 0,
+      totalText: (typeof money === 'function' ? money(grp.amount || 0) : (grp.amount || 0)) + ' ج.م',
+      fields: [
+        { label: 'رقم الموبايل (واتساب)', value: ph || '—' },
+        { label: 'الملفات', value: (grp.names || []).join('، ') },
+        { label: 'عدد الورق', value: (grp.sheets || 0) + ' ورقة (' + (grp.sides || 0) + ' وجه)' },
+        { label: 'طريقة الطباعة', value: (grp.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر') },
+        { label: 'الألوان', value: (grp.colour === 'bw' ? 'أبيض وأسود' : 'ألوان') }
+      ],
+      promptKey: '', promptTitle: '', promptText: '', note: ''
+    };
+    var form = new FormData();
+    form.set('secret', WA_UPLOAD_SECRET);
+    form.set('op', 'order');
+    form.set('name', 'طلب-print-' + stamp + '.json');
+    form.set('mime', 'application/json');
+    form.set('data', btoa(unescape(encodeURIComponent(JSON.stringify(rec, null, 1)))));
+    fetch(WA_UPLOAD, { method: 'POST', body: form }).catch(function(){});
+  } catch (e) {}
+}
+
 function waShare(grp){
   if (!state.files.length) return Promise.reject(new Error('لسه مفيش ملفات.'));
   waNoteClear();
+  waSendRecord(grp);
   setStatus('info', 'جاري تجهيز ملف واتساب…');
   setProgress(0);
   return loadLogo().then(function(){ return buildPdf(grp.ids); }).then(function(res){
