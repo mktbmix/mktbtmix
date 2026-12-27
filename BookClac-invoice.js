@@ -3962,12 +3962,11 @@
     listEl.innerHTML = 'بجيب القائمة…';
     bkGhList('invoices').then(function (r) {
       if (!r.ok) { listEl.innerHTML = '⚠️ ' + esc(r.message || 'مش عارف أقرا القائمة') + '<br>راجع إعداد 📤 (المستودع/المفتاح).'; return; }
-      /* الفواتير المسجّلة (عندها .saved.json) تظهر بعلامة ✓ وبتتفتح بلقطتها،
-         واللي لسه ما اتسجلتش تظهر عادي */
-      var savedNames = r.items.filter(function (f) { return /\.saved\.json$/.test(f.name); })
-        .sort(function (a, b) { return a.name < b.name ? 1 : -1; }).slice(0, 3);
+      /* قاعدة المستخدم: القايمة تعرض النسخة الخام بس (‎.rows.json).
+         سطور الفواتير المسجّلة (‎.saved.json) بتتشال من العرض — الملفات نفسها وبيانات الفواتير
+         المسجلة مش بتتلمس، و«الحسابات»/«الإجماليات» بتتكتب وقت الحفظ من سطور الفاتورة مش من اللقطة دي. */
+      var savedNames = [];
       var savedKeys = {};
-      savedNames.forEach(function (f) { savedKeys[f.name.replace(/\.saved\.json$/, '')] = 1; });
       /* «إعادة مصنع» بتمسح القايمة منطقيًا: أي فاتورة كانت موجودة وقت الإعادة بتتشال من العرض
          (الملفات نفسها ممكن تكون على الدرايف اللي الحذف منه مش متاح) */
       var gone = {};
@@ -3979,7 +3978,6 @@
       }
       savedNames = savedNames.filter(function (f) { return !gone[f.name]; });
       var names = r.items.filter(function (f) { return /\.rows\.json$/.test(f.name); })
-        .filter(function (f) { return !savedKeys[f.name.replace(/\.rows\.json$/, '')]; })
         .filter(function (f) { return !gone[f.name]; })
         .sort(function (a, b) { return a.name < b.name ? 1 : -1; }).slice(0, 3);
       if (!names.length && !savedNames.length) {
