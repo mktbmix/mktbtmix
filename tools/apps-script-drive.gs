@@ -92,6 +92,40 @@ function allowed_() {
   return true;
 }
 
+/* قايمة معرّفات الملفات اللي في سلة المهملات (خدمة Drive المتقدمة الأول، وبعدها REST) */
+function trashIds_(max) {
+  var ids = [], dErr = '', lim = max || 200;
+  try {
+    if (typeof Drive !== 'undefined' && Drive.Files && Drive.Files.list) {
+      var tok = null;
+      do {
+        var opt = { q: 'trashed = true', maxResults: 200 };
+        if (tok) opt.pageToken = tok;
+        var r = Drive.Files.list(opt);
+        var items = (r && r.items) || [];
+        for (var i = 0; i < items.length && ids.length < lim; i++) ids.push(String(items[i].id));
+        tok = r && r.nextPageToken;
+      } while (tok && ids.length < lim);
+      return { ids: ids, via: 'drive-service', err: '' };
+    }
+  } catch (e1) { dErr = String(e1).slice(0, 200); }
+  var t = null;
+  do {
+    var url = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent('trashed = true')
+      + '&pageSize=200&fields=' + encodeURIComponent('files(id),nextPageToken')
+      + (t ? ('&pageToken=' + encodeURIComponent(t)) : '');
+    var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+    var code = res.getResponseCode();
+    if (code !== 200) return { ids: ids, via: 'rest', err: dErr || ('HTTP ' + code + ' ' + String(res.getContentText() || '').slice(0, 160)) };
+    var j = {};
+    try { j = JSON.parse(res.getContentText() || '{}'); } catch (e2) { j = {}; }
+    var fl = j.files || [];
+    for (var k = 0; k < fl.length && ids.length < lim; k++) ids.push(String(fl[k].id));
+    t = j.nextPageToken;
+  } while (t && ids.length < lim);
+  return { ids: ids, via: 'rest', err: dErr };
+}
+
 /* حذف نهائي (مش سلة مهملات) — المساحة على الدرايف ١٥ جيجا والسلة بتحسب عليها.
    بنجرّب خدمة Drive المتقدمة الأول (لو مفعّلة)، وبعدها النداء المباشر REST. */
 function hardDelete_(id) {
@@ -176,7 +210,7 @@ function doGet(e) {
       });
       var itn = tempFolder_().getFiles(), cnt = 0;
       while (itn.hasNext()) { itn.next(); cnt++; }
-      return out({ ok: true, triggers: trs, tempCount: cnt, folder: tempFolder_().getId(), build: 'v3-harddelete' });
+      return out({ ok: true, triggers: trs, tempCount: cnt, folder: tempFolder_().getId(), build: 'v5-trash' });
     }
     if (op === 'clearTemp') {
       var itc = tempFolder_().getFiles();
@@ -193,6 +227,25 @@ function doGet(e) {
         }
       }
       return out({ ok: true, deleted: n, failed: bad, names: names, errors: errs });
+    }
+    if (op === 'trashInfo') {
+      var ti = trashIds_(500);
+      return out({ ok: true, count: ti.ids.length, via: ti.via, err: ti.err || '', build: 'v5-trash' });
+    }
+    if (op === 'emptyTrash') {
+      var ei = trashIds_(200);
+      if (ei.err && !ei.ids.length) return out({ ok: false, error: 'list', detail: ei.err });
+      var dN = 0, dBad = 0, dErrs = [];
+      for (var ii = 0; ii < ei.ids.length; ii++) {
+        var rr = hardDelete_(ei.ids[ii]);
+        if (rr.ok) dN++;
+        else {
+          dBad++;
+          if (dErrs.length < 3) dErrs.push({ id: ei.ids[ii], code: rr.code, body: rr.body, driveErr: rr.driveErr || '' });
+        }
+      }
+      var after = trashIds_(500);
+      return out({ ok: true, deleted: dN, failed: dBad, remaining: after.count, errors: dErrs, build: 'v5-trash' });
     }
     if (op !== 'listOrders') return out({ ok: false, error: 'op' });
     var it = tempFolder_().getFiles();
@@ -211,7 +264,7 @@ function doGet(e) {
       }
     }
     orders.sort(function (a, b) { return a.created < b.created ? 1 : -1; });
-    return out({ ok: true, orders: orders, files: files, build: 'v4-drive-service' });
+    return out({ ok: true, orders: orders, files: files, build: 'v5-trash' });
   } catch (err) {
     return out({ ok: false, error: String(err) });
   }
