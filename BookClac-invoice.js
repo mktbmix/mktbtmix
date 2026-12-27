@@ -520,7 +520,18 @@
     '#bkNiOv{align-items:stretch !important;padding:6px !important;overflow:hidden !important}' +
     '#bkNiBox{height:auto !important;max-height:100% !important;margin:0 auto !important}' +
     '@supports (height:100dvh){#bkNiBox{max-height:calc(100dvh - 12px) !important}}' +
-    '.bkNiRow .bkNiDiffP{display:none !important}';
+    '.bkNiRow .bkNiDiffP{display:none !important}' +
+    /* التغيير الوحيد في الترتيب: بلوك الأسعار نزل سطر لوحده تحت القوائم — كل حاجة في مكانها زي الأصل */
+    '.bkNiRow .bkNiPrices{grid-row:4 !important;grid-column:1/101 !important}' +
+    '.bkNiRow .bkNoteRow{grid-row:5 !important}' +
+    /* القوائم التلاتة بنسب متساوية من عرض السطر (مش أرقام ثابتة) */
+    '.bkNiRow .bkNiCombos>*:nth-child(1){grid-column:1/35 !important}' +
+    '.bkNiRow .bkNiCombos>*:nth-child(2){grid-column:35/68 !important}' +
+    '.bkNiRow .bkNiCombos>*:nth-child(3){grid-column:68/101 !important}' +
+    /* والأسعار التلاتة كمان بالنسب: كل واحد تلت العرض */
+    '.bkNiRow .bkNiPrices{display:flex !important;grid-row:4 !important;grid-column:1/101 !important;gap:4px !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP{flex:1 1 0 !important;min-width:0 !important}' +
+    '.bkNiRow .bkNiPrices .bkNiP input{width:100% !important;box-sizing:border-box !important}';
 
   function styleOnce() {
     if (document.getElementById('bkNiCss')) return;
