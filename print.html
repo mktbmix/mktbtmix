@@ -1902,6 +1902,18 @@ function waSendRecord(grp){
   } catch (e) {}
 }
 
+function waPhoneValue(){
+  var e = document.getElementById('waPhone');
+  return e ? String(e.value || '').replace(/[^0-9+]/g, '') : '';
+}
+function waRequirePhone(){
+  var v = waPhoneValue();
+  if (v && v.replace(/[^0-9]/g, '').length >= 8) return true;
+  var e = document.getElementById('waPhone');
+  setStatus('err', 'اكتب رقم الموبايل (واتساب) الأول — المكتبة بتحتاجه عشان تتواصل معاك.');
+  if (e) { try { e.scrollIntoView({behavior:'smooth', block:'center'}); e.focus(); } catch (err) {} }
+  return false;
+}
 function waShare(grp){
   if (!state.files.length) return Promise.reject(new Error('لسه مفيش ملفات.'));
   waNoteClear();
@@ -2287,7 +2299,7 @@ function dlAll(){
 
 $('#btnDl').onclick = function(){ dlAll(); };
 
-$('#btnWa').onclick = function(){ waSend(); };
+$('#btnWa').onclick = function(){ if (!waRequirePhone()) return; waSend(); };
 
 $('#bulkSet').addEventListener('click', function(e){
   var b = e.target && e.target.closest ? e.target.closest('button[data-val]') : null;
