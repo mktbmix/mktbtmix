@@ -67,12 +67,19 @@
   function data() { try { return (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : []; } catch (e) { return []; } }
   function fmt2(n) { var v = Number(n); return isFinite(v) ? v.toFixed(2) : ''; }
   /* أيقونة تحذير SVG (مش إيموجي) — أحمر واضح ومنفصلة عن النص */
-  function bkWarnSvg(px) {
+  function bkWarnSvg(px, amber) {
     var z = px || 12;
+    var c = amber ? '#b45309' : '#b91c1c';
+    var f = amber ? '#fffbeb' : '#fef2f2';
     return '<svg class="bkWarnIco" viewBox="0 0 24 24" width="' + z + '" height="' + z + '" aria-hidden="true" focusable="false">' +
-      '<path d="M12 3.4 1.9 20.9h20.2L12 3.4z" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.9" stroke-linejoin="round"/>' +
-      '<path d="M12 9.1v5.1" stroke="#b91c1c" stroke-width="2.1" stroke-linecap="round"/>' +
-      '<circle cx="12" cy="17.7" r="1.2" fill="#b91c1c"/></svg>';
+      '<path d="M12 3.4 1.9 20.9h20.2L12 3.4z" fill="' + f + '" stroke="' + c + '" stroke-width="1.9" stroke-linejoin="round"/>' +
+      '<path d="M12 9.1v5.1" stroke="' + c + '" stroke-width="2.1" stroke-linecap="round"/>' +
+      '<circle cx="12" cy="17.7" r="1.2" fill="' + c + '"/></svg>';
+  }
+  /* أصفر = محتاج اختيار المستخدم · أحمر = مشكلة/اختلاف */
+  function bkWarnIsAmber(t) {
+    var x = String(t || '');
+    return /محتاج اختيار|صنف جديد|تأكد من الـ|غيّره|غيره/.test(x);
   }
   /* اسم العرض للعميل: تنظيف من الأسهم والإيموجي و«خلص» — عرض بس، والقيمة اللي بتتحفظ ما بتتغيّرش */
   function bkClean(x) {
@@ -549,6 +556,7 @@
     '#bkNiOv .bkNiRow .bkWarnItem{display:inline-flex;align-items:center;gap:5px;min-width:0}' +
     '#bkNiOv .bkNiRow .bkWarnIco{flex:0 0 auto;display:block}' +
     '#bkNiOv .bkNiRow .bkWarnSep{display:none}' +
+    '#bkNiOv .bkNiRow .bkWarnItem.amber{color:#92400e}' +
     '#bkNiOv .bkNiRow .bkLinkArea .bkSep{display:none}' +
     '#bkNiOv .bkNiRow .bkNiDiffLine .bkWarnIco{flex:0 0 auto}' +
     '#bkNiOv .bkNiRow .bkNiName{flex:1 1 auto;min-width:0;width:auto!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:14px!important;font-weight:900!important;color:#0f172a!important;text-align:right!important;padding:3px 2px!important;height:28px!important;line-height:1.5}' +
@@ -753,12 +761,8 @@
     var rowsHtml = NV.rows.map(function (r, idx) {
       var it = r.match;
       var itChk = it; if (!itChk) { try { itChk = findItem(r); } catch (eChk) {} }
-      var subsR = r.pubName ? uniq(list.filter(function (i) { return i && i.publisher === r.pubName; }).map(function (i) { return i.subject; })) : subs;
-      if (!subsR.length) subsR = subs;
-      var grsR = uniq(list.filter(function (i) {
-        return i && (!r.pubName || i.publisher === r.pubName) && (!r.subjName || i.subject === r.subjName);
-      }).map(function (i) { return i.grade || i.grade2; }));
-      if (!grsR.length) grsR = grs;
+      /* كل القيم كاملة — مفيش فلترة (طلب المستخدم) */
+      var subsR = subs, grsR = grs;
       /* تعبئة الكومبو بوكس تلقائيًا من اسم الصنف لو فاضية — الأول كلمة كلمة بقاموس الباحث الصوتي */
       if (!r.pubName || !r.subjName || !r.gradeName) {
         try {
@@ -1011,12 +1015,8 @@
       var pubs = uniq(list.map(function (i) { return i && i.publisher; }));
       var subsAll = uniq(list.map(function (i) { return i && i.subject; }));
       var grsAll = uniq(list.map(function (i) { return i && (i.grade || i.grade2); }));
-      var subsR = r.pubName ? uniq(list.filter(function (i) { return i && i.publisher === r.pubName; }).map(function (i) { return i.subject; })) : subsAll;
-      if (!subsR.length) subsR = subsAll;
-      var grsR = uniq(list.filter(function (i) {
-        return i && (!r.pubName || i.publisher === r.pubName) && (!r.subjName || i.subject === r.subjName);
-      }).map(function (i) { return i.grade || i.grade2; }));
-      if (!grsR.length) grsR = grsAll;
+      /* كل القيم كاملة — مفيش فلترة حسب السطر (طلب المستخدم) */
+      var subsR = subsAll, grsR = grsAll;
       bkFillSelect(el.querySelector('select[data-k="pub"]'), pubs, r.pubName);
       bkFillSelect(el.querySelector('select[data-k="subj"]'), subsR, r.subjName);
       bkFillSelect(el.querySelector('select[data-k="grade"]'), grsR, r.gradeName);
@@ -1236,7 +1236,8 @@
             bN.style.display = 'flex';
             bN.innerHTML = msgs.map(function (m, mi) {
               var t = String(m == null ? '' : m).replace(/^[\s\u26a0\ufe0f]+/, '');
-              return '<span class="bkWarnItem">' + bkWarnSvg(12) + '<span>' + esc(t) + '</span></span>';
+              var am = bkWarnIsAmber(t);
+              return '<span class="bkWarnItem' + (am ? ' amber' : '') + '">' + bkWarnSvg(12, am) + '<span>' + esc(t) + '</span></span>';
             }).join('');
           } else { bN.style.display = 'none'; bN.innerHTML = ''; }
         }
