@@ -1115,6 +1115,8 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                     title: titleVal,
                     nameMissing: !!titleRes.nameMissing,
                     rawName: row['بيان الأصناف'] || row['اسم الكتاب'] || '',
+                    _origRawName: row['بيان الأصناف'] || row['اسم الكتاب'] || '',
+                    _origGrade: gradeVal,
                     keywords: (row['كلمات مفتاحية'] || 'كتاب,كتب,مذكرة,ملخص,مراجعة'),
                     rawPriceBefore: rawBefore,
                     /* نص خلية «سعر الغلاف» في الشيت نفسه — بيفضل زي ما هو عشان نعرف الغلاف متسجل ولا لأ */
@@ -3701,12 +3703,51 @@ function bkHBarBind() {
                 (function () {
                     let dCol = bkCol('فرق صورة الفاتورة', '');
                     if (!dCol) return;
+                    /* قاعدة K: تتكتب بس لو «إجمالي الفرق» في آخر الفاتورة ≠ (المتبقي المنقول − المتبقي المحسوب)،
+                       وبعدها للأصناف اللي إجماليها في الكارت ≠ المطبوع، والقيمة = سعر الفاتورة − سعر الكارت للوحدة */
+                    let __kT = window.__bkLastInvTotals || {};
+                    let __restImg = Number(__kT.rest);
+                    let __restCalc = (Number(__kT.net) || 0) + (Number(__kT.prev) || 0) - (Number(__kT.paid) || 0);
+                    let __bd = Number(__kT.diff);
+                    let __kOn = isFinite(__bd) && isFinite(__restImg) && Math.abs(__bd - (__restImg - __restCalc)) > 0.005;
+                    window.__bkKOn = __kOn;
                     let written = 0;
                     (globalExcelData || []).forEach(function (itd) {
                         if (!itd || !(Number(itd.qty) > 0)) return;
                         if (itd.coverDiff === undefined || itd.coverDiff === null) return;
-                        let dv = Number(itd.coverDiff);
-                        if (!isFinite(dv)) return;
+                        /* القيمة = سعر الفاتورة − (غلاف الصف × (1 − خصم الناشر)) — من خلايا الشيت نفسها */
+                        let dv = NaN;
+                        if (__kOn) {
+                            let kJ = (typeof bkItemKey === 'function') ? bkItemKey(itd) : '';
+                            let rowK = kJ ? keyRowMap[kJ] : 0;
+                            let invP = Number(itd.invoicePub);
+                            if (rowK && isFinite(invP) && invP > 0) {
+                                let rowMK = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + rowK + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'));
+                                if (rowMK) {
+                                    let jTxt = String(getCellXmlExact(rowMK[0], (bkCol('سعر الغلاف', '') || 'J') + rowK) || '').replace(/<[^>]*>/g, '').replace(/[^0-9.\-]/g, '');
+                                    let hTxt = String(getCellXmlExact(rowMK[0], (bkCol('خصم الناشر', '') || 'H') + rowK) || '').replace(/<[^>]*>/g, '').replace(/[^0-9.\-]/g, '');
+                                    let jV = parseFloat(jTxt), hV = parseFloat(hTxt);
+                                    if (isFinite(jV) && jV > 0 && isFinite(hV) && hV > 0 && hV < 100) {
+                                        dv = Math.round((invP - Math.round(jV * (1 - hV / 100) * 100) / 100) * 100) / 100;
+                                    } else if (isFinite(Number(itd.coverDiff))) {
+                                        dv = Number(itd.coverDiff);
+                                    }
+                                }
+                            }
+                        }
+                        if (!isFinite(dv) || Math.abs(dv) < 0.005) {
+                            /* مفيش فرق حقيقي → الخانة تفضل فاضية */
+                            let kE = (typeof bkItemKey === 'function') ? bkItemKey(itd) : '';
+                            let rowE = kE ? keyRowMap[kE] : 0;
+                            if (!rowE) return;
+                            let rowME = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + rowE + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'));
+                            if (!rowME) return;
+                            let oldE = getCellXmlExact(rowME[0], dCol + rowE);
+                            if (oldE && /<v>[^<]*<\/v>/.test(oldE)) {
+                                updatedSheetXml = updatedSheetXml.replace(rowME[0], rowME[0].replace(oldE, oldE.replace(/<v>[^<]*<\/v>/, '<v>0</v>')));
+                            }
+                            return;
+                        }
                         let kD = (typeof bkItemKey === 'function') ? bkItemKey(itd) : '';
                         let rowD = kD ? keyRowMap[kD] : 0;
                         if (!rowD) return;
@@ -3744,6 +3785,73 @@ function bkHBarBind() {
                     updatedSheetXml = updatedSheetXml.replace(eRowMatch[0], eRowXml);
                     eIt._editedName = false; eIt._editedCode = false;
                 }
+
+                /* تعديل التصنيف من الكارت يكسب: نكتب «الصف الدراسي» G و«لقب العمود» B
+                   على صف الشيت المطابق بالاسم (المفتاح فيه الصف، فلو الصف اتغيّر المفتاح بيتغيّر). */
+                (function () {
+                    let gCol = bkCol('الصف الدراسي', 'G');
+                    let bCol = bkCol('لقب العمود', '') || bkCol('لقب الصف الدراسي', '') || 'B';
+                    let nmCol = bkCol('بيان الأصناف', 'C');
+                    if (!gCol || !bCol || !nmCol) return;
+                    let rowByName = {};
+                    let reR = /<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/gi, mR;
+                    while ((mR = reR.exec(updatedSheetXml)) !== null) {
+                        let rr = parseInt(mR[1], 10);
+                        if (!isFinite(rr) || rr < dataRowStart) continue;
+                        let nm = String(getCellXmlExact(mR[0], nmCol + rr) || '').replace(/<[^>]*>/g, '').trim();
+                        if (!nm) continue;
+                        let kk = bkNorm(nm);
+                        if (!rowByName[kk]) rowByName[kk] = rr;
+                    }
+                    let wroteG = 0;
+                    (globalExcelData || []).forEach(function (itg) {
+                        if (!itg || !itg._editedGrade) return;
+                        let nmKey = bkNorm(itg._origRawName || itg.rawName || '');
+                        let rw = rowByName[nmKey] || 0;
+                        if (!rw) return;
+                        /* ممنوع نلمس صف صنف تاني: لازم الكود يطابق كود الصف */
+                        let codeColG = bkCol('كود الصنف', 'A');
+                        let itCode = String(itg.itemCode == null ? '' : itg.itemCode).trim();
+                        let rowCode = String(getCellXmlExact((updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + rw + '"[^>]*>[\\s\\S]*?<\\/row>', 'i')) || [''])[0], codeColG + rw) || '').replace(/<[^>]*>/g, '').trim();
+                        if (!itCode || !rowCode || itCode !== rowCode) return;
+                        let rowM = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + rw + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'));
+                        if (!rowM) return;
+                        let rowXml = rowM[0];
+                        let pairs = [[gCol + rw, String(itg.grade || '').trim()], [bCol + rw, String(itg.grade2 || '').trim()]];
+                        pairs.forEach(function (pp) {
+                            if (!pp[1]) return;
+                            let oldCell = getCellXmlExact(rowXml, pp[0]);
+                            let st = oldCell ? ((oldCell.match(/\ss="[^"]*"/) || [''])[0]) : '';
+                            let cell = '<c r="' + pp[0] + '"' + st + ' t="inlineStr"><is><t>' + escapeXml(pp[1]) + '</t></is></c>';
+                            rowXml = oldCell ? rowXml.replace(oldCell, cell) : rowXml.replace('</row>', cell + '</row>');
+                        });
+                        updatedSheetXml = updatedSheetXml.replace(rowM[0], rowXml);
+                        itg._editedGrade = false;
+                        wroteG++;
+                    });
+                    window.__bkGradeWritten = wroteG;
+                })();
+
+                /* تنضيف عمود «الربطة»: أسماء أصناف محشورة بفواصل = مش ربطة → الخلية تتفضّى */
+                (function () {
+                    let tieCol = bkCol('الربطة', '');
+                    if (!tieCol) return;
+                    let reT = /<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/gi, mT, hits = [];
+                    while ((mT = reT.exec(updatedSheetXml)) !== null) {
+                        let rr = mT[1];
+                        let cell = getCellXmlExact(mT[0], tieCol + rr);
+                        if (!cell) continue;
+                        let txt = String(cell).replace(/<[^>]*>/g, '');
+                        if (txt.indexOf(',') === -1 && txt.indexOf('،') === -1) continue;
+                        hits.push({ row: mT[0], cell: cell, ref: tieCol + rr });
+                    }
+                    hits.forEach(function (h) {
+                        let st = (h.cell.match(/\ss="[^"]*"/) || [''])[0];
+                        let cleared = '<c r="' + h.ref + '"' + st + ' t="inlineStr"><is><t></t></is></c>';
+                        updatedSheetXml = updatedSheetXml.replace(h.row, h.row.replace(h.cell, cleared));
+                    });
+                    window.__bkTieCleared = hits.length;
+                })();
 
                 /* حماية أخيرة: عمود «سعر الغلاف» (J) ممنوع ياخد قيمة «بعد الخصم».
                    لو الخلية بقت بتساوي «بعد الخصم» بنرجّع غلاف الشيت الأصلي زي ما كان. */
@@ -7608,7 +7716,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=144';
+    sc.src = 'BookClac-invoice.js?v=145';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
