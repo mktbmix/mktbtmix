@@ -4382,31 +4382,33 @@
       if (v.indexOf(',') > -1 || v.indexOf('،') > -1) return '';   /* أسماء أصناف محشورة = مش ربطة */
       return v;
     }
-    var inv = [['المسلسل', 'الكود', 'الاسم', 'الكمية', 'السعر', 'الإجمالي', 'بعد الخصم', 'دار نشر', 'مادة', 'الصف الدراسي', 'لقب العمود', 'خصم الناشر', 'سعر الشراء', 'سعر الغلاف', 'فرق صورة الفاتورة', 'الربطة']];
+    /* نفس ترتيب أعمدة الورقة1 بالظبط: A كود · B القسم · C الاسم · D بعد الخصم · E دار · F مادة ·
+       G صف · H خصم الناشر · I سعر الشراء · J سعر الغلاف · K الفرق · L الكمية */
+    var inv = [['كود الصنف', 'القسم', 'اسم الصنف', 'بعد الخصم', 'دار النشر', 'المادة', 'الصف الدراسي', 'خصم الناشر', 'سعر الشراء', 'سعر الغلاف', 'الفرق', 'الكمية']];
     data.rows.forEach(function (r) {
       var it = __findCat(r);
       var cover = it ? Number(it.priceBefore || it.originalPrice || 0) : 0;
       var after = it ? Number(it.priceAfter || 0) : Math.round(r.price * 85) / 100;
+      if (!after && cover) after = Math.round(cover * 85) / 100;
       var purch = it ? Number(it.invoicePub || it.purchasePrice || 0) : r.price;
-      var diff = (it && it.coverDiff != null && isFinite(Number(it.coverDiff))) ? Number(it.coverDiff) : '';
-      inv.push([r.seq, r.code, r.name, r.qty, r.price, r.total,
+      var diff = (it && it.coverDiff != null && isFinite(Number(it.coverDiff)) && Math.abs(Number(it.coverDiff)) >= 0.005) ? Number(it.coverDiff) : '';
+      inv.push([r.code, it ? String(it.grade2 || '') : '', r.name,
                 after || '', it ? String(it.publisher || '') : '', it ? String(it.subject || '') : '',
-                it ? String(it.grade || '') : '', it ? String(it.grade2 || '') : '',
-                (it && it.publisherDiscount != null) ? Number(it.publisherDiscount) : '',
-                purch || '', cover || '', diff, __tieClean(r.tie)]);
+                it ? String(it.grade || '') : '', (it && it.publisherDiscount != null) ? Number(it.publisherDiscount) : '',
+                purch || '', cover || '', diff, r.qty]);
     });
     inv.push([]);
-    inv.push(['', '', 'الإجمالي', '', '', data.total, '']);
-    inv.push(['', '', 'الخصم', '', '', data.disc, '']);
-    inv.push(['', '', 'الصافي', '', '', data.net, '']);
+    inv.push(['', '', 'الإجمالي', '', '', '', '', '', '', '', '', data.total]);
+    inv.push(['', '', 'الخصم', '', '', '', '', '', '', '', '', data.disc]);
+    inv.push(['', '', 'الصافي', '', '', '', '', '', '', '', '', data.net]);
     inv.push([]);
-    inv.push(['', '', 'ملاحظات المراجعة', '', '', data.notes, '']);
+    inv.push(['', '', 'ملاحظات المراجعة', '', '', '', '', '', '', '', '', data.notes]);
     var wb = XLSX.utils.book_new();
     var ws1 = XLSX.utils.aoa_to_sheet(sum);
     ws1['!cols'] = [{ wch: 12 }, { wch: 44 }, { wch: 11 }, { wch: 12 }];
     XLSX.utils.book_append_sheet(wb, ws1, 'الاجمالي');
     var ws2 = XLSX.utils.aoa_to_sheet(inv);
-    ws2['!cols'] = [{ wch: 9 }, { wch: 11 }, { wch: 44 }, { wch: 8 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 16 }, { wch: 14 }, { wch: 13 }, { wch: 26 }, { wch: 11 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 10 }];
+    ws2['!cols'] = [{ wch: 11 }, { wch: 26 }, { wch: 44 }, { wch: 11 }, { wch: 16 }, { wch: 14 }, { wch: 13 }, { wch: 11 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 8 }];
     XLSX.utils.book_append_sheet(wb, ws2, data.tabName);
     var raw = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     var JSZip = window.JSZip;
