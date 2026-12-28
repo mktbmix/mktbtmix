@@ -855,7 +855,7 @@
         '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
         oldLine + '<div class="bkNiNameWrap" style="display:flex;align-items:center;gap:3px;min-width:0"><input class="bkNiName" data-k="name" title="اضغط على الاسم لتعديله" value="' + esc(bkClean(r.name)) + '"><span class="bkNiNamePen" title="الاسم قابل للتعديل — اضغط عليه">✏️</span>' +
-        (itChk ? '' : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي ومش داخل في الإجمالي">⚠ مش في الشيت</span>') + '</div>' +
+        (itChk ? '' : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي بس داخل في الإجمالي">⚠ مش في الشيت</span>') + '</div>' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'الناشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
@@ -1160,8 +1160,7 @@
       if (!NV.totManual) {
         var gt = 0;
         for (var j = 0; j < rows.length; j++) {
-          /* السطور اللي مش في الشيت مش بتدخل في الإجمالي */
-          if (rows[j].querySelector('.bkNiNoMatch')) continue;
+          /* كل السطور بتدخل في الإجمالي — حتى اللي مش في الشيت */
           var tc = rows[j].querySelector('.bkNiTot');
           gt += parseFloat(String(tc ? tc.textContent : '0').replace(/[^0-9.\-]/g, '')) || 0;
         }
@@ -1719,7 +1718,7 @@
       try {
         var rows = document.querySelectorAll('#bkNiOv .bkNiRow');
         for (var i = 0; i < rows.length; i++) {
-          if (rows[i].querySelector('.bkNiNoMatch')) continue;
+          /* كل كارت داخل الحساب — حتى اللي «مش في الشيت» */
           var q = num((rows[i].querySelector('[data-k="qty"]') || {}).value);
           var pr = num((rows[i].querySelector('[data-k="pubPrice"]') || {}).value);
           if (!(q > 0) || !(pr > 0)) continue;
@@ -1736,7 +1735,8 @@
       var paid = num(g('bkTotPaid')); if (!isFinite(paid)) paid = 0;
       /* لو المستخدم كتب الصافي بنفسه، المتبقي المحسوب يمشي على الصافي اللي كتبه */
       var netForRest = NV.netTouched ? num(g('bkTotNet')) : netC;
-      var restC = isFinite(netForRest) ? Math.round((netForRest - paid) * 100) / 100 : NaN;
+      var prev = num(g('bkTotPrev')); if (!isFinite(prev)) prev = 0;
+      var restC = isFinite(netForRest) ? Math.round((netForRest + prev - paid) * 100) / 100 : NaN;
       var setChip = function (id, txt) { var e = document.getElementById(id); if (e) e.textContent = txt; };
       setChip('bkChipTotal', 'الكروت ' + (any ? bkFmt(cards) : '—'));
       setChip('bkChipDisc', 'المحسوب ' + (any ? bkFmt(discC) : '—'));
@@ -1765,7 +1765,7 @@
       chk('bkTotDisc', 'bkWarnDisc', discC, 'المحسوب');
       chk('bkTotNet', 'bkWarnNet', netC, 'المحسوب');
       /* المتبقي بيتحسب من الصافي اللي المستخدم كتبه — يبقى مش غلط إنه يختلف عن المحسوب */
-      if (NV.netTouched) chk('bkTotRest', 'bkWarnRest', NaN, ''); else chk('bkTotRest', 'bkWarnRest', restC, 'المحسوب');
+      chk('bkTotRest', 'bkWarnRest', restC, 'المحسوب');
       NV.totCalc = { cards: cards, disc: discC, net: netC, rest: restC, any: any };
     }
     function bkTotRecalc() {
@@ -1774,16 +1774,16 @@
       if (!T || !D || !N || !P || !R) return;
       var PV = document.getElementById('bkTotPrev');
       var tot = bkNum(T.value), disc = bkNum(D.value), paid = bkNum(P.value), prev = bkNum(PV ? PV.value : 0);
-      var net = tot - disc, rest = net - paid;
+      /* المتبقي = الصافي + الرصيد السابق − المدفوع — والرصيد السابق بإشارة: «له» بالسالب و«عليه» بالموجب */
+      var net = tot - disc, rest = net + prev - paid;
       /* المربعات بتاعة الصافي والمتبقي مش بتتكتب لوحدها لما الإجمالي/الخصم يتغيروا — الرقم اللي فيها يفضل زي ما هو.
          الاستثناء الوحيد: لو المستخدم كتب الصافي بنفسه، المتبقي يتحسب من الصافي اللي كتبه. */
-      /* الخانات بتتملى أول مرة بس (لو فاضية) — وبعد كده مبنكتبش فوق رقم حد */
+      /* الصافي بيتملى أول مرة بس (لو فاضي) — وبعد كده مبنكتبش فوق رقم المستخدم */
       if (!String(N.value || '').trim()) N.value = bkFmt(net);
-      if (NV.netTouched) {
-        var netTyped = bkNum(N.value);
-        if (isFinite(netTyped)) R.value = bkFmt(netTyped - paid);
-      } else if (!String(R.value || '').trim()) {
-        R.value = bkFmt(rest);
+      /* المتبقي بيتزامن مع (الصافي اللي في المربع + الرصيد السابق − المدفوع) إلا لو المستخدم كتبه بإيده */
+      if (!NV.restTouched) {
+        var netBoxVal = bkNum(N.value);
+        if (isFinite(netBoxVal)) R.value = bkFmt(Math.round((netBoxVal + prev - paid) * 100) / 100);
       }
       NV.totals = { total: bkFmt(tot), disc: bkFmt(disc), net: bkFmt(net), paid: bkFmt(paid), prev: bkFmt(prev), rest: bkFmt(rest) };
       try { bkTotChips(); } catch (eCh) {}
@@ -2011,8 +2011,9 @@
       bkTotRecalc();
       [t, d, p, document.getElementById('bkTotPrev'), document.getElementById('bkTotNet'), document.getElementById('bkTotRest')].forEach(function (el) { if (el) { el.addEventListener('input', bkTotRecalc); el.addEventListener('change', bkTotRecalc); } });
       if (t) { t.addEventListener('input', function () { NV.totManual = true; }); }
-      var nEl = document.getElementById('bkTotNet');
+      var nEl = document.getElementById('bkTotNet'), rEl2 = document.getElementById('bkTotRest');
       if (nEl) { nEl.addEventListener('input', function () { NV.netTouched = true; }); }
+      if (rEl2) { rEl2.addEventListener('input', function () { NV.restTouched = true; }); }
     })();
     var __dbtn = document.getElementById('bkDiffBtn');
     if (__dbtn) __dbtn.onclick = function (ev) { if (ev) ev.preventDefault(); try { bkDiffReport(); } catch (eDR) { bkToast('مش قادر أعمل التقرير: ' + (eDR && eDR.message ? eDR.message : ''), 'warn', 9000); } };
