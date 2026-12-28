@@ -1988,7 +1988,7 @@ function bkHBarBind() {
 
         /* أرقام كارت الإجماليات اللي على الشاشة — هي المعتمدة في الحفظ (المستخدم هو اللي بيأكدها) */
         function bkInvPanelTotals() {
-            if (!document.getElementById('bkTotTotal')) return null;
+            if (!document.getElementById('bkTotTotal')) return window.__bkLastInvTotals || null;
             var g = function (id) {
                 var e = document.getElementById(id);
                 if (!e) return NaN;
@@ -1996,7 +1996,8 @@ function bkHBarBind() {
                 return isFinite(v) ? v : NaN;
             };
             var t = { total: g('bkTotTotal'), disc: g('bkTotDisc'), net: g('bkTotNet'), paid: g('bkTotPaid'), prev: g('bkTotPrev'), rest: g('bkTotRest'), diff: g('bkBalDiff') };
-            if (!isFinite(t.total) && !isFinite(t.net)) return null;
+            if (!isFinite(t.total) && !isFinite(t.net)) return window.__bkLastInvTotals || null;
+            try { window.__bkLastInvTotals = t; } catch (eLT) {}
             return t;
         }
 
@@ -2117,7 +2118,42 @@ function bkHBarBind() {
             var relsPath = 'xl/_rels/workbook.xml.rels';
             var rels = await zip.file(relsPath).async('string');
 
-            if (new RegExp('<sheet\\b[^>]*name="' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"').test(wb)) return;
+            /* تاب الفاتورة بيتولّد من البرنامج — إعادة الحفظ بنفس الاسم بتستبدل محتواه بدل ما ترفض */
+            {
+                var nameEsc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                var tag = (wb.match(new RegExp('<sheet\\b[^>]*name="' + nameEsc + '"[^>]*/>')) || [])[0];
+                if (tag) {
+                    try {
+                        var oldRid = (tag.match(/r:id="([^"]+)"/) || [])[1] || '';
+                        var oldRel = oldRid ? rels.match(new RegExp('<Relationship\\b[^>]*Id="' + oldRid + '"[^>]*/>')) : null;
+                        if (oldRel) {
+                            var oldTarget = (oldRel[0].match(/Target="([^"]+)"/) || [])[1] || '';
+                            var oldPath = oldTarget.indexOf('/') === 0 ? oldTarget.slice(1) : ('xl/' + oldTarget.replace(/^\.\//, ''));
+                            var oldSheetRels = oldPath.replace('worksheets/', 'worksheets/_rels/') + '.rels';
+                            var osr = zip.file(oldSheetRels);
+                            if (osr) {
+                                var osrTxt = await osr.async('string');
+                                var tRefs = osrTxt.match(/Target="[^"]+"/g) || [];
+                                for (var ti = 0; ti < tRefs.length; ti++) {
+                                    var tp = (tRefs[ti].match(/Target="([^"]+)"/) || [])[1] || '';
+                                    if (tp.indexOf('tables/') === -1) continue;
+                                    var tpath = tp.indexOf('/') === 0 ? tp.slice(1) : ('xl/' + tp.replace(/^\.\.\//, ''));
+                                    try { zip.remove(tpath); } catch (eT1) {}
+                                    ct = ct.replace(new RegExp('<Override PartName="/' + tpath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*/>'), '');
+                                }
+                                try { zip.remove(oldSheetRels); } catch (eT3) {}
+                            }
+                            try { zip.remove(oldPath); } catch (eT4) {}
+                            ct = ct.replace(new RegExp('<Override PartName="/' + oldPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*/>'), '');
+                            rels = rels.replace(oldRel[0], '');
+                        }
+                        wb = wb.replace(tag, '');
+                        zip.file(relsPath, rels);
+                        zip.file('xl/workbook.xml', wb);
+                        zip.file('[Content_Types].xml', ct);
+                    } catch (eOv) { console.warn('tab overwrite', eOv); }
+                }
+            }
 
             var used = (rels.match(/worksheets\/sheet(\d+)\.xml/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
             var idx = Math.max.apply(null, used.concat([1])) + 1;
@@ -2909,8 +2945,14 @@ function bkHBarBind() {
                 } else {
                     newColumnName = `شراء${maxNum + 1}-${bkInvStamp()}`;
                 }
-                let newCol = endCol + 1;
-                let newColLetters = excelColumnLetters(newCol);
+                /* لو العمود بنفس الاسم موجود أصلاً (إعادة حفظ نفس الفاتورة) بنكتب فيه بدل ما نعمل عمود جديد */
+                let reuseColLetter = '';
+                if (requestedColumnName) {
+                    let __sameName = tableColumnNames.filter(function (n) { return String(n || '').trim() === requestedColumnName; })[0];
+                    if (__sameName) { reuseColLetter = colOf[requestedColumnName] || ''; if (reuseColLetter) { newColumnName = requestedColumnName; window.__bkColDedup = null; } }
+                }
+                let newCol = reuseColLetter ? 0 : endCol + 1;
+                let newColLetters = reuseColLetter || excelColumnLetters(newCol);
 
                 /* ===== حذف الأصناف اللي الأدمن أكّد حذفها (الصف كله من الشيت) ===== */
                 (function () {
@@ -3334,12 +3376,14 @@ function bkHBarBind() {
                 let headerStyle = getCellStyle(lastHeaderCell);
                 let newHeaderCell = buildInlineStringCell(`${newColLetters}${expectedHeaderRow}`, headerStyle, newColumnName);
 
-                if (getCellXml(headerRowXml, `${newColLetters}${expectedHeaderRow}`)) {
-                    return { ok: false, message: '⚠️ يوجد بالفعل عمود في مكان العمود الجديد، لذلك لم يتم حفظ الملف حتى لا يتم استبدال بيانات موجودة.' };
-                }
+                if (!reuseColLetter) {
+                    if (getCellXml(headerRowXml, `${newColLetters}${expectedHeaderRow}`)) {
+                        return { ok: false, message: '⚠️ يوجد بالفعل عمود في مكان العمود الجديد، لذلك لم يتم حفظ الملف حتى لا يتم استبدال بيانات موجودة.' };
+                    }
 
-                headerRowXml = headerRowXml.replace('</row>', newHeaderCell + '</row>');
-                updatedSheetXml = updatedSheetXml.replace(headerRowMatch[0], headerRowXml);
+                    headerRowXml = headerRowXml.replace('</row>', newHeaderCell + '</row>');
+                    updatedSheetXml = updatedSheetXml.replace(headerRowMatch[0], headerRowXml);
+                }
 
                 /* نكتب الكمية في صف الصنف نفسه (بمفتاحه) — مش بترتيب الصفوف، عشان الصفوف
                    الجديدة ما تعملش إزاحة وتخلي كمية صنف تروح على صنف تاني */
@@ -3650,7 +3694,7 @@ function bkHBarBind() {
 
 
 
-                updatedTableXml = updatedTableXml.replace('</tableColumns>', newTableColumn + '</tableColumns>');
+                if (!reuseColLetter) updatedTableXml = updatedTableXml.replace('</tableColumns>', newTableColumn + '</tableColumns>');
 
                 /* ===== تاب الفاتورة الأول: كل سعر وكمية يتثبّتوا جوه الفاتورة نفسها ===== */
                 window.__bkInvTabResult = null;
@@ -7417,7 +7461,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=134';
+    sc.src = 'BookClac-invoice.js?v=137';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
