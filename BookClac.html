@@ -1033,9 +1033,13 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 return !bkIsSummaryLabel(nm);
             });
 
-            excelJSWorkbook = new ExcelJS.Workbook();
-            await excelJSWorkbook.xlsx.load(data);
-            excelJSWorksheet = excelJSWorkbook.worksheets[0];
+            /* قارئ ExcelJS بيتكسّر مع الملفات اللي فيها مسارات علاقات مطلقة (/xl/...)
+               فشله مايوقفش تحميل الكتالوج — الصفحة والكروت تكمل عادي */
+            try {
+                excelJSWorkbook = new ExcelJS.Workbook();
+                await excelJSWorkbook.xlsx.load(data);
+                excelJSWorksheet = excelJSWorkbook.worksheets[0];
+            } catch (eEJ) { excelJSWorkbook = null; excelJSWorksheet = null; console.warn('exceljs load', eEJ); }
             
             globalExcelData = globalExcelData.map((row, index) => {
                 /* «لقب العمود» (كان «لقب الصف الدراسي») = عمود B، و«الصف الدراسي» = عمود G (رمز للمقارنات) */
@@ -3759,6 +3763,17 @@ function bkHBarBind() {
                     })()
                 });
 
+
+                /* مسارات العلاقات المطلقة (/xl/...) بتكسر قارئات الأكسيل — نخليها نسبية وقت الحفظ */
+                try {
+                    var relsPath2 = 'xl/_rels/workbook.xml.rels';
+                    var relsF2 = zip.file(relsPath2);
+                    if (relsF2) {
+                        var relsX2 = await relsF2.async('string');
+                        var relsN2 = relsX2.replace(/Target="\/xl\//g, 'Target="');
+                        if (relsN2 !== relsX2) zip.file(relsPath2, relsN2);
+                    }
+                } catch (eRel2) { console.warn('rels normalize', eRel2); }
 
                 let outputBuffer = await zip.generateAsync({
                     type: 'blob',
@@ -7402,7 +7417,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=133';
+    sc.src = 'BookClac-invoice.js?v=134';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
