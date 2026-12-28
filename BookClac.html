@@ -2938,6 +2938,26 @@ function bkHBarBind() {
                     values.push(quantity);
                 }
 
+                /* ===== بيانات الفاتورة المقروءة (زي ما هي مطبوعة) — هي المصدر لتاب الفاتورة وللكميات ===== */
+                let invData = (typeof window.bkInvoiceSheetData === 'function') ? window.bkInvoiceSheetData() : null;
+                let invQtyByCode = {}, invQtyByName = {};
+                (function () {
+                    let rs = (invData && invData.rows) || [];
+                    rs.forEach(function (r) {
+                        let q = Number(r.qty) || 0; if (!(q > 0)) return;
+                        let c = String(r.code || '').trim(); if (c) invQtyByCode[bkNorm(c)] = q;
+                        let n = bkNorm(r.name || ''); if (n) invQtyByName[n] = (invQtyByName[n] || 0) + q;
+                    });
+                })();
+                /* كمية الصنف في عمود الفاتورة: من الفاتورة نفسها (بالكود ثم بالاسم)، وإلا كمية الشيت */
+                function bkQtyForInvoiceItem(itq) {
+                    if (!itq) return 0;
+                    let cq = String(itq.itemCode == null ? '' : itq.itemCode).trim();
+                    if (cq && invQtyByCode[bkNorm(cq)] != null) return invQtyByCode[bkNorm(cq)];
+                    let nq = bkNorm(itq.rawName || itq.title || '');
+                    if (nq && invQtyByName[nq] != null) return invQtyByName[nq];
+                    return Number(itq.qty) > 0 ? Number(itq.qty) : 0;
+                }
                 /* خريطة مفاتيح الأصناف اللي في الشيت → رقم الصف، عشان ما يتكتبش صف مكرر */
                 let sheetKeyRow = {};
                 (function () {
@@ -3325,7 +3345,7 @@ function bkHBarBind() {
                     let k2 = (typeof bkItemKey === 'function') ? bkItemKey(itw) : '';
                     let rowW = k2 ? keyRowMap[k2] : 0;
                     if (!rowW) return;
-                    let q2 = Number(itw.qty) > 0 ? Number(itw.qty) : 0;
+                    let q2 = bkQtyForInvoiceItem(itw);
                     let rowRegex = new RegExp(`<row\\b[^>]*\\br="${rowW}"[^>]*>[\\s\\S]*?<\\/row>`, 'i');
                     let rowMatch = updatedSheetXml.match(rowRegex);
                     if (!rowMatch) return;
@@ -3459,6 +3479,12 @@ function bkHBarBind() {
                         finalCover = Math.round(typedCoverNum * 100) / 100;
                         finalPurchase = computedPurchaseFromCover(coverItem, finalCover);
                         if (finalPurchase === null && hasPurchase) finalPurchase = Math.round(typedPurchaseNum * 100) / 100;
+                    }
+
+                    /* قاعدة المستخدم: سعر الشراء = سعر الفاتورة المطبوع مقرّب لعشري واحد (الفاتورة هي المصدر) */
+                    let __invPubNum = Number(coverItem.invoicePub);
+                    if (__inInvoice && isFinite(__invPubNum) && __invPubNum > 0) {
+                        finalPurchase = Math.round(__invPubNum * 10) / 10;
                     }
 
                     if (finalCover === null || !isFinite(finalCover) || finalCover <= 0) { invalidPrices++; continue; }
@@ -3623,21 +3649,32 @@ function bkHBarBind() {
                 updatedTableXml = updatedTableXml.replace('</tableColumns>', newTableColumn + '</tableColumns>');
 
                 /* ===== تاب الفاتورة الأول: كل سعر وكمية يتثبّتوا جوه الفاتورة نفسها ===== */
+                window.__bkInvTabResult = null;
                 var invTotalRefs = {};
                 try { invTotalRefs = await bkAllInvoiceTotalRefs(zip); } catch (eRefs) { console.warn('refs', eRefs); }
                 try {
+                    /* تاب الفاتورة = بيانات الفاتورة المطبوعة زي ما هي (اسم/سعر/كمية) مش أصناف الكتالوج */
                     var invItems = [];
-                    (globalExcelData || []).forEach(function (it) {
-                        if (!it) return;
-                        var q = Number(it.qty) || 0;
-                        if (q <= 0) return;
-                        invItems.push({
-                            name: it.rawName || it.title || '',
-                            code: String(it.itemCode == null ? '' : it.itemCode).trim(),
-                            qty: q,
-                            price: Number(it.purchasePrice) || 0
+                    var invRowsSrc = (invData && invData.rows && invData.rows.length) ? invData.rows : null;
+                    if (invRowsSrc) {
+                        invRowsSrc.forEach(function (r) {
+                            var q = Number(r.qty) || 0;
+                            var pr = Math.round((Number(r.price) || 0) * 10) / 10;   /* عشري واحد زي المطبوع */
+                            invItems.push({ name: String(r.name || '').trim(), code: String(r.code || '').trim(), qty: q, price: pr });
                         });
-                    });
+                    } else {
+                        (globalExcelData || []).forEach(function (it) {
+                            if (!it) return;
+                            var q2c = bkQtyForInvoiceItem(it);
+                            if (q2c <= 0) return;
+                            invItems.push({
+                                name: it.rawName || it.title || '',
+                                code: String(it.itemCode == null ? '' : it.itemCode).trim(),
+                                qty: q2c,
+                                price: Math.round((Number(it.purchasePrice) || 0) * 10) / 10
+                            });
+                        });
+                    }
                     var invPanelT = bkInvPanelTotals();
                     var invRes = await bkApplyInvoiceSheet(zip, {
                         name: newColumnName,
@@ -3649,6 +3686,7 @@ function bkHBarBind() {
                         var invTotal = 0;
                         invItems.forEach(function (x) { invTotal += (Number(x.qty) || 0) * (Number(x.price) || 0); });
                         invTotalRefs[newColumnName] = { ref: invRes.totalRef, value: Math.round(invTotal * 100) / 100 };
+                        window.__bkInvTabResult = { ok: true, tab: newColumnName };
                     }
                 } catch (eInv) { console.warn('invoice sheet', eInv); }
 
@@ -3721,18 +3759,6 @@ function bkHBarBind() {
                     })()
                 });
 
-
-                /* ===== تاب الفاتورة جوه الشيت (بيتضاف جنب التابات القديمة من غير ما يلمسها) ===== */
-                try {
-                    var invData = (typeof window.bkInvoiceSheetData === 'function') ? window.bkInvoiceSheetData() : null;
-                    if (invData && invData.checksOk) {
-                        window.__bkInvTabResult = await bkAddInvoiceTabToZip(zip, invData);
-                    } else if (invData) {
-                        window.__bkInvTabResult = { ok: false, skipped: true, message: invData.message };
-                    }
-                } catch (eInvTab) {
-                    window.__bkInvTabResult = { ok: false, message: String(eInvTab) };
-                }
 
                 let outputBuffer = await zip.generateAsync({
                     type: 'blob',
@@ -7376,7 +7402,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=132';
+    sc.src = 'BookClac-invoice.js?v=133';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };

@@ -4261,6 +4261,7 @@
       var qty = Number(String(r.qty == null ? 1 : r.qty).replace(/[^0-9.\-]/g, '')) || 0;
       var pr = String((r.invoicePub != null && String(r.invoicePub) !== '') ? r.invoicePub : r.pub).replace(/[^0-9.\-]/g, '');
       var price = Number(pr) || 0;
+      price = Math.round(price * 10) / 10;   /* السعر المطبوع عشري واحد */
       return { seq: i + 1, code: String(r.code || '').trim(), name: String(r.name || '').trim(),
                qty: qty, price: price, total: Math.round(qty * price * 100) / 100,
                tie: String(r.tie == null ? '' : r.tie) };
