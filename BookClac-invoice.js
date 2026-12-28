@@ -866,7 +866,9 @@
         '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
         oldLine + '<div class="bkNiNameWrap" style="display:flex;align-items:center;gap:3px;min-width:0"><input class="bkNiName" data-k="name" title="اضغط على الاسم لتعديله" value="' + esc(bkClean(r.name)) + '"><span class="bkNiNamePen" title="الاسم قابل للتعديل — اضغط عليه">✏️</span>' +
-        (itChk ? '' : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي بس داخل في الإجمالي">⚠ مش في الشيت</span>') + '</div>' +
+        (itChk ? '' : (String(r.code || '').trim()
+          ? '<span class="bkNiNoMatch" style="color:#065f46;background:#ecfdf5;border-color:#6ee7b7" title="الكود مش في الشيت — هيتضاف كصنف جديد وقت الحفظ">➕ هيتضاف كصنف جديد</span>'
+          : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي بس داخل في الإجمالي">⚠ مش في الشيت</span>')) + '</div>' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'الناشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
@@ -1227,7 +1229,10 @@
         var it = null; try { it = findItem(r); } catch (e1) {}
         var stored = it ? String(it.rawName || it.title || '').trim() : '';
         /* 1) مفيش مطابقة واثقة */
-        if (!it && (nm || code)) {
+        if (!it && code) {
+          /* الكود مش في الشيت → صنف جديد بيتضاف بكوده، مفيش اختيار ولا ربط */
+          msgs.push('➕ صنف جديد بكود ' + code + ' — هيتضاف في الشيت وقت الحفظ');
+        } else if (!it && nm) {
           msgs.push(r.tie && r.tie.length ? '⚠ محتاج اختيار — ' + r.tie.length + ' أصناف بنفس الاسم' : '⚠ صنف جديد / محتاج اختيار يدوي');
           needPick = true;
         }
@@ -3980,7 +3985,7 @@
       var it = findItem(r);
       r.match = it;
       /* مفيش مطابقة واثقة؟ السطر بيتعلّم «محتاج اختيار» — مفيش اسم بيتخترع */
-      r.needPick = !it;
+      r.needPick = !it && !String(r.code || '').trim();
       if (!it && BMf) {
         try {
           var mres = BMf.matchLine({ code: r.code, name: r.name }, data());
@@ -4060,7 +4065,7 @@
       rows.forEach(function (r) {
         var it = findItem(r);
         r.match = it;
-        r.needPick = !it;
+        r.needPick = !it && !String(r.code || '').trim();
         r.pdfName = r.name;
         if (it && !r.name) r.name = (window.BookMatch ? window.BookMatch.displayName(it) : String(it.rawName || it.title || ''));
         if (it) {
