@@ -5241,15 +5241,18 @@ function bkHBarBind() {
             return g2;
         }
 
+        /* «متسجل» = له غلاف، أو «بعد الخصم»، أو «سعر شراء»، أو كمية في فاتورة.
+           اللي ملوش أي حاجة من دول هو اللي بيتخفي/يبقى باهت في وضع العميل. */
         function bkUnreleasedItem(it) {
             if (!it) return true;
             var raw = String(it.rawPriceBefore == null ? '' : it.rawPriceBefore).trim();
-            /* الصنف اللي ملوش «سعر غلاف» في الشيت بس له «بعد الخصم» بيبقى منزل ومتعرض عادي */
-            if (!Number.isFinite(it.priceBefore)) {
-                var afterNum = Number(it.priceAfter);
-                return !(Number.isFinite(afterNum) && afterNum > 0);
-            }
-            return raw === '0' || raw === '0.0' || raw === '0.00' || raw === 'لسة منزلش' || raw === 'ما نزلش';
+            var noCover = (raw === '0' || raw === '0.0' || raw === '0.00' || raw === 'لسة منزلش' || raw === 'ما نزلش');
+            var hasCover = Number.isFinite(it.priceBefore) && !noCover;
+            var afterN = Number(it.priceAfter), purN = Number(it.purchasePrice), qtyN = Number(it.qty);
+            var hasAfter = Number.isFinite(afterN) && afterN > 0;
+            var hasPur = Number.isFinite(purN) && purN > 0;
+            var hasQty = Number.isFinite(qtyN) && qtyN > 0;
+            return !(hasCover || hasAfter || hasPur || hasQty);
         }
         function renderStore(mode) {
             bkMode = mode;
@@ -7465,7 +7468,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=138';
+    sc.src = 'BookClac-invoice.js?v=139';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
