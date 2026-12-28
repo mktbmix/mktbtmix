@@ -2760,6 +2760,28 @@ function bkHBarBind() {
                 }
 
                 let sheetXml = await sheetFile.async('string');
+                /* حذف سطور بالكود (طلب المستخدم): بيتنفّذ قبل أي معالجة، والسطور اللي تحته بتزحف لفوق */
+                (function () {
+                    let codes = (window.__bkPendingDeleteCodes || []).slice();
+                    if (!codes.length) return;
+                    let wanted = {}, removed = [];
+                    codes.forEach(function (c) { let k = String(c == null ? '' : c).trim(); if (k) wanted[k] = true; });
+                    let reD = /<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/gi, mD, rowsD = [];
+                    while ((mD = reD.exec(sheetXml)) !== null) {
+                        let am = mD[0].match(/<c\b[^>]*\br="A\d+"[^>]*>[\s\S]*?<\/c>/i);
+                        if (!am) continue;
+                        let txt = am[0].replace(/<[^>]*>/g, '').trim();
+                        if (wanted[txt]) rowsD.push(parseInt(mD[1], 10));
+                    }
+                    rowsD.sort(function (a, b) { return b - a; }).forEach(function (rn) {
+                        sheetXml = sheetXml.replace(new RegExp('<row\\b[^>]*\\br="' + rn + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'), '');
+                        sheetXml = bkShiftSheetRows(sheetXml, rn + 1, -1);
+                        removed.push(rn);
+                    });
+                    window.__bkDeletedRows = removed;
+                    window.__bkPendingDeleteCodes = [];
+                })();
+
                 let tableName = 'الجدول1';
                 let tablePath = null;
                 let tableFile = null;
@@ -7724,7 +7746,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=147';
+    sc.src = 'BookClac-invoice.js?v=148';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
