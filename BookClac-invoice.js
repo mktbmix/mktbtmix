@@ -1010,6 +1010,7 @@
           '</div>' +
         '</div>' +
       '</div>' +
+      '<div id="bkOcrUnsure" style="display:none;margin:6px 11px 0;font-size:10px;font-weight:900;color:#b45309;line-height:1.7"></div>' +
       '<div id="bkNameNote" style="display:none;margin:6px 11px 0;font-size:10px;font-weight:900;color:#7f1d1d;line-height:1.7"></div>' +
       '<div class="bkNiFoot"><div class="bkNiNote">🔒 خصم الناشر ثابت لكل دار — بيتحدد مرة واحدة وبيتخزن، وتعديل أي سعر مش بيغيّره.</div>' +
       '<div class="bkNiBtns" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:stretch;width:100%;box-sizing:border-box">' +
@@ -2559,6 +2560,147 @@
   }
 
 
+  /* ===== قراءة بلوك الإجماليات من آخر صفحة بالقراءة البصرية (tesseract) ===== */
+  function ocrTotalsPdf(buf) {
+    return ensurePdfJs().then(function (pdfjs) {
+      return pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+    }).then(function (doc) {
+      var pn = doc.numPages;
+      return doc.getPage(pn).then(function (page) {
+        var vp = page.getViewport({ scale: 1 });
+        var scale = Math.min(1.8, 1500 / vp.width);
+        var v2 = page.getViewport({ scale: scale });
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(v2.width); cv.height = Math.round(v2.height);
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        return page.render({ canvasContext: ctx, viewport: v2 }).promise.then(function () { return grayCanvas(cv); });
+      }).then(function (cv) {
+        return makeWorker('ara', 1).then(function (worker) {
+          return worker.recognize(cv, {}, { text: true }).then(function (r) {
+            try { worker.terminate(); } catch (eT) {}
+            return bkParseTotalsText(String((r && r.data && r.data.text) || ''));
+          }, function (e) { try { worker.terminate(); } catch (eT2) {} throw e; });
+        });
+      });
+    });
+  }
+  /* تحويل نص البلوك لأرقام — الرقم اللي بعد العنوان على نفس السطر، وبإشارة «له/عليه» */
+  function bkParseTotalsText(txt) {
+    var out = { vals: {}, unsure: [] };
+    var normA = function (t) { return String(t || '').replace(/[ىﻯ]/g, 'ي').replace(/[أإآٱ]/g, 'ا').replace(/[ۀۃ]/g, 'ه'); };
+    var lines = String(txt || '').split(/\r?\n/).map(function (l) { return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    var nlines = lines.map(normA);
+    var numsOf = function (line, from) {
+      var rest = line.slice(from == null ? 0 : from);
+      var m = rest.match(/\d[\d.,]*/g);
+      if (!m) return [];
+      return m.map(function (x) { return parseFloat(String(x).replace(/,/g, '')); }).filter(function (v) { return isFinite(v) && v > 0; });
+    };
+    var pick = function (re) {
+      for (var i = 0; i < nlines.length; i++) {
+        var l = lines[i], ln = nlines[i];
+        var mm = ln.match(re);
+        if (!mm) continue;
+        var after = numsOf(l, mm.index + mm[0].length);
+        if (after.length) return { v: after[0], line: l };
+        var all = numsOf(l, 0);
+        if (all.length) return { v: Math.max.apply(null, all), line: l };
+      }
+      return null;
+    };
+    var put = function (key, re, label) {
+      var r = pick(re);
+      if (r && isFinite(r.v)) { out.vals[key] = Math.round(r.v * 100) / 100; return r; }
+      out.unsure.push(label);
+      return null;
+    };
+    put('total', /(الاجمالي|الإجمالي|اجمالي|إجمالي)/, 'الإجمالي');
+    put('disc', /(الخصم|خصم)/, 'الخصم');
+    put('net', /(الصافي|صافي)/, 'الصافي');
+    put('paid', /(المدفوع|مدفوع)/, 'المدفوع');
+    /* رصيد سابق: «له» بالسالب، «عليه» بالموجب — ولو مش واضح يتساب فاضي */
+    var prevLine = null;
+    for (var i2 = 0; i2 < lines.length; i2++) {
+      if (/رصيد\s*(ال)?سابق/.test(nlines[i2])) { prevLine = lines[i2]; break; }
+    }
+    if (prevLine) {
+      var mm2 = normA(prevLine).match(/رصيد\s*(ال)?سابق/);
+      var afterN = numsOf(prevLine, (mm2.index || 0) + mm2[0].length);
+      var val = afterN.length ? afterN[0] : (numsOf(prevLine, 0)[0] || NaN);
+      if (isFinite(val)) {
+        var pl = normA(prevLine);
+        if (/(^|\s)له(\s|$|:|،)/.test(pl)) out.vals.prev = -Math.round(val * 100) / 100;
+        else if (/عليه|علية/.test(pl)) out.vals.prev = Math.round(val * 100) / 100;
+        else { out.vals.prevUnsigned = Math.round(val * 100) / 100; out.unsure.push('رصيد سابق (مش واضح «له» ولا «عليه»)'); }
+      } else {
+        out.unsure.push('رصيد سابق');
+      }
+    } else {
+      out.unsure.push('رصيد سابق');
+    }
+    /* المتبقي: «رصيد عليه» أو «المتبقي» */
+    var restLine = null;
+    for (var i3 = 0; i3 < lines.length; i3++) {
+      if (/رصيد\s*عليه|المتبقي|متبقي/.test(nlines[i3])) { restLine = lines[i3]; break; }
+    }
+    if (restLine) {
+      var mm3 = normA(restLine).match(/رصيد\s*عليه|المتبقي|متبقي/);
+      var afterR = numsOf(restLine, (mm3.index || 0) + mm3[0].length);
+      var rv = afterR.length ? afterR[0] : (numsOf(restLine, 0)[0] || NaN);
+      if (isFinite(rv)) out.vals.rest = Math.round(rv * 100) / 100;
+      else out.unsure.push('المتبقي');
+    } else {
+      out.unsure.push('المتبقي');
+    }
+    return out;
+  }
+  /* نزّل الأرقام المقروءة في المربعات (لو فاضية) + تنبيه باللي مش واضح */
+  function bkApplyOcrTotals(res) {
+    if (!res) return;
+    var v = res.vals || {};
+    /* حماية: الأرقام اللي مش متسقة مع مجموع الكروت بتتساب فاضية وبتتعلم «مش متأكد» */
+    var cards = 0;
+    try {
+      var rws = document.querySelectorAll('#bkNiOv .bkNiRow');
+      for (var iq = 0; iq < rws.length; iq++) {
+        var qq = parseFloat(String((rws[iq].querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+        var pp = parseFloat(String((rws[iq].querySelector('[data-k="pubPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+        if (qq > 0 && pp > 0) cards += qq * pp;
+      }
+    } catch (eCds) {}
+    cards = Math.round(cards * 100) / 100;
+    var bad = {};
+    if (isFinite(v.total) && cards > 0 && Math.abs(v.total - cards) > Math.max(1, cards * 0.02)) { bad.total = 1; }
+    if (isFinite(v.disc) && isFinite(v.total) && v.total > 0 && (v.disc > v.total * 0.2)) { bad.disc = 1; }
+    if (bad.total) { res.unsure = (res.unsure || []).concat(['الإجمالي (مختلف عن مجموع الكروت — يمكن قراية غلط)']); delete v.total; }
+    if (bad.disc) { res.unsure = (res.unsure || []).concat(['الخصم (رقم مش منطقي)']); delete v.disc; }
+    /* اتساق داخلي: الصافي = الإجمالي − الخصم، والمتبقي = الصافي + الرصيد السابق − المدفوع */
+    var close = function (a, b) { return isFinite(a) && isFinite(b) && Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.01); };
+    if (isFinite(v.net) && isFinite(v.total) && isFinite(v.disc) && !close(v.net, v.total - v.disc)) {
+      res.unsure = (res.unsure || []).concat(['الصافي (مش متسق مع الإجمالي − الخصم)']); delete v.net;
+    }
+    if (isFinite(v.rest) && isFinite(v.net) && !close(v.rest, v.net + (isFinite(v.prev) ? v.prev : 0) - (isFinite(v.paid) ? v.paid : 0))) {
+      res.unsure = (res.unsure || []).concat(['المتبقي (مش متسق مع المعادلة)']); delete v.rest;
+    }
+    var set = function (id, val) {
+      var e = document.getElementById(id);
+      if (!e || !isFinite(val)) return;
+      if (String(e.value || '').trim() !== '') return;   /* ممنوع نكتب فوق رقم المستخدم */
+      e.value = bkFmt(val);
+      try { e.dispatchEvent(new Event('input', { bubbles: true })); } catch (eI) {}
+    };
+    set('bkTotTotal', v.total); set('bkTotDisc', v.disc); set('bkTotNet', v.net);
+    set('bkTotPaid', v.paid); set('bkTotPrev', v.prev); set('bkTotRest', v.rest);
+    try { bkTotRecalc(); } catch (eR) {}
+    var note = document.getElementById('bkOcrUnsure');
+    if (note) {
+      var un = (res.unsure || []).filter(function (x) { return x; });
+      if (un.length) { note.style.display = 'block'; note.textContent = '⚠️ مش متأكد من: ' + un.join(' · ') + ' — راجعها واكتبها بنفسك'; }
+      else { note.style.display = 'none'; note.textContent = ''; }
+    }
+  }
+
   /* ================= زر الكاميرا: صور صفحات الفاتورة ================= */
   function ocrImages(files) {
     var out = [];
@@ -3822,7 +3964,14 @@
       NV.colName = buildColName([], lines);
       renderPanel();
       toast('فاتورة صورة — بقراها بالقراءة البصرية… (أول مرة بتاخد وقت)', 'ok', 9000);
-      return file.arrayBuffer().then(function (b2) { return ocrPdf(b2); }).then(function (orows) {
+      return file.arrayBuffer().then(function (b2) {
+        /* بلوك الإجماليات: قراءة بصرية لآخر صفحة — تشتغل في الخلفية ومتوقفش قراءة الأصناف */
+        try {
+          ocrTotalsPdf(b2).then(function (tres) { try { bkApplyOcrTotals(tres); } catch (eT3) {} },
+                                 function (eT4) { console.warn('totals ocr', eT4); });
+        } catch (eT5) {}
+        return ocrPdf(b2);
+      }).then(function (orows) {
         finishRows(orows, 'القراءة البصرية');
       }).catch(function (e) {
         try { console.error('OCR FAIL', e && e.message); } catch(_) {}
@@ -4139,6 +4288,7 @@
     try { bkInvToast('📥 نزّل ملف إكسل الفاتورة: ' + a.download, 'ok', 9000); } catch (eT) {}
     return data;
   }
+  try { window.__bkOcrTotals = ocrTotalsPdf; window.__bkParseTotals = bkParseTotalsText; window.__bkApplyOcrTotals = bkApplyOcrTotals; } catch (eIT0) {}
   try { window.bkInvoiceSheetData = bkInvSheetData; window.bkInvoiceSheetXml = bkInvSheetXml; } catch (eI1) {}
   try { window.bkInvoiceExcelDownload = bkInvoiceExcelDownload; } catch (eI2) {}
   function applySnapshot(txt) {
