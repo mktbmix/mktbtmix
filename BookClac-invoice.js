@@ -1833,9 +1833,24 @@
       } catch (eCur) {}
       cur = Math.round(cur * 100) / 100;
       NV.invDiff = cur;
+      /* فرق الإجمالي: الفرق بين مجموع الكروت والرقم اللي في مربع الإجمالي (لو المستخدم كتبه/عدّله) */
+      var cardsSum = 0;
+      try {
+        var rowsC = document.querySelectorAll('#bkNiOv .bkNiRow');
+        for (var iC = 0; iC < rowsC.length; iC++) {
+          var qC = parseFloat(String((rowsC[iC].querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+          var pC = parseFloat(String((rowsC[iC].querySelector('[data-k="pubPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+          if (qC > 0 && pC > 0) cardsSum += qC * pC;
+        }
+      } catch (eCS) {}
+      cardsSum = Math.round(cardsSum * 100) / 100;
+      var totBoxEl = document.getElementById('bkTotTotal');
+      var totBox = totBoxEl ? parseFloat(String(totBoxEl.value || '').replace(/[^0-9.\-]/g, '')) : NaN;
+      var diffTotal = (isFinite(totBox) && cardsSum > 0) ? Math.round((totBox - cardsSum) * 100) / 100 : 0;
+      NV.cardsSum = cardsSum; NV.diffTotal = diffTotal;
       var prevBal = 0;
       try { prevBal = parseFloat(localStorage.getItem('bkDiffBalance') || '0') || 0; } catch (ePb) {}
-      var totalBal = Math.round((prevBal + cur) * 100) / 100;
+      var totalBal = Math.round((prevBal + cur + diffTotal) * 100) / 100;
       var bx = document.getElementById('bkBalDiff');
       var bbox = document.getElementById('bkBalBox');
       if (bx) {
@@ -1844,7 +1859,7 @@
         else { bx.style.color = '#b91c1c'; if (bbox) { bbox.style.background = '#fef2f2'; bbox.style.borderColor = '#fecaca'; } }
       }
       var bn = document.getElementById('bkBalNote');
-      if (bn) bn.textContent = 'الرصيد قبل الفاتورة: ' + bkFmt(prevBal) + ' — فرق الفاتورة دي: ' + bkFmt(cur) + ' · الخانة دي مقفولة: بتتطلع من الفروق الحقيقية';
+      if (bn) bn.textContent = 'الرصيد قبل الفاتورة: ' + bkFmt(prevBal) + ' — فرق الفاتورة دي: ' + bkFmt(cur) + (Math.abs(diffTotal) >= 0.005 ? ' · فرق الإجمالي عن الكروت: ' + bkFmt(diffTotal) : '') + ' · الخانة دي مقفولة: بتتطلع من الفروق الحقيقية';
       try { bkTotChips(); } catch (eCh2) {}
     }
     /* ===== تقرير الفرق: صورة جدول يتبعت للمورد ===== */
@@ -1957,7 +1972,11 @@
         NV.invDiff = cur;
         var prevBal = 0;
         try { prevBal = parseFloat(localStorage.getItem('bkDiffBalance') || '0') || 0; } catch (ePb) {}
-        var totalBal = Math.round((prevBal + cur) * 100) / 100;
+        var _cardsS = Number(NV.cardsSum) || 0;
+        var _totBoxEl = document.getElementById('bkTotTotal');
+        var _totBox = _totBoxEl ? parseFloat(String(_totBoxEl.value || '').replace(/[^0-9.\-]/g, '')) : NaN;
+        var _diffTot = (isFinite(_totBox) && _cardsS > 0) ? Math.round((_totBox - _cardsS) * 100) / 100 : 0;
+        var totalBal = Math.round((prevBal + cur + _diffTot) * 100) / 100;
         var bx = document.getElementById('bkBalDiff');
         var bbox2 = document.getElementById('bkBalBox');
         if (bx) {
@@ -1966,7 +1985,7 @@
           else { bx.style.color = '#b91c1c'; if (bbox2) { bbox2.style.background = '#fef2f2'; bbox2.style.borderColor = '#fecaca'; } }
         }
         var bn = document.getElementById('bkBalNote');
-        if (bn) bn.textContent = 'الرصيد قبل الفاتورة: ' + money(prevBal) + ' — فرق الفاتورة دي: ' + money(cur) + ' · الخانة دي مقفولة: بتتطلع من الفروق الحقيقية';
+        if (bn) bn.textContent = 'الرصيد قبل الفاتورة: ' + money(prevBal) + ' — فرق الفاتورة دي: ' + money(cur) + (Math.abs(_diffTot) >= 0.005 ? ' · فرق الإجمالي عن الكروت: ' + money(_diffTot) : '') + ' · الخانة دي مقفولة: بتتطلع من الفروق الحقيقية';
       })();
       var rows = [['الإجمالي', inv.total, prg.total], ['خصم 2%', inv.disc, prg.disc], ['الصافي', inv.net, prg.net]];
       var out = [], anyDiff = false, anyCmp = false;
