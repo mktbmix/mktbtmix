@@ -2376,7 +2376,13 @@
         }
         var pd2 = bkPubDiscOf(it.publisher || r.pubName);
         if (pd2 != null) it.publisherDiscount = pd2;
-        if (r.gradeName && String(r.gradeName).trim()) it.grade = String(r.gradeName).trim();
+        if (r.gradeName && String(r.gradeName).trim()) {
+          var gNew = String(r.gradeName).trim();
+          if (nvNorm(gNew) !== nvNorm(it.grade || '')) it._editedGrade = true;   /* تعديل الكارت يكسب عند الحفظ */
+          it.grade = gNew;
+          try { if (typeof bkGradeNameFor === 'function') { var lbl = bkGradeNameFor(gNew); if (lbl) it.grade2 = lbl; } } catch (eG2) {}
+          try { if (typeof bkGradeCodeFor === 'function') { var gc = bkGradeCodeFor(gNew); if (gc) it.gradeCode = gc; } } catch (eG3) {}
+        }
         updated++;
       } else {
         var g1 = String(r.gradeName || '').trim();
@@ -2390,7 +2396,8 @@
         if (!isFinite(refN) || refN <= 0) refN = pub;
         /* سعر الشراء = سعر الفاتورة المطبوع بعشري واحد، فالفرق صفر */
         var priceN = (isFinite(refN) && refN > 0) ? Math.round(refN * 10) / 10 : (isFinite(compN) ? compN : (isFinite(pub) ? Math.round(pub * 10) / 10 : 0));
-        var diffN = 0;
+        /* فرق صورة الفاتورة للصنف الجديد = سعر الفاتورة − المحسوب من الغلاف (نفس قاعدة الأصناف الموجودة) */
+        var diffN = (isFinite(refN) && isFinite(compN)) ? Math.round((refN - compN) * 100) / 100 : 0;
         var newIt = {
           id: maxId + 1, originalGrade: g1, grade: g1, grade2: g2 || g1,
           publisher: String(r.pubName || '').trim(), subject: String(r.subjName || '').trim(),
@@ -3966,7 +3973,7 @@
       if (!it && BMf) {
         try {
           var mres = BMf.matchLine({ code: r.code, name: r.name }, data());
-          if (mres.tie && mres.tie.length) r.tie = mres.tie.map(function (x) { return BMf.displayName(x); });
+          if (mres.tie && mres.tie.length) r.tieNames = mres.tie.map(function (x) { return BMf.displayName(x); });
         } catch (eMR) {}
       } else { r.tie = null; }
       /* رقم الفاتورة الأصلي (سعر الناشر المطبوع) مرجع ثابت للمقارنة */
@@ -4294,7 +4301,6 @@
       if (!(r.price > 0)) bad.push('سطر ' + r.seq + ' «' + r.name + '»: السعر مش مقروء');
       if (!(r.qty > 0)) bad.push('سطر ' + r.seq + ' «' + r.name + '»: الكمية مش مقروءة');
       if (!r.code) notes.push('سطر ' + r.seq + ': الكود فاضي');
-      if (!r.tie) notes.push('سطر ' + r.seq + ': الربطة فاضية');
     });
     if (isFinite(printed) && Math.abs(sum - printed) > 0.005) notes.push(bad[0]);
     if (Math.abs((sum - disc) - net) > 0.005) notes.push('الصافي ' + bkInvNf(net) + ' ≠ الإجمالي − الخصم (' + bkInvNf(Math.round((sum - disc) * 100) / 100) + ')');
@@ -4348,8 +4354,36 @@
     var sum = [['الكود', 'اسم الصنف', 'السعر', data.tabName]];
     data.rows.forEach(function (r) { sum.push(['', r.name, r.price, r.total]); });
     sum.push(['', 'الإجمالي', '', data.total]);
-    var inv = [['المسلسل', 'الكود', 'الاسم', 'الكمية', 'السعر', 'الإجمالي', 'الربطة']];
-    data.rows.forEach(function (r) { inv.push([r.seq, r.code, r.name, r.qty, r.price, r.total, r.tie]); });
+    /* التصدير بيطلع نفس أعمدة الشيت المهمة (D/E/F/G/B/H/I/J/K) مش الاسم والسعر بس */
+    var __cat = (typeof window !== 'undefined' && window.globalExcelData) ? window.globalExcelData : [];
+    function __findCat(r) {
+      var n = nvNorm(r.name || ''), c = String(r.code || '').trim(), i, it;
+      if (c) for (i = 0; i < __cat.length; i++) { it = __cat[i]; if (it && String(it.itemCode == null ? '' : it.itemCode).trim() === c) return it; }
+      for (i = 0; i < __cat.length; i++) {
+        it = __cat[i]; if (!it) continue;
+        if (n && (nvNorm(it.rawName || '') === n || nvNorm(it.title || '') === n)) return it;
+      }
+      return null;
+    }
+    function __tieClean(t) {
+      var v = String(t == null ? '' : t).trim();
+      if (!v) return '';
+      if (v.indexOf(',') > -1 || v.indexOf('،') > -1) return '';   /* أسماء أصناف محشورة = مش ربطة */
+      return v;
+    }
+    var inv = [['المسلسل', 'الكود', 'الاسم', 'الكمية', 'السعر', 'الإجمالي', 'بعد الخصم', 'دار نشر', 'مادة', 'الصف الدراسي', 'لقب العمود', 'خصم الناشر', 'سعر الشراء', 'سعر الغلاف', 'فرق صورة الفاتورة', 'الربطة']];
+    data.rows.forEach(function (r) {
+      var it = __findCat(r);
+      var cover = it ? Number(it.priceBefore || it.originalPrice || 0) : 0;
+      var after = it ? Number(it.priceAfter || 0) : Math.round(r.price * 85) / 100;
+      var purch = it ? Number(it.invoicePub || it.purchasePrice || 0) : r.price;
+      var diff = (it && it.coverDiff != null && isFinite(Number(it.coverDiff))) ? Number(it.coverDiff) : '';
+      inv.push([r.seq, r.code, r.name, r.qty, r.price, r.total,
+                after || '', it ? String(it.publisher || '') : '', it ? String(it.subject || '') : '',
+                it ? String(it.grade || '') : '', it ? String(it.grade2 || '') : '',
+                (it && it.publisherDiscount != null) ? Number(it.publisherDiscount) : '',
+                purch || '', cover || '', diff, __tieClean(r.tie)]);
+    });
     inv.push([]);
     inv.push(['', '', 'الإجمالي', '', '', data.total, '']);
     inv.push(['', '', 'الخصم', '', '', data.disc, '']);
@@ -4361,7 +4395,7 @@
     ws1['!cols'] = [{ wch: 12 }, { wch: 44 }, { wch: 11 }, { wch: 12 }];
     XLSX.utils.book_append_sheet(wb, ws1, 'الاجمالي');
     var ws2 = XLSX.utils.aoa_to_sheet(inv);
-    ws2['!cols'] = [{ wch: 9 }, { wch: 11 }, { wch: 44 }, { wch: 8 }, { wch: 11 }, { wch: 11 }, { wch: 10 }];
+    ws2['!cols'] = [{ wch: 9 }, { wch: 11 }, { wch: 44 }, { wch: 8 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 16 }, { wch: 14 }, { wch: 13 }, { wch: 26 }, { wch: 11 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 10 }];
     XLSX.utils.book_append_sheet(wb, ws2, data.tabName);
     var raw = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     var JSZip = window.JSZip;
