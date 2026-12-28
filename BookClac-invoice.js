@@ -1473,7 +1473,7 @@
     ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); });
     ov.addEventListener('change', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); });
     setTimeout(bkRowsTotals, 0);
-    setTimeout(function () { try { bkInvTotFill(); bkInvTotNotes(); } catch (eT) {} try { if (NV.pendingOcrTotals) bkApplyOcrTotals(NV.pendingOcrTotals); } catch (eT2) {} }, 0);
+    setTimeout(function () { try { bkInvTotFill(); bkInvTotNotes(); } catch (eT) {} try { if (NV.pendingOcrTotals) { var _pt = NV.pendingOcrTotals; NV.pendingOcrTotals = null; bkApplyOcrTotals(_pt); } } catch (eT2) {} }, 0);
 
     function rowOf(el) { var r = el.closest('.bkNiRow'); return r ? NV.rows[Number(r.getAttribute('data-i'))] : null; }
 
@@ -2729,6 +2729,32 @@
     }
     return out;
   }
+  /* الصورة الأصلية مش متاحة — سطر صغير هادي، من غير أي إزعاج */
+  function bkOcrUnavailable() {
+    try {
+      var note = document.getElementById('bkOcrUnsure');
+      if (note && !String(note.textContent || '').trim()) {
+        note.style.display = 'block';
+        note.textContent = 'الصورة الأصلية مش متاحة — اكتب الأرقام';
+      }
+    } catch (e) {}
+  }
+  /* فاتورة محفوظة (سطورها موجودة): نجيب الـPDF الأصلي من المستودع ونقرا منه بلوك الإجماليات */
+  function bkOcrTotalsFromRepo(pdfName) {
+    var nm = String(pdfName || '').trim();
+    if (!nm || !/\.pdf$/i.test(nm)) return;
+    if (NV.ocrForName === nm) return;      /* نفس الفاتورة — مش بنعيد القراءة كل مرة */
+    NV.ocrForName = nm;
+    bkGhGetB64('invoices/' + nm).then(function (g) {
+      if (!g || !g.ok || !g.b64) { bkOcrUnavailable(); return; }
+      var bin;
+      try { bin = atob(String(g.b64).replace(/\s/g, '')); } catch (eA) { bkOcrUnavailable(); return; }
+      var arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return ocrTotalsPdf(arr.buffer).then(function (tres) { try { bkApplyOcrTotals(tres); } catch (eB) {} },
+                                            function () { bkOcrUnavailable(); });
+    }, function () { bkOcrUnavailable(); });
+  }
   /* نزّل الأرقام المقروءة في المربعات (لو فاضية) + تنبيه باللي مش واضح */
   function bkApplyOcrTotals(res) {
     if (!res) return;
@@ -3667,7 +3693,7 @@
               bkGhDelete('invoices/' + name, r.sha);
               var po = document.getElementById('bkPhOv'); if (po) po.remove();
               toast('دي نفس الفاتورة اللي اتقرأت قبل كده — فتحتلك سطورها', 'ok', 9000);
-              applyRowsJson(g.text);
+              applyRowsJson(g.text, same[0].name);
             });
           });
         });
@@ -4357,9 +4383,10 @@
   try { window.__bkOcrTotals = ocrTotalsPdf; window.__bkParseTotals = bkParseTotalsText; window.__bkApplyOcrTotals = bkApplyOcrTotals; } catch (eIT0) {}
   try { window.bkInvoiceSheetData = bkInvSheetData; window.bkInvoiceSheetXml = bkInvSheetXml; } catch (eI1) {}
   try { window.bkInvoiceExcelDownload = bkInvoiceExcelDownload; } catch (eI2) {}
-  function applySnapshot(txt) {
+  function applySnapshot(txt, pdfName) {
     var j = null;
     try { j = JSON.parse(txt); } catch (e) { bkUpStatus('⚠️ اللقطة مش JSON سليم.'); return; }
+    try { bkOcrTotalsFromRepo(pdfName); } catch (eOF2) {}
     var rows = (j.rows || []).map(function (r) {
       return { code: String(r.code || ''), name: String(r.name || ''), qty: String(r.qty == null ? '1' : r.qty),
         pub: r.pub == null ? '' : fmt2(r.pub), cov: r.cov == null ? '' : fmt2(r.cov),
@@ -4477,7 +4504,8 @@
             document.getElementById('bkLastOv').style.display = 'none';
             try { localStorage.setItem('bkLastInvFile', String(x.name).replace(/\.(saved|pdf)\.rows\.json$/, '')); } catch (eLS) {}
             try { localStorage.setItem('bkLastInvName', String(x.name).replace(/\.(saved|pdf)?\.?rows\.json$/i, '').replace(/\.saved\.json$/i, '')); } catch (eLS2) {}
-            if (x.saved) { applySnapshot(x.text); } else { applyRowsJson(x.text); }
+            if (x.saved) { applySnapshot(x.text, String(x.name).replace(/\.saved\.json$/i, '')); }
+            else { applyRowsJson(x.text, String(x.name).replace(/\.rows\.json$/i, '')); }
           };
         });
       });
@@ -4553,6 +4581,25 @@
         var raw = atob(String(j.content || '').replace(/\s/g, ''));
         try { return { ok: true, text: decodeURIComponent(escape(raw)) }; } catch (e) { return { ok: true, text: raw }; }
       });
+    }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
+  }
+  /* نسخة بترجّع الملف base64 زي ما هو (لازم للـPDF — النص العادي بيبوّظ الملفات الثنائية) */
+  function bkGhGetB64(path) {
+    if (bkDriveReady()) {
+      return bkD('getFile', { folder: bkDriveFolder(path), name: bkBaseName(path) }).then(function (r) {
+        if (!r || !r.ok) {
+          var msg = (r && (r.error || r.message)) || 'الملف مش موجود على الدرايف';
+          return { ok: false, missing: /مش موجود/.test(String(msg)), message: msg };
+        }
+        return { ok: true, b64: String(r.b64 || '') };
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+    }
+    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
+    if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
+    return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders() }).then(function (r) {
+      if (r.status === 404) return { ok: false, missing: true };
+      if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
+      return r.json().then(function (j) { return { ok: true, b64: String(j.content || '') }; });
     }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
   }
   function bkGhDelete(path, sha) {
@@ -4699,7 +4746,7 @@
         if (g.ok) {
           var uo = document.getElementById('bkUpOv'); if (uo) uo.style.display = 'none';
           toast('الفاتورة ' + newest.replace(/^inv-/, '').replace(/\.pdf$/, '') + ' اتقرأت خلاص — دي سطورها', 'ok', 8000);
-          applyRowsJson(g.text);
+          applyRowsJson(g.text, newest);
           return;
         }
         bkUpStatus('⏳ فيه فاتورة مستنية القراءة: <b>' + esc(newest) + '</b><br>متابع… أول ما السطور توصل هتفتح لوحدها.');
@@ -4814,7 +4861,7 @@
               if (uo) uo.style.display = 'none';
               bkUpProg(100, 'تم');
               toast('دي نفس الفاتورة اللي اترفعت قبل كده — فتحتلك سطورها من غير رفع نسخة جديدة', 'ok', 10000);
-              applyRowsJson(g.text);
+              applyRowsJson(g.text, same.name);
               return { dup: true, withRows: true };
             }
             bkUpStatus('🔁 نفس الفاتورة مرفوعة قبل كده (<b>' + esc(same.name) + '</b>) — مش هرفع نسخة تانية، بستنى قراءتها.');
@@ -4865,7 +4912,7 @@
           var uo2 = document.getElementById('bkUpOv'); if (uo2) uo2.style.display = 'none';
           setTimeout(function () { bkUpProg(null); }, 900);
           var _po = document.getElementById('bkPhOv'); if (_po) _po.remove();
-          applyRowsJson(r.text);
+          applyRowsJson(r.text, name);
           return;
         }
         if (r.missing) {
@@ -4896,9 +4943,11 @@
       window.addEventListener('focus', BK_POLL.vis);
     }
   }
-  function applyRowsJson(txt) {
+  function applyRowsJson(txt, pdfName) {
     var j = null;
     try { j = JSON.parse(txt); } catch (e) { bkUpStatus('⚠️ ملف النتيجة مش JSON سليم.'); return; }
+    /* إجماليات الفاتورة من صورتها الأصلية في المستودع (المربعات الفاضية بس) */
+    try { bkOcrTotalsFromRepo(pdfName); } catch (eOF) {}
     var rows = (j.rows || []).map(function (r) {
       return { code: String(r.code || ''), name: String(r.name || ''), qty: String(r.qty == null ? '1' : r.qty),
         pub: r.pub == null ? '' : fmt2(r.pub), cov: r.cov == null ? '' : fmt2(r.cov),
