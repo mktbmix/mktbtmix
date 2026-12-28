@@ -5252,7 +5252,11 @@ function bkHBarBind() {
         function bkUnreleasedItem(it) {
             if (!it) return true;
             var raw = String(it.rawPriceBefore == null ? '' : it.rawPriceBefore).trim();
-            if (!Number.isFinite(it.priceBefore)) return true;
+            /* الصنف اللي ملوش «سعر غلاف» في الشيت بس له «بعد الخصم» بيبقى منزل ومتعرض عادي */
+            if (!Number.isFinite(it.priceBefore)) {
+                var afterNum = Number(it.priceAfter);
+                return !(Number.isFinite(afterNum) && afterNum > 0);
+            }
             return raw === '0' || raw === '0.0' || raw === '0.00' || raw === 'لسة منزلش' || raw === 'ما نزلش';
         }
         function renderStore(mode) {
@@ -7469,7 +7473,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=137';
+    sc.src = 'BookClac-invoice.js?v=138';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
