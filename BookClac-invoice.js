@@ -1772,6 +1772,18 @@
          الاستثناء الوحيد: لو المستخدم كتب الصافي بنفسه، المتبقي يتحسب من الصافي اللي كتبه. */
       /* المربعات مابتتملاش من الحساب خالص — بس من قراية الفاتورة أو كتابة المستخدم */
       NV.totals = { total: bkFmt(tot), disc: bkFmt(disc), net: bkFmt(net), paid: bkFmt(paid), prev: bkFmt(prev), rest: bkFmt(rest) };
+      /* الحفظ بيحصل بعد ما اللوحة تقفل — نخزّن آخر أرقام المربعات السبعة عشان تتكتب في التاب */
+      try {
+        var bd = document.getElementById('bkBalDiff');
+        /* الرقم اللي في المربع هو المعتمد (مقروء من الصورة أو مكتوب بإيده) — والحساب بديل لو المربع فاضي */
+        var nb = document.getElementById('bkTotNet'), rb = document.getElementById('bkTotRest');
+        var netBox = nb ? bkNum(nb.value) : NaN, restBox = rb ? bkNum(rb.value) : NaN;
+        window.__bkLastInvTotals = { total: tot, disc: disc,
+                                     net: isFinite(netBox) ? netBox : net,
+                                     paid: paid, prev: prev,
+                                     rest: isFinite(restBox) ? restBox : rest,
+                                     diff: bd ? bkNum(bd.value) : NaN };
+      } catch (eSt) {}
       try { bkTotChips(); } catch (eCh) {}
       try { bkInvTotNotes(); } catch (eN) {}
     }
