@@ -359,6 +359,25 @@
   function gradeKey(v) { return nvGradeKey(v); }
   /* المطابقة بقت في BookMatch.js: الاسم بالظبط ← كل الكلمات بالترتيب ← كل الكلمات ← أعلى تشابه،
      ولو مفيش مطابقة واثقة بترجع «مفيش» بدل ما تختار اسم قريب غلط */
+  /* حذف سطر/صنف بالكود: معاينة + تأكيد صريح، وبعدها بيتشال من الشيت مع الحفظ الجاي */
+  function bkDeleteLineByCode() {
+    var code = '';
+    try { code = String(window.prompt('اكتب كود السطر اللي عايز تحذفه من الشيت:') || '').trim(); } catch (eP) { code = ''; }
+    if (!code) return;
+    var list = (typeof window !== 'undefined' && window.globalExcelData) ? window.globalExcelData : [];
+    var hits = list.filter(function (it) { return it && String(it.itemCode == null ? '' : it.itemCode).trim() === code; });
+    if (!hits.length) { bkToast('مفيش صنف في الشيت بالكود ' + code + ' — مفيش حاجة اتحذفت', 'warn', 12000); return; }
+    var lines = hits.map(function (it) {
+      return '• كود ' + code + ' — ' + String(it.rawName || it.title || '') +
+             ' — كمية ' + (Number(it.qty) || 0) + ' — صف ' + String(it.grade2 || it.grade || '');
+    }).join('\n');
+    var ok = false;
+    try { ok = window.confirm('هيتحذف من الورقة1 نهائيًا:\n' + lines + '\n\nمتأكد؟'); } catch (eC) { ok = false; }
+    if (!ok) return;
+    window.__bkPendingDeleteCodes = (window.__bkPendingDeleteCodes || []).concat([code]);
+    bkToast('✅ الكود ' + code + ' هيتشال من الشيت مع الحفظ الجاي — اضغط «حفظ في الأكسيل».', 'ok', 16000);
+  }
+
   function findItem(row) {
     /* الكود أولاً وبحسم: لو السطر فيه كود، المطابقة بيه بس.
        الكود مش موجود في الشيت → صنف جديد (ممنوع نطابق بالاسم ونخد سعر صنف تاني) */
@@ -1033,7 +1052,8 @@
       '<div class="bkNiBtns" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:stretch;width:100%;box-sizing:border-box">' +
       '<button type="button" class="bkNiSave" id="bkNiSave" style="display:block;flex:1.6 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">💾 حفظ في الأكسيل</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiCancel" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">إلغاء</button>' +
-      '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button></div></div></div>' +
+      '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button>' +
+      '<button type="button" class="bkNiCancel" id="bkNiDel" title="حذف سطر من الشيت بالكود" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🗑 حذف بالكود</button></div></div></div>' +
       '</div>';
     document.body.appendChild(ov);
     NV.dom = ov;
@@ -2065,6 +2085,11 @@
     })();
     var __dbtn = document.getElementById('bkDiffBtn');
     if (__dbtn) __dbtn.onclick = function (ev) { if (ev) ev.preventDefault(); try { bkDiffReport(); } catch (eDR) { bkToast('مش قادر أعمل التقرير: ' + (eDR && eDR.message ? eDR.message : ''), 'warn', 9000); } };
+    var __delBtn = document.getElementById('bkNiDel');
+    if (__delBtn) __delBtn.onclick = function (ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      try { bkDeleteLineByCode(); } catch (eDel) { bkToast('مش قادر أحذف: ' + (eDel && eDel.message ? eDel.message : ''), 'warn', 9000); }
+    };
     document.getElementById('bkNiSave').onclick = function (ev) {
       try {
         var __ciS = document.getElementById('bkNiCode');
@@ -4320,6 +4345,10 @@
     });
     if (isFinite(printed) && Math.abs(sum - printed) > 0.005) notes.push(bad[0]);
     if (Math.abs((sum - disc) - net) > 0.005) notes.push('الصافي ' + bkInvNf(net) + ' ≠ الإجمالي − الخصم (' + bkInvNf(Math.round((sum - disc) * 100) / 100) + ')');
+    try {
+      var delRows = (window.__bkDeletedRows || []).slice();
+      if (delRows.length) notes.push('اتحذف من الشيت بالكود: صفوف ' + delRows.join(' · '));
+    } catch (eDelN) {}
     if (!notes.length) notes.push('مفيش ملاحظات — كل الخانات مقروءة ومجموع السطور مطابق للإجمالي.');
     return { ok: bad.length === 0, checksOk: bad.length === 0, bad: bad, rows: rows, sum: sum,
              total: isFinite(printed) ? printed : sum, disc: disc, net: net,
