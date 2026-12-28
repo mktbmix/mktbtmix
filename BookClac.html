@@ -1982,6 +1982,20 @@ function bkHBarBind() {
             bkRenderBalance();
         }
 
+        /* أرقام كارت الإجماليات اللي على الشاشة — هي المعتمدة في الحفظ (المستخدم هو اللي بيأكدها) */
+        function bkInvPanelTotals() {
+            if (!document.getElementById('bkTotTotal')) return null;
+            var g = function (id) {
+                var e = document.getElementById(id);
+                if (!e) return NaN;
+                var v = parseFloat(String(e.value || '').replace(/[^0-9.\-]/g, ''));
+                return isFinite(v) ? v : NaN;
+            };
+            var t = { total: g('bkTotTotal'), disc: g('bkTotDisc'), net: g('bkTotNet'), paid: g('bkTotPaid'), prev: g('bkTotPrev'), rest: g('bkTotRest'), diff: g('bkBalDiff') };
+            if (!isFinite(t.total) && !isFinite(t.net)) return null;
+            return t;
+        }
+
         /* مجموع الفاتورة الحالية من اللي متحدد على الصفحة دلوقتي */
         function bkCurrentInvoiceTotal() {
             var tot = 0;
@@ -2151,15 +2165,20 @@ function bkHBarBind() {
             _invTot = Math.round(_invTot * 100) / 100;
             var _invDisc = Math.round(_invTot * 2) / 100;
             var _invNet = Math.round((_invTot - _invDisc) * 100) / 100;
-            rows += '<row r="' + t + '">' + str('A' + t, 'إجمالي الفاتورة') + fml('F' + t, 'SUMPRODUCT(E' + firstItemRow + ':E' + lastItemRow + ',D' + firstItemRow + ':D' + lastItemRow + ')', _invTot) + '</row>';
-            rows += '<row r="' + (t + 1) + '">' + str('A' + (t + 1), 'خصم 2%') + fml('F' + (t + 1), 'F' + t + '*2%', _invDisc) + '</row>';
-            rows += '<row r="' + (t + 2) + '">' + str('A' + (t + 2), 'الصافي') + fml('F' + (t + 2), 'F' + t + '-F' + (t + 1), _invNet) + '</row>';
-            rows += '<row r="' + (t + 3) + '">' + str('A' + (t + 3), 'بالحروف') + str('B' + (t + 3), '') + '</row>';
-            rows += '<row r="' + (t + 4) + '">' + str('A' + (t + 4), 'الرصيد السابق') + numc('F' + (t + 4), 0) + '</row>';
-            rows += '<row r="' + (t + 5) + '">' + str('A' + (t + 5), 'المدفوع') + numc('F' + (t + 5), Number(o.paid) || 0) + '</row>';
-            rows += '<row r="' + (t + 6) + '">' + str('A' + (t + 6), 'الرصيد') + fml('F' + (t + 6), 'F' + (t + 4) + '+F' + (t + 2) + '-F' + (t + 5)) + '</row>';
-            rows += '<row r="' + (t + 7) + '">' + str('A' + (t + 7), 'المطبوع على الفاتورة') + numc('F' + (t + 7), 0) + '</row>';
-            rows += '<row r="' + (t + 8) + '">' + str('A' + (t + 8), 'الفرق عن المطبوع') + fml('F' + (t + 8), 'F' + t + '-F' + (t + 7)) + '</row>';
+            /* الأرقام السبعة اللي على الشاشة — بنفس ترتيبها وأسمائها، والرقم اللي في المربع هو المعتمد */
+            var _PT = o.totals || null;
+            var _pv = function (k, fallback) { var v = _PT ? Number(_PT[k]) : NaN; return isFinite(v) ? Math.round(v * 100) / 100 : fallback; };
+            var _pT = _pv('total', _invTot), _pD = _pv('disc', _invDisc), _pN = _pv('net', _invNet);
+            var _pPaid = _pv('paid', Number(o.paid) || 0), _pPrev = _pv('prev', 0), _pRest = _pv('rest', Math.round((_pN + _pPrev - _pPaid) * 100) / 100);
+            var _pDiff = _pv('diff', Math.round((_pT - _invTot) * 100) / 100);
+            rows += '<row r="' + t + '">' + str('A' + t, 'الإجمالي') + numc('F' + t, _pT) + '</row>';
+            rows += '<row r="' + (t + 1) + '">' + str('A' + (t + 1), 'خصم 2%') + numc('F' + (t + 1), _pD) + '</row>';
+            rows += '<row r="' + (t + 2) + '">' + str('A' + (t + 2), 'الصافي') + numc('F' + (t + 2), _pN) + '</row>';
+            rows += '<row r="' + (t + 3) + '">' + str('A' + (t + 3), 'المدفوع') + numc('F' + (t + 3), _pPaid) + '</row>';
+            rows += '<row r="' + (t + 4) + '">' + str('A' + (t + 4), 'رصيد سابق') + numc('F' + (t + 4), _pPrev) + '</row>';
+            rows += '<row r="' + (t + 5) + '">' + str('A' + (t + 5), 'المتبقي') + numc('F' + (t + 5), _pRest) + '</row>';
+            rows += '<row r="' + (t + 6) + '">' + str('A' + (t + 6), 'فرق الرصيد') + numc('F' + (t + 6), _pDiff) + '</row>';
+            rows += '<row r="' + (t + 7) + '">' + str('A' + (t + 7), 'بالحروف') + str('B' + (t + 7), '') + '</row>';
 
             /* جدول أصناف معرّف باسم التاب */
             var tblName = ('_' + name).replace(/[\s\-]+/g, '_').replace(/[^\u0621-\u064Aa-zA-Z0-9_]/g, '');
@@ -2480,6 +2499,18 @@ function bkHBarBind() {
                 }
                 var net = Math.round((tot - disc) * 100) / 100;   /* الصافي محسوب دايماً — مش من قيمة محفوظة */
                 var rest = Math.max(0, net - paid);
+                var curNotes = '';
+                if (o.curTotals && ic.name === o.curName) {
+                    /* الفاتورة اللي بتتحفظ دلوقتي: أرقام المربعات زي ما هي، والفرق يتسجل في الملاحظات */
+                    var cT = Number(o.curTotals.total), cD = Number(o.curTotals.disc), cN = Number(o.curTotals.net);
+                    var cP = Number(o.curTotals.paid), cR = Number(o.curTotals.rest), cX = Number(o.curTotals.diff);
+                    if (isFinite(cT)) tot = Math.round(cT * 100) / 100;
+                    if (isFinite(cD)) disc = Math.round(cD * 100) / 100;
+                    if (isFinite(cN)) net = Math.round(cN * 100) / 100;
+                    if (isFinite(cP)) paid = Math.round(cP * 100) / 100;
+                    if (isFinite(cR)) rest = Math.round(cR * 100) / 100;
+                    if (isFinite(cX) && Math.abs(cX) >= 0.005) curNotes = 'فرق الرصيد: ' + cX;
+                }
                 gTot += tot; gDisc += disc; gNet += net; gPaid += paid; gRest += rest;
                 BK_INV_SUMMARY[ic.name] = { total: tot, disc: disc, net: net, paid: paid };
                 var cells = '<c r="A' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(ic.name) + '</t></is></c>';
@@ -2500,7 +2531,9 @@ function bkHBarBind() {
                 }
                 cells += '<c r="F' + r + '"><v>' + paid + '</v></c>';
                 cells += '<c r="G' + r + '"><f>MAX(0,E' + r + '-F' + r + ')</f><v>' + rest + '</v></c>';
-                cells += '<c r="H' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(BK_NOTES[ic.name] || '') + '</t></is></c>';
+                var _noteTxt = String(BK_NOTES[ic.name] || '');
+                if (curNotes) _noteTxt = _noteTxt ? (_noteTxt + ' · ' + curNotes) : curNotes;
+                cells += '<c r="H' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(_noteTxt) + '</t></is></c>';
                 rowsXml += '<row r="' + r + '">' + cells + '</row>';
             });
 
@@ -3600,10 +3633,12 @@ function bkHBarBind() {
                             price: Number(it.purchasePrice) || 0
                         });
                     });
+                    var invPanelT = bkInvPanelTotals();
                     var invRes = await bkApplyInvoiceSheet(zip, {
                         name: newColumnName,
                         items: invItems,
-                        paid: Number(BK_PAYMENTS[newColumnName]) || 0
+                        paid: Number(BK_PAYMENTS[newColumnName]) || 0,
+                        totals: invPanelT
                     });
                     if (invRes && invRes.totalRef) {
                         var invTotal = 0;
@@ -3659,6 +3694,8 @@ function bkHBarBind() {
                 if (!Object.keys(BK_PAYMENTS).length) await bkReadTotalsSheet(zip);
                 await bkApplyTotalsSheet(zip, {
                     invoiceCols: invoiceCols,
+                    curName: newColumnName,
+                    curTotals: bkInvPanelTotals(),
                     totalRefs: invTotalRefs,
                     totalsRow: endRow,
                     discountRow: discountRow,
@@ -7334,7 +7371,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=121';
+    sc.src = 'BookClac-invoice.js?v=122';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
