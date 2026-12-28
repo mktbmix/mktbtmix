@@ -15,6 +15,8 @@
     s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
     s = s.replace(/bit\s*by\s*bit|bitbybit|\bbit\b/gi, 'بت');
     s = s.replace(/(^|\s)(جيم|gem)(?=\s|$)/gi, '$1انجليزي');
+    /* «مواد» = «دراسات» — مرادف في الاتجاهين (بحث/مقارنة/فاتورة) */
+    s = s.replace(/(^|\s)(مواد|المواد)(?=\s|$)/g, '$1دراسات');
     s = s.replace(/\benglish\b|\beng\b/gi, 'انجليزي');
     var _t = s.split(/\s+/), _seen = {}, _o = [];
     for (var _i = 0; _i < _t.length; _i++) { if (!_t[_i]) continue; if (_seen[_t[_i]]) continue; _seen[_t[_i]] = 1; _o.push(_t[_i]); }
@@ -22,6 +24,13 @@
     s = s.replace(/لافي\s*الكتب\s*رو[ويى]/g, 'لافي').replace(/لافى\s*الكتب\s*رو[ويى]/g, 'لافي');
     return s;
   }
+  /* «مواد» تتكتب «دراسات» في عمود المادة — تطبيع للعرض والكتابة */
+  function subjNorm(v) {
+    var t = String(v == null ? '' : v).trim();
+    if (!t) return '';
+    return t.replace(/(^|\s)(مواد|المواد)(?=\s|$)/g, '$1دراسات').replace(/\s+/g, ' ').trim();
+  }
+
   function nvNorm(x) {
     x = String(x == null ? '' : x);
     x = x.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
@@ -857,7 +866,7 @@
       }
       if (it) {
         if (!r.pubName && it.pub) r.pubName = it.pub;
-        if (!r.subjName && (it.subj || it.subject)) r.subjName = it.subj || it.subject;
+        if (!r.subjName && (it.subj || it.subject)) r.subjName = subjNorm(it.subj || it.subject);
         if (!r.gradeName && (it.grade || it.grade2)) r.gradeName = it.grade || it.grade2;
       }
       /* سعر الغلاف لو مش مقروء: يتحسب من سعر الناشر وخصم الدار (غلاف = ناشر ÷ (1 − الخصم)) */
@@ -1491,7 +1500,7 @@
         r2.code = String(it2.itemCode || r2.code || '');
         r2.name = String(it2.rawName || it2.title || r2.name || '');
         r2.pubName = String(it2.publisher || it2.pub || r2.pubName || '');
-        r2.subjName = String(it2.subject || it2.subj || r2.subjName || '');
+        r2.subjName = subjNorm(it2.subject || it2.subj || r2.subjName || '');
         r2.gradeName = String(it2.grade || it2.grade2 || r2.gradeName || '');
         if (it2.purchasePrice != null && isFinite(Number(it2.purchasePrice)) && Number(it2.purchasePrice) > 0) r2.pub = fmt2(Number(it2.purchasePrice));
         r2.match = it2;
@@ -1549,7 +1558,7 @@
         var it2 = findItem(r);
         r.match = it2;
         if (it2) {
-          r.pubName = it2.publisher || ''; r.subjName = it2.subject || '';
+          r.pubName = it2.publisher || ''; r.subjName = subjNorm(it2.subject || '');
           r.gradeName = it2.grade || it2.grade2 || '';
           if (/لافي|لافى/.test(r.pubName)) r.subjName = '';
           if (!r.pub) { var ep = it2.purchasePrice || it2.priceBefore || it2.priceAfter || ''; if (ep !== '' && isFinite(Number(ep))) r.pub = fmt2(ep); }
@@ -2441,7 +2450,7 @@
         var diffN = (isFinite(refN) && isFinite(compN)) ? Math.round((refN - compN) * 100) / 100 : 0;
         var newIt = {
           id: maxId + 1, originalGrade: g1, grade: g1, grade2: g2 || g1,
-          publisher: String(r.pubName || '').trim(), subject: String(r.subjName || '').trim(),
+          publisher: String(r.pubName || '').trim(), subject: subjNorm(r.subjName),
           title: String(r.name).trim(), rawName: String(r.name).trim(),
           keywords: 'كتاب,كتب,مذكرة,ملخص,مراجعة',
           itemCode: String(r.code || '').trim(),
@@ -4023,7 +4032,7 @@
       if (String(r.name || '').trim()) r.fromInvoice = true;
       if (it) {
         if (!r.name) r.name = BMf ? BMf.displayName(it) : String(it.rawName || it.title || '');
-        r.pubName = it.publisher || ''; r.subjName = it.subject || ''; r.gradeName = it.grade || it.grade2 || '';
+        r.pubName = it.publisher || ''; r.subjName = subjNorm(it.subject || ''); r.gradeName = it.grade || it.grade2 || '';
         if (/لافي|لافى/.test(r.pubName)) r.subjName = '';
         r.disc = (it.publisherDiscount != null) ? it.publisherDiscount : null;
         /* السعرين من الأكسيل لو مش مكتوبين */
