@@ -4157,7 +4157,7 @@
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding:8px;direction:rtl;font-family:Cairo,sans-serif';
     ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:460px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden">' +
       '<div style="padding:10px 12px;background:#0f766e;color:#fff;font-weight:900;font-size:14px;display:flex;justify-content:space-between;align-items:center"><span>' + esc(title) + '</span><span id="bkListX" style="cursor:pointer;font-size:16px">✕</span></div>' +
-      '<div style="padding:8px"><input id="bkListQ" placeholder="ابحث…" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-family:inherit;font-weight:800;font-size:13px;direction:rtl"></div>' +
+      '<div style="padding:8px"><input id="bkListQ" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ابحث…" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-family:inherit;font-weight:800;font-size:13px;direction:rtl"></div>' +
       '<div id="bkListBody" style="overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 10px"></div></div>';
     document.body.appendChild(ov);
     function render(q) {
@@ -4176,8 +4176,9 @@
     }
     render('');
     var x = document.getElementById('bkListX'); if (x) x.onclick = function () { ov.remove(); };
+    /* مفيش focus() هنا: الكيبورد ما يفتحش غير لما المستخدم يدوس جوه الخانة بنفسه */
     var q2 = document.getElementById('bkListQ');
-    if (q2) { q2.addEventListener('input', function () { render(q2.value); }); setTimeout(function () { try { q2.focus(); } catch (e) {} }, 80); }
+    if (q2) q2.addEventListener('input', function () { render(q2.value); });
   }
   /* أي select للصف/الدار/المادة يفتح القايمة المخصصة بدل قايمة النظام */
   document.addEventListener('pointerdown', function (ev) {
