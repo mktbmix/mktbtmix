@@ -1014,6 +1014,20 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             reader.readAsArrayBuffer(file);
         });
 
+        /* إصلاح الرموز العالية اللي اتقصّت لـ 16 بت (U+F300–U+FAFF ← U+1F300–U+1FAFF)
+           قارئ الأكسيل بيفكّ &#127890; بالـ 16 بت بس، فـ 🎒 بيرجع U+F392 */
+        function bkFixAstral(t) {
+            if (t == null) return t;
+            var str = String(t);
+            if (!/[\uF300-\uFAFF]/.test(str)) return str;
+            var out = '';
+            for (var i = 0; i < str.length; i++) {
+                var c = str.charCodeAt(i);
+                out += (c >= 0xF300 && c <= 0xFAFF) ? String.fromCodePoint(c + 0x10000) : str.charAt(i);
+            }
+            return out;
+        }
+
         async function parseExcelData(data) {
             try { await window.__bkLib('xlsx'); } catch (eL1) { bkToast && bkToast('مش قادر أحمّل قارئ الأكسيل — اتأكد من النت', 'warn', 7000); return; }
             try { await window.__bkLib('exceljs'); } catch (eL2) {}
@@ -1041,6 +1055,14 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 excelJSWorksheet = excelJSWorkbook.worksheets[0];
             } catch (eEJ) { excelJSWorkbook = null; excelJSWorksheet = null; console.warn('exceljs load', eEJ); }
             
+            /* قارئ الأكسيل بيفكّ الرموز الرقمية في الملف (&#127890; = 🎒) بالـ 16 بت بس،
+               فالرمز العالي بيرجع U+F392 بدل U+1F392. نرجّعه لأصله قبل أي استخدام أو كتابة. */
+            globalExcelData.forEach(function (r) {
+                if (!r) return;
+                Object.keys(r).forEach(function (k) {
+                    if (typeof r[k] === 'string' && /[\uF300-\uFAFF]/.test(r[k])) r[k] = bkFixAstral(r[k]);
+                });
+            });
             globalExcelData = globalExcelData.map((row, index) => {
                 /* «لقب العمود» (كان «لقب الصف الدراسي») = عمود B، و«الصف الدراسي» = عمود G (رمز للمقارنات) */
                 let gradeNameRaw = bkLabelCell(row).trim();
@@ -3042,16 +3064,27 @@ function bkHBarBind() {
                 }
 
                 function escapeXml(text) {
-                    return String(text)
-                        .replace(/&/g, '&amp;')
-                        .replace(/</g, '&lt;')
-                        .replace(/>/g, '&gt;')
-                        .replace(/"/g, '&quot;')
-                        .replace(/'/g, '&apos;');
+                    // Escape for XML *and* keep emoji (astral / non-BMP chars) intact:
+                    // a raw surrogate pair breaks the sheet XML parser and shows up as a
+                    // Private Use glyph (e.g. \uFF92) instead of the real emoji, so encode
+                    // every code point above U+FFFF as a numeric character reference.
+                    let out = '';
+                    for (const ch of String(text)) {
+                        const cp = ch.codePointAt(0);
+                        if (cp > 0xFFFF) { out += '&#x' + cp.toString(16).toUpperCase() + ';'; continue; }
+                        if (cp < 0x20 && cp !== 9 && cp !== 10 && cp !== 13) continue;
+                        if (ch === '&') out += '&amp;';
+                        else if (ch === '<') out += '&lt;';
+                        else if (ch === '>') out += '&gt;';
+                        else if (ch === '"') out += '&quot;';
+                        else if (ch === "'") out += '&apos;';
+                        else out += ch;
+                    }
+                    return out;
                 }
 
                 function buildInlineStringCell(ref, style, text) {
-                    return `<c r="${ref}"${style ? ` s="${style}"` : ''} t="inlineStr"><is><t>${escapeXml(text)}</t></is></c>`;
+                    return `<c r="${ref}"${style ? ` s="${style}"` : ''} t="inlineStr"><is><t>${escapeXml(bkFixAstral(text))}</t></is></c>`;
                 }
 
                 function buildNumberCell(ref, style, value) {
@@ -3122,8 +3155,22 @@ function bkHBarBind() {
                     /* 1) نحسب مكان كل صنف مرة واحدة قبل أي زحزحة (الصفوف الجديدة = endRow + رقمها) */
                     let planItems = [];
                     let newRowsCount = 0;
-                    /* أول صف جديد: تحت آخر صنف — ولو فيه صف إجمالي جوه الجدول بياخد مكانه قبله وينزل هو */
-                    let firstNewRow = (totalsRowCount > 0) ? endRow : (endRow + 1);
+                    /* أول صف جديد: تحت آخر صنف مكتوب فعلاً (مش تحت آخر صف فاضي في الجدول) —
+                       ولو فيه صف إجمالي جوه الجدول بياخد مكانه قبله وينزل هو */
+                    let firstNewRow;
+                    if (totalsRowCount > 0) {
+                        firstNewRow = endRow;
+                    } else {
+                        let __cNameCol = bkCol('بيان الأصناف', 'B') || 'C';
+                        let __lastFilled = dataRowStart - 1;
+                        for (let __rr = Math.min(endRow, dataRowEnd); __rr >= dataRowStart; __rr--) {
+                            let __rowM = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + __rr + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'));
+                            if (!__rowM) continue;
+                            let __nmCell = getCellXmlExact(__rowM[0], __cNameCol + __rr);
+                            if (__nmCell.replace(/<[^>]+>/g, '').trim()) { __lastFilled = __rr; break; }
+                        }
+                        firstNewRow = __lastFilled + 1;
+                    }
                     for (let ni = 0; ni < BK_NEW_ITEMS.length; ni++) {
                         let newIt = BK_NEW_ITEMS[ni];
                         let itKey = (typeof bkItemKey === 'function') ? bkItemKey(newIt) : '';
@@ -3471,8 +3518,12 @@ function bkHBarBind() {
                 let coverOnlyNoDiscount = 0;
                 let invalidPrices = 0;
 
-                for (let rowNumber = dataRowStart; rowNumber <= dataRowEnd; rowNumber++) {
-                    let coverItem = globalExcelData[rowNumber - dataRowStart];
+                for (let rIdx = 0; rIdx < globalExcelData.length; rIdx++) {
+                    let coverItem = globalExcelData[rIdx];
+                    /* الصف بيتحدد من مفتاح الصنف — الأصناف الجديدة صفوفها في keyRowMap
+                       (الحساب بالترتيب كان بيكتب الغلاف في صفوف فاضية) */
+                    let __covKey = (coverItem && typeof bkItemKey === 'function') ? bkItemKey(coverItem) : '';
+                    let rowNumber = (coverItem && coverItem._newItem && __covKey && keyRowMap[__covKey]) ? keyRowMap[__covKey] : (dataRowStart + rIdx);
                     if (!coverItem) continue;
                     /* عمود «سعر الغلاف» بيتعمر مع الفواتير بس: الصنف لازم يكون في الفاتورة الحالية
                        (كمية > 0) أو سعره اتعدّل بإيد/اتعتمد — ممنوع نستنتج غلاف لباقي الأصناف */
@@ -7492,7 +7543,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=140';
+    sc.src = 'BookClac-invoice.js?v=142';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
