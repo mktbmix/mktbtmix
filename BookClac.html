@@ -3229,7 +3229,7 @@ function bkHBarBind() {
                             cellsXml += buildNumberCell(cAfter + insertAt, stOf(cAfter), afterVal);
                         }
                         cellsXml += buildInlineStringCell(cPpub + insertAt, stOf(cPpub), newIt.publisher || '');
-                        cellsXml += buildInlineStringCell(cSubj + insertAt, stOf(cSubj), newIt.subject || '');
+                        cellsXml += buildInlineStringCell(cSubj + insertAt, stOf(cSubj), String(newIt.subject || '').replace(/(^|\s)(مواد|المواد)(?=\s|$)/g, '$1دراسات'));
                         cellsXml += buildInlineStringCell(cGrade + insertAt, stOf(cGrade), (newIt.gradeCode || newIt.grade || bkGradeCodeFor(newIt.grade2) || ''));
                         if (newIt.publisherDiscount != null && isFinite(newIt.publisherDiscount)) {
                             cellsXml += buildNumberCell(cDisc + insertAt, stOf(cDisc), newIt.publisherDiscount);
@@ -5470,6 +5470,7 @@ function bkHBarBind() {
             x = x.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
             /* قاموس المرادفات (على مستوى الكلمة) */
             x = x.replace(/(^|\s)(القمه|قمه)(?=\s|$)/g, '$1توب');
+    x = x.replace(/(^|\s)(مواد|المواد)(?=\s|$)/g, '$1دراسات');   /* مواد = دراسات */
             x = x.replace(/(^|\s)(بلاس|بلص)(?=\s|$)/g, '$1بلس');
             return x.toLowerCase().replace(/\s+/g, ' ').trim();
         }
@@ -7738,7 +7739,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=148';
+    sc.src = 'BookClac-invoice.js?v=149';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };

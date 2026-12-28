@@ -18,6 +18,7 @@
     s = s.replace(/إنجليزي|انجليزى|انجليزي/gi, 'انجليزي');
     s = s.replace(/bit\s*by\s*bit|bitbybit|\bbit\b|بنت/gi, 'بت');
     s = s.replace(/(^|\s)(جيم|gem)(?=\s|$)/gi, '$1انجليزي');
+    s = s.replace(/(^|\s)(مواد|المواد)(?=\s|$)/g, '$1دراسات');   /* مواد = دراسات */
     s = s.replace(/\benglish\b|\beng\b/gi, 'انجليزي');
     var _t = s.split(/\s+/), _seen = {}, _o = [];
     for (var _i = 0; _i < _t.length; _i++) { if (!_t[_i]) continue; if (_seen[_t[_i]]) continue; _seen[_t[_i]] = 1; _o.push(_t[_i]); }
