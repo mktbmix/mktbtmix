@@ -2041,7 +2041,7 @@ function bkHBarBind() {
             var sheetIds = (wb.match(/sheetId="(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
             var newSheetId = Math.max.apply(null, sheetIds.concat([0])) + 1;
             rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + path.replace(/^xl\//, '') + '"/></Relationships>');
-            wb = wb.replace('</sheets>', '<sheet name="' + bkXmlEsc(name) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
+            wb = wb.replace('</sheets>', '<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="' + bkXmlEsc(name) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
             ct = ct.replace('</Types>', '<Override PartName="/' + path + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
             zip.file(relsPath, rels);
             zip.file('xl/workbook.xml', wb);
@@ -2123,7 +2123,7 @@ function bkHBarBind() {
             var sheetIds = (wb.match(/sheetId="(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
             var newSheetId = Math.max.apply(null, sheetIds.concat([0])) + 1;
             rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + sheetPath.replace(/^xl\//, '') + '"/></Relationships>');
-            wb = wb.replace('</sheets>', '<sheet name="' + bkXmlEsc(name) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
+            wb = wb.replace('</sheets>', '<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="' + bkXmlEsc(name) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
             ct = ct.replace('</Types>', '<Override PartName="/' + sheetPath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
             zip.file(relsPath, rels);
             zip.file('xl/workbook.xml', wb);
@@ -2304,7 +2304,7 @@ function bkHBarBind() {
                 var sids = (wb.match(/sheetId="(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
                 var newSid = Math.max.apply(null, sids.concat([0])) + 1;
                 rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + sheetPath.replace(/^xl\//, '') + '"/></Relationships>');
-                wb = wb.replace('</sheets>', '<sheet name="' + ACCT + '" sheetId="' + newSid + '" r:id="' + newRid + '"/></sheets>');
+                wb = wb.replace('</sheets>', '<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="' + ACCT + '" sheetId="' + newSid + '" r:id="' + newRid + '"/></sheets>');
                 ct = ct.replace('</Types>', '<Override PartName="/' + sheetPath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
                 zip.file(relsPath, rels);
                 zip.file('xl/workbook.xml', wb);
@@ -2444,7 +2444,7 @@ function bkHBarBind() {
                 var sheetIds = (wb.match(/sheetId="(\d+)"/g) || []).map(function (x) { return parseInt(x.replace(/\D/g, ''), 10); });
                 var newSheetId = Math.max.apply(null, sheetIds.concat([0])) + 1;
                 rels = rels.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + sheetPath.replace(/^xl\//, '') + '"/></Relationships>');
-                wb = wb.replace('</sheets>', '<sheet name="' + bkXmlEsc(BK_SUMMARY_SHEET) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
+                wb = wb.replace('</sheets>', '<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="' + bkXmlEsc(BK_SUMMARY_SHEET) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
                 ct = ct.replace('</Types>', '<Override PartName="/' + sheetPath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/' + tablePath + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>');
                 zip.file(relsPath, rels);
                 zip.file('xl/workbook.xml', wb);
@@ -2530,7 +2530,12 @@ function bkHBarBind() {
                     cells += '<c r="E' + r + '"><f>' + bkXmlEsc(mainRef + '!' + ic.col + o.netRow) + '</f><v>' + net + '</v></c>';
                 }
                 cells += '<c r="F' + r + '"><v>' + paid + '</v></c>';
-                cells += '<c r="G' + r + '"><f>MAX(0,E' + r + '-F' + r + ')</f><v>' + rest + '</v></c>';
+                if (o.curTotals && ic.name === o.curName) {
+                    /* الفاتورة الحالية: المتبقي اللي في المربع هو المعتمد — رقم ثابت مش معادلة */
+                    cells += '<c r="G' + r + '"><v>' + rest + '</v></c>';
+                } else {
+                    cells += '<c r="G' + r + '"><f>MAX(0,E' + r + '-F' + r + ')</f><v>' + rest + '</v></c>';
+                }
                 var _noteTxt = String(BK_NOTES[ic.name] || '');
                 if (curNotes) _noteTxt = _noteTxt ? (_noteTxt + ' · ' + curNotes) : curNotes;
                 cells += '<c r="H' + r + '" t="inlineStr"><is><t>' + bkXmlEsc(_noteTxt) + '</t></is></c>';
@@ -2661,7 +2666,7 @@ function bkHBarBind() {
             if (!ctFile) return { ok: false, message: 'مش لاقي Content_Types في الملف' };
             var ct = await ctFile.async('string');
             ct = ct.replace('</Types>', '<Override PartName="/' + part + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
-            wbXml = wbXml.replace('</sheets>', '<sheet name="' + escA(data.tabName) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
+            wbXml = wbXml.replace('</sheets>', '<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="' + escA(data.tabName) + '" sheetId="' + newSheetId + '" r:id="' + newRid + '"/></sheets>');
             var sheetXml = (typeof window.bkInvoiceSheetXml === 'function') ? window.bkInvoiceSheetXml(data) : '';
             if (!sheetXml) return { ok: false, message: 'مش عارف أبني ورقة الفاتورة' };
             zip.file(part, sheetXml);
@@ -7379,7 +7384,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=122';
+    sc.src = 'BookClac-invoice.js?v=123';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
