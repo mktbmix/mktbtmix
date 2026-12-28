@@ -2329,19 +2329,19 @@
       return !s || s === 'عام' || s === 'غير محدد' || s === '—' || s === '-';
     });
     if (badSubj.length) {
+      /* السطر اللي مالوش تصنيف حقيقي مايتضافش — بس مايوقفش حفظ باقي الفاتورة */
       var sList = badSubj.map(function (r) { return '• ' + String(r.name).trim().slice(0, 30); }).join(' · ');
-      toast('⛔ صنف جديد لازم مادة حقيقية (مش «عام» ولا فاضية): ' + sList, 'err', 15000);
-      return;
+      toast('⚠️ ' + badSubj.length + ' سطر مش متصنّف (دار/مادة/صف) — هيتساب من غير صف في الشيت: ' + sList, 'warn', 16000);
+      rows = rows.filter(function (r) { return findItem(r) || badSubj.indexOf(r) === -1; });
     }
-    /* (1) قاعدة صاحب المكتبة: أي سطر مش متطابق مع صنف في الشيت يتساب فاضي — ممنوع نضيف صنف جديد ولا نخمّن */
+    /* (1) قاعدة صاحب المكتبة (محدّثة): أي سطر مش لاقي له صنف في الشيت بيتضاف كصنف جديد
+       بالكود والاسم زي ما اتقرا من الفاتورة + دار/مادة/صف من التصنيف اللي في الكارت */
     var news = rows.filter(function (r) { return !findItem(r); });
     if (news.length) {
       var nNames = news.slice(0, 6).map(function (r) { return '• ' + String(r.name).trim().slice(0, 34); }).join(' · ');
-      toast('⚠️ ' + news.length + ' سطر مش موجود في الشيت — هيتساب فاضي ومش هيتضاف: ' + nNames + (news.length > 6 ? ' …' : ''), 'warn', 16000);
+      toast('➕ ' + news.length + ' سطر جديد مش في الشيت — هيتضاف كصنف جديد: ' + nNames + (news.length > 6 ? ' …' : ''), 'ok', 16000);
     }
-    /* السطور غير المطابقة ما بتتحفظش خالص */
-    rows = rows.filter(function (r) { return !!findItem(r); });
-    if (!rows.length) { toast('مفيش سطر مطابق لصنف في الشيت — مفيش حاجة اتحفظت. اكتب الأصناف في الشيت الأول.', 'err', 14000); return; }
+    if (!rows.length) { toast('مفيش أسطر فيها اسم صنف', 'err', 14000); return; }
     var list = data();
     var updated = 0, created = 0, renamed = 0;
     rows.forEach(function (r) {
@@ -2385,10 +2385,12 @@
         /* نفس القاعدة للصنف الجديد: المحسوب في «سعر الشراء»، والفرق في «فرق صورة الفاتورة» */
         var dN3 = bkPubDiscOf(String(r.pubName || '').trim());
         if (dN3 == null || !(dN3 > 0) || !(dN3 < 100)) dN3 = Number(r.disc) || 18;
-        var compN = (isFinite(cov) && cov > 0 && dN3 > 0 && dN3 < 100) ? Math.round(cov * (1 - dN3 / 100) * 100) / 100 : NaN;
+        var compN = (isFinite(cov) && cov > 0 && dN3 > 0 && dN3 < 100) ? Math.round(cov * (1 - dN3 / 100) * 10) / 10 : NaN;
         var refN = parseFloat(arDigits(r.invoicePub != null && String(r.invoicePub) !== '' ? r.invoicePub : pub));
         if (!isFinite(refN) || refN <= 0) refN = pub;
-        var diffN = (isFinite(pub) && pub > 0 && isFinite(compN)) ? Math.round((refN - compN) * 100) / 100 : 0;
+        /* سعر الشراء = سعر الفاتورة المطبوع بعشري واحد، فالفرق صفر */
+        var priceN = (isFinite(refN) && refN > 0) ? Math.round(refN * 10) / 10 : (isFinite(compN) ? compN : (isFinite(pub) ? Math.round(pub * 10) / 10 : 0));
+        var diffN = 0;
         var newIt = {
           id: maxId + 1, originalGrade: g1, grade: g1, grade2: g2 || g1,
           publisher: String(r.pubName || '').trim(), subject: String(r.subjName || '').trim(),
@@ -2399,11 +2401,11 @@
           rawPriceAfter: isFinite(cov) && cov > 0 ? String(Math.round(cov * 85) / 100) : '',
           originalPrice: isFinite(cov) ? cov : 0, discountPrice: isFinite(cov) ? Math.round(cov * 85) / 100 : 0,
           priceBefore: isFinite(cov) ? cov : NaN, priceAfter: isFinite(cov) ? Math.round(cov * 85) / 100 : NaN,
-          purchasePrice: isFinite(compN) ? compN : (isFinite(pub) ? pub : 0),
+          purchasePrice: priceN,
           coverDiff: diffN,
           invoicePub: (isFinite(refN) && refN > 0) ? refN : (isFinite(pub) ? pub : 0),
           publisherDiscount: (bkPubDiscOf(String(r.pubName || '').trim()) != null ? bkPubDiscOf(String(r.pubName || '').trim()) : (Number(r.disc) || null)),
-          purchasePriceInput: isFinite(compN) ? fmt2(compN) : (isFinite(pub) ? fmt2(pub) : ''), coverPriceInput: isFinite(cov) ? fmt2(cov) : '',
+          purchasePriceInput: isFinite(priceN) ? fmt2(priceN) : '', coverPriceInput: isFinite(cov) ? fmt2(cov) : '',
           purchasePriceStart: '', coverPriceStart: '',
           lastPriceEdit: (isFinite(compN) ? 'cover' : 'none'), currentStock: 0, qty: qty, selected: qty > 0,
           isFoundation: false, _newItem: true
