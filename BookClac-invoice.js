@@ -360,6 +360,17 @@
   /* المطابقة بقت في BookMatch.js: الاسم بالظبط ← كل الكلمات بالترتيب ← كل الكلمات ← أعلى تشابه،
      ولو مفيش مطابقة واثقة بترجع «مفيش» بدل ما تختار اسم قريب غلط */
   function findItem(row) {
+    /* الكود أولاً وبحسم: لو السطر فيه كود، المطابقة بيه بس.
+       الكود مش موجود في الشيت → صنف جديد (ممنوع نطابق بالاسم ونخد سعر صنف تاني) */
+    var codeFirst = String((row && row.code) || '').trim();
+    if (codeFirst) {
+      var lst = data();
+      for (var ci = 0; ci < lst.length; ci++) {
+        var cit = lst[ci];
+        if (cit && String(cit.itemCode == null ? '' : cit.itemCode).trim() === codeFirst) return cit;
+      }
+      return null;
+    }
     var BM = (typeof window !== 'undefined' && window.BookMatch) ? window.BookMatch : null;
     if (BM) {
       try {
