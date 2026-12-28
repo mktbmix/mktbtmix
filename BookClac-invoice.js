@@ -2577,10 +2577,53 @@
         return page.render({ canvasContext: ctx, viewport: v2 }).promise.then(function () { return grayCanvas(cv); });
       }).then(function (cv) {
         return makeWorker('ara', 1).then(function (worker) {
-          return worker.recognize(cv, {}, { text: true }).then(function (r) {
-            try { worker.terminate(); } catch (eT) {}
-            return bkParseTotalsText(String((r && r.data && r.data.text) || ''));
-          }, function (e) { try { worker.terminate(); } catch (eT2) {} throw e; });
+          var merge = function (acc, res) {
+            if (!res) return acc;
+            ['total', 'disc', 'net', 'paid', 'prev', 'rest'].forEach(function (k) {
+              if (acc.vals[k] != null || !res.vals || res.vals[k] == null) return;
+              /* الخصم مايكونش نفس الإجمالي — ده قراية غلط لسطر تاني */
+              if (k === 'disc' && acc.vals.total != null && Math.abs(res.vals[k] - acc.vals.total) < 0.005) return;
+              acc.vals[k] = res.vals[k];
+            });
+            (res.unsure || []).forEach(function (u) { if (acc.unsure.indexOf(u) === -1) acc.unsure.push(u); });
+            return acc;
+          };
+          var acc = { vals: {}, unsure: [] };
+          var one = function (canvas, psm) {
+            var opts = psm ? { tessedit_pageseg_mode: psm } : null;
+            var prep = opts ? worker.setParameters(opts) : Promise.resolve();
+            return prep.then(function () { return worker.recognize(canvas, {}, { text: true }); }).then(function (r) {
+              return bkParseTotalsText(String((r && r.data && r.data.text) || ''));
+            }, function () { return null; });
+          };
+          return one(cv).then(function (r1) {
+            merge(acc, r1);
+            /* محاولات زيادة لصف الرصيد (رصيد سابق / المدفوع / المتبقي) — منطقتين مختلفتين */
+            var need = function () { return acc.vals.prev == null || acc.vals.paid == null || acc.vals.rest == null; };
+            var crops = [[0.19, 0.30], [0.26, 0.38], [0.30, 0.44]];
+            var chain = Promise.resolve();
+            crops.forEach(function (c) {
+              chain = chain.then(function () {
+                if (!need()) return null;
+                var y0 = Math.round(cv.height * c[0]), y1 = Math.round(cv.height * c[1]);
+                if (y1 - y0 < 20) return null;
+                var c2 = document.createElement('canvas');
+                c2.width = Math.round(cv.width * 1.6); c2.height = Math.round((y1 - y0) * 1.6);
+                var cc = c2.getContext('2d');
+                cc.imageSmoothingEnabled = true; cc.imageSmoothingQuality = 'high';
+                cc.drawImage(cv, 0, y0, cv.width, (y1 - y0), 0, 0, c2.width, c2.height);
+                return one(grayCanvas(c2), '6').then(function (rr) { merge(acc, rr); });
+              });
+            });
+            return chain.then(function () {
+              try { worker.terminate(); } catch (eT) {}
+              acc.unsure = (acc.unsure || []).filter(function (u) {
+                var key = /الإجمالي/.test(u) ? 'total' : /الخصم/.test(u) ? 'disc' : /الصافي/.test(u) ? 'net' : /المدفوع/.test(u) ? 'paid' : /سابق/.test(u) ? 'prev' : /المتبقي/.test(u) ? 'rest' : '';
+                return key ? acc.vals[key] == null : true;
+              });
+              return acc;
+            });
+          });
         });
       });
     });
@@ -2659,44 +2702,33 @@
   function bkApplyOcrTotals(res) {
     if (!res) return;
     var v = res.vals || {};
-    /* حماية: الأرقام اللي مش متسقة مع مجموع الكروت بتتساب فاضية وبتتعلم «مش متأكد» */
-    var cards = 0;
-    try {
-      var rws = document.querySelectorAll('#bkNiOv .bkNiRow');
-      for (var iq = 0; iq < rws.length; iq++) {
-        var qq = parseFloat(String((rws[iq].querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
-        var pp = parseFloat(String((rws[iq].querySelector('[data-k="pubPrice"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
-        if (qq > 0 && pp > 0) cards += qq * pp;
-      }
-    } catch (eCds) {}
-    cards = Math.round(cards * 100) / 100;
-    var bad = {};
-    if (isFinite(v.total) && cards > 0 && Math.abs(v.total - cards) > Math.max(1, cards * 0.02)) { bad.total = 1; }
-    if (isFinite(v.disc) && isFinite(v.total) && v.total > 0 && (v.disc > v.total * 0.2)) { bad.disc = 1; }
-    if (bad.total) { res.unsure = (res.unsure || []).concat(['الإجمالي (مختلف عن مجموع الكروت — يمكن قراية غلط)']); delete v.total; }
-    if (bad.disc) { res.unsure = (res.unsure || []).concat(['الخصم (رقم مش منطقي)']); delete v.disc; }
-    /* اتساق داخلي: الصافي = الإجمالي − الخصم، والمتبقي = الصافي + الرصيد السابق − المدفوع */
-    var close = function (a, b) { return isFinite(a) && isFinite(b) && Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.01); };
-    if (isFinite(v.net) && isFinite(v.total) && isFinite(v.disc) && !close(v.net, v.total - v.disc)) {
-      res.unsure = (res.unsure || []).concat(['الصافي (مش متسق مع الإجمالي − الخصم)']); delete v.net;
-    }
-    if (isFinite(v.rest) && isFinite(v.net) && !close(v.rest, v.net + (isFinite(v.prev) ? v.prev : 0) - (isFinite(v.paid) ? v.paid : 0))) {
-      res.unsure = (res.unsure || []).concat(['المتبقي (مش متسق مع المعادلة)']); delete v.rest;
-    }
-    var set = function (id, val) {
+    var readKeys = [];
+    var fmt = function (n) {
+      var v = Math.round((Number(n) || 0) * 100) / 100;
+      return (Math.abs(v - Math.round(v)) < 1e-9) ? String(Math.round(v)) : v.toFixed(2);
+    };
+    var set = function (id, val, label) {
       var e = document.getElementById(id);
       if (!e || !isFinite(val)) return;
       if (String(e.value || '').trim() !== '') return;   /* ممنوع نكتب فوق رقم المستخدم */
-      e.value = bkFmt(val);
+      e.value = fmt(val);
       try { e.dispatchEvent(new Event('input', { bubbles: true })); } catch (eI) {}
+      readKeys.push(label);
     };
-    set('bkTotTotal', v.total); set('bkTotDisc', v.disc); set('bkTotNet', v.net);
-    set('bkTotPaid', v.paid); set('bkTotPrev', v.prev); set('bkTotRest', v.rest);
+    set('bkTotTotal', v.total, 'الإجمالي');
+    set('bkTotDisc', v.disc, 'خصم 2%');
+    set('bkTotNet', v.net, 'الصافي');
+    set('bkTotPaid', v.paid, 'المدفوع');
+    set('bkTotPrev', v.prev, 'رصيد سابق');
+    set('bkTotRest', v.rest, 'المتبقي');
     try { bkTotRecalc(); } catch (eR) {}
     var note = document.getElementById('bkOcrUnsure');
     if (note) {
+      var parts = [];
+      if (readKeys.length) parts.push('✍️ مقروء من صورة الفاتورة — راجع الأرقام دي: ' + readKeys.join(' · '));
       var un = (res.unsure || []).filter(function (x) { return x; });
-      if (un.length) { note.style.display = 'block'; note.textContent = '⚠️ مش متأكد من: ' + un.join(' · ') + ' — راجعها واكتبها بنفسك'; }
+      if (un.length) parts.push('⚠️ مش مقروء: ' + un.join(' · ') + ' — اكتبها بنفسك');
+      if (parts.length) { note.style.display = 'block'; note.textContent = parts.join(' | '); }
       else { note.style.display = 'none'; note.textContent = ''; }
     }
   }
