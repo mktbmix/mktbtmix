@@ -1473,7 +1473,7 @@
     ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); });
     ov.addEventListener('change', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); });
     setTimeout(bkRowsTotals, 0);
-    setTimeout(function () { try { bkInvTotFill(); bkInvTotNotes(); } catch (eT) {} }, 0);
+    setTimeout(function () { try { bkInvTotFill(); bkInvTotNotes(); } catch (eT) {} try { if (NV.pendingOcrTotals) bkApplyOcrTotals(NV.pendingOcrTotals); } catch (eT2) {} }, 0);
 
     function rowOf(el) { var r = el.closest('.bkNiRow'); return r ? NV.rows[Number(r.getAttribute('data-i'))] : null; }
 
@@ -2732,6 +2732,8 @@
   /* نزّل الأرقام المقروءة في المربعات (لو فاضية) + تنبيه باللي مش واضح */
   function bkApplyOcrTotals(res) {
     if (!res) return;
+    /* الكارت لسه ما اترسمش (الأسطر لسه ما وصلتش) — نحتفظ بالنتيجة وتنزل أول ما الكارت يظهر */
+    if (!document.getElementById('bkTotTotal')) { NV.pendingOcrTotals = res; return; }
     var v = res.vals || {};
     var readKeys = [];
     var fmt = function (n) {
@@ -4793,6 +4795,14 @@
     typed = typed.replace(/\.(pdf|jpe?g|png)$/i, '').replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
     var name = (typed || ('شراء' + bkuStamp())) + ext2;
     file.arrayBuffer().then(function (buf) {
+      /* بلوك الإجماليات: قراءة بصرية محلية من صورة الفاتورة — تبدأ فورًا في الخلفية
+         وتنزل في المربعات الفاضية أول ما الكارت يظهر (من غير ما تستنى قراءة السطور) */
+      if (/\.pdf$/i.test(file.name)) {
+        try {
+          ocrTotalsPdf(buf).then(function (tres) { try { bkApplyOcrTotals(tres); } catch (eT3) {} },
+                                 function (eT4) { console.warn('totals ocr', eT4); });
+        } catch (eT5) {}
+      }
       /* قبل الرفع: الفاتورة دي مرفوعة قبل كده؟ (نفس الاسم، أو نفس البصمة/الحجم خلال 10 دقايق)
          مش بنرفع نسخة تانية — بنكمّل على اللي موجود */
       return bkFileSha256(buf).then(function (sha) {
