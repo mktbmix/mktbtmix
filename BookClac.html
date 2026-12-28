@@ -3610,6 +3610,32 @@ function bkHBarBind() {
                         finalPurchase = Math.round(__invPubNum * 10) / 10;
                     }
 
+                    /* الغلاف الموجود في الشيت مبيتغيّرش أبدًا: بنقراه من الخلية نفسها
+                       (أسماء الأعمدة في الملف متشفّرة، فمش بنعتمد على اسم العمود في الصف المقروء).
+                       «بعد الخصم» بيتكتب في عموده هو بس — ممنوع ينزل مكان الغلاف */
+                    try {
+                        let __cvCol0 = bkCol('سعر الغلاف', '');
+                        let __rowM0 = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + rowNumber + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'));
+                        if (__cvCol0 && __rowM0) {
+                            let __cCell = getCellXmlExact(__rowM0[0], __cvCol0 + rowNumber);
+                            let __cTxt = String(__cCell || '').replace(/<[^>]*>/g, '').replace(/[^0-9.\-]/g, '');
+                            let __cNum = parseFloat(__cTxt);
+                            if (isFinite(__cNum) && __cNum > 0) {
+                                /* الغلاف اللي جاي من الكارت لو طلع هو نفسه «بعد الخصم»
+                                   يبقى ده تلوّث ومش غلاف — نحتفظ بغلاف الشيت */
+                                let __afCol0 = bkCol('بعد الخصم', 'D');
+                                let __dTxt = String(getCellXmlExact(__rowM0[0], __afCol0 + rowNumber) || '')
+                                    .replace(/<[^>]*>/g, '').replace(/[^0-9.\-]/g, '');
+                                let __dNum = parseFloat(__dTxt);
+                                let __typedC = parsePurchaseNumber(coverItem.coverPriceInput);
+                                let __typedIsAfter = isFinite(__typedC) && isFinite(__dNum) && Math.abs(__typedC - __dNum) < 0.02;
+                                if (coverItem.lastPriceEdit !== 'cover' || __typedIsAfter) {
+                                    finalCover = Math.round(__cNum * 100) / 100;
+                                }
+                            }
+                        }
+                    } catch (eCvGuard) {}
+
                     if (finalCover === null || !isFinite(finalCover) || finalCover <= 0) { invalidPrices++; continue; }
 
                     let existingCoverStr = String(coverItem.sheetCoverRaw == null ? '' : coverItem.sheetCoverRaw).trim();
@@ -3729,6 +3755,36 @@ function bkHBarBind() {
                     updatedSheetXml = updatedSheetXml.replace(eRowMatch[0], eRowXml);
                     eIt._editedName = false; eIt._editedCode = false;
                 }
+
+                /* حماية أخيرة: عمود «سعر الغلاف» (J) ممنوع ياخد قيمة «بعد الخصم».
+                   لو الخلية بقت بتساوي «بعد الخصم» بنرجّع غلاف الشيت الأصلي زي ما كان. */
+                (function () {
+                    let cvColG = bkCol('سعر الغلاف', '');
+                    let afColG = bkCol('بعد الخصم', 'D');
+                    if (!cvColG || !afColG) return;
+                    let numOf = function (xml, ref) {
+                        return parseFloat(String(getCellXmlExact(xml, ref) || '').replace(/<[^>]*>/g, '').replace(/[^0-9.\-]/g, ''));
+                    };
+                    let reG = /<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/gi, mG, fixedG = 0;
+                    while ((mG = reG.exec(sheetXml)) !== null) {
+                        let rG = mG[1];
+                        let origG = numOf(mG[0], cvColG + rG);
+                        if (!isFinite(origG) || origG <= 0) continue;
+                        let curM = updatedSheetXml.match(new RegExp('<row\\b[^>]*\\br="' + rG + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'));
+                        if (!curM) continue;
+                        let curG = numOf(curM[0], cvColG + rG);
+                        let dG = numOf(curM[0], afColG + rG);
+                        if (!isFinite(curG) || !isFinite(dG)) continue;
+                        if (Math.abs(curG - origG) < 0.005) continue;      /* ما اتغيّرش */
+                        if (Math.abs(curG - dG) > 0.02) continue;          /* تغيير حقيقي مش تلوّث */
+                        let oldCellG = getCellXmlExact(curM[0], cvColG + rG);
+                        let newCellG = buildNumberCell(cvColG + rG, getCellStyle(oldCellG), origG);
+                        let rowXG = oldCellG ? curM[0].replace(oldCellG, newCellG) : curM[0].replace('</row>', newCellG + '</row>');
+                        updatedSheetXml = updatedSheetXml.replace(curM[0], rowXG);
+                        fixedG++;
+                    }
+                    if (fixedG) window.__bkCoverGuard = fixedG;
+                })();
 
                 updatedSheetXml = updatedSheetXml.replace(/spans="\d+:\d+"/g, `spans="${startCol}:${newCol}"`);
                 updatedSheetXml = updatedSheetXml.replace(
@@ -4471,9 +4527,29 @@ function bkHBarBind() {
             if (k === 'كتب التاسيس') return 'تاسيس';
             return '';
         }
+        /* خريطة ثابتة: «الصف الدراسي» G ← «لقب العمود» B (زي ما المستخدم حدّدها من الشيت) */
+        var BK_B_FROM_G = (function () {
+            var m = {
+                'KG1': 'KG1', 'KG2': 'KG2',
+                'ب1': '🎒 الصف الأول الابتدائي', 'ب2': '🎒 الصف الثاني الابتدائي',
+                'ب3': '🎒 الصف الثالث الابتدائي', 'ب4': '🎒 الصف الرابع الابتدائي',
+                'ب5': '🎒 الصف الخامس الابتدائي', 'ب6': '🎒 الصف السادس الابتدائي',
+                'ع1': '🎒 الصف الأول الإعدادي', 'ع2': '🎒 الصف الثاني الإعدادي',
+                'ع3': '🎒 الصف الثالث الإعدادي',
+                'عام 1': '🎓 الثانوية العامة (أولى ثانوي)',
+                'عام 2 بكالوريا': '🎓 الثانوية العامة (تانية ثانوي)',
+                'عام 3': '🎓 الثانوية العامة (تالتة ثانوي)',
+                'تاسيس': 'كتب التأسيس'
+            };
+            var o = {};
+            Object.keys(m).forEach(function (k) { o[bkNorm(k)] = m[k]; });
+            return o;
+        })();
         function bkGradeNameFor(code) {
             code = String(code == null ? '' : code).trim();
             if (!code) return '';
+            var fixed = BK_B_FROM_G[bkNorm(code)];
+            if (fixed) return fixed;
             var hit = bkGradeNameMap()[bkNorm(code)];
             if (hit) return hit;
             /* كود جديد مش في الملف: نشتق الاسم بنفس نمط الملف */
@@ -7543,7 +7619,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=142';
+    sc.src = 'BookClac-invoice.js?v=143';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
