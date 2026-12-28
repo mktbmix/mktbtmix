@@ -972,9 +972,12 @@
             '</div>' +
             '<div style="flex:1;min-width:0">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;row-gap:2px">' +
-                '<span style="font-size:10.5px;font-weight:900;color:#334155;white-space:nowrap">رصيد سابق</span>' +
+                '<span style="font-size:10.5px;font-weight:900;color:#334155;white-space:nowrap">رصيد سابق (له/عليه)</span>' +
               '</div>' +
-              '<input id="bkTotPrev" inputmode="decimal" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;margin-top:3px;direction:ltr;text-align:left;background:#fff">' +
+              '<div style="display:flex;align-items:stretch;gap:4px;margin-top:3px">' +
+                '<input id="bkTotPrev" inputmode="decimal" style="flex:1;min-width:0;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-weight:900;font-size:13px;direction:ltr;text-align:left;background:#fff">' +
+                '<button type="button" id="bkVatSign" title="اقلب الإشارة (موجب/سالب)" style="flex:0 0 auto;border:1.5px solid #0f766e;border-radius:9px;background:#f0fdfa;color:#0f766e;font-family:inherit;font-weight:900;font-size:14px;padding:0 9px;cursor:pointer;line-height:1">±</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
           '<div style="margin-top:8px;border-top:1px dashed #99f6e4;padding-top:7px">' +
@@ -2000,6 +2003,21 @@
       bkTotRecalc();
       [t, d, p, document.getElementById('bkTotPrev'), document.getElementById('bkTotNet'), document.getElementById('bkTotRest')].forEach(function (el) { if (el) { el.addEventListener('input', bkTotRecalc); el.addEventListener('change', bkTotRecalc); } });
       if (t) { t.addEventListener('input', function () { NV.totManual = true; }); }
+      var sg = document.getElementById('bkVatSign');
+      if (sg) {
+        sg.addEventListener('click', function (ev) {
+          if (ev) ev.preventDefault();
+          var el = document.getElementById('bkTotPrev');
+          if (!el) return;
+          var raw = String(el.value || '').trim();
+          if (!raw) return;                       /* فاضي = مفيش حاجة نقلبها */
+          var neg = /^-/.test(raw);
+          var num = raw.replace(/^[-+]/, '');
+          el.value = neg ? num : ('-' + num);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      }
       var nEl = document.getElementById('bkTotNet'), rEl2 = document.getElementById('bkTotRest');
       if (nEl) { nEl.addEventListener('input', function () { NV.netTouched = true; }); }
       if (rEl2) { rEl2.addEventListener('input', function () { NV.restTouched = true; }); }
