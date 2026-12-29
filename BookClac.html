@@ -3669,6 +3669,8 @@ function bkHBarBind() {
                         }
                     } catch (eCvGuard) {}
 
+                    /* الغلاف بيتكتب عدد صحيح — الكسور بتتشال وقت الحفظ */
+                    if (finalCover !== null && isFinite(finalCover) && finalCover > 0) finalCover = Math.round(finalCover);
                     if (finalCover === null || !isFinite(finalCover) || finalCover <= 0) { invalidPrices++; continue; }
 
                     let existingCoverStr = String(coverItem.sheetCoverRaw == null ? '' : coverItem.sheetCoverRaw).trim();
@@ -3689,6 +3691,29 @@ function bkHBarBind() {
                     let coverRowXml = coverRowMatch[0];
 
                     let cvCol = bkCol('سعر الغلاف', ''), afCol = bkCol('بعد الخصم', 'D'), puCol = bkCol('سعر الشراء', 'I');
+                    /* الكارت هو المرجع: الاسم وخصم الناشر اللي في الكارت بيتكتبوا على صف الشيت */
+                    let nmColW = bkCol('بيان الأصناف', 'C'), dsColW = bkCol('خصم الناشر', 'H');
+                    try {
+                        let itName = String(coverItem.rawName || coverItem.title || '').trim();
+                        if (nmColW && itName) {
+                            let oldN = getCellXmlExact(coverRowXml, nmColW + rowNumber);
+                            let curN = String(oldN || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+                            if (curN !== itName.replace(/\s+/g, ' ')) {
+                                let stN = oldN ? ((oldN.match(/\ss="[^"]*"/) || [''])[0]) : '';
+                                let newN = '<c r="' + nmColW + rowNumber + '"' + stN + ' t="inlineStr"><is><t xml:space="preserve">' + escapeXml(itName) + '</t></is></c>';
+                                coverRowXml = oldN ? coverRowXml.replace(oldN, newN) : coverRowXml.replace('</row>', newN + '</row>');
+                            }
+                        }
+                        let itDisc = Number(coverItem.publisherDiscount);
+                        if (dsColW && isFinite(itDisc) && itDisc > 0 && itDisc < 100) {
+                            let oldH = getCellXmlExact(coverRowXml, dsColW + rowNumber);
+                            let curH = String(oldH || '').replace(/<[^>]*>/g, '').trim();
+                            if (parseFloat(curH) !== itDisc) {
+                                let newH = buildNumberCell(dsColW + rowNumber, getCellStyle(oldH), itDisc);
+                                coverRowXml = oldH ? coverRowXml.replace(oldH, newH) : coverRowXml.replace('</row>', newH + '</row>');
+                            }
+                        }
+                    } catch (eCardSrc) {}
                     /* عمود «سعر الغلاف» مش موجود في الأكسيل (اتشال) — الغلاف مش بيتخزن كعمود،
                        فبنكتب اللي بيتحسب منه: «بعد الخصم» و«سعر الشراء» */
                     if (cvCol) {
@@ -7821,7 +7846,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=154';
+    sc.src = 'BookClac-invoice.js?v=155';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
