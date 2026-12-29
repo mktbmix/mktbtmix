@@ -516,6 +516,12 @@
         (o.demo ? '<span class="ao-chip ao-demo">تجريبي</span>' : '') +
         '</div>' +
         '<div class="ao-svc">' + esc(serviceAr(o)) + (orderWhen(o) ? ' · ' + esc(orderWhen(o)) : '') + '</div>' +
+        (function () {
+          var mk = '';
+          (o.fields || []).forEach(function (f) { if (!mk && String((f && f.label) || '').indexOf('اقرأ البرومبت') === 0) mk = String((f && f.value) || ''); });
+          if (!mk) return '';
+          return '<div class="ao-mark" style="font-size:12px;font-weight:900;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:5px 8px;margin:4px 0">📌 ' + esc(mk) + '</div>';
+        })() +
         (orderName(o) ? '<div class="ao-cust">👤 ' + esc(orderName(o)) + '</div>' : '<div class="ao-cust" style="color:#94a3b8">بدون اسم</div>') +
         (orderPhone(o) ? '<div class="ao-cust" dir="ltr" style="text-align:right"><a href="' + esc(waLink(orderPhone(o))) + '" target="_blank" rel="noopener" style="color:#0f766e;font-weight:800">📱 ' + esc(orderPhone(o)) + '</a></div>' : '') +
         '<div class="ao-acts">' +
@@ -578,6 +584,9 @@
     var fields = (o.fields || []).map(function (f) {
       return { label: String(f.label == null ? '' : f.label), value: String(f.value == null ? '' : f.value) };
     });
+    /* أول سطر في كل طلب في الموقع: «اقرأ البرومبت أولًا» (لو الفورم ما حطّهوش) */
+    var hasMark = fields.some(function (f) { return f.label.indexOf('اقرأ البرومبت') === 0; });
+    if (!hasMark) fields.unshift({ label: 'اقرأ البرومبت أولًا', value: String(o.serviceLabel || o.service || '') });
     var phones = [], pname = String(o.title || '').trim();
     var safeFields = fields.map(function (f) {
       if (isPhoneLabel(f.label) && /\d{6,}/.test(f.value.replace(/[\s-]/g, ''))) {

@@ -1726,6 +1726,7 @@ function waGroups(){
 
 function waCaption(grp, fallback){
   var lines = [];
+  lines.push('اقرأ البرومبت أولًا');
   lines.push('طلب طباعة — مكتبة مكس');
   lines.push('الملفات: ' + grp.names.join('، '));
   lines.push('عدد الورق المطبوع: ' + grp.sheets + ' ورقة (' + grp.sides + ' وجه)');
@@ -1898,6 +1899,7 @@ function waSendRecord(grp){
       total: grp.amount || 0,
       totalText: (typeof money === 'function' ? money(grp.amount || 0) : (grp.amount || 0)) + ' ج.م',
       fields: [
+        { label: 'اقرأ البرومبت أولًا', value: 'طباعة وتصوير المستندات' },
         { label: 'رقم الموبايل (واتساب)', value: ph || '—' },
         { label: 'الملفات', value: (grp.names || []).join('، ') },
         { label: 'عدد الورق', value: (grp.sheets || 0) + ' ورقة (' + (grp.sides || 0) + ' وجه)' },
@@ -5300,6 +5302,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
   else syncAdmin();
 })();
 </script>
-<script src="admin-orders.js?v=8" defer></script>
+<script src="admin-orders.js?v=9" defer></script>
 </body>
 </html>
