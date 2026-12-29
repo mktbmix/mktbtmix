@@ -4315,7 +4315,9 @@ function bkHBarBind() {
                             var arr = Array.isArray(j) ? j : (j && Array.isArray(j.hidden) ? j.hidden : []);
                             BK_HIDDEN = {};
                             arr.forEach(function (k) { BK_HIDDEN[String(k)] = true; });
-                            try { await bkSaveHiddenFile(arr); localStorage.setItem('bkHiddenMoved', String(Date.now())); } catch (eS) {}
+                            var svH = null;
+                            try { svH = await bkSaveHiddenFile(arr); } catch (eS) {}
+                            if (svH && svH.ok) { try { localStorage.setItem('bkHiddenMoved', String(Date.now())); } catch (eF) {} }
                         }
                     }
                 }
@@ -7864,7 +7866,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=174';
+    sc.src = 'BookClac-invoice.js?v=175';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
