@@ -1951,6 +1951,26 @@ function waShare(grp){
   if (!state.files.length) return Promise.reject(new Error('لسه مفيش ملفات.'));
   waNoteClear();
   waSendRecord(grp);
+  /* نفس نظام الطلبات: الطلب يتسجل في orders.json على الدرايف (من غير رقم الموبايل) */
+  try {
+    if (window.bkAddOrder) {
+      var phOrd = waPhoneValue();
+      window.bkAddOrder({
+        service: 'طباعة',
+        serviceLabel: 'طباعة وتصوير المستندات',
+        promptKey: 'printpage',
+        fields: [
+          { label: 'اقرأ البرومبت أولًا', value: 'طباعة وتصوير المستندات' },
+          { label: 'رقم الموبايل (واتساب)', value: phOrd || '—' },
+          { label: 'الملفات', value: (grp.names || []).join('، ') },
+          { label: 'عدد الورق', value: (grp.sheets || 0) + ' ورقة (' + (grp.sides || 0) + ' وجه)' },
+          { label: 'طريقة الطباعة', value: (grp.duplex === 'simplex' ? 'وجه واحد' : 'وجه وظهر') },
+          { label: 'الألوان', value: (grp.colour === 'bw' ? 'أبيض وأسود' : 'ألوان') }
+        ],
+        totalText: (typeof money === 'function' ? money(grp.amount || 0) : (grp.amount || 0)) + ' ج.م'
+      });
+    }
+  } catch (eOrd) { console.warn('print order', eOrd); }
   setStatus('info', 'جاري تجهيز ملف واتساب…');
   setProgress(0);
   return loadLogo().then(function(){ return buildPdf(grp.ids); }).then(function(res){
@@ -5302,6 +5322,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
   else syncAdmin();
 })();
 </script>
-<script src="admin-orders.js?v=9" defer></script>
+<script src="admin-orders.js?v=10" defer></script>
 </body>
 </html>
