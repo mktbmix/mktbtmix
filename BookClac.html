@@ -5702,6 +5702,16 @@ function bkHBarBind() {
             var hasQty = Number.isFinite(qtyN) && qtyN > 0;
             return !(hasCover || hasAfter || hasPur || hasQty);
         }
+        /* وضع العميل: الصنف مايتعرضش لو اسمه فاضي أو سعر غلافه فاضي/صفر */
+        function bkCustomerHiddenItem(it) {
+            if (!it) return true;
+            if (it.nameMissing) return true;
+            var raw = String(it.rawPriceBefore == null ? '' : it.rawPriceBefore).trim();
+            if (raw === '' || raw === '0' || raw === '0.0' || raw === '0.00' || raw === 'لسة منزلش' || raw === 'ما نزلش') return true;
+            var n = Number(it.priceBefore);
+            if (!isFinite(n) || n <= 0) return true;
+            return false;
+        }
         function renderStore(mode) {
             bkMode = mode;
             let wrapper = document.getElementById('sectionsWrapper');
@@ -5715,11 +5725,19 @@ function bkHBarBind() {
                 if (!bkAdminNow && (item.hidden || item._pending)) return;
                 /* وضع العميل: الصنف اللي لسه ما نزلش (ملوش سعر في الشيت) مايتعرضش خالص —
                    لا كارت ولا شارة ولا قسم فاضي. الأدمن بس هو اللي بيشوفه. */
-                if (!bkAdminNow && bkUnreleasedItem(item)) return;
+                if (!bkAdminNow && bkCustomerHiddenItem(item)) return;
                 let key = mode === 'publisher' ? item.publisher : (mode === 'subject' ? item.subject : bkGradeColumnName(item.grade2));
                 if (!groups[key]) groups[key] = [];
                 groups[key].push(item);
             });
+
+            /* وضع العميل: مفيش أي صنف جاهز → رسالة واضحة بدل صفحة فاضية */
+            if (!bkAdminNow && !Object.keys(groups).length) {
+                wrapper.innerHTML = '<div style="width:100%;text-align:center;padding:38px 16px;font-family:Cairo,sans-serif">' +
+                    '<div style="font-size:17px;font-weight:900;color:#0f172a;margin-bottom:8px">الكتب بتتحدث دلوقتي</div>' +
+                    '<div style="font-size:13.5px;font-weight:700;color:#64748b;line-height:1.9">قريب… بنراجع الأسعار والأسماء قبل ما نعرضها.<br>لو محتاج حاجة دلوقتي كلّمنا على واتساب المكتبة.</div></div>';
+                return;
+            }
 
             let gradeOrder = ["كي جي", "كي جي ون 1", "كي جي تو 2", "🎒 الصف الأول الابتدائي", "🎒 الصف الثاني الابتدائي", "🎒 الصف الثالث الابتدائي", "🎒 الصف الرابع الابتدائي", "🎒 الصف الخامس الابتدائي", "🎒 الصف السادس الابتدائي", "🎒 الصف الأول الإعدادي", "🎒 الصف الثاني الإعدادي", "🎒 الصف الثالث الإعدادي", "🎓 الثانوية العامة (أولى ثانوي)", "🎓 الثانوية العامة (تانية ثانوي)", "🎓 الثانوية العامة (تالتة ثانوي)", "كتب التأسيس", "مراجعات"];
             let publisherOrder = ["سلاح", "اضواء", "امتحان", "معاصر", "بت", "ستب", "اوكسفورد", "برافو", "تأسيس سليم", "توب", "ذا بيست ستارت", "دار الرحمة", "زج", "سندباد", "شون", "فرانكو", "قناة السويس", "قران كريم", "كيان", "مراجعات", "معلم القراءة", "مندليف", "ميرسي"];                
@@ -7916,7 +7934,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=177';
+    sc.src = 'BookClac-invoice.js?v=178';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
