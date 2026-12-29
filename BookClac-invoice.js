@@ -597,12 +597,28 @@
           var pr = await fetch(api, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
           if (!pr.ok) throw new Error('حفظ الموقع فشل: HTTP ' + pr.status);
         }
-        /* 7) الصفحة نفسها تبقى نضيفة */
+        /* 7) ملفات القراءة المحفوظة (مستودع/درايف) تتشال كمان */
+        var delCount = 0, delFail = 0;
+        try {
+          var lst = await bkGhList('invoices');
+          var items = (lst && lst.ok && lst.items) ? lst.items : [];
+          for (var fi = 0; fi < items.length; fi++) {
+            var fn = String((items[fi] && items[fi].name) || '');
+            if (!/\.(rows|saved)\.json$/i.test(fn)) continue;
+            var dr = await bkDeleteReadingFile(fn);
+            if (dr && dr.ok) delCount++; else delFail++;
+          }
+        } catch (eDel) {}
+        /* 8) الصفحة نفسها تبقى نضيفة + كل مفاتيح الفاتورة من المتصفح */
         try { await parseExcelData(new Uint8Array(out)); } catch (ePx) {}
         bkNvResetInvoiceState();
+        try { bkNvClearInvoiceKeys(); } catch (eK) {}
         try { renderPanel(); } catch (eRP) {}
         try {
-          bkInvToast('🧨 الفاتورة وآثارها اتشالوا (' + removedCols + ' عمود فاتورة) — الأصناف زي ما هي' + (backed ? '، والباك أب نزل.' : '.'), 'ok', 16000);
+          bkInvToast('🧨 الفاتورة وآثارها اتشالوا (' + removedCols + ' عمود فاتورة'
+            + (delCount ? '، و' + delCount + ' ملف قراءة' : '')
+            + (delFail ? ' — ' + delFail + ' ملف ماحصلش حذفه' : '')
+            + ') — الأصناف زي ما هي' + (backed ? '، والباك أب نزل.' : '.'), 'ok', 17000);
         } catch (eT2) {}
       } catch (e) {
         try { bkInvToast('⛔ ماحصلش مسح: ' + ((e && e.message) || e), 'warn', 16000); } catch (eT3) {}
@@ -5033,6 +5049,64 @@
     bkFillLastList();
   }
   /* بناء/تحديث قايمة «آخر الفواتير» — بتتنادى وقت الفتح وكل مرة نخلص حفظ فاتورة */
+  /* حذف ملف قراءة من مخزنه (الدرايف لو متصل، وإلا مستودع الفواتير على GitHub) */
+  function bkDeleteReadingFile(name) {
+    var nm = String(name || '').trim();
+    if (!nm) return Promise.resolve({ ok: false, message: 'اسم الملف فاضي' });
+    if (bkDriveReady()) {
+      return bkD('deleteFile', { folder: bkDriveFolder('invoices'), name: nm }).then(function (r) {
+        return (r && r.ok) ? { ok: true } : { ok: false, message: (r && (r.error || r.message)) || 'الدرايف ماردّش' };
+      }, function (e) { return { ok: false, message: String((e && e.message) || e) }; });
+    }
+    var repo = bkInboxRepo(), tok = bkInboxToken();
+    if (!tok) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    var api = 'https://api.github.com/repos/' + repo + '/contents/invoices/' + encodeURIComponent(nm);
+    return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders(), cache: 'no-store' }).then(function (g) {
+      if (!g.ok) return { ok: false, message: 'الملف مش موجود (' + g.status + ')' };
+      return g.json().then(function (j) {
+        return fetch(api, { method: 'DELETE', headers: bkGhHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ message: 'حذف ملف قراءة: ' + nm, sha: (j && j.sha) || '', branch: 'main' }) })
+          .then(function (r) { return r.ok ? { ok: true } : { ok: false, message: 'HTTP ' + r.status }; });
+      });
+    }).catch(function (e) { return { ok: false, message: String((e && e.message) || e) }; });
+  }
+  /* نسيان أي أثر محلي لملف فاتورة معيّن */
+  function bkNvForgetLocalInvoice(name) {
+    var nm = String(name || '').trim();
+    var base = nm.replace(/\.(saved|pdf)?\.?rows\.json$/i, '').replace(/\.saved\.json$/i, '');
+    try {
+      var f = String(localStorage.getItem('bkLastInvFile') || '');
+      var n = String(localStorage.getItem('bkLastInvName') || '');
+      if (!nm || f === base || f === nm || n === base || n === nm) {
+        localStorage.removeItem('bkLastInvFile');
+        localStorage.removeItem('bkLastInvName');
+      }
+    } catch (e) {}
+    try {
+      var cl = JSON.parse(localStorage.getItem('bkInvClearedNames') || '[]') || [];
+      cl.push(base); cl.push(nm);
+      localStorage.setItem('bkInvClearedNames', JSON.stringify(cl.slice(-200)));
+    } catch (e2) {}
+  }
+  /* كل مفاتيح الفاتورة في المتصفح — مع الحفاظ على مفاتيح الاتصال والإعدادات */
+  var BK_KEEP_KEYS = ['bkDriveUrl', 'bkDriveKey', 'bkInboxRepo', 'bkInboxToken', 'offersGhToken', 'bkPubDisc',
+    'bkSettings', 'bkAfterReset', 'bkAdminDisc', 'bkImgPct2', 'bkScanOpts', 'editToolsFolded', 'mktb_cart'];
+  function bkNvClearInvoiceKeys() {
+    var removed = [];
+    try {
+      var keep = {};
+      BK_KEEP_KEYS.forEach(function (k) { keep[k] = 1; });
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+      keys.forEach(function (k) {
+        if (!k) return;
+        if (keep[k]) return;
+        var isInv = /^bk/i.test(k) || /rows\.json/i.test(k);
+        if (!isInv) return;
+        try { localStorage.removeItem(k); removed.push(k); } catch (e) {}
+      });
+    } catch (e2) {}
+    return removed;
+  }
   function bkFillLastFiles(listEl) {
     if (!listEl) return;
     listEl.innerHTML = 'بجيب القائمة…';
@@ -5102,9 +5176,11 @@
           var badge = x.saved
             ? '<span style="display:inline-block;margin-inline-start:6px;font-size:10px;font-weight:900;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;border-radius:8px;padding:1px 6px">✓ تم التسجيل' + (x.col ? ': ' + esc(x.col) : '') + '</span>'
             : '';
-          return '<button type="button" data-last="' + i + '" style="display:block;width:100%;text-align:right;border:1.5px solid ' + (x.saved ? '#6ee7b7' : '#94a3b8') + ';border-radius:12px;background:' + (x.saved ? '#f0fdf4' : '#fff') + ';font-family:inherit;font-weight:900;font-size:13px;padding:11px;margin-bottom:8px;color:#0f172a">' +
+          return '<div style="display:flex;gap:6px;align-items:stretch;margin-bottom:8px">'
+            + '<button type="button" data-last="' + i + '" style="flex:1;min-width:0;text-align:right;border:1.5px solid ' + (x.saved ? '#6ee7b7' : '#94a3b8') + ';border-radius:12px;background:' + (x.saved ? '#f0fdf4' : '#fff') + ';font-family:inherit;font-weight:900;font-size:13px;padding:11px;color:#0f172a">' +
             '<span style="color:#065f46">' + esc(title) + '</span>' + (x.when ? ' — ' + esc(x.when) : '') + badge +
-            '<span style="display:block;font-size:10.5px;color:#64748b;font-weight:800;margin-top:3px">' + esc(x.name) + ' — ' + x.n + ' صنف</span></button>';
+            '<span style="display:block;font-size:10.5px;color:#64748b;font-weight:800;margin-top:3px">' + esc(x.name) + ' — ' + x.n + ' صنف</span></button>'
+            + '<button type="button" data-del="' + i + '" title="حذف الملف نهائيًا" style="flex:0 0 40px;border:1.5px solid #fca5a5;border-radius:12px;background:#fef2f2;color:#b91c1c;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer">✕</button></div>';
         }).join('');
         listEl.querySelectorAll('[data-last]').forEach(function (b) {
           b.onclick = function () {
@@ -5115,6 +5191,23 @@
             try { localStorage.setItem('bkLastInvName', String(x.name).replace(/\.(saved|pdf)?\.?rows\.json$/i, '').replace(/\.saved\.json$/i, '')); } catch (eLS2) {}
             if (x.saved) { applySnapshot(x.text, String(x.name).replace(/\.saved\.json$/i, '')); }
             else { applyRowsJson(x.text, String(x.name).replace(/\.rows\.json$/i, '')); }
+          };
+        });
+        listEl.querySelectorAll('[data-del]').forEach(function (db) {
+          db.onclick = function (ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            var x = out[Number(db.getAttribute('data-del'))];
+            if (!x) return;
+            var okd = false;
+            try { okd = window.confirm('هيتشال «' + x.name + '» من مخزن الفواتير نهائيًا. متأكد؟'); } catch (eD0) { okd = false; }
+            if (!okd) return;
+            db.disabled = true; db.textContent = '…';
+            bkDeleteReadingFile(x.name).then(function (r) {
+              if (!r || !r.ok) { try { bkToast('مش قادر أحذف الملف: ' + ((r && r.message) || ''), 'warn', 10000); } catch (eD1) {} db.disabled = false; db.textContent = '✕'; return; }
+              bkNvForgetLocalInvoice(String(x.name));
+              try { bkToast('🗑 اتشال الملف: ' + x.name, 'ok', 9000); } catch (eD2) {}
+              try { bkFillLastList(); } catch (eD3) {}
+            });
           };
         });
       });
