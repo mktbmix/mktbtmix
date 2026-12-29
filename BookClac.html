@@ -7827,7 +7827,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=170';
+    sc.src = 'BookClac-invoice.js?v=171';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -8011,8 +8011,15 @@ mktbPaintBadge();
   if (window.__INVIMG_ON) return 'already';
   window.__INVIMG_ON = 1;
 
-  var REPO = (function () { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } })();
-  var TOK = (function () { try { return localStorage.getItem('bkInboxToken') || localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } })();
+  /* ===== مفيش مستودع: كل الملفات (صور الفواتير والمرفقات) على الدرايف في فولدر «الفواتير» ===== */
+  var DRIVE_FOLDER = 'الفواتير';
+  function drvReady() { try { return !!(window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()); } catch (e) { return false; } }
+  function drvPost(op, params) {
+    return new Promise(function (res) {
+      try { window.bkDrive.post(op, params || {}, res); } catch (e) { res({ ok: false, error: String(e) }); }
+    });
+  }
+  var NO_DRIVE_MSG = 'الدرايف مش متصل — سجّل الاتصال من زر 🔑 المفاتيح ← ☁️ اتصال الدرايف';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function hdrs(extra) { var h = { 'Authorization': 'Bearer ' + (bkTok() || TOK), 'Accept': 'application/vnd.github+json' }; if (extra) for (var k in extra) h[k] = extra[k]; return h; }
@@ -8058,14 +8065,12 @@ mktbPaintBadge();
   }
   /* تحميل مباشر للبايتس من raw (أسرع من contents API لأنه مش base64) */
   function ghRaw(path) {
-    var T = bkTok();
-    var url = 'https://raw.githubusercontent.com/' + bkRepo() + '/main/' + encodeURI(path).replace(/#/g, '%23');
-    return fetch(url + '?t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + T } })
-      .then(function (r) {
-        if (r.status === 404) return { ok: false, missing: true };
-        if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
-        return r.arrayBuffer().then(function (b) { return { ok: true, bytes: new Uint8Array(b) }; });
-      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
+    if (!drvReady()) return Promise.resolve({ ok: false, message: NO_DRIVE_MSG });
+    var name = String(path || '').split('/').pop();
+    return drvPost('getFile', { folder: DRIVE_FOLDER, name: name }).then(function (r) {
+      if (!r || !r.ok) return { ok: false, missing: true, message: (r && (r.error || r.message)) || 'الملف مش موجود على الدرايف' };
+      try { return { ok: true, bytes: b64ToBytes(String(r.b64 || '')) }; } catch (e) { return { ok: false, message: 'رد الملف مش سليم' }; }
+    }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
   }
   /* لو الدرايف متصل: صورة/ملف الفاتورة بتتجاب منه مباشرة (نفس الفولدر) */
   function driveBytes(path) {
@@ -8770,7 +8775,7 @@ mktbPaintBadge();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  return { ok: true, repo: REPO, hasTok: !!TOK };
+  return { ok: true, storage: 'drive', folder: DRIVE_FOLDER, ready: drvReady() };
 })();
 
 </script>
@@ -8963,7 +8968,7 @@ mktbPaintBadge();
   var SHEET = 'BookClac.xlsx';
   /* النسخة الأساسية المعتمدة: إعادة المصنع بترجّع BookClac.xlsx منها، والملف ده مبيتكتبش عليه أبدًا */
   var BASELINE_FILE = 'BookClac-baseline.xlsx';
-  var KEEP = { offersGhToken: 1, bkInboxToken: 1, bkInboxRepo: 1 };
+  var KEEP = { offersGhToken: 1, bkDriveUrl: 1, bkDriveKey: 1 };
   var DROP = ['bkApprovedPrices', 'bkLastInvFile', 'bkLastInvName', 'bkDiffBalance', 'bkSettings', 'bkPubDisc', 'bkScanOpts', 'bkAdminDisc', 'mktb_cart',
               'bkPendingItems', 'bkPendingDeleted', 'bkImgPct', 'bkImgPct2', 'bkScanOpts', 'bkLastInvFile'];
   /* ملاحظة: bkInvClearedNames مش بيتشال هنا — إعادة المصنع بتكتبه بعد تفريغ الجهاز
@@ -9252,14 +9257,6 @@ mktbPaintBadge();
             (dr && dr.items ? dr.items : []).forEach(function (f) { if (f && f.name) seenNames.push(f.name); });
           } catch (eLD) {}
         }
-        if (!seenNames.length) {
-          try {
-            var ir0 = localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox';
-            var it0 = localStorage.getItem('bkInboxToken') || tok();
-            var lr0 = await fetch('https://api.github.com/repos/' + ir0 + '/contents/invoices?ref=main&t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + it0, 'Accept': 'application/vnd.github+json' } });
-            if (lr0.ok) { var lj0 = await lr0.json(); (Array.isArray(lj0) ? lj0 : []).forEach(function (f) { if (f && f.name) seenNames.push(f.name); }); }
-          } catch (eL0) {}
-        }
         try { window.__bkInvSeenNames = seenNames.slice(); window.__bkInvClearedCount = seenNames.length; } catch (eSN) {}
         if (doDrive) {
           for (var di = 0; di < seenNames.length; di++) {
@@ -9268,24 +9265,7 @@ mktbPaintBadge();
         }
       } catch (eInvNames) { console.warn('inv names', eInvNames); }
 
-      /* ملفات الفواتير المقروءة المحفوظة (invoices/*.rows.json) في مستودع الفواتير */
-      try {
-        var invRepo = (function () { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } })();
-        var invTok = (function () { try { return localStorage.getItem('bkInboxToken') || tok(); } catch (e) { return tok(); } })();
-        var iH = { 'Authorization': 'Bearer ' + invTok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
-        var lr = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices?ref=main&t=' + Date.now(), { headers: iH });
-        if (lr.ok) {
-          var lj = await lr.json();
-          var arr = Array.isArray(lj) ? lj : [];
-          for (var k = 0; k < arr.length; k++) {
-            var del = await fetch('https://api.github.com/repos/' + invRepo + '/contents/invoices/' + encodeURIComponent(arr[k].name), {
-              method: 'DELETE', headers: iH,
-              body: JSON.stringify({ message: 'استعادة بيانات المصنع: مسح ملفات الفواتير', sha: arr[k].sha, branch: 'main' })
-            });
-            if (del.ok) invGone++;
-          }
-        }
-      } catch (eInv) { console.warn('invoices reset', eInv); }
+      /* ملفات الفواتير المقروءة بقت على الدرايف — بتتمسح في البلوك اللي فوق (doDrive) */
     }
 
     if (doLocal) {
