@@ -5475,8 +5475,7 @@
           applyRowsJson(g.text, newest);
           return;
         }
-        bkUpStatus('⏳ فيه فاتورة مستنية القراءة: <b>' + esc(newest) + '</b><br>متابع… أول ما السطور توصل هتفتح لوحدها.');
-        startPoll(newest);
+        bkUpStatus('📄 فيه فاتورة مرفوعة قبل كده من غير سطور: <b>' + esc(newest) + '</b><br>القراءة بقت على جهازك — اختار الملف من تحت واضغط «ارفع».');
       });
     });
   }
@@ -5557,68 +5556,105 @@
       return hit.length ? hit[0] : null;
     }, function () { return null; });
   }
+  /* ===== قراءة الفاتورة على الجهاز نفسه (مسار القراءة الأساسي) ===== */
+  function bkReadInvoiceLocally(file) {
+    var isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+    if (isPdf) {
+      return file.arrayBuffer().then(function (buf) {
+        /* pdf.js بيحرّق الـArrayBuffer جوّه الـworker — كل قارئ بياخد نسخة لوحده */
+        var bTot = buf.slice(0), bLines = buf.slice(0), bOcr = buf.slice(0);
+        /* بلوك الإجماليات في الخلفية — مش شرط لقراءة السطور */
+        try {
+          ocrTotalsPdf(bTot).then(function (tres) { try { bkApplyOcrTotals(tres); } catch (eT3) {} },
+                                 function (eT4) { console.warn('totals ocr', eT4); });
+        } catch (eT5) {}
+        return pdfLines(bLines).then(function (lines) {
+          var rows = [];
+          (lines || []).forEach(function (ln) { var r = parseLine(ln); if (r) rows.push(r); });
+          if (rows.length > 300) rows = rows.slice(0, 300);
+          if (rows.length) return { rows: rows, lines: lines, how: 'نص الـPDF' };
+          /* الـPDF مش فيه نص (صورة) → قراءة بصرية محلية */
+          return ocrPdf(bOcr).then(function (orows) { return { rows: orows || [], lines: lines, how: 'القراءة البصرية' }; });
+        });
+      });
+    }
+    return ocrImages([file]).then(function (orows) { return { rows: orows || [], lines: [], how: 'القراءة البصرية للصورة' }; });
+  }
+  function bkUploadManualFallback(msg) {
+    bkUpStatus('⚠️ ' + esc(msg) + '<br><b>ضيف السطور بنفسك دلوقتي</b> — مفيش انتظار:'
+      + '<br><button type="button" id="bkUpManual" style="margin-top:8px;border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13.5px;padding:11px 14px">✍️ إدخال السطور يدوي</button>');
+    var mb = document.getElementById('bkUpManual');
+    if (mb) mb.onclick = function () {
+      var uo = document.getElementById('bkUpOv'); if (uo) uo.style.display = 'none';
+      try { openPaste(); } catch (e) { try { bkToast('افتح «لصق سطور» من بار الفاتورة', 'warn', 9000); } catch (e2) {} }
+    };
+  }
   function doUpload() {
     var f = (document.getElementById('bkUpFile') || {}).files;
     var file = f && f[0];
     if (!file) { bkUpStatus('اختار ملف الأول.'); return; }
-    bkUpStatus('⏳ برفع ' + esc(file.name) + ' (' + Math.round(file.size / 1024) + ' ك.ب)…');
-    bkUpProg(8, 'بحمّل الملف');
     var ext2 = /\.pdf$/i.test(file.name) ? '.pdf' : (/\.(jpe?g|png)$/i.test(file.name) ? file.name.replace(/.*(\.[a-z]+)$/i, '$1').toLowerCase() : '.bin');
     var typed = String((document.getElementById('bkUpName') || {}).value || '').trim();
     typed = typed.replace(/\.(pdf|jpe?g|png)$/i, '').replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
     var name = (typed || ('شراء' + bkuStamp())) + ext2;
-    file.arrayBuffer().then(function (buf) {
-      /* بلوك الإجماليات: قراءة بصرية محلية من صورة الفاتورة — تبدأ فورًا في الخلفية
-         وتنزل في المربعات الفاضية أول ما الكارت يظهر (من غير ما تستنى قراءة السطور) */
-      if (/\.pdf$/i.test(file.name)) {
-        try {
-          ocrTotalsPdf(buf).then(function (tres) { try { bkApplyOcrTotals(tres); } catch (eT3) {} },
-                                 function (eT4) { console.warn('totals ocr', eT4); });
-        } catch (eT5) {}
+    bkUpProg(10, 'قراءة على جهازك');
+    bkUpStatus('📖 بقرا الفاتورة على جهازك…');
+    var t0 = Date.now();
+    /* (1) القراءة المحلية — الأساس */
+    bkReadInvoiceLocally(file).then(function (res) {
+      var rows = (res && res.rows) || [];
+      var secs = Math.round((Date.now() - t0) / 1000);
+      /* بوابة جودة: مانملاش الكروت بسطور مش مؤكدة (سعر/اسم) — الأفضل نقول للمستخدم يدخلها بنفسه */
+      var good = rows.filter(function (r) {
+        var pr = parseFloat(String(r && r.pub != null ? r.pub : '').replace(/[^\d.]/g, ''));
+        return isFinite(pr) && pr > 0 && nameSane(r && r.name);
+      });
+      var enough = rows.length > 0 && good.length >= Math.max(3, Math.ceil(rows.length * 0.6));
+      if (rows.length && !enough) {
+        try { window.__bkLastLocalRead = { rows: rows.length, good: good.length, secs: secs, how: res.how || '', rejected: true }; } catch (eQ) {}
+        bkUpProg(null);
+        bkUploadManualFallback('القراءة المحلية طلعت ' + rows.length + ' سطر بس ' + good.length + ' منهم بسعر واسم واضحين (' + secs + ' ثانية) — مش دقيقة كفاية.');
+        return;
       }
-      /* قبل الرفع: الفاتورة دي مرفوعة قبل كده؟ (نفس الاسم، أو نفس البصمة/الحجم خلال 10 دقايق)
-         مش بنرفع نسخة تانية — بنكمّل على اللي موجود */
-      return bkFileSha256(buf).then(function (sha) {
-        return bkFindSameInvoice(name, file.size, sha).then(function (same) {
-          if (!same) return null;
-          return bkGhGet('invoices/' + same.name + '.rows.json').then(function (g) {
-            var uo = document.getElementById('bkUpOv');
-            if (g.ok) {
-              if (uo) uo.style.display = 'none';
-              bkUpProg(100, 'تم');
-              toast('دي نفس الفاتورة اللي اترفعت قبل كده — فتحتلك سطورها من غير رفع نسخة جديدة', 'ok', 10000);
-              applyRowsJson(g.text, same.name);
-              return { dup: true, withRows: true };
-            }
-            bkUpStatus('🔁 نفس الفاتورة مرفوعة قبل كده (<b>' + esc(same.name) + '</b>) — مش هرفع نسخة تانية، بستنى قراءتها.');
-            bkUpProg(60, 'بستنى القراءة');
-            toast('الفاتورة دي مرفوعة قبل كده — بستنى قراءتها بدل ما تترفع تاني', 'warn', 10000);
-            startPoll(same.name);
-            return { dup: true, withRows: false };
+      if (rows.length) {
+        try { finishRows(rows, res.how || 'قراءة محلية'); } catch (eF) {}
+        var uo = document.getElementById('bkUpOv'); if (uo) uo.style.display = 'none';
+        bkUpProg(100, 'تم');
+        setTimeout(function () { bkUpProg(null); }, 800);
+        try { bkToast('✅ اتقرأت ' + rows.length + ' سطر على جهازك في ' + secs + ' ثانية (' + (res.how || '') + ')', 'ok', 12000); } catch (eT6) {}
+        try { window.__bkLastLocalRead = { rows: rows.length, secs: secs, how: res.how || '' }; } catch (eT7) {}
+      } else {
+        bkUpProg(null);
+        bkUploadManualFallback('القراءة المحلية مطلعتش سطور (' + secs + ' ثانية).');
+      }
+    }).catch(function (e) {
+      bkUpProg(null);
+      bkUploadManualFallback('القراءة المحلية وقفت: ' + ((e && e.message) || e));
+    });
+    /* (2) الرفع للمستودع — اختياري، في الخلفية، ومايوقفش القراءة */
+    try {
+      file.arrayBuffer().then(function (buf) {
+        return bkFileSha256(buf).then(function (sha) {
+          return bkFindSameInvoice(name, file.size, sha).then(function (same) {
+            if (same) return { dup: true, name: same.name };
+            return bkGhPut('invoices/' + name, b64bytes(new Uint8Array(buf)), 'invoice upload ' + name).then(function (r) {
+              if (r && r.ok) {
+                try { bkAttachPromptToUpload(name); } catch (eP) {}
+                return { ok: true, name: name };
+              }
+              return { ok: false, message: (r && r.message) || '' };
+            });
           });
         });
-      }).then(function (dupRes) {
-        if (dupRes) return dupRes;
-        return bkGhPut('invoices/' + name, b64bytes(new Uint8Array(buf)), 'invoice upload ' + name);
-      });
-    }).then(function (r) {
-      if (!r) return;
-      if (r.dup) return;   /* اتكمّل على نسخة موجودة */
-      if (!r.ok) { bkUpStatus('❌ مش اترفع: ' + esc(r.message || '') + '<br>راجع الإعداد (مفتاح/مستودع).'); bkUpProg(null); return; }
-      /* البرومبت بيترفع مع الملف — الاتنين مع بعض */
-      bkAttachPromptToUpload(name).then(function (pr) {
-        var st = document.getElementById('bkUpPromptSt');
-        if (st) st.textContent = (pr && pr.ok) ? ('✅ اترفع مع الملف: ' + name + '.prompt.txt') : ('⚠️ البرومبت مش اترفع' + (pr && pr.message ? ' — ' + pr.message : ''));
-      });
-      bkUpProg(45, 'اترفع — بستنى قراءة الفاتورة');
-      afterUploadNew(name);
-    });
+      }).then(function (ur) {
+        window.__bkUploadResult = ur;
+      }, function (eU) { window.__bkUploadResult = { ok: false, message: String((eU && eU.message) || eU) }; });
+    } catch (eUp) { window.__bkUploadResult = { ok: false, message: String((eUp && eUp.message) || eUp) }; }
   }
   function afterUploadNew(name) {
     try { if (name) localStorage.setItem('bkLastInvName', String(name).replace(/\.pdf$/i, '')); } catch (e) {}
     try { if (name && window.__bkLinkAtt) window.__bkLinkAtt(String(name), 'invoices/' + name); } catch (e) {}
-    bkUpStatus('✅ اترفع: <b>' + esc(name) + '</b><br>⏳ مستني القراءة…');
-    startPoll(name);
+    bkUpStatus('✅ اترفع للمراجعة (اختياري): <b>' + esc(name) + '</b><br>القراءة بتتم على جهازك — مفيش انتظار.');
   }
   var BK_POLL = { iv: null, name: '', t0: 0, n: 0 };
   function startPoll(name) {
