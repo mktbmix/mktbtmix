@@ -4597,15 +4597,20 @@ function bkHBarBind() {
                     var dd = window.__bkColDedup;
                     if (dd && dd.asked) dedupMsg = ' | ⚠️ الكود «' + String(dd.asked).replace(/^شراء\s*/, '') + '» مسجّل قبل كده، فالعمود اتحفظ باسم «' + dd.used + '»';
                 } catch (eDD) {}
-                var savedMsg;
+                var savedMsg, savedCls = 'ok';
                 if (useDrive) {
                     var pr = window.__bkPubResult || {};
-                    savedMsg = pr.ok ? 'اتحفظ على الدرايف واتنشر على الموقع ✅ — عمود '
-                                     : 'اتحفظ على الدرايف ✅ (الموقع هيتحدّث من زرار ☁️ نشر) — عمود ';
+                    if (pr.ok) {
+                        savedMsg = 'اتحفظ على الدرايف واتنشر على الموقع ✅ — عمود ';
+                    } else {
+                        /* الموقع مااتحدّثش: رسالة تحذير واضحة، مش نجاح */
+                        savedCls = 'warn';
+                        savedMsg = '⚠️ اتحفظ على الدرايف بس — الموقع لسه على النسخة القديمة (' + String((pr && pr.error) || 'النشر فشل').slice(0, 80) + '). اضغط ☁️ نشر. عمود ';
+                    }
                 } else {
                     savedMsg = 'اتحدّث على الموقع ✅ — عمود ';
                 }
-                bkToast(savedMsg + built.columnName + ' اتحفظ في ملف الأكسيل' + dedupMsg + (coverMsg ? ' | ' + coverMsg : ''), 'ok', 18000);
+                bkToast(savedMsg + built.columnName + ' اتحفظ في ملف الأكسيل' + dedupMsg + (coverMsg ? ' | ' + coverMsg : ''), savedCls, 18000);
             } catch (err) {
                 if (err && err.message === 'auth') {
                     setGhToken('');
@@ -7846,7 +7851,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=155';
+    sc.src = 'BookClac-invoice.js?v=156';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
