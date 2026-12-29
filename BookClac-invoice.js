@@ -368,9 +368,62 @@
   function gradeKey(v) { return nvGradeKey(v); }
   /* المطابقة بقت في BookMatch.js: الاسم بالظبط ← كل الكلمات بالترتيب ← كل الكلمات ← أعلى تشابه،
      ولو مفيش مطابقة واثقة بترجع «مفيش» بدل ما تختار اسم قريب غلط */
+  /* أعمدة الفواتير في الورقة1: أسماء الأعمدة + أصناف كل عمود وكمياتها */
+  function bkShowInvoiceColumns() {
+    var list = data();
+    var names = {};
+    /* كميات الفواتير محفوظة جوه invQty لكل صنف: {«شراءS78»: الكمية, …}
+       فبنلم الأسماء من هناك — أي عمود فاتورة جديد يظهر لوحده */
+    list.forEach(function (it) {
+      if (!it || !it.invQty) return;
+      Object.keys(it.invQty).forEach(function (k) {
+        var nm = String(k || '').trim();
+        if (nm) names[nm] = 1;
+      });
+    });
+    var cols = Object.keys(names).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    if (!cols.length) { bkToast('مفيش أعمدة فواتير مضافة في الورقة1', 'warn', 10000); return; }
+    var old = document.getElementById('bkColsOv'); if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'bkColsOv';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;font-family:Cairo,sans-serif';
+    function renderColumn(colName) {
+      var rows = [];
+      list.forEach(function (it) {
+        if (!it) return;
+        var q = Number(it.invQty ? it.invQty[colName] : NaN);
+        if (!isFinite(q) || q <= 0) return;
+        rows.push({ name: String(it.rawName || it.title || '').trim(), qty: q, code: String(it.itemCode == null ? '' : it.itemCode).trim() });
+      });
+      var total = rows.reduce(function (a, x) { return a + x.qty; }, 0);
+      var body = rows.map(function (x, i) {
+        return '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid #eef2f7;font-size:12px">'
+          + '<span style="font-weight:800;color:#0f172a;word-break:break-word">' + (i + 1) + '. ' + esc(x.name) + (x.code ? ' <span style="color:#64748b">(' + esc(x.code) + ')</span>' : '') + '</span>'
+          + '<b style="color:#0f766e;white-space:nowrap">' + x.qty + '</b></div>';
+      }).join('');
+      return '<div style="font-weight:900;font-size:13px;color:#0f766e;margin-bottom:6px">' + esc(colName) + ' — ' + rows.length + ' صنف · مجموع الكميات ' + total + '</div>'
+        + (rows.length ? body : '<div style="color:#b45309;font-weight:800;font-size:12px">العمود فاضي — مفيش كميات</div>');
+    }
+    var tabsHtml = cols.map(function (c, i) {
+      return '<button type="button" data-col="' + i + '" style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:7px 10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;margin:0 0 6px 6px">' + esc(c) + '</button>';
+    }).join('');
+    ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden">'
+      + '<div style="padding:10px 12px;background:#0f766e;color:#fff;font-weight:900;font-size:14px;display:flex;justify-content:space-between;align-items:center"><span>📋 أعمدة الفواتير (' + cols.length + ')</span><span id="bkColsX" style="cursor:pointer;font-size:16px">✕</span></div>'
+      + '<div style="padding:10px 12px;overflow:auto">'
+      + '<div style="margin-bottom:8px">' + tabsHtml + '</div>'
+      + '<div id="bkColsBody">' + renderColumn(cols[0]) + '</div></div></div>';
+    document.body.appendChild(ov);
+    document.getElementById('bkColsX').onclick = function () { ov.remove(); };
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov) { ov.remove(); return; }
+      var d = e.target.getAttribute && e.target.getAttribute('data-col');
+      if (d != null) { document.getElementById('bkColsBody').innerHTML = renderColumn(cols[Number(d)]); }
+    });
+  }
+
   /* تنضيف مرة واحدة: توحيد الدار/المادة والمسافات + مسح الصفوف المكررة بلا كود */
   function bkCleanupSheet() {
-    var list = (typeof window !== 'undefined' && window.globalExcelData) ? window.globalExcelData : [];
+    var list = data();
     if (!list.length) { bkToast('مفيش بيانات محمّلة', 'warn', 9000); return; }
     var normP = function (v) {
       var t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -426,7 +479,7 @@
     var code = '';
     try { code = String(window.prompt('اكتب كود السطر اللي عايز تحذفه من الشيت:') || '').trim(); } catch (eP) { code = ''; }
     if (!code) return;
-    var list = (typeof window !== 'undefined' && window.globalExcelData) ? window.globalExcelData : [];
+    var list = data();
     var hits = list.filter(function (it) { return it && String(it.itemCode == null ? '' : it.itemCode).trim() === code; });
     if (!hits.length) { bkToast('مفيش صنف في الشيت بالكود ' + code + ' — مفيش حاجة اتحذفت', 'warn', 12000); return; }
     var lines = hits.map(function (it) {
@@ -1132,7 +1185,8 @@
       '<button type="button" class="bkNiCancel" id="bkNiCancel" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">إلغاء</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiDel" title="حذف سطر من الشيت بالكود" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🗑 حذف بالكود</button>' +
-      '<button type="button" class="bkNiCancel" id="bkNiClean" title="تنضيف قوايم الدار/المادة ومسح الصفوف المكررة مرة واحدة" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🧹 تنضيف</button></div></div></div>' +
+      '<button type="button" class="bkNiCancel" id="bkNiClean" title="تنضيف قوايم الدار/المادة ومسح الصفوف المكررة مرة واحدة" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🧹 تنضيف</button>' +
+      '<button type="button" class="bkNiCancel" id="bkNiCols" title="أعمدة الفواتير في الورقة1" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">📋 أعمدة الفواتير</button></div></div></div>' +
       '</div>';
     document.body.appendChild(ov);
     NV.dom = ov;
@@ -2181,6 +2235,11 @@
     })();
     var __dbtn = document.getElementById('bkDiffBtn');
     if (__dbtn) __dbtn.onclick = function (ev) { if (ev) ev.preventDefault(); try { bkDiffReport(); } catch (eDR) { bkToast('مش قادر أعمل التقرير: ' + (eDR && eDR.message ? eDR.message : ''), 'warn', 9000); } };
+    var __colsBtn = document.getElementById('bkNiCols');
+    if (__colsBtn) __colsBtn.onclick = function (ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      try { bkShowInvoiceColumns(); } catch (eC2) { bkToast('مش قادر أعرض الأعمدة: ' + (eC2 && eC2.message ? eC2.message : ''), 'warn', 9000); }
+    };
     var __clnBtn = document.getElementById('bkNiClean');
     if (__clnBtn) __clnBtn.onclick = function (ev) {
       if (ev) { ev.preventDefault(); ev.stopPropagation(); }
@@ -4501,7 +4560,7 @@
     data.rows.forEach(function (r) { sum.push(['', r.name, r.price, r.total]); });
     sum.push(['', 'الإجمالي', '', data.total]);
     /* التصدير بيطلع نفس أعمدة الشيت المهمة (D/E/F/G/B/H/I/J/K) مش الاسم والسعر بس */
-    var __cat = (typeof window !== 'undefined' && window.globalExcelData) ? window.globalExcelData : [];
+    var __cat = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
     function __findCat(r) {
       var n = nvNorm(r.name || ''), c = String(r.code || '').trim(), i, it;
       if (c) for (i = 0; i < __cat.length; i++) { it = __cat[i]; if (it && String(it.itemCode == null ? '' : it.itemCode).trim() === c) return it; }
