@@ -5549,6 +5549,16 @@
         var t = rec ? ((typeof rec === 'string') ? rec : (rec.text || '')) : '';
         BK_UP_PROMPT.text = t || '';
         bkPaintUpPrompt();
+        /* نسخة احتياطية من prompts.json على الدرايف — مرة واحدة، والتحميل نفسه فاضل من جيت هب */
+        try {
+          var cp = '';
+          try { cp = localStorage.getItem('bkPromptsCopy') || ''; } catch (eC) {}
+          if (!cp && bkDriveReady() && j) {
+            bkD('writeRows', { name: 'prompts.json', json: JSON.stringify(j) }).then(function (w) {
+              if (w && w.ok) { try { localStorage.setItem('bkPromptsCopy', String(Date.now())); } catch (e2) {} }
+            });
+          }
+        } catch (e3) {}
       })
       .catch(function () { if (st) st.textContent = '⚠️ مش قادر أحمّل البرومبت'; });
   }

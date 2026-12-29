@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  /* مصدر جيت هب بيُستخدم مرة واحدة بس: زرار «انقل الطلبات الحالية للدرايف» */
+  /* مصدر جيت هب بيُستخدم مرة واحدة بس: نقل أولي تلقائي لملف الطلبات والبرومبت */
   var ORDERS_URL = 'https://raw.githubusercontent.com/mktbmix/mktbtmix/main/orders.json';
   var PROMPTS_URL = 'https://raw.githubusercontent.com/mktbmix/mktbtmix/main/prompts.json';
   var KEY_LS = 'mktbOrdersKey';
@@ -299,27 +299,30 @@
         busy = false;
         return;
       }
-      /* مفيش ملف طلبات على الدرايف — نعرض نقل نسخة من جيت هب مرة واحدة */
-      busy = false;
-      driveMsg('مفيش ملف طلبات على الدرايف لسه.<br>' +
-        '<button class="ao-a" type="button" id="ao-migrate" style="margin-top:8px">📤 انقل الطلبات الحالية للدرايف</button>');
-      var mb = document.getElementById('ao-migrate');
-      if (mb) mb.addEventListener('click', function () {
-        mb.disabled = true; mb.textContent = 'بنقل…';
-        fetch(ORDERS_URL + '?t=' + Date.now(), { cache: 'no-store' })
-          .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-          .then(function (d) { return drvWriteOrders(d || { orders: [] }); })
-          .then(function (w) {
-            if (!w || !w.ok) throw new Error((w && (w.error || w.message)) || 'فشل النقل');
-            load(true);
-          })
-          .catch(function (e) {
-            driveMsg('مش قادر أنقل الطلبات للدرايف: ' + esc(String((e && e.message) || e)) +
-              '<br><button class="ao-a" type="button" id="ao-retry2" style="margin-top:8px">جرّب تاني</button>');
-            var r2 = document.getElementById('ao-retry2');
-            if (r2) r2.addEventListener('click', function () { load(true); });
-          });
-      });
+      /* مفيش ملف طلبات على الدرايف → نقل أولي تلقائي مرة واحدة بس من نسخة جيت هب */
+      var moved = '';
+      try { moved = ls('bkOrdersMoved') || ''; } catch (e) {}
+      if (moved) {
+        driveMsg('مفيش ملف طلبات على الدرايف.<br><button class="ao-a" type="button" id="ao-retry" style="margin-top:8px">جرّب تاني</button>');
+        var r0 = document.getElementById('ao-retry');
+        if (r0) r0.addEventListener('click', function () { load(true); });
+        return;
+      }
+      driveMsg('بنقل الطلبات للدرايف أول مرة…');
+      fetch(ORDERS_URL + '?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+        .then(function (d) { return drvWriteOrders(d || { orders: [] }); })
+        .then(function (w) {
+          if (!w || !w.ok) throw new Error((w && (w.error || w.message)) || 'فشل النقل');
+          try { lsset('bkOrdersMoved', String(Date.now())); } catch (e2) {}
+          load(true);
+        })
+        .catch(function (e) {
+          driveMsg('مش قادر أنقل الطلبات للدرايف: ' + esc(String((e && e.message) || e)) +
+            '<br><button class="ao-a" type="button" id="ao-retry2" style="margin-top:8px">جرّب تاني</button>');
+          var r2 = document.getElementById('ao-retry2');
+          if (r2) r2.addEventListener('click', function () { load(true); });
+        });
     }, function (e) {
       busy = false;
       driveMsg('مش قادر يقرأ الطلبات من الدرايف دلوقتي.<br>' +

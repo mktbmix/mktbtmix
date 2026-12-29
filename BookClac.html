@@ -4274,14 +4274,42 @@ function bkHBarBind() {
         function bkHiddenKeys() {
             return Object.keys(BK_HIDDEN).filter(function (k) { return BK_HIDDEN[k]; }).sort();
         }
+        /* قايمة المخفيين بقت على الدرايف (مفيش قراءة من جيت هب غير في النقل الأولي مرة واحدة) */
+        function bkHiddenFromDrive() {
+            if (!(window.bkDrive && window.bkDrive.ready && window.bkDrive.ready())) return Promise.resolve(null);
+            function tryF(folder) {
+                return new Promise(function (res) {
+                    try { window.bkDrive.post('getFile', { folder: folder, name: BK_HIDDEN_PATH }, res); } catch (e) { res({ ok: false }); }
+                });
+            }
+            return tryF('بيانات البرنامج').then(function (r) {
+                if (r && r.ok && r.b64) return r.b64;
+                return tryF('الطلبات').then(function (r2) { return (r2 && r2.ok && r2.b64) ? r2.b64 : null; });
+            });
+        }
         async function bkLoadHidden() {
             try {
-                var r = await fetch(BK_HIDDEN_PATH + '?t=' + Date.now(), { cache: 'no-store' });
-                if (r.ok) {
-                    var j = await r.json();
-                    var arr = Array.isArray(j) ? j : (j && Array.isArray(j.hidden) ? j.hidden : []);
+                var b64h = await bkHiddenFromDrive();
+                if (b64h) {
+                    var raw = ''; try { raw = decodeURIComponent(escape(atob(b64h))); } catch (eD) { raw = atob(b64h); }
+                    var j0 = JSON.parse(raw);
+                    var arr0 = Array.isArray(j0) ? j0 : (j0 && Array.isArray(j0.hidden) ? j0.hidden : []);
                     BK_HIDDEN = {};
-                    arr.forEach(function (k) { BK_HIDDEN[String(k)] = true; });
+                    arr0.forEach(function (k) { BK_HIDDEN[String(k)] = true; });
+                } else {
+                    /* نقل أولي تلقائي مرة واحدة من نسخة الموقع */
+                    var moved = '';
+                    try { moved = localStorage.getItem('bkHiddenMoved') || ''; } catch (eM) {}
+                    if (!moved) {
+                        var r = await fetch(BK_HIDDEN_PATH + '?t=' + Date.now(), { cache: 'no-store' });
+                        if (r.ok) {
+                            var j = await r.json();
+                            var arr = Array.isArray(j) ? j : (j && Array.isArray(j.hidden) ? j.hidden : []);
+                            BK_HIDDEN = {};
+                            arr.forEach(function (k) { BK_HIDDEN[String(k)] = true; });
+                            try { await bkSaveHiddenFile(arr); localStorage.setItem('bkHiddenMoved', String(Date.now())); } catch (eS) {}
+                        }
+                    }
                 }
             } catch (e) { console.warn('hidden list', e); }
             bkApplyHiddenFlags();
@@ -4298,12 +4326,13 @@ function bkHBarBind() {
             try { drv = (window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()) ? window.bkDrive : null; } catch (eR) { drv = null; }
             if (drv) {
                 var res0 = await new Promise(function (res) {
-                    try { drv.post('publishFile', { path: BK_HIDDEN_PATH, b64: b64bytes(new TextEncoder().encode(text0)), message: 'صفحة الكتب: قايمة الأصناف المخفية' }, res); }
+                    try { drv.post('writeRows', { name: BK_HIDDEN_PATH, json: text0 }, res); }
                     catch (eP) { res({ ok: false, error: String(eP) }); }
                 });
                 if (res0 && res0.ok) return { ok: true };
-                return { ok: false, message: (res0 && (res0.error || res0.message)) || 'النشر على الموقع فشل' };
+                return { ok: false, message: (res0 && (res0.error || res0.message)) || 'الحفظ على الدرايف فشل' };
             }
+            return { ok: false, message: 'الدرايف مش متصل — سجّل الاتصال من 🔑 المفاتيح' };
             var token = ghToken();
             if (!token) return { ok: false, message: 'مفيش مفتاح حفظ على الجهاز ده' };
             var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + BK_HIDDEN_PATH;
@@ -7827,7 +7856,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=173';
+    sc.src = 'BookClac-invoice.js?v=174';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -10006,7 +10035,7 @@ function bkResetView() {
 }
 window.bkResetView = bkResetView;
 </script>
-<script src="admin-orders.js?v=3" defer></script>
+<script src="admin-orders.js?v=4" defer></script>
 </body>
 
 </html>
