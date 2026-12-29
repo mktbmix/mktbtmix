@@ -4612,13 +4612,7 @@
         return { ok: true, items: items };
       }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
     }
-    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
-    if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
-    return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders() }).then(function (r) {
-      if (r.status === 404) return { ok: true, items: [] };
-      if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
-      return r.json().then(function (j) { return { ok: true, items: Array.isArray(j) ? j : [] }; });
-    }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
+    return Promise.resolve({ ok: false, message: 'الدرايف مش متصل — سجّل الاتصال من زر 🔑 المفاتيح ← ☁️ اتصال الدرايف' });
   }
   /* ===== قايمة اختيار مخصصة (بدل قايمة النظام اللي بتتقسم صفحات على الموبايل) ===== */
   function bkPickList(title, options, current, onPick) {
@@ -5054,44 +5048,17 @@
   function bkDeleteReadingFile(name) {
     var nm = String(name || '').trim();
     if (!nm) return Promise.resolve({ ok: false, message: 'اسم الملف فاضي' });
-    var steps = [];
-    /* (1) جيت هب: DELETE على مسار الملف بالتوكن (لو فيه توكن ومستودع) */
-    function ghDelete() {
-      var repo = bkInboxRepo(), tok = bkInboxToken();
-      if (!tok) return Promise.resolve({ ok: false, skipped: true, message: 'مفيش توكن' });
-      var api = 'https://api.github.com/repos/' + repo + '/contents/invoices/' + encodeURIComponent(nm);
-      return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders(), cache: 'no-store' }).then(function (g) {
-        if (g.status === 404) return { ok: false, missing: true, message: 'مش موجود على جيت هب' };
-        if (!g.ok) return { ok: false, message: 'HTTP ' + g.status };
-        return g.json().then(function (j) {
-          return fetch(api, { method: 'DELETE', headers: bkGhHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ message: 'حذف ملف قراءة: ' + nm, sha: (j && j.sha) || '', branch: 'main' }) })
-            .then(function (r) { return r.ok ? { ok: true, where: 'github' } : { ok: false, message: 'HTTP ' + r.status }; });
-        });
-      }).catch(function (e) { return { ok: false, message: String((e && e.message) || e) }; });
-    }
-    /* (2) الدرايف: لو الجسر بيدعم deleteFile نستخدمه، ولو لأ بنفضّي محتواه ونسجّله منسي */
-    function driveDelete() {
-      if (!bkDriveReady()) return Promise.resolve({ ok: false, skipped: true, message: 'الدرايف مش متصل' });
-      return bkD('deleteFile', { folder: bkDriveFolder('invoices'), name: nm }).then(function (r) {
-        if (r && r.ok) return { ok: true, where: 'drive' };
-        var err = String((r && (r.error || r.message)) || '');
-        /* الجسر مش عارف العملية → بنفضّي المحتوى بدل ما نسيبه */
-        return bkD('writeRows', { name: nm, json: '{"rows":[],"deleted":true,"clearedAt":"' + Date.now() + '"}' }).then(function (w) {
-          if (w && w.ok) return { ok: true, where: 'drive-blank', note: err };
-          return { ok: false, message: err || (w && (w.error || w.message)) || 'الدرايف ماردّش' };
-        }, function (e) { return { ok: false, message: err || String((e && e.message) || e) }; });
-      }, function (e) { return { ok: false, message: String((e && e.message) || e) }; });
-    }
-    return ghDelete().then(function (g) {
-      if (g && g.ok) { bkNvForgetLocalInvoice(nm); return { ok: true, where: 'github' }; }
-      return driveDelete().then(function (d) {
-        /* مسجّل منسي في كل الأحوال عشان مايرجعش في القايمة */
+    if (!bkDriveReady()) return Promise.resolve({ ok: false, message: 'الدرايف مش متصل — سجّل الاتصال من 🔑 المفاتيح' });
+    /* الفواتير بقت على الدرايف: بنجرب deleteFile، ولو الجسر مش بيدعمها بنفضّي المحتوى ونسجّله منسي */
+    return bkD('deleteFile', { folder: bkDriveFolder('invoices'), name: nm }).then(function (r) {
+      if (r && r.ok) { bkNvForgetLocalInvoice(nm); return { ok: true, where: 'drive' }; }
+      var err = String((r && (r.error || r.message)) || '');
+      return bkD('writeRows', { name: nm, json: '{"rows":[],"deleted":true,"clearedAt":"' + Date.now() + '"}' }).then(function (w) {
         bkNvForgetLocalInvoice(nm);
-        if (d && d.ok) return { ok: true, where: d.where };
-        if (g && g.missing && d && d.skipped) return { ok: true, where: 'gone' };
-        return { ok: false, message: (d && d.message) || (g && g.message) || 'الحذف فشل' };
-      });
-    });
+        if (w && w.ok) return { ok: true, where: 'drive-blank', note: err };
+        return { ok: false, message: err || (w && (w.error || w.message)) || 'الدرايف ماردّش' };
+      }, function (e) { return { ok: false, message: err || String((e && e.message) || e) }; });
+    }, function (e) { return { ok: false, message: String((e && e.message) || e) }; });
   }
   /* نسيان أي أثر محلي لملف فاتورة معيّن */
   function bkNvForgetLocalInvoice(name) {
@@ -5253,13 +5220,6 @@
   };
 
   /* ================= رفع الفاتورة للمراجعة (PDF → المستودع → ملف السطور) ================= */
-  function bkInboxRepo() { try { return localStorage.getItem('bkInboxRepo') || 'mktbmix/bookclac-inbox'; } catch (e) { return 'mktbmix/bookclac-inbox'; } }
-  function bkInboxToken() { try { return localStorage.getItem('bkInboxToken') || ghToken(); } catch (e) { return ghToken(); } }
-  function bkGhHeaders(extra) {
-    var h = { 'Authorization': 'Bearer ' + bkInboxToken(), 'Accept': 'application/vnd.github+json' };
-    if (extra) for (var k in extra) h[k] = extra[k];
-    return h;
-  }
   function bkGhPut(path, b64, msg) {
     if (bkDriveReady()) {
       var dName = bkBaseName(path), dFolder = bkDriveFolder(path);
@@ -5276,17 +5236,7 @@
         return { ok: true, sha: '', id: r.id };
       }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
     }
-    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
-    if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح — اضغط إعداد وحدد المفتاح' });
-    return fetch(api + '?ref=main', { headers: bkGhHeaders() }).then(function (g) {
-      var body = { message: msg || ('add ' + path), content: b64, branch: 'main' };
-      return g.ok ? g.json().then(function (j) { body.sha = j.sha; return body; }, function () { return body; }) : body;
-    }).then(function (body) {
-      return fetch(api, { method: 'PUT', headers: bkGhHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
-    }).then(function (r) {
-      if (r.ok) return r.json().then(function (j) { return { ok: true, sha: (j && j.content && j.content.sha) || '' }; }, function () { return { ok: true, sha: '' }; });
-      return r.text().then(function (t) { return { ok: false, message: 'HTTP ' + r.status + ' ' + String(t).slice(0, 120) }; });
-    }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
+    return Promise.resolve({ ok: false, message: 'الدرايف مش متصل — سجّل الاتصال من زر 🔑 المفاتيح ← ☁️ اتصال الدرايف' });
   }
   function bkGhGet(path) {
     if (bkDriveReady()) {
@@ -5298,16 +5248,7 @@
         return { ok: true, text: bkUtf8FromB64(r.b64), size: r.size };
       }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
     }
-    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
-    if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
-    return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders() }).then(function (r) {
-      if (r.status === 404) return { ok: false, missing: true };
-      if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
-      return r.json().then(function (j) {
-        var raw = atob(String(j.content || '').replace(/\s/g, ''));
-        try { return { ok: true, text: decodeURIComponent(escape(raw)) }; } catch (e) { return { ok: true, text: raw }; }
-      });
-    }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
+    return Promise.resolve({ ok: false, message: 'الدرايف مش متصل — سجّل الاتصال من زر 🔑 المفاتيح ← ☁️ اتصال الدرايف' });
   }
   /* نسخة بترجّع الملف base64 زي ما هو (لازم للـPDF — النص العادي بيبوّظ الملفات الثنائية) */
   function bkGhGetB64(path) {
@@ -5320,20 +5261,10 @@
         return { ok: true, b64: String(r.b64 || '') };
       }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
     }
-    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
-    if (!bkInboxToken()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
-    return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders() }).then(function (r) {
-      if (r.status === 404) return { ok: false, missing: true };
-      if (!r.ok) return { ok: false, message: 'HTTP ' + r.status };
-      return r.json().then(function (j) { return { ok: true, b64: String(j.content || '') }; });
-    }).catch(function (e) { return { ok: false, message: String(e && e.message || e) }; });
+    return Promise.resolve({ ok: false, message: 'الدرايف مش متصل — سجّل الاتصال من زر 🔑 المفاتيح ← ☁️ اتصال الدرايف' });
   }
   function bkGhDelete(path, sha) {
-    if (bkDriveReady()) return Promise.resolve({ ok: false, message: 'الحذف مش متاح على الدرايف — النسخة المكررة بتتساب' });
-    var repo = bkInboxRepo(), api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
-    return fetch(api, { method: 'DELETE', headers: bkGhHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ message: 'حذف نسخة مكررة', sha: sha, branch: 'main' }) })
-      .then(function (r) { return { ok: r.ok }; }, function () { return { ok: false }; });
+    return Promise.resolve({ ok: false, message: 'الحذف مش متاح على الدرايف — النسخة المكررة بتتساب' });
   }
   function bkuStamp() {
     var d = new Date();
@@ -5410,28 +5341,24 @@
         '<button type="button" id="bkUpCfg" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:12px;padding:11px 10px">⚙️ إعداد</button>' +
         '<button type="button" id="bkUpX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إغلاق</button></div>' +
         '<div id="bkUpCfgBox" style="display:none;margin-top:9px;border-top:1px dashed #cbd5e1;padding-top:8px">' +
-        '<div style="font-size:11px;font-weight:900;color:#334155;margin-bottom:4px">المستودع (owner/repo)</div>' +
-        '<input id="bkUpRepo" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-size:12px;font-weight:800;direction:ltr;text-align:left">' +
-        '<div style="font-size:11px;font-weight:900;color:#334155;margin:7px 0 4px">مفتاح المستودع (فاضي = نفس مفتاح الحفظ)</div>' +
-        '<input id="bkUpTok" type="password" placeholder="ghp_…" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px;font-family:inherit;font-size:12px;font-weight:800;direction:ltr;text-align:left">' +
-        '<button type="button" id="bkUpSaveCfg" style="width:100%;margin-top:8px;border:0;border-radius:10px;background:#334155;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:9px">حفظ الإعداد</button></div>' +
+        '<div style="font-size:11.5px;font-weight:900;color:#0f766e;line-height:1.8">☁️ الفواتير بتتحفظ في درايفك جوّه فولدر «الفواتير» — مفيش مستودع.</div>' +
+        '<div id="bkUpDriveSt" style="font-size:11px;font-weight:800;color:#475569;margin-top:4px"></div>' +
+        '<button type="button" id="bkUpSaveCfg" style="width:100%;margin-top:8px;border:0;border-radius:10px;background:#334155;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:9px">🔑 فتح إعداد اتصال الدرايف</button></div>' +
         '</div>';
       document.body.appendChild(ov);
       document.getElementById('bkUpX').onclick = function () { ov.style.display = 'none'; };
       document.getElementById('bkUpCfg').onclick = function () {
         var box = document.getElementById('bkUpCfgBox');
         box.style.display = box.style.display === 'none' ? 'block' : 'none';
-        document.getElementById('bkUpRepo').value = bkInboxRepo();
-        document.getElementById('bkUpTok').value = '';
+        var st = document.getElementById('bkUpDriveSt');
+        if (st) st.innerHTML = bkDriveReady()
+          ? '✅ الدرايف متصل — الفواتير هتتحفظ في فولدر «الفواتير».'
+          : '⚠️ الدرايف مش متصل — لازم تسجّله الأول عشان الرفع والقراءة يشتغلوا.';
       };
       document.getElementById('bkUpSaveCfg').onclick = function () {
-        try {
-          var rp = String(document.getElementById('bkUpRepo').value || '').trim();
-          var tk = String(document.getElementById('bkUpTok').value || '').trim();
-          if (rp) localStorage.setItem('bkInboxRepo', rp); else localStorage.removeItem('bkInboxRepo');
-          if (tk) localStorage.setItem('bkInboxToken', tk);
-          document.getElementById('bkUpStatus').innerHTML = '✅ اتحفظ الإعداد — المستودع: <b>' + bkInboxRepo() + '</b>';
-        } catch (e) {}
+        var kb = document.getElementById('bkKeysBtn') || document.querySelector('[id*="eyBtn"]');
+        if (kb) { try { kb.click(); return; } catch (eK) {} }
+        document.getElementById('bkUpStatus').innerHTML = 'افتح «🔑 المفاتيح» من الصفحة → قسم «☁️ اتصال الدرايف».';
       };
       document.getElementById('bkUpGo').onclick = function () { window.__bkWaitForRows = false; doUpload(); };
       var __waitBtn = document.getElementById('bkUpWait');
@@ -5464,7 +5391,7 @@
   }
   /* عند فتح النافذة: لو أحدث فاتورة سطورها جاهزة نفتحها على طول، ولو مستنية نتابعها */
   function openUploadCheck() {
-    if (!bkDriveReady() && !bkInboxToken()) return;
+    if (!bkDriveReady()) return;
     bkGhList('invoices').then(function (r) {
       if (!r.ok) return;
       var pdfs = r.items.filter(function (f) { return /\.pdf$/i.test(f.name); })
@@ -5651,6 +5578,7 @@
         });
       }).then(function (ur) {
         window.__bkUploadResult = ur;
+        if (ur && !ur.ok) { try { bkToast('⚠️ الرفع للدرايف مش حصل: ' + (ur.message || ''), 'warn', 12000); } catch (eUF) {} }
         /* مسار «ارفع وأنا أقراها»: نتابع ملف السطور كل 10 ثواني لحد دقيقتين */
         if (ur && ur.ok && window.__bkWaitForRows) {
           try { afterUploadNew(ur.name || name); } catch (eW) {}
