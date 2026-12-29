@@ -2763,15 +2763,24 @@ function bkHBarBind() {
                 /* حذف سطور بالكود (طلب المستخدم): بيتنفّذ قبل أي معالجة، والسطور اللي تحته بتزحف لفوق */
                 (function () {
                     let codes = (window.__bkPendingDeleteCodes || []).slice();
-                    if (!codes.length) return;
-                    let wanted = {}, removed = [];
+                    let delNames = (window.__bkPendingDeleteNames || []).slice();
+                    if (!codes.length && !delNames.length) return;
+                    let wanted = {}, wantedNames = {}, removed = [];
                     codes.forEach(function (c) { let k = String(c == null ? '' : c).trim(); if (k) wanted[k] = true; });
+                    delNames.forEach(function (n) { let k = String(n == null ? '' : n).replace(/\s+/g, ' ').trim(); if (k) wantedNames[k] = true; });
                     let reD = /<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/gi, mD, rowsD = [];
                     while ((mD = reD.exec(sheetXml)) !== null) {
                         let am = mD[0].match(/<c\b[^>]*\br="A\d+"[^>]*>[\s\S]*?<\/c>/i);
-                        if (!am) continue;
-                        let txt = am[0].replace(/<[^>]*>/g, '').trim();
-                        if (wanted[txt]) rowsD.push(parseInt(mD[1], 10));
+                        let txt = am ? am[0].replace(/<[^>]*>/g, '').trim() : '';
+                        let byName = false;
+                        if (Object.keys(wantedNames).length) {
+                            let cells = mD[0].match(/<c\b[^>]*>[\s\S]*?<\/c>/gi) || [];
+                            for (let ci = 0; ci < cells.length; ci++) {
+                                let t = cells[ci].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+                                if (t && wantedNames[t]) { byName = true; break; }
+                            }
+                        }
+                        if (wanted[txt] || byName) rowsD.push(parseInt(mD[1], 10));
                     }
                     rowsD.sort(function (a, b) { return b - a; }).forEach(function (rn) {
                         sheetXml = sheetXml.replace(new RegExp('<row\\b[^>]*\\br="' + rn + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'), '');
@@ -2780,6 +2789,7 @@ function bkHBarBind() {
                     });
                     window.__bkDeletedRows = removed;
                     window.__bkPendingDeleteCodes = [];
+                    window.__bkPendingDeleteNames = [];
                 })();
 
                 let tableName = 'الجدول1';
@@ -3853,6 +3863,40 @@ function bkHBarBind() {
                     });
                     window.__bkGradeWritten = wroteG;
                 })();
+
+                /* تنضيف القوايم مرة واحدة (زرار «تنضيف»): توحيد الدار/المادة والمسافات */
+                if (window.__bkCleanupArm) {
+                    (function () {
+                        var cP = bkCol('دار نشر', 'E'), cS = bkCol('مادة', 'F');
+                        if (!cP || !cS) return;
+                        var fixed = 0;
+                        var normV = function (v, isPub) {
+                            var t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+                            if (isPub) { if (t === 'المعاصر') t = 'معاصر'; else if (t === 'الامتحان') t = 'امتحان'; }
+                            else if (t === 'مواد') t = 'دراسات';
+                            return t;
+                        };
+                        var reC = /<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/gi, mC;
+                        while ((mC = reC.exec(updatedSheetXml)) !== null) {
+                            var rr = mC[1], rowXml = mC[0];
+                            [[cP, true], [cS, false]].forEach(function (pair) {
+                                var cell = getCellXmlExact(rowXml, pair[0] + rr);
+                                if (!cell) return;
+                                var cur = cell.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+                                if (!cur) return;
+                                var nv = normV(cur, pair[1]);
+                                if (nv === cur) return;
+                                var st = (cell.match(/\ss="[^"]*"/) || [''])[0];
+                                var nc = '<c r="' + pair[0] + rr + '"' + st + ' t="inlineStr"><is><t>' + escapeXml(nv) + '</t></is></c>';
+                                rowXml = rowXml.replace(cell, nc);
+                                fixed++;
+                            });
+                            if (rowXml !== mC[0]) updatedSheetXml = updatedSheetXml.replace(mC[0], rowXml);
+                        }
+                        window.__bkCleanupFixed = fixed;
+                        window.__bkCleanupArm = false;
+                    })();
+                }
 
                 /* تصحيحات معلّقة على صفوف معيّنة بالكود — بتتطبّق مع كل حفظ (idempotent)
                    عشان تثبت في نسخة الدرايف اللي الصفحة بتحفظها */
@@ -7767,7 +7811,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=151';
+    sc.src = 'BookClac-invoice.js?v=152';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };

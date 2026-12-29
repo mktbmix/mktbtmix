@@ -368,6 +368,59 @@
   function gradeKey(v) { return nvGradeKey(v); }
   /* المطابقة بقت في BookMatch.js: الاسم بالظبط ← كل الكلمات بالترتيب ← كل الكلمات ← أعلى تشابه،
      ولو مفيش مطابقة واثقة بترجع «مفيش» بدل ما تختار اسم قريب غلط */
+  /* تنضيف مرة واحدة: توحيد الدار/المادة والمسافات + مسح الصفوف المكررة بلا كود */
+  function bkCleanupSheet() {
+    var list = (typeof window !== 'undefined' && window.globalExcelData) ? window.globalExcelData : [];
+    if (!list.length) { bkToast('مفيش بيانات محمّلة', 'warn', 9000); return; }
+    var normP = function (v) {
+      var t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+      if (t === 'المعاصر') t = 'معاصر'; else if (t === 'الامتحان') t = 'امتحان';
+      return t;
+    };
+    var normS = function (v) {
+      var t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+      if (t === 'مواد') t = 'دراسات';
+      return t;
+    };
+    var changed = 0;
+    list.forEach(function (it) {
+      if (!it) return;
+      if (normP(it.publisher) !== String(it.publisher == null ? '' : it.publisher).replace(/\s+/g, ' ').trim() ||
+          normS(it.subject) !== String(it.subject == null ? '' : it.subject).replace(/\s+/g, ' ').trim()) changed++;
+    });
+    var groups = {};
+    list.forEach(function (it) {
+      if (!it) return;
+      var k = normP(it.publisher) + '|' + normS(it.subject) + '|' + String(it.grade == null ? '' : it.grade).trim();
+      (groups[k] = groups[k] || []).push(it);
+    });
+    var dupNames = [];
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k];
+      var hasCoded = g.some(function (x) { return String(x.itemCode == null ? '' : x.itemCode).trim(); });
+      if (!hasCoded) return;
+      g.forEach(function (x) {
+        if (!String(x.itemCode == null ? '' : x.itemCode).trim()) {
+          var nm = String(x.rawName || x.title || '').trim();
+          if (nm) dupNames.push(nm);
+        }
+      });
+    });
+    var msg = 'التنضيف هيعمل:\n'
+      + '• تصحيح دار/مادة/مسافات في ' + changed + ' صف\n'
+      + '• مسح ' + dupNames.length + ' صف مكرر بلا كود'
+      + (dupNames.length ? ' (' + dupNames.slice(0, 4).join(' · ') + (dupNames.length > 4 ? ' …' : '') + ')' : '')
+      + '\n\nيتنفّذ مرة واحدة ويتحفظ على الموقع. متأكد؟';
+    var ok = false;
+    try { ok = window.confirm(msg); } catch (eCfm) { ok = false; }
+    if (!ok) return;
+    window.__bkCleanupArm = true;
+    if (dupNames.length) window.__bkPendingDeleteNames = (window.__bkPendingDeleteNames || []).concat(dupNames);
+    bkToast('🧹 جاري التنضيف والحفظ…', 'saving', 0);
+    var btn = document.getElementById('bkNiSave');
+    if (btn) btn.click(); else bkToast('افتح الفاتورة الأول ثم اضغط تنضيف', 'warn', 9000);
+  }
+
   /* حذف سطر/صنف بالكود: معاينة + تأكيد صريح، وبعدها بيتشال من الشيت مع الحفظ الجاي */
   function bkDeleteLineByCode() {
     var code = '';
@@ -1070,7 +1123,8 @@
       '<button type="button" class="bkNiSave" id="bkNiSave" style="display:block;flex:1.6 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">💾 حفظ في الأكسيل</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiCancel" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">إلغاء</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button>' +
-      '<button type="button" class="bkNiCancel" id="bkNiDel" title="حذف سطر من الشيت بالكود" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🗑 حذف بالكود</button></div></div></div>' +
+      '<button type="button" class="bkNiCancel" id="bkNiDel" title="حذف سطر من الشيت بالكود" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🗑 حذف بالكود</button>' +
+      '<button type="button" class="bkNiCancel" id="bkNiClean" title="تنضيف قوايم الدار/المادة ومسح الصفوف المكررة مرة واحدة" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🧹 تنضيف</button></div></div></div>' +
       '</div>';
     document.body.appendChild(ov);
     NV.dom = ov;
@@ -2102,6 +2156,11 @@
     })();
     var __dbtn = document.getElementById('bkDiffBtn');
     if (__dbtn) __dbtn.onclick = function (ev) { if (ev) ev.preventDefault(); try { bkDiffReport(); } catch (eDR) { bkToast('مش قادر أعمل التقرير: ' + (eDR && eDR.message ? eDR.message : ''), 'warn', 9000); } };
+    var __clnBtn = document.getElementById('bkNiClean');
+    if (__clnBtn) __clnBtn.onclick = function (ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      try { bkCleanupSheet(); } catch (eCl) { bkToast('مش قادر أنضّف: ' + (eCl && eCl.message ? eCl.message : ''), 'warn', 9000); }
+    };
     var __delBtn = document.getElementById('bkNiDel');
     if (__delBtn) __delBtn.onclick = function (ev) {
       if (ev) { ev.preventDefault(); ev.stopPropagation(); }
