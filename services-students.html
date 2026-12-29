@@ -1456,6 +1456,25 @@ body.adm-on #admBar{display:flex;}
     var hasImage = Object.keys(uploads).some(function(k){ return uploads[k]; }) ||
       (key === 'motawya' && choices.images === 'عندي صور');
     if(hasImage) lines.push('', 'ملحوظة: الصور هتتبعت على واتساب في نفس المحادثة.');
+    /* 1) الطلب يتسجل في قايمة الطلبات على الدرايف الأول (من غير رقم الموبايل) — مش معتمد على واتس */
+    try {
+      if (window.bkAddOrder) {
+        var oRows = collect();
+        var oName = '';
+        oRows.forEach(function(r){ if(!oName && /اسم|العميل/.test(String(r.label||'')) && String(r.value||'').trim()) oName = r.value; });
+        if(!oName && oRows.length) oName = String(oRows[0].value || '');
+        window.bkAddOrder({
+          service: key,
+          serviceLabel: serviceLine,
+          promptKey: key,
+          title: oName,
+          totalText: snap ? sumMoney(snap.total) : '',
+          fields: oRows
+        });
+      }
+    } catch (eAdd) { console.warn('order record', eAdd); }
+
+    /* 2) بعدها واتس — ولو ما فتحش، الطلب مسجل خلاص */
     var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
     window.open(url, '_blank');
     if(hasImage) toast('متنساش تبعت الصورة على واتساب بعد الرسالة');
@@ -1799,6 +1818,6 @@ body.adm-on #admBar{display:flex;}
   else init();
 })();
 </script>
-<script src="admin-orders.js?v=5" defer></script>
+<script src="admin-orders.js?v=6" defer></script>
 </body>
 </html>
