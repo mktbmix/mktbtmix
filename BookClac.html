@@ -3016,11 +3016,29 @@ function bkHBarBind() {
                 } else {
                     newColumnName = `شراء${maxNum + 1}-${bkInvStamp()}`;
                 }
-                /* لو العمود بنفس الاسم موجود أصلاً (إعادة حفظ نفس الفاتورة) بنكتب فيه بدل ما نعمل عمود جديد */
+                /* لو العمود بنفس الاسم موجود أصلاً (إعادة حفظ نفس الفاتورة) بنكتب فيه بدل ما نعمل عمود جديد.
+                   بنبحث في أسماء الجدول وفي صف العناوين نفسه — عشان الأعمدة اللي برّه الجدول ما تتكررش. */
                 let reuseColLetter = '';
+                let bkFindHeaderCol = function (nm) {
+                    try {
+                        let rowM = sheetXml.match(new RegExp('<row\\b[^>]*\\br="' + startRow + '"[^>]*>[\\s\\S]*?<\\/row>', 'i'));
+                        if (!rowM) return '';
+                        let cells = rowM[0].match(/<c\b[^>]*\br="([A-Z]+)\d+"[^>]*>[\s\S]*?<\/c>/gi) || [];
+                        for (let i = 0; i < cells.length; i++) {
+                            let txt = cells[i].replace(/<[^>]*>/g, '').trim();
+                            let dec = (typeof bkDecodeEnt === 'function') ? bkDecodeEnt(txt) : txt;
+                            if (dec.trim() === nm || txt.trim() === nm) {
+                                let mm = cells[i].match(/r="([A-Z]+)\d+"/);
+                                if (mm) return mm[1];
+                            }
+                        }
+                    } catch (eHdr) {}
+                    return '';
+                };
                 if (requestedColumnName) {
                     let __sameName = tableColumnNames.filter(function (n) { return String(n || '').trim() === requestedColumnName; })[0];
-                    if (__sameName) { reuseColLetter = colOf[requestedColumnName] || ''; if (reuseColLetter) { newColumnName = requestedColumnName; window.__bkColDedup = null; } }
+                    reuseColLetter = (__sameName ? (colOf[requestedColumnName] || '') : '') || bkFindHeaderCol(requestedColumnName);
+                    if (reuseColLetter) { newColumnName = requestedColumnName; window.__bkColDedup = null; }
                 }
                 let newCol = reuseColLetter ? 0 : endCol + 1;
                 let newColLetters = reuseColLetter || excelColumnLetters(newCol);
@@ -7873,7 +7891,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=157';
+    sc.src = 'BookClac-invoice.js?v=158';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
