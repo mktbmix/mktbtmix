@@ -7908,7 +7908,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=176';
+    sc.src = 'BookClac-invoice.js?v=177';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -9548,7 +9548,7 @@ mktbPaintBadge();
       fetch(u, { method: 'POST', body: body })
         .then(function (r) { return r.text(); })
         .then(function (t) { var o; try { o = JSON.parse(t); } catch (e) { o = { ok: false, error: 'رد غير مفهوم من السكريبت' }; } cb(o); })
-        .catch(function () { cb({ ok: false, error: 'مش قادر أوصل للسكريبت' }); });
+        .catch(function (e) { cb({ ok: false, error: 'مش قادر أوصل للسكريبت: ' + String((e && e.message) || e).slice(0, 60) }); });
     }
   };
   function driveHtml() {
@@ -10087,7 +10087,7 @@ function bkResetView() {
 }
 window.bkResetView = bkResetView;
 </script>
-<script src="admin-orders.js?v=6" defer></script>
+<script src="admin-orders.js?v=7" defer></script>
 </body>
 
 </html>
