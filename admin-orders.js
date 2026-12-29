@@ -478,6 +478,32 @@
     }, function (e) { return { ok: false, message: String((e && e.message) || e) }; });
   }
 
+  /* حذف طلب: من orders.json ومن الملف الخاص (الاسم/الموبايل) — وبينسخ على جيت هب */
+  function deleteOrder(o) {
+    if (!o || !o.id) return Promise.resolve({ ok: false });
+    var sure = false;
+    try { sure = window.confirm('تحذف الطلب #' + o.id + ' نهائيًا؟ مش هينفع ترجع.'); } catch (eC) { sure = true; }
+    if (!sure) return Promise.resolve({ ok: false, canceled: true });
+    var id = String(o.id);
+    var arr = (orders || []).filter(function (x) { return String(x.id) !== id; }).map(cleanOrder);
+    return drvWriteOrders({ orders: arr, updated: new Date().toISOString() }).then(function (w) {
+      if (!w || !w.ok) return { ok: false, message: (w && (w.error || w.message)) || 'فشل حذف الطلب' };
+      /* نشيل الاسم والرقم من الملف الخاص — بنقراه تاني عشان ما نمسحش حاجة تانية */
+      return drvFindFile(PRIV_FILE).then(function (pg) {
+        var map = {};
+        if (pg && pg.ok) { try { map = JSON.parse(b64Text(pg.b64)) || {}; } catch (e) { map = {}; } }
+        if (!map[id]) return { ok: true };
+        delete map[id];
+        return drvPost('writeRows', { name: PRIV_FILE, json: JSON.stringify(map, null, 1) }).then(function (r2) {
+          return { ok: !!(r2 && r2.ok) };
+        }, function () { return { ok: false, message: 'الطلب اتشال بس ملف الأسماء ما اتعدلش' }; });
+      }, function () { return { ok: true }; });
+    }).then(function (res) {
+      if (res && res.ok) { load(true); }
+      return res;
+    }, function (e) { return { ok: false, message: String((e && e.message) || e) }; });
+  }
+
   function render(updated) {
     var open = 0, html = '';
     var sc = scopeFor();
@@ -528,6 +554,7 @@
         (o.file ? '<a class="ao-a" href="' + esc(o.file) + '" target="_blank" rel="noopener">📄 الملف النهائي</a>' : '') +
         ((o.prompt || o.promptKey) ? '<button class="ao-a" type="button" data-p="' + i + '">📋 البرومبت</button>' : '') +
         (st !== 'done' ? '<button class="ao-a" type="button" data-done="' + i + '">✅ تم</button>' : '') +
+        '<button class="ao-a" type="button" data-del="' + i + '" style="color:#b91c1c;border-color:#fecaca">🗑 حذف</button>' +
         '</div></div>';
     });
     listBox.innerHTML = html;
@@ -540,6 +567,19 @@
         try { link = window.prompt('لينك الملف النهائي (سيبه فاضي لو مفيش):', o.file || '') || ''; } catch (eP) { link = ''; }
         b.disabled = true; b.textContent = '…';
         markDone(o, link);
+      });
+    });
+    Array.prototype.forEach.call(listBox.querySelectorAll('[data-del]'), function (b) {
+      b.addEventListener('click', function (ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        var idx = +b.getAttribute('data-del');
+        var o = arr[idx];
+        if (!o) return;
+        b.disabled = true; b.textContent = '…';
+        deleteOrder(o).then(function (r) {
+          if (r && r.canceled) { b.disabled = false; b.textContent = '🗑 حذف'; }
+          else if (!r || !r.ok) { b.disabled = false; b.textContent = '🗑 حذف'; try { window.alert('مش قادر أحذف: ' + String((r && r.message) || '')); } catch (e) {} }
+        });
       });
     });
     Array.prototype.forEach.call(listBox.querySelectorAll('[data-p]'), function (b) {
