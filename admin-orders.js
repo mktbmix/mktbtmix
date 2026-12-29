@@ -17,6 +17,8 @@
   var Z = 99990;
 
   var orders = null, prompts = null, showDone = false, busy = false;
+  var priv = {};
+  var PRIV_FILE = 'orders-phones.json';
 
   function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -25,6 +27,45 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  var SERVICE_AR = {
+    game3y: 'بحث جامعي', madrasy: 'بحث مدرسي', project: 'مشروع', team: 'بحث فريق عمل',
+    motawya: 'مطوية', cv: 'سيرة ذاتية', nahda: 'فاتورة', pdfclean: 'تنضيف فاتورة PDF',
+    handwriting: 'خط اليد', printpage: 'طباعة'
+  };
+  function serviceAr(o) {
+    var k = String((o && (o.promptKey || o.service)) || '').toLowerCase();
+    if (SERVICE_AR[k]) return SERVICE_AR[k];
+    var lab = String((o && (o.serviceLabel || o.service)) || '');
+    return lab;
+  }
+  function privOf(o) { return (o && o.__priv) || {}; }
+  function orderName(o) {
+    var pv = privOf(o);
+    return String(pv.name || (o && (o.customer || o.title)) || '').trim();
+  }
+  function orderPhone(o) {
+    var pv = privOf(o);
+    var ph = pv.phones || [];
+    for (var i = 0; i < ph.length; i++) { if (ph[i] && ph[i].value) return String(ph[i].value); }
+    return '';
+  }
+  function waLink(phone) {
+    var d = String(phone || '').replace(/\D/g, '');
+    if (!d) return 'https://wa.me/';
+    if (d.indexOf('20') === 0) return 'https://wa.me/' + d;
+    if (d.charAt(0) === '0') return 'https://wa.me/20' + d.slice(1);
+    return 'https://wa.me/' + d;
+  }
+  function orderWhen(o) {
+    var t = o && (o.at || o.ts || '');
+    if (!t) return '';
+    var d = new Date(t);
+    if (isNaN(d.getTime())) return String(t);
+    var z = function (n) { return (n < 10 ? '0' : '') + n; };
+    var h = d.getHours(), ap = h >= 12 ? 'م' : 'ص', h12 = h % 12 || 12;
+    return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' · ' + h12 + ':' + z(d.getMinutes()) + ' ' + ap;
+  }
+
   function statusOf(o) {
     var s = String(o.status || '').trim().toLowerCase();
     if (s === 'تم' || s === 'done' || s === 'delivered' || s === 'مكتمل') return 'done';
@@ -360,9 +401,17 @@
         var d = null;
         try { d = JSON.parse(b64Text(g.b64)); } catch (e) { d = null; }
         orders = (d && d.orders) ? d.orders : [];
-        render(d && d.updated ? d.updated : '');
-        busy = false;
-        return;
+        /* الاسم والموبايل من الملف الخاص على الدرايف (مش في orders.json العام) */
+        return drvFindFile(PRIV_FILE).then(function (pg) {
+          priv = {};
+          if (pg && pg.ok) { try { priv = JSON.parse(b64Text(pg.b64)) || {}; } catch (e2) { priv = {}; } }
+          orders.forEach(function (o) { if (o && priv[o.id]) o.__priv = priv[o.id]; });
+          render(d && d.updated ? d.updated : '');
+          busy = false;
+        }, function () {
+          render(d && d.updated ? d.updated : '');
+          busy = false;
+        });
       }
       /* مفيش ملف طلبات على الدرايف → نقل أولي تلقائي مرة واحدة بس من نسخة جيت هب */
       var moved = '';
@@ -408,6 +457,27 @@
     });
   }
 
+  /* تغيير حالة الطلب لـ«تم» + لينك الملف النهائي (بيتكتب على الدرايف وبينسخ على جيت هب) */
+  function cleanOrder(o) {
+    var c = {};
+    for (var k in o) { if (k === '__priv' || k === 'title' || k === 'customer') continue; c[k] = o[k]; }
+    return c;
+  }
+  function markDone(o, link) {
+    if (!o || !o.id) return Promise.resolve({ ok: false });
+    var arr = (orders || []).map(cleanOrder);
+    var hit = null;
+    arr.forEach(function (x) { if (String(x.id) === String(o.id)) hit = x; });
+    if (!hit) return Promise.resolve({ ok: false, message: 'الطلب مش موجود' });
+    hit.status = 'تم';
+    hit.doneAt = new Date().toISOString();
+    if (link) hit.file = link;
+    return drvWriteOrders({ orders: arr, updated: new Date().toISOString() }).then(function (w) {
+      if (w && w.ok) { load(true); return { ok: true }; }
+      return { ok: false, message: (w && (w.error || w.message)) || 'فشل الحفظ' };
+    }, function (e) { return { ok: false, message: String((e && e.message) || e) }; });
+  }
+
   function render(updated) {
     var open = 0, html = '';
     var sc = scopeFor();
@@ -445,14 +515,27 @@
         '<span class="ao-chip ao-' + (st === 'done' ? 'done' : st === 'work' ? 'work' : 'new') + '">' + STATUS_LBL[st] + '</span>' +
         (o.demo ? '<span class="ao-chip ao-demo">تجريبي</span>' : '') +
         '</div>' +
-        '<div class="ao-svc">' + esc(o.service || '') + '</div>' +
-        (o.customer ? '<div class="ao-cust">' + esc(o.customer) + '</div>' : '') +
+        '<div class="ao-svc">' + esc(serviceAr(o)) + (orderWhen(o) ? ' · ' + esc(orderWhen(o)) : '') + '</div>' +
+        (orderName(o) ? '<div class="ao-cust">👤 ' + esc(orderName(o)) + '</div>' : '<div class="ao-cust" style="color:#94a3b8">بدون اسم</div>') +
+        (orderPhone(o) ? '<div class="ao-cust" dir="ltr" style="text-align:right"><a href="' + esc(waLink(orderPhone(o))) + '" target="_blank" rel="noopener" style="color:#0f766e;font-weight:800">📱 ' + esc(orderPhone(o)) + '</a></div>' : '') +
         '<div class="ao-acts">' +
         (o.file ? '<a class="ao-a" href="' + esc(o.file) + '" target="_blank" rel="noopener">📄 الملف النهائي</a>' : '') +
         ((o.prompt || o.promptKey) ? '<button class="ao-a" type="button" data-p="' + i + '">📋 البرومبت</button>' : '') +
+        (st !== 'done' ? '<button class="ao-a" type="button" data-done="' + i + '">✅ تم</button>' : '') +
         '</div></div>';
     });
     listBox.innerHTML = html;
+    Array.prototype.forEach.call(listBox.querySelectorAll('[data-done]'), function (b) {
+      b.addEventListener('click', function () {
+        var idx = +b.getAttribute('data-done');
+        var o = arr[idx];
+        if (!o) return;
+        var link = '';
+        try { link = window.prompt('لينك الملف النهائي (سيبه فاضي لو مفيش):', o.file || '') || ''; } catch (eP) { link = ''; }
+        b.disabled = true; b.textContent = '…';
+        markDone(o, link);
+      });
+    });
     Array.prototype.forEach.call(listBox.querySelectorAll('[data-p]'), function (b) {
       b.addEventListener('click', function () {
         var idx = +b.getAttribute('data-p');
@@ -495,11 +578,15 @@
     var fields = (o.fields || []).map(function (f) {
       return { label: String(f.label == null ? '' : f.label), value: String(f.value == null ? '' : f.value) };
     });
-    var phones = [];
+    var phones = [], pname = String(o.title || '').trim();
     var safeFields = fields.map(function (f) {
       if (isPhoneLabel(f.label) && /\d{6,}/.test(f.value.replace(/[\s-]/g, ''))) {
         phones.push({ label: f.label, value: f.value });
         return { label: f.label, value: '(الرقم محفوظ على الدرايف بس)' };
+      }
+      if (/اسم|العميل|الطالب/.test(f.label) && f.value) {
+        if (!pname) pname = f.value;
+        return { label: f.label, value: '(الاسم محفوظ على الدرايف بس)' };
       }
       return f;
     });
@@ -509,7 +596,6 @@
       service: String(o.service || ''),
       serviceLabel: String(o.serviceLabel || o.service || ''),
       promptKey: String(o.promptKey || o.service || ''),
-      title: String(o.title || ''),
       status: 'جديد',
       at: new Date().toISOString(),
       totalText: String(o.totalText || ''),
@@ -527,11 +613,11 @@
         if (!w || !w.ok) return { ok: false, message: (w && (w.error || w.message)) || 'فشل حفظ الطلب' };
         if (phones.length) {
           try {
-            drvPost('getFile', { name: 'orders-phones.json' }).then(function (pg) {
+            drvFindFile(PRIV_FILE).then(function (pg) {
               var map = {};
               if (pg && pg.ok && pg.b64) { try { map = JSON.parse(b64Text(pg.b64)) || {}; } catch (e) {} }
-              map[id] = { at: rec.at, service: rec.service, phones: phones };
-              return drvPost('writeRows', { name: 'orders-phones.json', json: JSON.stringify(map, null, 1) });
+              map[id] = { at: rec.at, service: rec.service, name: pname, phones: phones };
+              return drvPost('writeRows', { name: PRIV_FILE, json: JSON.stringify(map, null, 1) });
             });
           } catch (e) {}
         }
