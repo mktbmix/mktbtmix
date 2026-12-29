@@ -2734,6 +2734,10 @@ function bkHBarBind() {
                     let codes = (window.__bkPendingDeleteCodes || []).slice();
                     /* أسماء مطلوب حذفها نهائيًا من الشيت (بتتطبّق مع كل حفظ عشان تثبت في نسخة الدرايف) */
                     let BK_ALWAYS_DELETE = ['إمتحان دراسات ⬅️ بدون خصم', 'الإمتحان عربي ⬅️ 205'];
+                    /* أكواد الـ13 صنف اللي اتضافوا بزر «صنف جديد» واتشالوا بطلب المستخدم (29/12) —
+                       بتتشال مع كل حفظ عشان ما ترجعش من نسخة الدرايف */
+                    let BK_ALWAYS_DELETE_CODES = ['254', '251', '257', '662', '659', '4800329', '4801039', '651', '652', '671', '672', '673', '1583'];
+                    codes = codes.concat(BK_ALWAYS_DELETE_CODES);
                     let delNames = (window.__bkPendingDeleteNames || []).slice().concat(BK_ALWAYS_DELETE);
                     if (!codes.length && !delNames.length) return;
                     let wanted = {}, wantedNames = {}, removed = [];
@@ -7912,7 +7916,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=175';
+    sc.src = 'BookClac-invoice.js?v=176';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
