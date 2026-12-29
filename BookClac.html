@@ -2198,9 +2198,15 @@ function bkHBarBind() {
 
             var rows = '';
             rows += '<row r="1">' + str('A1', 'فاتورة شراء') + str('B1', name) + '</row>';
-            rows += '<row r="2">' + str('A2', 'رقم الفاتورة') + str('B2', '') + str('D2', 'التاريخ') + str('E2', '') + '</row>';
-            rows += '<row r="3">' + str('A3', 'الساعة') + str('B3', '') + str('D3', 'الفرع') + str('E3', '') + '</row>';
-            rows += '<row r="4">' + str('A4', 'العميل') + str('B4', '') + '</row>';
+            var __hNo = String((o && o.invNo) || '').trim();
+            var __hDate = String((o && o.invDate) || '').trim();
+            var __hClient = String((o && o.client) || '').trim();
+            var __hTime = '';
+            var __tm = __hDate.match(/^\d{1,2}-\d{1,2}\s+(\d{1,2}:\d{2})$/);
+            if (__tm) { __hTime = __tm[1]; __hDate = __hDate.replace(/\s+\d{1,2}:\d{2}$/, ''); }
+            rows += '<row r="2">' + str('A2', 'رقم الفاتورة') + str('B2', __hNo) + str('D2', 'التاريخ') + str('E2', __hDate) + '</row>';
+            rows += '<row r="3">' + str('A3', 'الساعة') + str('B3', __hTime) + str('D3', 'الفرع') + str('E3', '') + '</row>';
+            rows += '<row r="4">' + str('A4', 'العميل') + str('B4', __hClient) + '</row>';
             rows += '<row r="5">' + str('A5', 'ملاحظات') + str('B5', '') + '</row>';
 
             var head = ['م', 'كود', 'اسم الصنف', 'الكمية', 'السعر', 'الاجمالي', 'ربطة'];
@@ -4081,11 +4087,27 @@ function bkHBarBind() {
                         });
                     }
                     var invPanelT = bkInvPanelTotals();
+                    /* رأس تاب الفاتورة من الصورة: رقم الفاتورة + التاريخ + العميل */
+                    var __invNoH = '', __invDateH = '', __clientH = '';
+                    try {
+                        var __NVh = (typeof window.bkInvoiceState === 'function') ? window.bkInvoiceState() : (window.__bkInvState || null);
+                        var __linesH = (__NVh && __NVh.lines) || [];
+                        __invNoH = String((__NVh && __NVh.invNo) || (__NVh && __NVh.invCode) || '').trim();
+                        if (!__invNoH) { try { __invNoH = String(window.bkInvCodeFromLines ? window.bkInvCodeFromLines(__linesH) : '').trim(); } catch (e1) {} }
+                        try { __invDateH = String(window.bkInvDateFromLines ? window.bkInvDateFromLines(__linesH) : '').trim(); } catch (e2) {}
+                        for (var __i = 0; __i < __linesH.length && !__clientH; __i++) {
+                            var __mC = String(__linesH[__i] || '').match(/(?:العميل|اسم\s*العميل)\s*[:\-]?\s*(.+)$/);
+                            if (__mC && __mC[1] && __mC[1].trim().length > 1) __clientH = __mC[1].trim().slice(0, 60);
+                        }
+                    } catch (eH) {}
                     var invRes = await bkApplyInvoiceSheet(zip, {
                         name: newColumnName,
                         items: invItems,
                         paid: Number(BK_PAYMENTS[newColumnName]) || 0,
-                        totals: invPanelT
+                        totals: invPanelT,
+                        invNo: __invNoH,
+                        invDate: __invDateH,
+                        client: __clientH
                     });
                     if (invRes && invRes.totalRef) {
                         var invTotal = 0;
@@ -7851,7 +7873,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=156';
+    sc.src = 'BookClac-invoice.js?v=157';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };

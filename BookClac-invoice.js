@@ -1935,7 +1935,7 @@
       (lines || []).forEach(function (ln) {
         var t = String(ln || '').replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/\s+/g, ' ').trim();
         if (!t) return;
-        if (!isFinite(out.net) && /(^|\s)(الصافي|صافي)(\s|:|$)/.test(t)) { var v1 = numOf(t); if (isFinite(v1)) { out.net = v1; return; } }
+        if (!isFinite(out.net) && /(^|\s)(الصافي|صافي|المطلوب|مطلوب)(\s|:|$)/.test(t) && !/اجمالي|إجمالي/.test(t)) { var v1 = numOf(t); if (isFinite(v1)) { out.net = v1; return; } }
         if (!isFinite(out.disc) && /(^|\s)(الخصم|خصم)(\s|:|$)/.test(t) && !/صافي/.test(t)) { var v2 = numOf(t); if (isFinite(v2)) { out.disc = v2; return; } }
         if (!isFinite(out.total) && /(الاجمالي|الإجمالي|اجمالي|إجمالي)/.test(t) && !/صافي/.test(t)) { var v3 = numOf(t); if (isFinite(v3)) { out.total = v3; return; } }
       });
@@ -4578,7 +4578,13 @@
     return data;
   }
   try { window.__bkOcrTotals = ocrTotalsPdf; window.__bkParseTotals = bkParseTotalsText; window.__bkApplyOcrTotals = bkApplyOcrTotals; } catch (eIT0) {}
-  try { window.bkInvoiceSheetData = bkInvSheetData; window.bkInvoiceSheetXml = bkInvSheetXml; } catch (eI1) {}
+  try {
+    window.bkInvoiceSheetData = bkInvSheetData;
+    window.bkInvoiceSheetXml = bkInvSheetXml;
+    window.bkInvoiceState = function () { return NV; };
+    window.bkInvDateFromLines = invDateFromLines;
+    window.bkInvCodeFromLines = invCodeFromLines;
+  } catch (eI1) {}
   try { window.bkInvoiceExcelDownload = bkInvoiceExcelDownload; } catch (eI2) {}
   function applySnapshot(txt, pdfName) {
     var j = null;
