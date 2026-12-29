@@ -1878,7 +1878,8 @@ function bkHBarBind() {
         var BK_PAYMENTS = {};      /* اسم عمود الفاتورة → المبلغ المدفوع */
         var BK_INV_SUMMARY = {};   /* اسم العمود → { total, disc, net, paid } */
         var BK_SUMMARY_SHEET = 'ملخص الفواتير';   /* جدول الملخص (صف لكل فاتورة) */
-        var BK_TOTALS_SHEET = 'الإجماليات';        /* مصفوفة الأصناف × الفواتير (للطباعة) */
+        var BK_TOTALS_SHEET = 'الإجماليات';        /* اسم قديم لتاب/جدول الإجماليات — بنستعمله بس للتعرّف عليه وشيله */
+        var BK_SUMMARY_TABLE = 'ملخص_الفواتير';    /* اسم جدول الملخص جوه الملف (كان «الإجماليات») */
         var BK_NOTES = {};         /* اسم عمود الفاتورة → ملاحظات الفاتورة */
         var BK_CUR_INV = '';       /* اسم الفاتورة الحالية اللي بتتعمل دلوقتي */
 
@@ -2076,57 +2077,6 @@ function bkHBarBind() {
             zip.file('[Content_Types].xml', ct);
             return { path: path, wb: wb, rels: rels };
         }
-        /* تاب الإجماليات: مصفوفة أصناف × فواتير زي برومبت الفواتير */
-        async function bkApplyMatrixSheet(zip, o) {
-            var got = await bkEnsureSheet(zip, BK_TOTALS_SHEET);
-            if (!got) return;
-            var cols = o.invoiceCols || [];
-            function str(ref, val) { return '<c r="' + ref + '" t="inlineStr"><is><t>' + bkXmlEsc(val) + '</t></is></c>'; }
-            function numc(ref, val) { return '<c r="' + ref + '"><v>' + (Number(val) || 0) + '</v></c>'; }
-            function fml(ref, f) { return '<c r="' + ref + '"><f>' + bkXmlEsc(f) + '</f><v>0</v></c>'; }
-            function fmlv(ref, f, v) { var n = Number(v); if (!isFinite(n)) n = 0; return '<c r="' + ref + '"><f>' + bkXmlEsc(f) + '</f><v>' + n + '</v></c>'; }
-            var rows = '';
-            /* مفتاح الربط = كود الصنف، ولو الكود فاضي نرجع للاسم */
-            function itemKey(it) {
-                var code = String(it && it.code != null ? it.code : '').trim();
-                if (code) return code;
-                return String((it && it.name) || '').trim();
-            }
-            var head = '<row r="1">' + str('A1', 'كود الصنف') + str('B1', 'اسم الصنف') + str('C1', 'السعر') + cols.map(function (c, i) { return str(bkColLetter(i + 4) + '1', '_' + c.name); }).join('') + '</row>';
-            rows += head;
-            /* مفيش صف «المدفوع» هنا: المدفوع بيتسجل في «الحسابات» و«ملخص الفواتير» بس */
-            var items = o.items || [];
-            var r = 2;
-            items.forEach(function (it) {
-                rows += '<row r="' + r + '">' + str('A' + r, itemKey(it)) + str('B' + r, it.name || '') + numc('C' + r, it.price) + cols.map(function (c, i) {
-                    var q = (it.qty && it.qty[c.col]) || 0;
-                    return numc(bkColLetter(i + 4) + r, q);
-                }).join('') + '</row>';
-                r++;
-            });
-            var lastItem = r - 1;
-            var tot = r + 1;
-            var pctM = Number(o.discountPct); if (!isFinite(pctM) || pctM <= 0) pctM = 2;
-            rows += '<row r="' + tot + '">' + str('A' + tot, '') + str('B' + tot, 'إجمالي الفاتورة') + cols.map(function (c, i) {
-                var L = bkColLetter(i + 4);
-                var base = 0;
-                items.forEach(function (it) { base += ((it.qty && it.qty[c.col]) || 0) * (Number(it.price) || 0); });
-                var netv = Math.round((base * (1 - pctM / 100)) * 100) / 100;
-                var fz = (o.totalRefs && o.totalRefs[c.name]) || null;
-                if (fz && fz.ref) {
-                    /* الإجمالي من تاب الفاتورة نفسه — سعر الشراء الحالي مش بيدخل في فواتير قديمة */
-                    var fzv = (fz.value != null) ? (Math.round((Number(fz.value) || 0) * 100) / 100) : netv;
-                    return fmlv(L + tot, fz.ref, fzv);
-                }
-                return fmlv(L + tot, 'SUMPRODUCT(' + L + '2:' + L + lastItem + ',$C$2:$C$' + lastItem + ')', netv);
-            }).join('') + '</row>';
-            var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-                + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-                + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>'
-                + '<cols><col min="1" max="1" width="12" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="11" customWidth="1"/><col min="4" max="40" width="14" customWidth="1"/></cols>'
-                + '<sheetData>' + rows + '</sheetData></worksheet>';
-            zip.file(got.path, sheetXml);
-        }
         /* ===== تاب لكل فاتورة شراء جديدة (شكل الفاتورة) ===== */
         function bkSafeSheetName(n) {
             return String(n || '').replace(/[\[\]\*\?\/\\:]/g, ' ').trim().slice(0, 28);
@@ -2134,6 +2084,9 @@ function bkHBarBind() {
         async function bkApplyInvoiceSheet(zip, o) {
             var name = bkSafeSheetName(o.name);
             if (!name) return;
+            /* تاب الفاتورة بيتعمل مع أول صنف بيتحفظ فيه بس — مفيش تاب فاتورة فاضي */
+            var __anyQty = (o.items || []).some(function (x) { return x && Number(x.qty) > 0; });
+            if (!__anyQty) { try { console.warn('invoice tab skipped: no items with qty', name); } catch (eQ) {} return null; }
             var wbFile = zip.file('xl/workbook.xml'); if (!wbFile) return;
             var wb = await wbFile.async('string');
             var ctFile = zip.file('[Content_Types].xml'); if (!ctFile) return;
@@ -2498,7 +2451,7 @@ function bkHBarBind() {
                 if (idp > maxTableId) maxTableId = idp;
                 if (np > maxTableN) maxTableN = np;
                 var nmp = (txp.match(/<table\b[^>]*\bname="([^"]*)"/i) || [])[1] || '';
-                if (nmp === BK_TOTALS_SHEET && !tablePath) { tablePath = allTablePaths[tp]; tableId = idp; }
+                if ((nmp === BK_SUMMARY_TABLE || nmp === BK_TOTALS_SHEET) && !tablePath) { tablePath = allTablePaths[tp]; tableId = idp; }
             }
             if (!tablePath) { tablePath = 'xl/tables/table' + (maxTableN + 1) + '.xml'; tableId = maxTableId + 1; }
             var existing = wb.match(new RegExp('<sheet\\b[^>]*name="' + BK_SUMMARY_SHEET + '"[^>]*/>'));
@@ -2629,7 +2582,7 @@ function bkHBarBind() {
 
             var tcols = header.map(function (h, i) { return '<tableColumn id="' + (i + 1) + '" name="' + bkXmlEsc(h) + '"/>'; }).join('');
             var table2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="' + tableId + '" name="' + BK_TOTALS_SHEET + '" displayName="' + BK_TOTALS_SHEET + '" ref="A1:H' + last + '" headerRowCount="1" totalsRowShown="0">'
+                + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="' + tableId + '" name="' + BK_SUMMARY_TABLE + '" displayName="' + BK_SUMMARY_TABLE + '" ref="A1:H' + last + '" headerRowCount="1" totalsRowShown="0">'
                 + '<autoFilter ref="A1:H' + last + '"/><tableColumns count="8">' + tcols + '</tableColumns>'
                 + '<tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>';
 
@@ -2758,6 +2711,16 @@ function bkHBarBind() {
                 }
 
                 let zip = await JSZip.loadAsync(originalExcelData);
+                /* تاب «الإجماليات» اتشال من شكل الشيت — لو لسه موجود في نسخة الدرايف بنشيله مع الحفظ
+                   عشان مايرجعش تاني لأي مستخدم */
+                try {
+                    var __spmF = window.__bkSheetPathMap, __rspF = window.__bkRemoveSheetsByPrefix;
+                    if (__spmF && __rspF) {
+                        var __mapT = await __spmF(zip);
+                        var __goneT = await __rspF(zip, __mapT, 'الإجماليات');
+                        window.__bkTotalsSheetRemoved = __goneT || 0;
+                    }
+                } catch (eTot) { console.warn('remove totals sheet', eTot); }
                 let sheetPath = 'xl/worksheets/sheet1.xml';
                 let sheetFile = zip.file(sheetPath);
 
@@ -4118,6 +4081,11 @@ function bkHBarBind() {
                             if (__mC && __mC[1] && __mC[1].trim().length > 1) __clientH = __mC[1].trim().slice(0, 60);
                         }
                     } catch (eH) {}
+                    /* تاب الفاتورة بيتعمل مع أول صنف بيتحفظ فيه بس — لو مفيش أي كمية مفيش حفظ ولا تاب */
+                    var __anyQtySave = invItems.some(function (x) { return x && Number(x.qty) > 0; });
+                    if (!__anyQtySave) {
+                        return { ok: false, message: '⚠️ الفاتورة مفيهاش أي كمية — مفيش تاب فاتورة اتعمل ومفيش حاجة اتحفظت. راجع كميات السطور.' };
+                    }
                     var invRes = await bkApplyInvoiceSheet(zip, {
                         name: newColumnName,
                         items: invItems,
@@ -4152,32 +4120,8 @@ function bkHBarBind() {
                 /* لو الملف مفيهوش جدول إكسل أصلاً، مفيش tablePath نكتب فيه */
                 if (tablePath) zip.file(tablePath, updatedTableXml);
 
-                /* تاب الإجماليات (مصفوفة) الأول، بعده الملخص، بعدهم تاب الفاتورة */
-                try {
-                    /* كميات كل صنف في كل عمود فاتورة — من صفوف الشيت الأساسي نفسه */
-                    var colQty = {};
-                    invoiceCols.forEach(function (icc) {
-                        var arr = [];
-                        for (var rr = dataRowStart; rr <= dataRowEnd; rr++) {
-                            var mm = updatedSheetXml.match(new RegExp('<c r="' + icc.col + rr + '"[^>]*>(?:<f>[\\s\\S]*?</f>)?<v>([^<]*)</v>'));
-                            var v = mm ? parseFloat(mm[1]) : 0;
-                            arr.push(isFinite(v) ? v : 0);
-                        }
-                        colQty[icc.col] = arr;
-                    });
-                    var matrixItems = [];
-                    (globalExcelData || []).forEach(function (it, idx) {
-                        if (!it) return;
-                        if (bkIsNotGradeValue(it.grade2)) return;   /* صف الإجمالي مش صنف */
-                        var qm = {};
-                        invoiceCols.forEach(function (icc) {
-                            qm[icc.col] = (colQty[icc.col] && colQty[icc.col][idx]) || 0;
-                        });
-                        matrixItems.push({ name: it.rawName || it.title || '', code: String(it.itemCode == null ? '' : it.itemCode).trim(), price: Number(it.purchasePrice) || 0, qty: qm });
-                    });
-                    await bkApplyMatrixSheet(zip, { invoiceCols: invoiceCols, items: matrixItems, discountPct: pctVal, totalRefs: invTotalRefs });
-                } catch (eMx) { console.warn('matrix', eMx); }
-
+                /* شكل الشيت اللي المستخدم أقره: الورقة1 + تاب لكل فاتورة + ملخص الفواتير + الحسابات.
+                   تاب «الإجماليات» (مصفوفة الأصناف × الفواتير) اتشال خالص ومش بيتولّد تاني مع أي حفظ. */
                 /* تاب الملخص: نقرا المدفوعات من الملف أول مرة بس، بعدها الذاكرة هي الأصل */
                 if (!Object.keys(BK_PAYMENTS).length) await bkReadTotalsSheet(zip);
                 await bkApplyTotalsSheet(zip, {
@@ -7891,7 +7835,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=159';
+    sc.src = 'BookClac-invoice.js?v=160';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -9265,7 +9209,7 @@ mktbPaintBadge();
         var zip = await JSZip.loadAsync(buf);
         var map = await sheetPathMap(zip);
         var shared = await sharedStringsOf(zip);
-        var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات', 'الإجماليات'];
+        var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات'];
         for (var i = 0; i < targets.length; i++) {
           var nm = targets[i], pth = map[nm];
           if (!pth) continue;
