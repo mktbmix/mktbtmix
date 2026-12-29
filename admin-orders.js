@@ -4,7 +4,7 @@
    - الزرار مش بيظهر غير على جهاز فيه مفتاح الأدمن.
    - أول مرة: افتح أي صفحة بـ ?admin=1 (أو اضغط مطوّل على زرار الرئيسية)
      واكتب مفتاح الأدمن — بيتخزن على الجهاز وبعدها الزرار يظهر في كل الصفحات.
-   - الطلبات بتتقرأ من orders.json على الدرايف (فولدر «الطلبات»، ولو مش موجود بيجرّب «الفواتير»).
+   - الطلبات بتتقرأ من orders.json على الدرايف: بيدوّر عليه في «الفواتير» و«الطلبات» و«بيانات البرنامج» وبعدها بـlistFiles، فالملف بيتقرا من أي فولدر هو فيه.
    ============================================================ */
 (function () {
   'use strict';
@@ -137,7 +137,7 @@
       '<button class="ao-hbtn" type="button" id="ao-refresh">تحديث</button>' +
       '<button class="ao-hbtn" type="button" id="ao-lock" title="قفل الزرار على الجهاز">قفل</button>' +
       '</div>' +
-      '<div class="ao-note" id="ao-note">بتتقرأ من orders.json — بتتظبط كل جمعة ٧ الصبح.</div>' +
+      '<div class="ao-note" id="ao-note">بتتقرأ من orders.json على الدرايف.</div>' +
       '<div id="ao-list"></div>';
     document.body.appendChild(panel);
     listBox = document.getElementById('ao-list');
@@ -244,34 +244,64 @@
   /* ===== الطلبات على الدرايف (مفيش قراءة من جيت هب) ===== */
   var DRIVE_URL_K = 'bkDriveUrl', DRIVE_KEY_K = 'bkDriveKey';
   function drvReady() { return !!(ls(DRIVE_URL_K) && ls(DRIVE_KEY_K)); }
-  function drvPost(op, params) {
+  function drvPost(op, params, timeoutMs) {
     return new Promise(function (res) {
       var u = ls(DRIVE_URL_K), k = ls(DRIVE_KEY_K);
       if (!u || !k) { res({ ok: false, error: 'الدرايف مش متصل' }); return; }
+      var done = false;
+      var fin = function (o) { if (done) return; done = true; res(o || { ok: false, error: 'رد فاضي' }); };
+      var t = setTimeout(function () { fin({ ok: false, error: 'السكريبت ماردّش في وقته (' + op + ')' }); }, timeoutMs || 12000);
       var body = new URLSearchParams();
       body.set('key', k); body.set('op', op);
       for (var key in (params || {})) body.set(key, params[key]);
       fetch(u, { method: 'POST', body: body })
         .then(function (r) { return r.text(); })
-        .then(function (t) { var o; try { o = JSON.parse(t); } catch (e) { o = { ok: false, error: 'رد غير مفهوم' }; } res(o); })
-        .catch(function () { res({ ok: false, error: 'مش قادر أوصل للدرايف' }); });
+        .then(function (tx) {
+          var o; try { o = JSON.parse(tx); } catch (e) { o = { ok: false, error: 'رد غير مفهوم: ' + String(tx).slice(0, 60) }; }
+          clearTimeout(t); fin(o);
+        })
+        .catch(function (e) { clearTimeout(t); fin({ ok: false, error: 'مش قادر أوصل للسكريبت: ' + String((e && e.message) || e).slice(0, 60) }); });
     });
   }
-  /* بنجرّب فولدر «الطلبات» الأول، وبعده «الفواتير»، وبعده بدون فولدر */
-  function drvGetOrders() {
-    var folders = ['الطلبات', 'الفواتير', ''];
+  /* بنجرّب كل الفولدرات المعروفة، وبعدها listFiles كخطة تانية — الملف بيتقرا من أي فولدر هو فيه */
+  var ORD_FOLDERS = ['الفواتير', 'الطلبات', 'بيانات البرنامج', ''];
+  var lastTried = [], lastErr = '';
+  function drvFindFile(name) {
+    lastTried = []; lastErr = '';
+    function tryGet(folder) {
+      var pr = folder ? { folder: folder, name: name } : { name: name };
+      lastTried.push('getFile ' + (folder || '(بدون فولدر)'));
+      return drvPost('getFile', pr).then(function (r) {
+        if (r && r.ok && r.b64) return { ok: true, b64: r.b64, where: folder || '(بدون فولدر)' };
+        if (r && r.error && r.error !== 'not found') lastErr = String(r.error);
+        return null;
+      }, function () { return null; });
+    }
+    function listStep(dirs, i) {
+      if (i >= dirs.length) return Promise.resolve({ ok: false, missing: true, tried: lastTried.slice(), error: lastErr });
+      var d = dirs[i];
+      lastTried.push('listFiles ' + (d || '(بدون فولدر)'));
+      var pr = d ? { folder: d } : {};
+      return drvPost('listFiles', pr).then(function (r) {
+        if (r && r.error && r.error !== 'not found') lastErr = String(r.error);
+        var items = (r && (r.items || r.files)) || [];
+        for (var k = 0; k < items.length; k++) {
+          if (String(items[k].name || '') === name) {
+            return tryGet(d).then(function (g) { return g || listStep(dirs, i + 1); });
+          }
+        }
+        return listStep(dirs, i + 1);
+      }, function () { return listStep(dirs, i + 1); });
+    }
     var i = 0;
     function next() {
-      if (i >= folders.length) return Promise.resolve({ ok: false, missing: true });
-      var f = folders[i++];
-      var pr = f ? { folder: f, name: 'orders.json' } : { name: 'orders.json' };
-      return drvPost('getFile', pr).then(function (r) {
-        if (r && r.ok && r.b64) return { ok: true, b64: r.b64, folder: f };
-        return next();
-      });
+      if (i >= ORD_FOLDERS.length) return listStep(ORD_FOLDERS, 0);
+      var f = ORD_FOLDERS[i++];
+      return tryGet(f).then(function (g) { return g || next(); });
     }
     return next();
   }
+  function drvGetOrders() { return drvFindFile('orders.json'); }
   function b64Text(b64) {
     try { var raw = atob(String(b64 || '')); try { return decodeURIComponent(escape(raw)); } catch (e) { return raw; } } catch (e) { return ''; }
   }
@@ -338,14 +368,23 @@
       var moved = '';
       try { moved = ls('bkOrdersMoved') || ''; } catch (e) {}
       if (moved) {
-        driveMsg('مفيش ملف طلبات على الدرايف.<br><button class="ao-a" type="button" id="ao-retry" style="margin-top:8px">جرّب تاني</button>');
+        busy = false;
+        if (g && g.error) {
+          driveMsg('مش قادر أقرأ الطلبات من الدرايف.<br>السبب: <b>' + esc(String(g.error).slice(0, 120)) + '</b><br>' +
+            '<span style="font-size:10.5px;color:#64748b">العمليات اللي اتجربت: ' + esc(String((g.tried || []).join(' · ')).slice(0, 220)) + '</span><br>' +
+            '<button class="ao-a" type="button" id="ao-retry" style="margin-top:8px">جرّب تاني</button>');
+        } else {
+          driveMsg('مفيش ملف طلبات على الدرايف لسه.<br>أول حفظ للطلبات هيعمله تلقائي.<br><button class="ao-a" type="button" id="ao-retry" style="margin-top:8px">جرّب تاني</button>');
+        }
         var r0 = document.getElementById('ao-retry');
         if (r0) r0.addEventListener('click', function () { load(true); });
         return;
       }
       driveMsg('بنقل الطلبات للدرايف أول مرة…');
-      fetch(ORDERS_URL + '?t=' + Date.now(), { cache: 'no-store' })
-        .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      var ctl = null, toId = null;
+      try { ctl = new AbortController(); toId = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 10000); } catch (e0) {}
+      fetch(ORDERS_URL + '?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { if (toId) clearTimeout(toId); if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
         .then(function (d) { return drvWriteOrders(d || { orders: [] }); })
         .then(function (w) {
           if (!w || !w.ok) throw new Error((w && (w.error || w.message)) || 'فشل النقل');
@@ -353,7 +392,9 @@
           load(true);
         })
         .catch(function (e) {
-          driveMsg('مش قادر أنقل الطلبات للدرايف: ' + esc(String((e && e.message) || e)) +
+          if (toId) clearTimeout(toId);
+          var em = String((e && (e.name === 'AbortError' ? 'جيت هب ماردّش في 10 ثواني' : e.message)) || e);
+          driveMsg('مش قادر أنقل الطلبات للدرايف: ' + esc(em) +
             '<br><button class="ao-a" type="button" id="ao-retry2" style="margin-top:8px">جرّب تاني</button>');
           var r2 = document.getElementById('ao-retry2');
           if (r2) r2.addEventListener('click', function () { load(true); });
