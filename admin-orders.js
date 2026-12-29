@@ -275,8 +275,43 @@
   function b64Text(b64) {
     try { var raw = atob(String(b64 || '')); try { return decodeURIComponent(escape(raw)); } catch (e) { return raw; } } catch (e) { return ''; }
   }
+  /* ===== نسخة orders.json على جيت هب — بتتحدث مع كل حفظ (الأساس على الدرايف) ===== */
+  function ghTok() { return ls('offersGhToken') || ls(KEY_LS); }
+  function ghWriteOrders(obj) {
+    var t = ghTok();
+    if (!t) return Promise.resolve({ ok: false, message: 'مفيش توكن جيت هب على الجهاز' });
+    var api = 'https://api.github.com/repos/mktbmix/mktbtmix/contents/orders.json';
+    var h = { 'Authorization': 'Bearer ' + t, 'Accept': 'application/vnd.github+json' };
+    function b64(txt) { try { return btoa(unescape(encodeURIComponent(txt))); } catch (e) { return ''; } }
+    return fetch(api, { headers: h, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cur) {
+        var body = {
+          message: 'تحديث الطلبات — نسخة جيت هب (الأساس على الدرايف)',
+          content: b64(JSON.stringify(obj || { orders: [] }, null, 2) + '\n')
+        };
+        if (cur && cur.sha) body.sha = cur.sha;
+        return fetch(api, {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + t, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      })
+      .then(function (r) { return r.ok ? { ok: true } : { ok: false, message: 'HTTP ' + r.status }; })
+      .catch(function (e) { return { ok: false, message: String((e && e.message) || e) }; });
+  }
   function drvWriteOrders(obj) {
-    return drvPost('writeRows', { name: 'orders.json', json: JSON.stringify(obj) });
+    return drvPost('writeRows', { name: 'orders.json', json: JSON.stringify(obj) }).then(function (w) {
+      if (w && w.ok) {
+        try {
+          ghWriteOrders(obj).then(function (g) {
+            if (g && g.ok) { try { lsset('bkOrdersGhSync', String(Date.now())); } catch (e1) {} }
+            else { try { lsset('bkOrdersGhErr', String((g && g.message) || 'فشل')); } catch (e2) {} }
+          });
+        } catch (e3) {}
+      }
+      return w;
+    });
   }
   function driveMsg(html) {
     listBox.innerHTML = '<div class="ao-empty">' + html + '</div>';
