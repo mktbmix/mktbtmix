@@ -2763,7 +2763,9 @@ function bkHBarBind() {
                 /* حذف سطور بالكود (طلب المستخدم): بيتنفّذ قبل أي معالجة، والسطور اللي تحته بتزحف لفوق */
                 (function () {
                     let codes = (window.__bkPendingDeleteCodes || []).slice();
-                    let delNames = (window.__bkPendingDeleteNames || []).slice();
+                    /* أسماء مطلوب حذفها نهائيًا من الشيت (بتتطبّق مع كل حفظ عشان تثبت في نسخة الدرايف) */
+                    let BK_ALWAYS_DELETE = ['إمتحان دراسات ⬅️ بدون خصم'];
+                    let delNames = (window.__bkPendingDeleteNames || []).slice().concat(BK_ALWAYS_DELETE);
                     if (!codes.length && !delNames.length) return;
                     let wanted = {}, wantedNames = {}, removed = [];
                     codes.forEach(function (c) { let k = String(c == null ? '' : c).trim(); if (k) wanted[k] = true; });
@@ -7819,7 +7821,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=152';
+    sc.src = 'BookClac-invoice.js?v=153';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
