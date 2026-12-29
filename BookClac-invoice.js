@@ -5406,6 +5406,7 @@
         '</div>' +
         '<div style="display:flex;gap:7px;margin-top:9px">' +
         '<button type="button" id="bkUpGo" style="flex:1;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">ارفع</button>' +
+        '<button type="button" id="bkUpWait" style="flex:1;border:0;border-radius:12px;background:#0ea5e9;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:11px">📤 ارفع وأنا أقرأها</button>' +
         '<button type="button" id="bkUpCfg" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:12px;padding:11px 10px">⚙️ إعداد</button>' +
         '<button type="button" id="bkUpX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إغلاق</button></div>' +
         '<div id="bkUpCfgBox" style="display:none;margin-top:9px;border-top:1px dashed #cbd5e1;padding-top:8px">' +
@@ -5432,7 +5433,9 @@
           document.getElementById('bkUpStatus').innerHTML = '✅ اتحفظ الإعداد — المستودع: <b>' + bkInboxRepo() + '</b>';
         } catch (e) {}
       };
-      document.getElementById('bkUpGo').onclick = doUpload;
+      document.getElementById('bkUpGo').onclick = function () { window.__bkWaitForRows = false; doUpload(); };
+      var __waitBtn = document.getElementById('bkUpWait');
+      if (__waitBtn) __waitBtn.onclick = function () { window.__bkWaitForRows = true; doUpload(); };
       var pm = document.getElementById('bkUpPromptMore');
       if (pm) pm.onclick = function () {
         var pv = document.getElementById('bkUpPromptPrev');
@@ -5648,6 +5651,11 @@
         });
       }).then(function (ur) {
         window.__bkUploadResult = ur;
+        /* مسار «ارفع وأنا أقراها»: نتابع ملف السطور كل 10 ثواني لحد دقيقتين */
+        if (ur && ur.ok && window.__bkWaitForRows) {
+          try { afterUploadNew(ur.name || name); } catch (eW) {}
+          try { startPoll(ur.name || name); } catch (eP2) {}
+        }
       }, function (eU) { window.__bkUploadResult = { ok: false, message: String((eU && eU.message) || eU) }; });
     } catch (eUp) { window.__bkUploadResult = { ok: false, message: String((eUp && eUp.message) || eUp) }; }
   }
@@ -5661,41 +5669,44 @@
     try { localStorage.setItem('bkLastInvFile', String(name || '')); } catch (e0) {}
     if (BK_POLL.iv) clearInterval(BK_POLL.iv);
     BK_POLL = { iv: null, name: name, t0: Date.now(), n: 0 };
+    var MAX_TICKS = (window.__bkPollMaxTicks || 12);   /* 12 × 10 ثواني = دقيقتين */
     var tick = function () {
       BK_POLL.n++;
-      var mins = Math.floor((Date.now() - BK_POLL.t0) / 60000);
       bkGhGet('invoices/' + name + '.rows.json').then(function (r) {
         if (r.ok) {
           clearInterval(BK_POLL.iv); BK_POLL.iv = null;
           if (BK_POLL.vis) { document.removeEventListener('visibilitychange', BK_POLL.vis); window.removeEventListener('focus', BK_POLL.vis); BK_POLL.vis = null; }
-          bkUpStatus('✅ تم — وصلت السطور');
-          bkUpProg(100, 'تم');
-          /* نقفل نافذة الرفع فورًا عشان نافذة السطور تبان */
+          bkUpStatus('✅ السطور وصلت — راجعها');
+          bkUpProg(100, 'وصلت');
           var uo2 = document.getElementById('bkUpOv'); if (uo2) uo2.style.display = 'none';
           setTimeout(function () { bkUpProg(null); }, 900);
           var _po = document.getElementById('bkPhOv'); if (_po) _po.remove();
           applyRowsJson(r.text, name);
+          try { bkToast('✅ السطور وصلت — راجعها قبل الحفظ', 'ok', 12000); } catch (eT) {}
           return;
         }
         if (r.missing) {
-          bkUpStatus('📄 جاري قراءة الفاتورة…');
-          bkUpProg(60 + Math.min(25, Math.floor(mins / 2)), 'بستنى القراءة');
-          /* بعد دقيقتين: منسيبش الشاشة واقفة على 60% من غير مخرج — نعرض زرار القراءة على التليفون */
-          if (mins >= 2 && !document.getElementById('bkPollLocal')) {
-            bkUpStatus('📄 الفاتورة اترفعت. القراءة لسه ما وصلتش — تقدر تقراها على تليفونك دلوقتي من غير انتظار:' +
-              '<br><button type="button" id="bkPollLocal" style="margin-top:8px;border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13.5px;padding:11px 14px">اقراها هنا على تليفونك</button>');
-            var bl = document.getElementById('bkPollLocal');
-            if (bl) bl.onclick = function () { try { openReader(); } catch (eR) {} };
+          var left = Math.max(0, MAX_TICKS - BK_POLL.n);
+          bkUpStatus('📄 بستنى قراءة الفاتورة… (فاضل ' + Math.round(left * 10) + ' ثانية)');
+          bkUpProg(40 + Math.min(50, BK_POLL.n * 4), 'بستنى القراءة');
+          if (BK_POLL.n >= MAX_TICKS) {
+            clearInterval(BK_POLL.iv); BK_POLL.iv = null;
+            bkUpProg(null);
+            bkUpStatus('⏳ القراءة لسه شغالة — تقدر تسيبها وتفتحها بعدين من «آخر فاتورة».'
+              + '<br><button type="button" id="bkPollAgain" style="margin-top:8px;border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13.5px;padding:11px 14px">🔄 دور تاني</button>'
+              + '<button type="button" id="bkPollLocal2" style="margin:8px 6px 0 0;border:1.5px solid #0f766e;border-radius:11px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:13.5px;padding:11px 14px">📋 الصق السطور دلوقتي</button>');
+            var ag = document.getElementById('bkPollAgain');
+            if (ag) ag.onclick = function () { startPoll(name); };
+            var lp = document.getElementById('bkPollLocal2');
+            if (lp) lp.onclick = function () { var uo3 = document.getElementById('bkUpOv'); if (uo3) uo3.style.display = 'none'; try { openPaste(); } catch (eP) {} };
           }
-          if (mins > 60) { clearInterval(BK_POLL.iv); BK_POLL.iv = null; bkUpStatus('⏱️ عدّت ساعة ومفيش قراءة — ارفع تاني أو استخدم اللصق.'); bkUpProg(null); }
           return;
         }
-        bkUpStatus('⚠️ مش عارف أقرا النتيجة: ' + esc(r.message || '') + ' (' + mins + ' د)');
+        bkUpStatus('⚠️ مش عارف أقرا النتيجة: ' + esc(r.message || ''));
       });
     };
     tick();
-    BK_POLL.iv = setInterval(tick, 15000);
-    /* الموبايل بيوقف المؤقتات في الخلفية — نفحص فورًا أول ما يرجع للصفحة */
+    BK_POLL.iv = setInterval(tick, 10000);
     if (!BK_POLL.vis) {
       BK_POLL.vis = function () {
         if (document.hidden || !BK_POLL.iv) return;
@@ -6042,7 +6053,7 @@
     function openFromQuery() {
       var q = '';
       try { q = String(location.search || ''); } catch (e) { return; }
-      var want = /[?&]cam=1/.test(q) ? 'cam' : (/[?&]pdf=1/.test(q) ? 'pdf' : (/[?&]paste=1/.test(q) ? 'paste' : ''));
+      var want = /[?&]cam=1/.test(q) ? 'cam' : (/[?&]pdf=1/.test(q) ? 'pdf' : (/[?&]paste=1/.test(q) ? 'paste' : (/[?&]upload=1/.test(q) ? 'upload' : '')));
       if (!want) return;
       var tries = 0;
       var tick = function () {
@@ -6051,7 +6062,16 @@
         if (!ready && tries < 40) { setTimeout(tick, 500); return; }
         try {
           if (want === 'cam') { if (window.__bkNewInvoice && window.__bkNewInvoice.cam) window.__bkNewInvoice.cam(); else pickPhotos(false); }
-          else if (want === 'pdf') { openUpload(true); }
+          else if (want === 'pdf') { window.__bkWaitForRows = false; openUpload(true); }
+          else if (want === 'upload') {
+            window.__bkWaitForRows = true;
+            openUpload(true);
+            try {
+              bkUpStatus('📤 اختار الفاتورة واضغط «ارفع وأنا أقرأها» — هرفعها وأتابع القراءة لحد دقيقتين.');
+              var wb2 = document.getElementById('bkUpWait');
+              if (wb2) wb2.style.boxShadow = '0 0 0 3px #bae6fd';
+            } catch (eUW) {}
+          }
           else { openPaste(); }
         } catch (e) { try { bkToast('مش قادر أفتح المسار: ' + ((e && e.message) || ''), 'warn', 9000); } catch (e2) {} }
         try {
