@@ -4,11 +4,12 @@
    - الزرار مش بيظهر غير على جهاز فيه مفتاح الأدمن.
    - أول مرة: افتح أي صفحة بـ ?admin=1 (أو اضغط مطوّل على زرار الرئيسية)
      واكتب مفتاح الأدمن — بيتخزن على الجهاز وبعدها الزرار يظهر في كل الصفحات.
-   - الطلبات بتتقرأ من orders.json في الريبو.
+   - الطلبات بتتقرأ من orders.json على الدرايف (فولدر «الطلبات»، ولو مش موجود بيجرّب «الفواتير»).
    ============================================================ */
 (function () {
   'use strict';
 
+  /* مصدر جيت هب بيُستخدم مرة واحدة بس: زرار «انقل الطلبات الحالية للدرايف» */
   var ORDERS_URL = 'https://raw.githubusercontent.com/mktbmix/mktbtmix/main/orders.json';
   var PROMPTS_URL = 'https://raw.githubusercontent.com/mktbmix/mktbtmix/main/prompts.json';
   var KEY_LS = 'mktbOrdersKey';
@@ -240,25 +241,92 @@
 
   function showButton() { if (btn) btn.style.display = ''; }
 
+  /* ===== الطلبات على الدرايف (مفيش قراءة من جيت هب) ===== */
+  var DRIVE_URL_K = 'bkDriveUrl', DRIVE_KEY_K = 'bkDriveKey';
+  function drvReady() { return !!(ls(DRIVE_URL_K) && ls(DRIVE_KEY_K)); }
+  function drvPost(op, params) {
+    return new Promise(function (res) {
+      var u = ls(DRIVE_URL_K), k = ls(DRIVE_KEY_K);
+      if (!u || !k) { res({ ok: false, error: 'الدرايف مش متصل' }); return; }
+      var body = new URLSearchParams();
+      body.set('key', k); body.set('op', op);
+      for (var key in (params || {})) body.set(key, params[key]);
+      fetch(u, { method: 'POST', body: body })
+        .then(function (r) { return r.text(); })
+        .then(function (t) { var o; try { o = JSON.parse(t); } catch (e) { o = { ok: false, error: 'رد غير مفهوم' }; } res(o); })
+        .catch(function () { res({ ok: false, error: 'مش قادر أوصل للدرايف' }); });
+    });
+  }
+  /* بنجرّب فولدر «الطلبات» الأول، وبعده «الفواتير»، وبعده بدون فولدر */
+  function drvGetOrders() {
+    var folders = ['الطلبات', 'الفواتير', ''];
+    var i = 0;
+    function next() {
+      if (i >= folders.length) return Promise.resolve({ ok: false, missing: true });
+      var f = folders[i++];
+      var pr = f ? { folder: f, name: 'orders.json' } : { name: 'orders.json' };
+      return drvPost('getFile', pr).then(function (r) {
+        if (r && r.ok && r.b64) return { ok: true, b64: r.b64, folder: f };
+        return next();
+      });
+    }
+    return next();
+  }
+  function b64Text(b64) {
+    try { var raw = atob(String(b64 || '')); try { return decodeURIComponent(escape(raw)); } catch (e) { return raw; } } catch (e) { return ''; }
+  }
+  function drvWriteOrders(obj) {
+    return drvPost('writeRows', { name: 'orders.json', json: JSON.stringify(obj) });
+  }
+  function driveMsg(html) {
+    listBox.innerHTML = '<div class="ao-empty">' + html + '</div>';
+  }
   function load(force) {
     if (busy) return;
     busy = true;
     listBox.innerHTML = '<div class="ao-empty">بيحمّل…</div>';
-    var url = ORDERS_URL + '?t=' + Date.now();
-    fetch(url, { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-      .then(function (d) {
+    if (!drvReady()) {
+      busy = false;
+      driveMsg('الطلبات بقت على الدرايف.<br>سجّل اتصال الدرايف مرة واحدة من صفحة الكتب: زر «🔑 المفاتيح» ← «☁️ اتصال الدرايف».');
+      return;
+    }
+    drvGetOrders().then(function (g) {
+      if (g.ok) {
+        var d = null;
+        try { d = JSON.parse(b64Text(g.b64)); } catch (e) { d = null; }
         orders = (d && d.orders) ? d.orders : [];
         render(d && d.updated ? d.updated : '');
         busy = false;
-      })
-      .catch(function (e) {
-        busy = false;
-        listBox.innerHTML = '<div class="ao-empty">مش قادر يقرأ الطلبات دلوقتي.<br>' +
-          '<button class="ao-a" type="button" id="ao-retry" style="margin-top:8px">جرّب تاني</button></div>';
-        var r = document.getElementById('ao-retry');
-        if (r) r.addEventListener('click', function () { load(true); });
+        return;
+      }
+      /* مفيش ملف طلبات على الدرايف — نعرض نقل نسخة من جيت هب مرة واحدة */
+      busy = false;
+      driveMsg('مفيش ملف طلبات على الدرايف لسه.<br>' +
+        '<button class="ao-a" type="button" id="ao-migrate" style="margin-top:8px">📤 انقل الطلبات الحالية للدرايف</button>');
+      var mb = document.getElementById('ao-migrate');
+      if (mb) mb.addEventListener('click', function () {
+        mb.disabled = true; mb.textContent = 'بنقل…';
+        fetch(ORDERS_URL + '?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+          .then(function (d) { return drvWriteOrders(d || { orders: [] }); })
+          .then(function (w) {
+            if (!w || !w.ok) throw new Error((w && (w.error || w.message)) || 'فشل النقل');
+            load(true);
+          })
+          .catch(function (e) {
+            driveMsg('مش قادر أنقل الطلبات للدرايف: ' + esc(String((e && e.message) || e)) +
+              '<br><button class="ao-a" type="button" id="ao-retry2" style="margin-top:8px">جرّب تاني</button>');
+            var r2 = document.getElementById('ao-retry2');
+            if (r2) r2.addEventListener('click', function () { load(true); });
+          });
       });
+    }, function (e) {
+      busy = false;
+      driveMsg('مش قادر يقرأ الطلبات من الدرايف دلوقتي.<br>' +
+        '<button class="ao-a" type="button" id="ao-retry" style="margin-top:8px">جرّب تاني</button>');
+      var r = document.getElementById('ao-retry');
+      if (r) r.addEventListener('click', function () { load(true); });
+    });
   }
 
   function render(updated) {
