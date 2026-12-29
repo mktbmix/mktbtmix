@@ -3854,6 +3854,34 @@ function bkHBarBind() {
                     window.__bkGradeWritten = wroteG;
                 })();
 
+                /* تصحيحات معلّقة على صفوف معيّنة بالكود — بتتطبّق مع كل حفظ (idempotent)
+                   عشان تثبت في نسخة الدرايف اللي الصفحة بتحفظها */
+                (function () {
+                    var fixes = [
+                        { code: '4800329', subject: 'بلس', publisher: 'معاصر' }
+                    ];
+                    var cA = bkCol('كود الصنف', 'A'), cE = bkCol('دار نشر', 'E'), cF = bkCol('مادة', 'F');
+                    if (!cA) return;
+                    fixes.forEach(function (fx) {
+                        var reF = /<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/gi, mF;
+                        while ((mF = reF.exec(updatedSheetXml)) !== null) {
+                            var rr = mF[1];
+                            var codeTxt = String(getCellXmlExact(mF[0], cA + rr) || '').replace(/<[^>]*>/g, '').trim();
+                            if (codeTxt !== fx.code) continue;
+                            var rowXml = mF[0];
+                            [[cE, fx.publisher], [cF, fx.subject]].forEach(function (pair) {
+                                if (!pair[0] || !pair[1]) return;
+                                var oldC = getCellXmlExact(rowXml, pair[0] + rr);
+                                var st = oldC ? ((oldC.match(/\ss="[^"]*"/) || [''])[0]) : '';
+                                var cell = '<c r="' + pair[0] + rr + '"' + st + ' t="inlineStr"><is><t>' + escapeXml(pair[1]) + '</t></is></c>';
+                                rowXml = oldC ? rowXml.replace(oldC, cell) : rowXml.replace('</row>', cell + '</row>');
+                            });
+                            updatedSheetXml = updatedSheetXml.replace(mF[0], rowXml);
+                            break;
+                        }
+                    });
+                })();
+
                 /* تنضيف عمود «الربطة»: أسماء أصناف محشورة بفواصل = مش ربطة → الخلية تتفضّى */
                 (function () {
                     let tieCol = bkCol('الربطة', '');
@@ -7739,7 +7767,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=150';
+    sc.src = 'BookClac-invoice.js?v=151';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
