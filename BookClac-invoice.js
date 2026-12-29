@@ -881,10 +881,20 @@
           }
         }
       } catch (eCov) {}
-      var tag = !it ? '<span class="bkNiTag new">صنف جديد</span>'
-        : (it.rawName && nvNorm(it.rawName) !== nvNorm(r.name)
-          ? '<span class="bkNiTag upd">موجود — الاسم هيتحدّث</span>'
-          : '<span class="bkNiTag same">موجود — نفس الاسم</span>');
+      /* حالة الكارت — لازم تبان دايماً، ومفيش حالة فاضية */
+      var __codeNow = String(r.code || '').trim();
+      var __itNow = it; try { __itNow = findItem(r); } catch (eNow) { __itNow = it; }
+      var __nmNow = __itNow ? String(__itNow.rawName || __itNow.title || '') : '';
+      var tag;
+      if (!__codeNow) {
+        tag = __itNow
+          ? '<span class="bkNiTag same" title="السطر بلا كود — اربطه بصنف مسجل">🔗 مرتبط بالاسم — ' + esc(__nmNow.slice(0, 26)) + '</span>'
+          : '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">🔍 اربط صنف مسجل</span>';
+      } else if (!__itNow) {
+        tag = '<span class="bkNiTag new" style="color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7">➕ هيتضاف كصنف جديد</span>';
+      } else {
+        tag = '<span class="bkNiTag same" style="color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7">✅ مرتبط بصنف موجود — كود ' + esc(__codeNow) + ' / ' + esc(__nmNow.slice(0, 24)) + '</span>';
+      }
       var oldLine = (it && it.rawName && nvNorm(it.rawName) !== nvNorm(r.name))
         ? '<div class="bkNiOld">كان في الأكسيل: <s>' + esc(it.rawName) + '</s></div>' : '';
       return '<div class="bkNiRow" data-i="' + idx + '">' +
@@ -894,9 +904,7 @@
         '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
         '</div>' +
         oldLine + '<div class="bkNiNameWrap" style="display:flex;align-items:center;gap:3px;min-width:0"><input class="bkNiName" data-k="name" title="اضغط على الاسم لتعديله" value="' + esc(bkClean(r.name)) + '"><span class="bkNiNamePen" title="الاسم قابل للتعديل — اضغط عليه">✏️</span>' +
-        (itChk ? '' : (String(r.code || '').trim()
-          ? '<span class="bkNiNoMatch" style="color:#065f46;background:#ecfdf5;border-color:#6ee7b7" title="الكود مش في الشيت — هيتضاف كصنف جديد وقت الحفظ">➕ هيتضاف كصنف جديد</span>'
-          : '<span class="bkNiNoMatch" title="مش موجود في الشيت — هيتساب فاضي بس داخل في الإجمالي">⚠ مش في الشيت</span>')) + '</div>' +
+        '</div>' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'الناشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف', r.gradeName, grs, idx) + '</div>' +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
