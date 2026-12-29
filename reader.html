@@ -98,6 +98,7 @@
       '<div class="btns" style="display:flex;flex-direction:column;gap:9px;margin-top:6px">' +
         '<button class="b1" id="bkMobCam" style="min-height:52px;font-size:15px">📷 صوّر/اختار صورة الفاتورة</button>' +
         '<button class="b1" id="bkMobPdf" style="min-height:52px;font-size:15px">📄 ملف PDF — اقراه على جهازك</button>' +
+        '<button class="b1" id="bkMobUpload" style="min-height:52px;font-size:15px;background:#0ea5e9;border-color:#0284c7">📤 ارفع وأنا أقرأها</button>' +
         '<button class="b2" id="bkMobPaste" style="min-height:52px;font-size:15px">📋 الصق سطور الفاتورة (الأسرع والأدق)</button>' +
       '</div>' +
       '<div class="note" style="margin-top:10px">الصورة/الـPDF بيتقراوا على تليفونك من غير ما ترفع حاجة، والسطور بتنزل في الكروت على طول.</div>' +
@@ -109,6 +110,7 @@
     var bc = document.getElementById('bkMobCam'); if (bc) bc.onclick = function () { go('BookClac.html?cam=1'); };
     var bp = document.getElementById('bkMobPdf'); if (bp) bp.onclick = function () { go('BookClac.html?pdf=1'); };
     var bs = document.getElementById('bkMobPaste'); if (bs) bs.onclick = function () { go('BookClac.html?paste=1'); };
+    var bu = document.getElementById('bkMobUpload'); if (bu) bu.onclick = function () { go('BookClac.html?upload=1'); };
     var b = document.getElementById('bkBack');
     if (b) b.onclick = function(){
       try { if (window.parent && window.parent !== window) { window.parent.postMessage({ bk: 'close' }, '*'); return; } } catch (e) {}
