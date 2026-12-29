@@ -4538,17 +4538,58 @@ function bkHBarBind() {
                             catch (eD) { res({ ok: false, error: String(eD) }); }
                         });
                     };
-                    var dres = await dpost2('writeSheet', { b64: b64bytes(built.buffer) });
-                    if (!dres || !dres.ok) throw new Error('الدرايف: ' + ((dres && dres.error) || 'الحفظ فشل'));
-                    /* بعد الحفظ على الدرايف: ننشر على الموقع عشان العميل يشوف التحديث */
+                    /* (0) باك أب من محتوى الدرايف قبل أي كتابة — عشان الرجوع يبقى مضمون */
+                    var prevB64 = '';
                     try {
-                        var pub = await dpost2('publishSheet', {});
+                        var bkRes = await dpost2('getFile', { folder: 'الشيت', name: 'BookClac.xlsx' });
+                        if (bkRes && bkRes.ok && bkRes.b64) prevB64 = String(bkRes.b64);
+                    } catch (eBk0) { console.warn('drive backup', eBk0); }
+                    var prevLocalB64 = originalExcelData ? b64bytes(originalExcelData) : '';
+                    var backupSrc = prevB64 ? 'الدرايف' : (prevLocalB64 ? 'النسخة المحمّلة' : '');
+                    window.__bkSaveSteps = [];
+                    var bkStep = function (lbl, ok, note) { try { window.__bkSaveSteps.push({ label: lbl, ok: !!ok, note: String(note || '') }); } catch (eS) {} };
+
+                    /* (1) الدرايف */
+                    var dres = await dpost2('writeSheet', { b64: b64bytes(built.buffer) });
+                    if (!dres || !dres.ok) {
+                        bkStep('الدرايف', false, (dres && (dres.error || dres.message)) || 'الحفظ فشل');
+                        throw new Error('الدرايف: ' + ((dres && dres.error) || 'الحفظ فشل'));
+                    }
+                    bkStep('الدرايف', true, '');
+                    bkToast('اتحفظ على الدرايف ✔', 'ok', 7000);
+
+                    /* (2) النشر على جيت هب */
+                    var pub = { ok: false, error: 'النشر ما اتنفذش' };
+                    try {
+                        pub = await dpost2('publishSheet', {});
                         if (!pub.ok && String(pub.error || '').indexOf('مفتاح') >= 0) {
                             var ghTok = ghToken();
                             if (ghTok) { await dpost2('setGithubToken', { token: ghTok }); pub = await dpost2('publishSheet', {}); }
                         }
-                        window.__bkPubResult = pub;
-                    } catch (ePub) { window.__bkPubResult = { ok: false, error: String(ePub) }; }
+                    } catch (ePub) { pub = { ok: false, error: String(ePub) }; }
+                    window.__bkPubResult = pub;
+                    bkStep('جيت هب', pub && pub.ok, (pub && (pub.error || pub.message)) || '');
+
+                    if (!pub || !pub.ok) {
+                        /* (3) رجوع: الدرايف يرجع للنسخة اللي قبل الكتابة، ونتأكد من الرجوع نفسه */
+                        var restoreB64 = prevB64 || prevLocalB64;
+                        var rb = { ok: false, error: 'مفيش نسخة احتياطية نرجع لها' };
+                        if (restoreB64) {
+                            try { rb = await dpost2('writeSheet', { b64: restoreB64 }); }
+                            catch (eRb) { rb = { ok: false, error: String(eRb) }; }
+                        }
+                        var rbVerified = false;
+                        if (rb && rb.ok) {
+                            try {
+                                var chk = await dpost2('getFile', { folder: 'الشيت', name: 'BookClac.xlsx' });
+                                if (chk && chk.ok && chk.b64) rbVerified = (String(chk.b64) === String(restoreB64));
+                            } catch (eChk) { console.warn('rollback check', eChk); }
+                        }
+                        window.__bkRollback = { ok: !!(rb && rb.ok), verified: rbVerified, src: backupSrc, error: (rb && (rb.error || rb.message)) || '' };
+                        bkStep('رجوع الدرايف', !!(rb && rb.ok), rbVerified ? 'اتأكدت بالقراءة' : 'اتكتبت من غير قراءة تأكيد');
+                    } else {
+                        bkToast('اتحفظ على جيت هب ✔', 'ok', 7000);
+                    }
                 } else {
                 var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_XLSX_PATH;
                 var headers = {
@@ -4615,12 +4656,17 @@ function bkHBarBind() {
                 var savedMsg, savedCls = 'ok';
                 if (useDrive) {
                     var pr = window.__bkPubResult || {};
+                    var rbk = window.__bkRollback || null;
                     if (pr.ok) {
-                        savedMsg = 'اتحفظ على الدرايف واتنشر على الموقع ✅ — عمود ';
+                        savedMsg = 'اتحفظ على الدرايف ✔ واتحفظ على جيت هب ✔ — عمود ';
                     } else {
-                        /* الموقع مااتحدّثش: رسالة تحذير واضحة، مش نجاح */
+                        /* فشل جيت هب: الدرايف رجع للنسخة اللي قبله — مفيش حالة نص-نص */
                         savedCls = 'warn';
-                        savedMsg = '⚠️ اتحفظ على الدرايف بس — الموقع لسه على النسخة القديمة (' + String((pr && pr.error) || 'النشر فشل').slice(0, 80) + '). اضغط ☁️ نشر. عمود ';
+                        var rbTxt;
+                        if (rbk && rbk.ok && rbk.verified) rbTxt = 'رجّعت الدرايف زي ما كان (اتأكدت بالقراءة) — كإن الحفظ ما حصلش';
+                        else if (rbk && rbk.ok) rbTxt = 'رجّعت الدرايف زي ما كان، بس ما قدرتش أقراه للتأكيد — راجع الشيت بنفسك';
+                        else rbTxt = '⚠️ الرجوع نفسه فشل (' + String((rbk && rbk.error) || 'مفيش نسخة') + ') — الشيت ممكن يكون نص-نص، راجع الشيت';
+                        savedMsg = '⚠️ فشل النشر على جيت هب (' + String((pr && (pr.error || pr.message)) || 'النشر فشل').slice(0, 80) + '). ' + rbTxt + '. عمود ';
                     }
                 } else {
                     savedMsg = 'اتحدّث على الموقع ✅ — عمود ';
