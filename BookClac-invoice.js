@@ -461,28 +461,163 @@
       window.__bkLastInvTotals = null; window.__bkInvTabResult = null;
     } catch (e3) {}
   }
-  function bkPurgeInvoiceState() {
-    var nm = '';
-    try { nm = String(NV.colName || ''); } catch (eN) {}
-    if (!nm) { try { nm = String(localStorage.getItem('bkLastInvName') || ''); } catch (eN2) {} }
+  /* أدوات مسح خلايا/صفوف في XML الشيت (من غير ما نغيّر ترتيب الأعمدة) */
+  /* فك رموز XML (&#1588; …) — عشان نعرف عنوان العمود زي ما هو مكتوب */
+  function bkDecEnt(t) {
+    return String(t == null ? '' : t)
+      .replace(/&#x([0-9a-fA-F]+);/g, function (m, h) { try { return String.fromCodePoint(parseInt(h, 16)); } catch (e) { return ''; } })
+      .replace(/&#(\d+);/g, function (m, d) { try { return String.fromCodePoint(parseInt(d, 10)); } catch (e) { return ''; } })
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  }
+  function bkClearColsByLetters(xml, letters) {
+    var set = {};
+    (letters || []).forEach(function (l) { set[String(l).toUpperCase()] = 1; });
+    if (!Object.keys(set).length) return xml;
+    var out = xml.replace(/<c\b[^>]*\br="([A-Z]+)(\d+)"[^>]*>[\s\S]*?<\/c>/g, function (t, col) { return set[col] ? '' : t; });
+    out = out.replace(/<c\b[^>]*\br="([A-Z]+)(\d+)"[^>]*\/>/g, function (t, col) { return set[col] ? '' : t; });
+    return out;
+  }
+  function bkClearRowsFrom(xml, fromRow) {
+    return xml.replace(/<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/g, function (t, r) {
+      return parseInt(r, 10) >= fromRow ? '' : t;
+    });
+  }
+  function bkBytesToB64(u8) {
+    var out = '', chunk = 0x8000;
+    for (var i = 0; i < u8.length; i += chunk) {
+      out += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+    }
+    return btoa(out);
+  }
+  function bkPurgeEverything() {
     var ok = false;
     try {
-      ok = window.confirm('هيتشال من المتصفح:\n'
-        + '• سطور الفاتورة اللي في الكارت\n'
-        + '• الأرقام الستة (الإجمالي/الخصم/الصافي/المدفوع/رصيد سابق/المتبقي)\n'
-        + '• حالة «آخر فاتورة» والأسعار المعتمدة اللي محفوظة على الجهاز\n\n'
-        + (nm ? 'الأكسيل نفسه مش هيتغير من الزرار ده.\n' : '')
-        + 'هينزل باك أب من ملف الأكسيل الأول. متأكد؟');
+      ok = window.confirm('هيتشال نهائيًا:\n'
+        + '• كل أعمدة الفواتير من الورقة1\n'
+        + '• كل تابات الفواتير (شراء…)\n'
+        + '• سطور الفواتير من «ملخص الفواتير» و«الحسابات» (العناوين بس هتفضل)\n'
+        + '• حالة الفاتورة من المتصفح («آخر فاتورة» تبقى فاضية)\n\n'
+        + 'الأصناف (185 صنف) مش هتتلمس.\n'
+        + 'هينزل باك أب من الملف الأول، وبعدها النسخة النضيفة تتحفظ على الدرايف وتتنشر على الموقع.\n\n'
+        + 'متأكد؟');
     } catch (eC) { ok = false; }
     if (!ok) return;
     var backed = bkNvBackupWorkbook();
-    bkNvResetInvoiceState();
-    try { renderPanel(); } catch (eR2) {}
-    try {
-      bkInvToast(backed
-        ? '🧨 اتفرّغت حالة الفاتورة من المتصفح، ونزل باك أب من الأكسيل.'
-        : '🧨 اتفرّغت حالة الفاتورة من المتصفح (الباك أب ماحصلش — الملف مش محمّل).', 'ok', 15000);
-    } catch (eT) {}
+    try { bkInvToast('🧨 بشيل الفاتورة وآثارها…', 'saving', 0); } catch (eT0) {}
+    (async function () {
+      try {
+        try { await window.__bkLib('jszip'); } catch (eL) {}
+        if (!window.JSZip) throw new Error('مكتبة الضغط مش متاحة');
+        var bytes = (typeof originalExcelData !== 'undefined' && originalExcelData) ? originalExcelData : null;
+        if (!bytes || !bytes.length) throw new Error('ملف الأكسيل مش محمّل');
+        var zip = await window.JSZip.loadAsync(bytes);
+        var map = await window.__bkSheetPathMap(zip);
+        var shared = await window.__bkSharedStringsOf(zip);
+        /* 1) الورقة1: مسح أعمدة الفواتير (كل عمود عنوانه مش من عناوين الأصناف) */
+        var p1 = map['الورقة1'];
+        var removedCols = 0;
+        if (p1 && zip.file(p1)) {
+          var x1 = await zip.file(p1).async('string');
+          /* نمسح بس الأعمدة اللي عنوانها بيبدأ بـ«شراء» (أعمدة الفواتير) —
+             وأي عمود من عناوين الأصناف الأساسية محمي مهما حصل */
+          var baseSet = {};
+          BASE_HEADERS_FOR_PURGE().forEach(function (h) { baseSet[String(h).trim()] = 1; });
+          var letters = [];
+          var row1m = x1.match(/<row\b[^>]*\br="1"[^>]*>([\s\S]*?)<\/row>/);
+          if (row1m) {
+            var cellTags = row1m[1].match(/<c\b[^>]*>[\s\S]*?<\/c>/g) || [];
+            cellTags.forEach(function (c) {
+              var lm = c.match(/\br="([A-Z]+)1"/); if (!lm) return;
+              var dec = '';
+              if (c.indexOf('t="s"') > -1) {
+                var vm = c.match(/<v>([^<]*)<\/v>/);
+                if (vm) dec = String((shared || [])[Number(vm[1])] || '');
+              } else {
+                var tm = c.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+                dec = tm ? tm[1] : c.replace(/<[^>]*>/g, '');
+              }
+              dec = bkDecEnt(dec).trim();
+              if (!dec || baseSet[dec]) return;
+              if (dec.indexOf('شراء') !== 0) return;
+              letters.push(lm[1]);
+            });
+          }
+          if (letters.length) { zip.file(p1, bkClearColsByLetters(x1, letters)); removedCols = letters.length; }
+        }
+        /* 2) ملخص الفواتير: العناوين بس */
+        var p2 = map['ملخص الفواتير'];
+        if (p2 && zip.file(p2)) {
+          var x2 = await zip.file(p2).async('string');
+          var x2c = bkClearRowsFrom(x2, 2);
+          /* جدول الملخص: يفضل بالعنوان بس (من غير صفوف) عشان الملف يفتح من غير تحذير إصلاح */
+          x2c = x2c.replace(/<autoFilter\b[^>]*\/>/g, '');
+          zip.file(p2, x2c);
+          var tNames = Object.keys(zip.files).filter(function (f) { return /^xl\/tables\/table\d+\.xml$/i.test(f); });
+          for (var ti2 = 0; ti2 < tNames.length; ti2++) {
+            var tx = await zip.file(tNames[ti2]).async('string');
+            if (tx.indexOf('اسم الفاتورة') < 0 && tx.indexOf('ملخص_الفواتير') < 0 && tx.indexOf('الإجماليات') < 0) continue;
+            tx = tx.replace(/\bref="A1:[A-Z]+\d+"/, 'ref="A1:H1"');
+            tx = tx.replace(/<autoFilter\b[^>]*\/>/g, '');
+            zip.file(tNames[ti2], tx);
+          }
+        }
+        /* 3) الحسابات: عمود «البند» بس */
+        var p3 = map['الحسابات'];
+        if (p3 && zip.file(p3)) {
+          var x3 = await zip.file(p3).async('string');
+          var cl = [];
+          for (var ci = 2; ci <= 30; ci++) cl.push(bkColLetterJs(ci));
+          zip.file(p3, bkClearColsByLetters(x3, cl));
+        }
+        /* 4) تابات الفواتير + الإجماليات */
+        try { await window.__bkRemoveSheetsByPrefix(zip, map, 'شراء'); } catch (eR1) {}
+        try { await window.__bkRemoveSheetsByPrefix(zip, map, 'الإجماليات'); } catch (eR2) {}
+        var out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+        /* 5) تحقق: الملف لازم يفتح وفيه الورقة1 */
+        var chk = null;
+        try { chk = window.XLSX.read(out, { type: 'array' }); } catch (eChk) { chk = null; }
+        if (!chk || !chk.SheetNames || chk.SheetNames.indexOf('الورقة1') < 0) throw new Error('الملف الناتج مش سليم — مفيش حاجة اتحفظت');
+        /* 6) احفظ على الدرايف وانشر على الموقع (نفس مسار الحفظ) */
+        var b64 = bkBytesToB64(out);
+        if (bkDriveReady()) {
+          var w = await bkD('writeSheet', { b64: b64 });
+          if (!w || !w.ok) throw new Error('الدرايف: ' + ((w && (w.error || w.message)) || 'الحفظ فشل'));
+          var pub = await bkD('publishSheet', {});
+          if (!pub || !pub.ok) throw new Error('الدرايف اتحفظ لكن النشر على الموقع فشل: ' + ((pub && (pub.error || pub.message)) || ''));
+        } else {
+          var tok = '';
+          try { tok = localStorage.getItem('offersGhToken') || localStorage.getItem('bkInboxToken') || ''; } catch (eTk) {}
+          if (!tok) throw new Error('مفيش مفتاح حفظ للموقع — سجّله الأول');
+          var api = 'https://api.github.com/repos/mktbmix/mktbtmix/contents/BookClac.xlsx';
+          var g0 = await fetch(api + '?ref=main&t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json' } });
+          var sha = '';
+          try { var j0 = await g0.json(); sha = (j0 && j0.sha) || ''; } catch (eJ) {}
+          var body = { message: '🧨 شيل الفاتورة وآثارها', content: b64, branch: 'main' };
+          if (sha) body.sha = sha;
+          var pr = await fetch(api, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          if (!pr.ok) throw new Error('حفظ الموقع فشل: HTTP ' + pr.status);
+        }
+        /* 7) الصفحة نفسها تبقى نضيفة */
+        try { await parseExcelData(new Uint8Array(out)); } catch (ePx) {}
+        bkNvResetInvoiceState();
+        try { renderPanel(); } catch (eRP) {}
+        try {
+          bkInvToast('🧨 الفاتورة وآثارها اتشالوا (' + removedCols + ' عمود فاتورة) — الأصناف زي ما هي' + (backed ? '، والباك أب نزل.' : '.'), 'ok', 16000);
+        } catch (eT2) {}
+      } catch (e) {
+        try { bkInvToast('⛔ ماحصلش مسح: ' + ((e && e.message) || e), 'warn', 16000); } catch (eT3) {}
+      }
+    })();
+  }
+  /* عناوين الأصناف الأساسية (زي اللي في الصفحة) — بتتستخدم في تمييز أعمدة الفواتير */
+  function BASE_HEADERS_FOR_PURGE() {
+    try { if (typeof BASE_HEADERS !== 'undefined' && BASE_HEADERS && BASE_HEADERS.length) return BASE_HEADERS; } catch (e) {}
+    return ['كود الصنف', 'لقب العمود', 'بيان الأصناف', 'بعد الخصم', 'دار نشر', 'مادة', 'الصف الدراسي', 'خصم الناشر', 'سعر الشراء', 'سعر الغلاف', 'فرق صورة الفاتورة'];
+  }
+  function bkColLetterJs(n) {
+    var out = '';
+    while (n > 0) { var r = (n - 1) % 26; out = String.fromCharCode(65 + r) + out; n = Math.floor((n - 1) / 26); }
+    return out;
   }
   /* تنضيف مرة واحدة: توحيد الدار/المادة والمسافات + مسح الصفوف المكررة بلا كود */
   function bkCleanupSheet() {
@@ -1250,7 +1385,7 @@
       '<button type="button" class="bkNiCancel" id="bkNiDel" title="حذف سطر من الشيت بالكود" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🗑 حذف بالكود</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiClean" title="تنضيف قوايم الدار/المادة ومسح الصفوف المكررة مرة واحدة" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🧹 تنضيف</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiCols" title="أعمدة الفواتير في الورقة1" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">📋 أعمدة الفواتير</button>' +
-      '<button type="button" class="bkNiCancel" id="bkNiPurge" title="تفريغ حالة الفاتورة من المتصفح (بعد باك أب)" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box;border-color:#b91c1c;color:#b91c1c">🧨 تفريغ الفاتورة</button></div></div></div>' +
+      '<button type="button" class="bkNiCancel" id="bkNiPurge" title="شيل الفاتورة وآثارها من الشيت والمتصفح (بعد باك أب)" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box;border-color:#b91c1c;color:#b91c1c">🧨 شيل الفاتورة خالص</button></div></div></div>' +
       '</div>';
     document.body.appendChild(ov);
     NV.dom = ov;
@@ -2307,7 +2442,7 @@
     var __prgBtn = document.getElementById('bkNiPurge');
     if (__prgBtn) __prgBtn.onclick = function (ev) {
       if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-      try { bkPurgeInvoiceState(); } catch (ePg) { bkToast('مش قادر أفرّغ الفاتورة: ' + (ePg && ePg.message ? ePg.message : ''), 'warn', 9000); }
+      try { bkPurgeEverything(); } catch (ePg) { bkToast('مش قادر أفرّغ الفاتورة: ' + (ePg && ePg.message ? ePg.message : ''), 'warn', 9000); }
     };
     var __clnBtn = document.getElementById('bkNiClean');
     if (__clnBtn) __clnBtn.onclick = function (ev) {
