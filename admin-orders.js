@@ -445,6 +445,63 @@
       });
   }
 
+  /* ===== تسجيل طلب خدمة جديد في orders.json على الدرايف ===== */
+  /* الرقم ممنوع يدخل orders.json (الملف ليه نسخة على مستودع عام) — بيروح لملف تاني على الدرايف بس */
+  function isPhoneLabel(l) { return /موبايل|محمول|تليفون|هاتف|واتس|phone|mobile/i.test(String(l || '')); }
+  function addOrder(o) {
+    if (!drvReady()) return Promise.resolve({ ok: false, message: 'الدرايف مش متصل' });
+    o = o || {};
+    var fields = (o.fields || []).map(function (f) {
+      return { label: String(f.label == null ? '' : f.label), value: String(f.value == null ? '' : f.value) };
+    });
+    var phones = [];
+    var safeFields = fields.map(function (f) {
+      if (isPhoneLabel(f.label) && /\d{6,}/.test(f.value.replace(/[\s-]/g, ''))) {
+        phones.push({ label: f.label, value: f.value });
+        return { label: f.label, value: '(الرقم محفوظ على الدرايف بس)' };
+      }
+      return f;
+    });
+    var id = 'o' + Date.now().toString(36);
+    var rec = {
+      id: id,
+      service: String(o.service || ''),
+      serviceLabel: String(o.serviceLabel || o.service || ''),
+      promptKey: String(o.promptKey || o.service || ''),
+      title: String(o.title || ''),
+      status: 'جديد',
+      at: new Date().toISOString(),
+      totalText: String(o.totalText || ''),
+      fields: safeFields
+    };
+    return drvGetOrders().then(function (g) {
+      var cur = { orders: [] };
+      if (g && g.ok) {
+        try { var d = JSON.parse(b64Text(g.b64)); if (d && Array.isArray(d.orders)) cur = d; } catch (e) {}
+      }
+      cur.orders = cur.orders || [];
+      cur.orders.unshift(rec);
+      cur.updated = new Date().toISOString();
+      return drvWriteOrders(cur).then(function (w) {
+        if (!w || !w.ok) return { ok: false, message: (w && (w.error || w.message)) || 'فشل حفظ الطلب' };
+        if (phones.length) {
+          try {
+            drvPost('getFile', { name: 'orders-phones.json' }).then(function (pg) {
+              var map = {};
+              if (pg && pg.ok && pg.b64) { try { map = JSON.parse(b64Text(pg.b64)) || {}; } catch (e) {} }
+              map[id] = { at: rec.at, service: rec.service, phones: phones };
+              return drvPost('writeRows', { name: 'orders-phones.json', json: JSON.stringify(map, null, 1) });
+            });
+          } catch (e) {}
+        }
+        try { orders = cur.orders; } catch (e) {}
+        try { if (panel && panel.classList.contains('on')) load(true); } catch (e) {}
+        return { ok: true, id: id };
+      });
+    }, function (e) { return { ok: false, message: String((e && e.message) || e) }; });
+  }
+  window.bkAddOrder = addOrder;
+
   function bindCopy() {
     var c = document.getElementById('ao-copy');
     if (!c) return;
