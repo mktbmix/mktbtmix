@@ -5250,6 +5250,122 @@
     }
     return Promise.resolve({ ok: false, message: 'الدرايف مش متصل — سجّل الاتصال من زر 🔑 المفاتيح ← ☁️ اتصال الدرايف' });
   }
+  /* ===== نسخة احتياطية في مستودع bookclac-inbox (الدرايف هو الأساس) ===== */
+  var BK_BACKUP_REPO = 'mktbmix/bookclac-inbox';
+  var BK_BACKUP_ST = { warned: 0, repoOk: null };
+  function bkBackupTok() { try { return localStorage.getItem('bkInboxToken') || localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
+  function bkBackupSkip(name) {
+    var n = String(name || '');
+    return /temp/i.test(n) || /__bk_probe__/i.test(n);
+  }
+  function bkBackupHdr(extra) {
+    var h = { 'Authorization': 'Bearer ' + bkBackupTok(), 'Accept': 'application/vnd.github+json' };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function bkBackupWarn(m) {
+    try { if (BK_BACKUP_ST.warned) return; BK_BACKUP_ST.warned = 1; bkToast('⚠️ النسخة الاحتياطية على bookclac-inbox مش شغالة: ' + (m || ''), 'warn', 15000); } catch (e) {}
+  }
+  /* المستودع لازم يكون خاص — لو مش موجود بننشئه private */
+  function bkEnsureBackupRepo() {
+    if (!bkBackupTok()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
+    return fetch('https://api.github.com/repos/' + BK_BACKUP_REPO, { headers: bkBackupHdr(), cache: 'no-store' })
+      .then(function (r) {
+        if (r.ok) return r.json().then(function (j) { BK_BACKUP_ST.repoOk = true; return { ok: true, created: false, isPrivate: !!(j && j.private) }; }, function () { return { ok: true }; });
+        if (r.status !== 404) return { ok: false, message: 'HTTP ' + r.status };
+        return fetch('https://api.github.com/user/repos', {
+          method: 'POST', headers: bkBackupHdr({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ name: 'bookclac-inbox', private: true, description: 'نسخة احتياطية تلقائية لملفات مكتبة مكس (الأساس على الدرايف)', auto_init: true })
+        }).then(function (r2) {
+          if (r2.ok) { BK_BACKUP_ST.repoOk = true; return { ok: true, created: true, isPrivate: true }; }
+          return r2.text().then(function (t) { return { ok: false, message: 'مش قادر أنشئ المستودع: ' + String(t).slice(0, 120) }; });
+        });
+      }, function (e) { return { ok: false, message: String((e && e.message) || e) }; });
+  }
+  /* نسخ ملف واحد للمستودع (مش بنوقف الحفظ لو فشلت) */
+  function bkBackupPut(path, b64, msg) {
+    if (bkBackupSkip(path)) return Promise.resolve({ ok: true, skipped: true });
+    if (!bkBackupTok()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
+    return bkEnsureBackupRepo().then(function (e0) {
+      if (!e0.ok) { bkBackupWarn(e0.message); return e0; }
+      var api = 'https://api.github.com/repos/' + BK_BACKUP_REPO + '/contents/' + path;
+      return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkBackupHdr(), cache: 'no-store' })
+        .then(function (g) {
+          var body = { message: msg || ('backup ' + path), content: b64, branch: 'main' };
+          return g.ok ? g.json().then(function (j) { if (j && j.sha) body.sha = j.sha; return body; }, function () { return body; }) : body;
+        })
+        .then(function (body) {
+          return fetch(api, { method: 'PUT', headers: bkBackupHdr({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+        })
+        .then(function (r) {
+          if (r.ok) return { ok: true };
+          return r.text().then(function (t) { bkBackupWarn('HTTP ' + r.status + ' ' + String(t).slice(0, 80)); return { ok: false, message: 'HTTP ' + r.status }; });
+        }, function (e) { bkBackupWarn(String((e && e.message) || e)); return { ok: false, message: String((e && e.message) || e) }; });
+    });
+  }
+  /* ===== النسخة الاحتياطية الأسبوعية: صباح الجمعة (بتوقيت القاهرة) — مش بعد كل حفظ ===== */
+  var BK_BACKUP_LAST_KEY = 'bkLastBackupAt';
+  function bkIsFridayMorning() {
+    try {
+      var now = new Date();
+      var cairo = new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
+      return cairo.getDay() === 5 && cairo.getHours() >= 6;   /* الجمعة من 6 الصبح */
+    } catch (e) {
+      var d = new Date();
+      return d.getDay() === 5 && d.getHours() >= 6;
+    }
+  }
+  function bkBackupDue() {
+    var last = 0;
+    try { last = parseInt(localStorage.getItem(BK_BACKUP_LAST_KEY) || '0', 10) || 0; } catch (e) { last = 0; }
+    if (last && (Date.now() - last) < 6.5 * 24 * 3600 * 1000) return false;   /* اتعملت خلال الأسبوع */
+    return bkIsFridayMorning();
+  }
+  function bkBytesToB64b(u8) {
+    var out = '', chunk = 0x8000;
+    for (var i = 0; i < u8.length; i += chunk) out += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+    return btoa(out);
+  }
+  function bkWeeklyBackup(force) {
+    if (!bkBackupTok()) return Promise.resolve({ ok: false, message: 'مفيش مفتاح' });
+    if (!force && !bkBackupDue()) return Promise.resolve({ ok: true, skipped: true });
+    var done = 0, failed = 0, skipped = 0;
+    return bkEnsureBackupRepo().then(function (e0) {
+      if (!e0.ok) { bkBackupWarn(e0.message); return { ok: false, message: e0.message }; }
+      /* ملفات الفواتير من الدرايف */
+      return bkD('listFiles', { folder: bkDriveFolder('invoices') }).then(function (r) {
+        var items = (r && r.ok && r.items) ? r.items : [];
+        var chain = Promise.resolve();
+        items.forEach(function (f) {
+          var nm = String((f && f.name) || '');
+          if (!nm) return;
+          if (bkBackupSkip(nm)) { skipped++; return; }
+          chain = chain.then(function () {
+            return bkD('getFile', { folder: bkDriveFolder('invoices'), name: nm }).then(function (g) {
+              if (!g || !g.ok) { failed++; return; }
+              return bkBackupPut('invoices/' + nm, String(g.b64 || ''), 'backup weekly ' + nm).then(function (res) {
+                if (res && res.ok) done++; else failed++;
+              });
+            });
+          });
+        });
+        /* ملف الأكسيل اللي في الصفحة */
+        return chain.then(function () {
+          var bytes = (typeof originalExcelData !== 'undefined' && originalExcelData) ? originalExcelData : null;
+          if (!bytes || !bytes.length) return null;
+          return bkBackupPut('BookClac.xlsx', bkBytesToB64b(new Uint8Array(bytes)), 'backup weekly workbook').then(function (res) {
+            if (res && res.ok) done++; else failed++;
+          });
+        });
+      });
+    }).then(function () {
+      try { localStorage.setItem(BK_BACKUP_LAST_KEY, String(Date.now())); } catch (eL) {}
+      try { bkToast('☁️ النسخة الاحتياطية الأسبوعية: ' + done + ' ملف اترفع' + (skipped ? ' · ' + skipped + ' temp مستثنى' : '') + (failed ? ' · ' + failed + ' فشل' : ''), 'ok', 15000); } catch (eT) {}
+      return { ok: true, done: done, failed: failed, skipped: skipped };
+    });
+  }
+  try { window.__bkWeeklyBackup = bkWeeklyBackup; } catch (eWB) {}
+  try { window.__bkBackupPut = bkBackupPut; window.__bkEnsureBackupRepo = bkEnsureBackupRepo; } catch (eBK) {}
   /* نسخة بترجّع الملف base64 زي ما هو (لازم للـPDF — النص العادي بيبوّظ الملفات الثنائية) */
   function bkGhGetB64(path) {
     if (bkDriveReady()) {
@@ -6013,6 +6129,16 @@
       else setTimeout(tick, 600);
     }
     openFromQuery();
+  })();
+  /* فحص النسخة الاحتياطية الأسبوعية عند فتح الصفحة (لو الجمعة صباحًا ولسه ماعملهاش) */
+  (function () {
+    function later() {
+      setTimeout(function () {
+        try { if (window.__bkWeeklyBackup) window.__bkWeeklyBackup(false); } catch (e) {}
+      }, 12000);   /* بعد ما الصفحة تحمّل الكتالوج وتستقر */
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', later);
+    else later();
   })();
   function mountBtn() {
     var bar = document.getElementById('bkSwitchBar');

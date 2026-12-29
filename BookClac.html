@@ -7835,7 +7835,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=171';
+    sc.src = 'BookClac-invoice.js?v=173';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -8121,13 +8121,17 @@ mktbPaintBadge();
     var name = String(path || '').split('/').pop();
     if (/\.json$/i.test(name)) {
       return drvPost('writeRows', { name: name, json: (function () { try { return decodeURIComponent(escape(atob(String(b64 || '')))); } catch (e) { return ''; } })() })
-        .then(function (r) { return (r && r.ok) ? { ok: true } : { ok: false, message: (r && (r.error || r.message)) || 'فشل الحفظ على الدرايف' }; },
-              function (e) { return { ok: false, message: String(e && e.message || e) }; });
+        .then(function (r) {
+          if (r && r.ok) return { ok: true };
+          return { ok: false, message: (r && (r.error || r.message)) || 'فشل الحفظ على الدرايف' };
+        }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
     }
     var mime = /\.pdf$/i.test(name) ? 'application/pdf' : (/\.png$/i.test(name) ? 'image/png' : 'image/jpeg');
     return drvPost('uploadInvoice', { name: name, b64: b64, mime: mime })
-      .then(function (r) { return (r && r.ok) ? { ok: true } : { ok: false, message: (r && (r.error || r.message)) || 'فشل الرفع على الدرايف' }; },
-            function (e) { return { ok: false, message: String(e && e.message || e) }; });
+      .then(function (r) {
+        if (r && r.ok) return { ok: true };
+        return { ok: false, message: (r && (r.error || r.message)) || 'فشل الرفع على الدرايف' };
+      }, function (e) { return { ok: false, message: String(e && e.message || e) }; });
   }
   function readLinks() {
     if (LINKS) return Promise.resolve(LINKS);
