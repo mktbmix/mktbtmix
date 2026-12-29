@@ -1441,7 +1441,8 @@ body.adm-on #admBar{display:flex;}
     var t = TYPES.filter(function(x){ return x.key === key; })[0];
     var serviceLine = key === 'cv' ? 'عمل CV احترافي'
       : (key === 'motawya' ? 'مطوية' : ('أبحاث الطلاب — ' + t.label));
-    var lines = [SHOP_MSG_HEAD, 'الخدمة: ' + serviceLine, ''];
+    var FIRST_LINE = 'اقرأ البرومبت أولًا';
+    var lines = [FIRST_LINE, SHOP_MSG_HEAD, 'الخدمة: ' + serviceLine, ''];
     var seq = 0;
     collect().forEach(function(r){
       seq++;
@@ -1459,7 +1460,7 @@ body.adm-on #admBar{display:flex;}
     /* 1) الطلب يتسجل في قايمة الطلبات على الدرايف الأول (من غير رقم الموبايل) — مش معتمد على واتس */
     try {
       if (window.bkAddOrder) {
-        var oRows = collect();
+        var oRows = [{ label: FIRST_LINE, value: serviceLine }].concat(collect());
         var oName = '';
         oRows.forEach(function(r){ if(!oName && /اسم|العميل/.test(String(r.label||'')) && String(r.value||'').trim()) oName = r.value; });
         if(!oName && oRows.length) oName = String(oRows[0].value || '');
@@ -1818,6 +1819,6 @@ body.adm-on #admBar{display:flex;}
   else init();
 })();
 </script>
-<script src="admin-orders.js?v=8" defer></script>
+<script src="admin-orders.js?v=9" defer></script>
 </body>
 </html>
