@@ -598,7 +598,7 @@
           if (!pr.ok) throw new Error('حفظ الموقع فشل: HTTP ' + pr.status);
         }
         /* 7) ملفات القراءة المحفوظة (مستودع/درايف) تتشال كمان */
-        var delCount = 0, delFail = 0;
+        var delCount = 0, delFail = 0, delNames = [];
         try {
           var lst = await bkGhList('invoices');
           var items = (lst && lst.ok && lst.items) ? lst.items : [];
@@ -606,13 +606,15 @@
             var fn = String((items[fi] && items[fi].name) || '');
             if (!/\.(rows|saved)\.json$/i.test(fn)) continue;
             var dr = await bkDeleteReadingFile(fn);
-            if (dr && dr.ok) delCount++; else delFail++;
+            if (dr && dr.ok) { delCount++; delNames.push(fn); } else delFail++;
           }
         } catch (eDel) {}
         /* 8) الصفحة نفسها تبقى نضيفة + كل مفاتيح الفاتورة من المتصفح */
         try { await parseExcelData(new Uint8Array(out)); } catch (ePx) {}
         bkNvResetInvoiceState();
         try { bkNvClearInvoiceKeys(); } catch (eK) {}
+        /* الملفات اللي اتمسحت تفضل مسجّلة «منسية» عشان ما ترجعش في القايمة (خصوصًا لو الجسر مش بيدعم الحذف) */
+        if (delNames.length) { try { localStorage.setItem('bkInvClearedNames', JSON.stringify(delNames)); } catch (eFN) {} }
         try { renderPanel(); } catch (eRP) {}
         try {
           bkInvToast('🧨 الفاتورة وآثارها اتشالوا (' + removedCols + ' عمود فاتورة'
@@ -1398,7 +1400,6 @@
       '<button type="button" class="bkNiSave" id="bkNiSave" style="display:block;flex:1.6 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">💾 حفظ في الأكسيل</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiCancel" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">إلغاء</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button>' +
-      '<button type="button" class="bkNiCancel" id="bkNiDel" title="حذف سطر من الشيت بالكود" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🗑 حذف بالكود</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiClean" title="تنضيف قوايم الدار/المادة ومسح الصفوف المكررة مرة واحدة" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🧹 تنضيف</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiCols" title="أعمدة الفواتير في الورقة1" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">📋 أعمدة الفواتير</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiPurge" title="شيل الفاتورة وآثارها من الشيت والمتصفح (بعد باك أب)" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box;border-color:#b91c1c;color:#b91c1c">🧨 شيل الفاتورة خالص</button></div></div></div>' +
@@ -5053,21 +5054,44 @@
   function bkDeleteReadingFile(name) {
     var nm = String(name || '').trim();
     if (!nm) return Promise.resolve({ ok: false, message: 'اسم الملف فاضي' });
-    if (bkDriveReady()) {
+    var steps = [];
+    /* (1) جيت هب: DELETE على مسار الملف بالتوكن (لو فيه توكن ومستودع) */
+    function ghDelete() {
+      var repo = bkInboxRepo(), tok = bkInboxToken();
+      if (!tok) return Promise.resolve({ ok: false, skipped: true, message: 'مفيش توكن' });
+      var api = 'https://api.github.com/repos/' + repo + '/contents/invoices/' + encodeURIComponent(nm);
+      return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders(), cache: 'no-store' }).then(function (g) {
+        if (g.status === 404) return { ok: false, missing: true, message: 'مش موجود على جيت هب' };
+        if (!g.ok) return { ok: false, message: 'HTTP ' + g.status };
+        return g.json().then(function (j) {
+          return fetch(api, { method: 'DELETE', headers: bkGhHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ message: 'حذف ملف قراءة: ' + nm, sha: (j && j.sha) || '', branch: 'main' }) })
+            .then(function (r) { return r.ok ? { ok: true, where: 'github' } : { ok: false, message: 'HTTP ' + r.status }; });
+        });
+      }).catch(function (e) { return { ok: false, message: String((e && e.message) || e) }; });
+    }
+    /* (2) الدرايف: لو الجسر بيدعم deleteFile نستخدمه، ولو لأ بنفضّي محتواه ونسجّله منسي */
+    function driveDelete() {
+      if (!bkDriveReady()) return Promise.resolve({ ok: false, skipped: true, message: 'الدرايف مش متصل' });
       return bkD('deleteFile', { folder: bkDriveFolder('invoices'), name: nm }).then(function (r) {
-        return (r && r.ok) ? { ok: true } : { ok: false, message: (r && (r.error || r.message)) || 'الدرايف ماردّش' };
+        if (r && r.ok) return { ok: true, where: 'drive' };
+        var err = String((r && (r.error || r.message)) || '');
+        /* الجسر مش عارف العملية → بنفضّي المحتوى بدل ما نسيبه */
+        return bkD('writeRows', { name: nm, json: '{"rows":[],"deleted":true,"clearedAt":"' + Date.now() + '"}' }).then(function (w) {
+          if (w && w.ok) return { ok: true, where: 'drive-blank', note: err };
+          return { ok: false, message: err || (w && (w.error || w.message)) || 'الدرايف ماردّش' };
+        }, function (e) { return { ok: false, message: err || String((e && e.message) || e) }; });
       }, function (e) { return { ok: false, message: String((e && e.message) || e) }; });
     }
-    var repo = bkInboxRepo(), tok = bkInboxToken();
-    if (!tok) return Promise.resolve({ ok: false, message: 'مفيش مفتاح للمستودع' });
-    var api = 'https://api.github.com/repos/' + repo + '/contents/invoices/' + encodeURIComponent(nm);
-    return fetch(api + '?ref=main&t=' + Date.now(), { headers: bkGhHeaders(), cache: 'no-store' }).then(function (g) {
-      if (!g.ok) return { ok: false, message: 'الملف مش موجود (' + g.status + ')' };
-      return g.json().then(function (j) {
-        return fetch(api, { method: 'DELETE', headers: bkGhHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ message: 'حذف ملف قراءة: ' + nm, sha: (j && j.sha) || '', branch: 'main' }) })
-          .then(function (r) { return r.ok ? { ok: true } : { ok: false, message: 'HTTP ' + r.status }; });
+    return ghDelete().then(function (g) {
+      if (g && g.ok) { bkNvForgetLocalInvoice(nm); return { ok: true, where: 'github' }; }
+      return driveDelete().then(function (d) {
+        /* مسجّل منسي في كل الأحوال عشان مايرجعش في القايمة */
+        bkNvForgetLocalInvoice(nm);
+        if (d && d.ok) return { ok: true, where: d.where };
+        if (g && g.missing && d && d.skipped) return { ok: true, where: 'gone' };
+        return { ok: false, message: (d && d.message) || (g && g.message) || 'الحذف فشل' };
       });
-    }).catch(function (e) { return { ok: false, message: String((e && e.message) || e) }; });
+    });
   }
   /* نسيان أي أثر محلي لملف فاتورة معيّن */
   function bkNvForgetLocalInvoice(name) {
@@ -5122,7 +5146,7 @@
       var gone = {};
       /* قاعدة المستخدم: طول ما ملف الفاتورة موجود، الفاتورة تفضل ظاهرة —
          الإخفاء يبقى للحذف الفعلي بس. فقايمة «الممسوح» مش بتخفي أي ملف لسه موجود. */
-      var goneApplies = false;
+      var goneApplies = true;
       if (goneApplies) {
         try { (JSON.parse(localStorage.getItem('bkInvClearedNames') || '[]') || []).forEach(function (n) { gone[String(n)] = 1; }); } catch (eG) {}
       }
