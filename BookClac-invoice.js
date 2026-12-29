@@ -841,14 +841,22 @@
     o.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:330px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.25)">' +
       '<div style="font-weight:900;font-size:15px;color:#0f172a;margin-bottom:6px">تحذف الصنف ده من الفاتورة؟</div>' +
       '<div style="font-weight:800;font-size:12.5px;color:#475569;line-height:1.8;margin-bottom:14px;word-break:break-word">' + esc(nm) + '</div>' +
-      '<div style="display:flex;gap:8px">' +
-      '<button type="button" id="bkDelYes" style="flex:1;border:0;border-radius:12px;background:#dc2626;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer">حذف</button>' +
-      '<button type="button" id="bkDelNo" style="flex:1;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer">إلغاء</button>' +
+      '<div style="display:flex;flex-direction:column;gap:8px">' +
+      '<button type="button" id="bkDelInv" style="border:0;border-radius:12px;background:#0ea5e9;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer">حذف من الفاتورة</button>' +
+      '<button type="button" id="bkDelDb" style="border:0;border-radius:12px;background:#dc2626;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer">حذف من الفاتورة وقاعدة البيانات</button>' +
+      '<button type="button" id="bkDelNo" style="border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#334155;font-family:inherit;font-weight:900;font-size:14px;padding:11px;cursor:pointer">إلغاء</button>' +
       '</div></div>';
     document.body.appendChild(o);
     o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
     var no = document.getElementById('bkDelNo'); if (no) no.onclick = function () { o.remove(); };
-    var yes = document.getElementById('bkDelYes'); if (yes) yes.onclick = function () { o.remove(); cb(); };
+    var inv = document.getElementById('bkDelInv'); if (inv) inv.onclick = function () { o.remove(); cb('invoice'); };
+    var db = document.getElementById('bkDelDb');
+    if (db) db.onclick = function () {
+      var ok2 = false;
+      try { ok2 = window.confirm('هيتحذف «' + nm + '» من الشيت نهائيًا كمان (درايف + الموقع)، ومش هيرجع مع أي حفظ. متأكد؟'); } catch (e) { ok2 = false; }
+      if (!ok2) return;
+      o.remove(); cb('db');
+    };
   }
 
   function renderPanel() {
@@ -1768,7 +1776,24 @@
       var del = ev.target.getAttribute && ev.target.getAttribute('data-del');
       if (del != null) {
         var ixD = Number(del);
-        bkAskDelete(ixD, function () { NV.rows.splice(ixD, 1); renderPanel(); });
+        bkAskDelete(ixD, function (mode) {
+          var rr = NV.rows[ixD];
+          if (mode === 'db' && rr) {
+            var cDel = String(rr.code == null ? '' : rr.code).trim();
+            var nDel = String(rr.name == null ? '' : rr.name).trim();
+            if (cDel) window.__bkPendingDeleteCodes = (window.__bkPendingDeleteCodes || []).concat([cDel]);
+            else if (nDel) window.__bkPendingDeleteNames = (window.__bkPendingDeleteNames || []).concat([nDel]);
+          }
+          NV.rows.splice(ixD, 1);
+          renderPanel();
+          if (mode === 'db') {
+            bkToast('اتشال من الفاتورة والشيت — جاري الحفظ على الموقع…', 'saving', 0);
+            var bS = document.getElementById('bkNiSave');
+            if (bS) bS.click();
+          } else {
+            bkToast('اتشال من الفاتورة بس — الصنف فضل في الشيت', 'ok', 9000);
+          }
+        });
         return;
       }
     });
