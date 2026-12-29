@@ -6037,6 +6037,35 @@
   function pickFile() { try { bkNvResetInvoiceState(); } catch (eP0) {} openReader(); }
 
 
+  /* فتح المسار المطلوب من رابط القارئ على الموبايل: ?cam=1 / ?pdf=1 / ?paste=1 */
+  (function () {
+    function openFromQuery() {
+      var q = '';
+      try { q = String(location.search || ''); } catch (e) { return; }
+      var want = /[?&]cam=1/.test(q) ? 'cam' : (/[?&]pdf=1/.test(q) ? 'pdf' : (/[?&]paste=1/.test(q) ? 'paste' : ''));
+      if (!want) return;
+      var tries = 0;
+      var tick = function () {
+        tries++;
+        var ready = !!(document.getElementById('bkPasteBtn') && window.__bkNewInvoice);
+        if (!ready && tries < 40) { setTimeout(tick, 500); return; }
+        try {
+          if (want === 'cam') { if (window.__bkNewInvoice && window.__bkNewInvoice.cam) window.__bkNewInvoice.cam(); else pickPhotos(false); }
+          else if (want === 'pdf') { openUpload(true); }
+          else { openPaste(); }
+        } catch (e) { try { bkToast('مش قادر أفتح المسار: ' + ((e && e.message) || ''), 'warn', 9000); } catch (e2) {} }
+        try {
+          if (history && history.replaceState) {
+            var u = String(location.pathname || '') + String(location.hash || '');
+            history.replaceState(null, '', u);
+          }
+        } catch (e3) {}
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(tick, 600); });
+      else setTimeout(tick, 600);
+    }
+    openFromQuery();
+  })();
   function mountBtn() {
     var bar = document.getElementById('bkSwitchBar');
     if (!bar) return;
