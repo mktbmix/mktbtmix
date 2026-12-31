@@ -58,7 +58,7 @@
     <h1>📄 قارئ الفواتير البصري</h1>
     <div class="sub">يقرا PDF أو صورة صفحة الفاتورة ويطلّع الجدول: كود · اسم الصنف · كمية · سعر · إجمالي · الحالة.<br>المحرك: arabic-ocr-nano (1.85M معامل) — كله على جهازك، مفيش رفع لأي سيرفر.</div>
     <div class="btns">
-      <button class="b1" id="btnPdf">📄 ملف PDF</button>
+      <button class="b1" id="btnPdf">قراءة PDF بدون نت</button>
       <button class="b2" id="btnCam">📷 كاميرا</button>
       <button class="b2 hide" id="btnPrompt" style="flex:0 0 auto;background:#f5f3ff;color:#6d28d9;border-color:#6d28d9;font-size:13px;padding:11px 12px" title="برومبت تحويل فواتير PDF إلى Excel (أدمن فقط)">🧾 البرومبت</button>
     </div>
@@ -89,37 +89,9 @@
   var forced = /[?&]mob=1/.test(q) ? 'mob' : (/[?&]desk=1/.test(q) ? 'desk' : '');
   var ua = navigator.userAgent || '';
   var isMob = forced ? (forced === 'mob') : /Android|iPhone|iPad|iPod|SamsungBrowser|Mobile/i.test(ua);
-  if (!isMob) return;
-  function show(){
-    var card = document.querySelector('.card');
-    if (!card) return;
-    card.innerHTML = '<h1>📄 قارئ الفواتير — على الموبايل</h1>' +
-      '<div class="sub" style="margin-bottom:10px">المحرك التقيل (بايثون + موديل ١.٨٥ مليون معامل ≈ ٢٥ ميجا) بيتحمّل على الكمبيوتر بس. على الموبايل الطريق الخفيف جاهز من هنا:</div>' +
-      '<div class="btns" style="display:flex;flex-direction:column;gap:9px;margin-top:6px">' +
-        '<button class="b1" id="bkMobCam" style="min-height:52px;font-size:15px">📷 صوّر/اختار صورة الفاتورة</button>' +
-        '<button class="b1" id="bkMobPdf" style="min-height:52px;font-size:15px">📄 ملف PDF — اقراه على جهازك</button>' +
-        '<button class="b1" id="bkMobUpload" style="min-height:52px;font-size:15px;background:#0ea5e9;border-color:#0284c7">📤 ارفع وأنا أقرأها</button>' +
-        '<button class="b2" id="bkMobPaste" style="min-height:52px;font-size:15px">📋 الصق سطور الفاتورة (الأسرع والأدق)</button>' +
-      '</div>' +
-      '<div class="note" style="margin-top:10px">الصورة/الـPDF بيتقراوا على تليفونك من غير ما ترفع حاجة، والسطور بتنزل في الكروت على طول.</div>' +
-      '<div class="btns" style="margin-top:12px"><button class="b3" id="bkBack">رجوع لصفحة الكتب</button></div>';
-    function go(u) {
-      try { if (window.parent && window.parent !== window) { window.parent.postMessage({ bk: 'readerGo', url: u }, '*'); } } catch (e) {}
-      location.href = u;
-    }
-    var bc = document.getElementById('bkMobCam'); if (bc) bc.onclick = function () { go('BookClac.html?cam=1'); };
-    var bp = document.getElementById('bkMobPdf'); if (bp) bp.onclick = function () { go('BookClac.html?pdf=1'); };
-    var bs = document.getElementById('bkMobPaste'); if (bs) bs.onclick = function () { go('BookClac.html?paste=1'); };
-    var bu = document.getElementById('bkMobUpload'); if (bu) bu.onclick = function () { go('BookClac.html?upload=1'); };
-    var b = document.getElementById('bkBack');
-    if (b) b.onclick = function(){
-      try { if (window.parent && window.parent !== window) { window.parent.postMessage({ bk: 'close' }, '*'); return; } } catch (e) {}
-      location.href = 'BookClac.html';
-    };
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
-  else show();
-  window.__BK_READER_BLOCKED = true;
+  /* [توحيد] نفس النافذة ونفس الأزرار على الموبايل والكمبيوتر — كارت الموبايل المختصر اتشال. */
+  /* المحرك المحلي التقيل بيفضل على الكمبيوتر بس، فالموبايل بياخد رسالة واضحة بدل ما ينزّل ٢٥ ميجا. */
+  if (isMob) window.__BK_READER_BLOCKED = true;
 })();
 /* ================== قارئ الفواتير البصري — محرك arabic-ocr-nano ================== */
 (function () {

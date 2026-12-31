@@ -5863,7 +5863,6 @@
         '</div>' +
         '<div style="display:flex;gap:7px;margin-top:9px">' +
         '<button type="button" id="bkUpGo" style="flex:1;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:11px">ارفع</button>' +
-        '<button type="button" id="bkUpWait" style="flex:1;border:0;border-radius:12px;background:#0ea5e9;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:11px">📤 ارفع وأنا أقرأها</button>' +
         '<button type="button" id="bkUpCfg" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;font-family:inherit;font-weight:900;font-size:12px;padding:11px 10px">⚙️ إعداد</button>' +
         '<button type="button" id="bkUpX" style="flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px 14px">إغلاق</button></div>' +
         '<div id="bkUpCfgBox" style="display:none;margin-top:9px;border-top:1px dashed #cbd5e1;padding-top:8px">' +
@@ -5887,8 +5886,6 @@
         document.getElementById('bkUpStatus').innerHTML = 'افتح «🔑 المفاتيح» من الصفحة → قسم «☁️ اتصال الدرايف».';
       };
       document.getElementById('bkUpGo').onclick = function () { window.__bkWaitForRows = false; doUpload(); };
-      var __waitBtn = document.getElementById('bkUpWait');
-      if (__waitBtn) __waitBtn.onclick = function () { window.__bkWaitForRows = true; doUpload(); };
       var pm = document.getElementById('bkUpPromptMore');
       if (pm) pm.onclick = function () {
         var pv = document.getElementById('bkUpPromptPrev');
@@ -6054,6 +6051,29 @@
       var uo = document.getElementById('bkUpOv'); if (uo) uo.style.display = 'none';
       try { openPaste(); } catch (e) { try { bkToast('افتح «لصق سطور» من بار الفاتورة', 'warn', 9000); } catch (e2) {} }
     };
+  }
+  /* [خطوة ٦] «قراءة PDF بالـ AI»: بيختار ملف، ولو رجع ملف صحيح بيرفعه ويستنى قراءة الـAI (نفس مسار «ارفع وأنا أقرأها») */
+  function bkAiPdfRead() {
+    var i = document.getElementById('bkAiPdfInput');
+    if (!i) {
+      i = document.createElement('input');
+      i.type = 'file'; i.id = 'bkAiPdfInput'; i.accept = 'application/pdf,image/*';
+      i.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+      document.body.appendChild(i);
+    }
+    i.onchange = function () {
+      var f = (i.files || [])[0];
+      i.value = '';
+      if (!f) return;
+      try { openUpload(true); } catch (e0) {}
+      var inp = document.getElementById('bkUpFile');
+      if (!inp) { try { bkUpStatus('⚠️ مش عارف أفتح نافذة الرفع'); } catch (e1) {} return; }
+      try { var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; }
+      catch (e2) { try { bkUpStatus('⚠️ المتصفح رفض الملف — جرّب تاني'); } catch (e3) {} return; }
+      window.__bkWaitForRows = true;
+      doUpload();
+    };
+    i.click();
   }
   function doUpload() {
     var f = (document.getElementById('bkUpFile') || {}).files;
@@ -6531,7 +6551,7 @@
             window.__bkWaitForRows = true;
             openUpload(true);
             try {
-              bkUpStatus('📤 اختار الفاتورة واضغط «ارفع وأنا أقرأها» — هرفعها وأتابع القراءة لحد دقيقتين.');
+              bkUpStatus('📤 اختار الفاتورة واضغط «ارفع» — هرفعها وأتابع القراءة لحد دقيقتين.');
               var wb2 = document.getElementById('bkUpWait');
               if (wb2) wb2.style.boxShadow = '0 0 0 3px #bae6fd';
             } catch (eUW) {}
@@ -6611,6 +6631,7 @@
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; },
     reader: openReader,
     upload: function () { openUpload(false); },
+    aiPdfRead: bkAiPdfRead,
     cam: function () { pickPhotos(false); },
     prompt: openPrompt,
     save: applyInvoice,
