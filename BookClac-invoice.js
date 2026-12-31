@@ -5087,6 +5087,8 @@
     var before = (NV.rows || []).filter(function (r) { return String((r && r.name) || '').trim(); }).length;
     NV.rows = rows;
     NV.colName = String(inv.tab);
+    /* [fix] تسجيل اسم الفاتورة زي loadFile — عشان عارض صورة الفاتورة يلاقي صورتها في درايف «الفواتير» */
+    try { NV.fileName = String(inv.fileName || inv.tab || inv.no || ''); } catch (eFN) {}
     var __codeFor = String(inv.no || '').trim();
     if (!__codeFor) { var __mmC = String(inv.tab).match(/([A-Za-z]*-?\d+)\s*$/); __codeFor = __mmC ? __mmC[1] : ''; }
     try { NV.invCode = __codeFor; } catch (e0) {}
