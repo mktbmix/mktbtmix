@@ -13068,6 +13068,27 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
         applyEntry(s);
       };
     });
+    /* [merge] حذف الفاتورة المعروضة (واحدة بس، وبأمان) */
+    try {
+      var curNm = currentName();
+      if (curNm && window.bkDeleteInvoiceSafe) {
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'bkms-del';
+        delBtn.textContent = '🗑 حذف الفاتورة «' + curNm + '» وملحقاتها';
+        delBtn.onclick = function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          closeMenu();
+          window.bkDeleteInvoiceSafe(curNm).then(function (r) {
+            if (!r || !r.ok) return;
+            try { if (window.bkInvoiceApprove && window.bkInvoiceApprove.reload) window.bkInvoiceApprove.reload(); } catch (e1) {}
+            try { if (window.bkReadsSync && window.bkReadsSync.pull) window.bkReadsSync.pull(); } catch (e2) {}
+            try { ensureBtn(); paint(); } catch (e3) {}
+          });
+        };
+        m.appendChild(delBtn);
+      }
+    } catch (eDel) {}
     setTimeout(function () {
       document.addEventListener('click', function h(ev) {
         if (ev.target && ev.target.closest && ev.target.closest('#bkAiSwitchMenu, #bkAiSwitchBtn')) return;
@@ -13192,6 +13213,127 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
   setInterval(watch, 700);
   document.addEventListener('DOMContentLoaded', watch);
   window.bkApprovedFilter = { run: filterLastList, isApproved: isApproved, names: approvedNames };
+})();
+</script>
+
+<!-- ===== [merge] حذف فاتورة واحدة بأمان ===== -->
+<style id="bkdelinv-css">#bkAiSwitchMenu .bkms-del{display:block;width:100%;margin:6px 0 2px;border:1.5px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;font-family:Cairo,sans-serif;font-weight:900;font-size:12.5px;padding:8px 6px;cursor:pointer}#bkAiSwitchMenu .bkms-del:hover{background:#fee2e2}</style>
+<script id="bkdelinv-js">
+(function () {
+  'use strict';
+  function txt(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function toast(m, c, ms) { try { if (typeof bkToast === 'function') bkToast(m, c || 'ok', ms || 14000); } catch (e) {} }
+  function codeOf(n) { var m = txt(n).match(/S\s*\d+/i); return m ? m[0].replace(/\s+/g, '').toUpperCase() : ''; }
+  function adminOn() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
+  function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  async function deleteInvoice(name) {
+    if (!adminOn()) return { ok: false, reason: 'admin' };
+    var code = codeOf(name);
+    if (!code) { toast('مش قادر أحدد كود الفاتورة من «' + txt(name) + '»', 'warn'); return { ok: false, reason: 'nocode' }; }
+    var IO = window.__bkSheetIO;
+    if (!IO || !IO.readSheetBytes) { toast('الشاشة مش جاهزة — حدّث الصفحة', 'warn'); return { ok: false }; }
+    var src = await IO.readSheetBytes();
+    if (!src || !src.ok) { toast('مش قادر أقرا ملف الأكسيل: ' + ((src && src.message) || ''), 'warn'); return { ok: false }; }
+    try { await window.__bkLib('jszip'); } catch (e) {}
+    if (typeof JSZip === 'undefined') { toast('مكتبة الأكسيل مش محمّلة', 'warn'); return { ok: false }; }
+    var zip = await JSZip.loadAsync(src.bytes);
+    var wbF = zip.file('xl/workbook.xml'), relF = zip.file('xl/_rels/workbook.xml.rels');
+    if (!wbF || !relF) { toast('ملف الأكسيل مش سليم', 'warn'); return { ok: false }; }
+    var wb = await wbF.async('string'), rels = await relF.async('string');
+
+    var sheets = [], re = /<sheet\b[^>]*\/>/g, m;
+    while ((m = re.exec(wb))) {
+      var tag = m[0];
+      sheets.push({ tag: tag, name: (tag.match(/name="([^"]*)"/) || [])[1] || '', rid: (tag.match(/r:id="([^"]+)"/) || [])[1] || '' });
+    }
+    var matches = sheets.filter(function (x) { return codeOf(x.name) === code; });
+    if (!matches.length) { toast('مفيش تاب للفاتورة ' + code + ' — مفيش حاجة اتحذفت', 'warn'); return { ok: false, reason: 'notab' }; }
+    if (matches.length > 1) {
+      toast('فيه ' + matches.length + ' تابات بنفس كود الفاتورة ' + code + ' — مش هحذف حاجة. راجع الشيت واحذف الزايد بإيدك.', 'warn', 18000);
+      return { ok: false, reason: 'dup' };
+    }
+    var target = matches[0];
+    var relRe = new RegExp('<Relationship\\b[^>]*Id="' + escRe(target.rid) + '"[^>]*/>');
+    var relTag = (rels.match(relRe) || [])[0] || '';
+    var tgt = (relTag.match(/Target="([^"]+)"/) || [])[1] || '';
+    var path = tgt ? ('xl/' + tgt.replace(/^\/?xl\//, '').replace(/^\//, '')) : '';
+
+    var shared = [];
+    var ssF = zip.file('xl/sharedStrings.xml');
+    if (ssF) shared = IO.sharedList(await ssF.async('string'));
+
+    if (path && zip.file(path)) {
+      var sx = await zip.file(path).async('string');
+      var rows0 = IO.rowList(sx), b2 = '';
+      for (var i0 = 0; i0 < rows0.length; i0++) {
+        if (rows0[i0].num === 2) { b2 = txt(IO.cellText(IO.cellMap(rows0[i0].xml)['B2'], shared)); break; }
+      }
+      if (codeOf(b2) !== code) {
+        toast('كود الفاتورة جوه التاب («' + b2 + '») مش مطابق لـ' + code + ' — مش هحذف حاجة', 'warn', 18000);
+        return { ok: false, reason: 'mismatch' };
+      }
+    }
+
+    var okc = false;
+    try { okc = window.confirm('هحذف تاب الفاتورة ' + code + ' وعمودها من الشيت وقراءتها وصورتها. باقي الفواتير مش هتتأثر. تمام؟'); } catch (e) { okc = true; }
+    if (!okc) return { ok: false, reason: 'cancel' };
+
+    if (path) zip.remove(path);
+    wb = wb.replace(target.tag, '');
+    rels = rels.replace(relRe, '');
+    zip.file('xl/workbook.xml', wb);
+    zip.file('xl/_rels/workbook.xml.rels', rels);
+    var ctF = zip.file('[Content_Types].xml');
+    if (ctF && path) {
+      var ct = await ctF.async('string');
+      ct = ct.replace(new RegExp('<Override\\b[^>]*PartName="/' + escRe(path) + '"[^>]*/>', 'g'), '');
+      zip.file('[Content_Types].xml', ct);
+    }
+
+    /* عمود الفاتورة المختارة بس في الورقة1 */
+    var s1 = zip.file('xl/worksheets/sheet1.xml');
+    var colGone = '';
+    if (s1) {
+      var x = await s1.async('string');
+      var rows = IO.rowList(x);
+      var head = rows.length ? IO.cellMap(rows[0].xml) : {};
+      var letter = '';
+      Object.keys(head).forEach(function (ref) {
+        var nm = txt(IO.cellText(head[ref], shared));
+        if (nm === ('كمية ' + code) || nm === ('شراء' + code) || nm === code) letter = ref.replace(/\d+/g, '');
+      });
+      if (letter) {
+        for (var r = rows.length - 1; r >= 0; r--) {
+          var row = rows[r], cm = IO.cellMap(row.xml), ref2 = letter + row.num;
+          if (!cm[ref2]) continue;
+          var nx = IO.setCell(row.xml, ref2, '');
+          x = x.slice(0, row.start) + nx + x.slice(row.end);
+          var shift = nx.length - (row.end - row.start);
+          for (var q = 0; q < rows.length; q++) { if (rows[q].start > row.start) { rows[q].start += shift; rows[q].end += shift; } }
+          row.xml = nx; row.end = row.start + nx.length;
+        }
+        zip.file('xl/worksheets/sheet1.xml', x);
+        colGone = letter;
+      }
+    }
+
+    var outBuf = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+    var w = await IO.writeSheetBytes(outBuf, src.via, src.via === 'gh' ? IO.ghToken() : '', 'حذف فاتورة ' + code);
+    if (!w || !w.ok) { toast('الحذف على الموقع فشل: ' + ((w && w.message) || ''), 'warn', 18000); return { ok: false }; }
+
+    try {
+      var l = JSON.parse(localStorage.getItem('bkAiRecentReadsV1') || '[]');
+      localStorage.setItem('bkAiRecentReadsV1', JSON.stringify(l.filter(function (e) { return codeOf(e.file) !== code; })));
+    } catch (e) {}
+    try { if (window.bkReadsSync && window.bkReadsSync.push) window.bkReadsSync.push(); } catch (e) {}
+    try { if (window.bkDrive && window.bkDrive.post) window.bkDrive.post('deleteFile', { folder: 'الفواتير', name: code + '.pdf' }, function () {}); } catch (e) {}
+
+    toast('اتحذفت الفاتورة ' + code + ' — التاب' + (colGone ? ' والعمود «' + colGone + '»' : '') + ' والقراءة. باقي الفواتير زي ما هي.', 'ok', 16000);
+    return { ok: true, code: code, column: colGone };
+  }
+
+  window.bkDeleteInvoiceSafe = deleteInvoice;
 })();
 </script>
 
