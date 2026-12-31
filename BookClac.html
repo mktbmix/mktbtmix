@@ -722,7 +722,7 @@ body .category-body{touch-action:auto !important;}
 
         <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:flex;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
-        <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">💾 حفظ وإظهار الأصناف على الموقع</button>
+        <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">٢ ارفع على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
         <button id="editItemBtn" class="btn-action" style="background:#0891b2; display:none;" onclick="bkEditItemBtnClick()">✏️ تعديل صنف</button>
         <button id="clearPendingBtn" class="btn-action" style="background:#b91c1c; display:none;" onclick="bkClearPendingBtnClick()">🗑️ مسح الأصناف المعلقة</button>
@@ -4542,7 +4542,7 @@ function bkHBarBind() {
             if (!useDrive && !token) {
                 var __noKey = 'مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده، وموديول الدرايف مش متصل';
                 if (auto) {
-                    if (!quiet) bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «💾 حفظ على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
+                    if (!quiet) bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «٢ ارفع على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
                     return { ok: false, message: __noKey };
                 }
                 token = (prompt('الصق مفتاح الحفظ (مرة واحدة بس على الجهاز ده):') || '').trim();
@@ -5202,14 +5202,14 @@ function bkHBarBind() {
             bkToggleAddItem(false);
             bkClearAddItemFields();
             var np = bkDupPriceTxt(target);
-            bkToast('اتحدّث الصنف الموجود: «' + oldName + '» ⬅️ «' + newName + '» — الغلاف: ' + oldPrices.cover + ' ⬅️ ' + np.cover + ' | الشراء: ' + oldPrices.purchase + ' ⬅️ ' + np.purchase + '. اضغط «💾 حفظ وإظهار الأصناف على الموقع» عشان ينزل في الأكسيل.', 'ok', 20000);
-            /* مفيش حفظ تلقائي هنا: رسالة قبل/بعد تفضل ظاهرة، والحفظ بـ«💾 حفظ وإظهار الأصناف على الموقع» */
+            bkToast('اتحدّث الصنف الموجود: «' + oldName + '» ⬅️ «' + newName + '» — الغلاف: ' + oldPrices.cover + ' ⬅️ ' + np.cover + ' | الشراء: ' + oldPrices.purchase + ' ⬅️ ' + np.purchase + '. اضغط «٢ ارفع على الموقع» عشان ينزل في الأكسيل.', 'ok', 20000);
+            /* مفيش حفظ تلقائي هنا: رسالة قبل/بعد تفضل ظاهرة، والحفظ بـ«٢ ارفع على الموقع» */
         }
 
         function bkAutoSaveAfterAdd() {
             if (typeof ghToken !== 'function') return;
             if (!ghToken()) {
-                bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «💾 حفظ على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
+                bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «٢ ارفع على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
                 return;
             }
             bkToast('بيتحفظ على الموقع…', 'saving', 0);
@@ -5294,7 +5294,7 @@ function bkHBarBind() {
             var txt = document.createElement('div');
             txt.style.cssText = 'font-weight:800;line-height:1.7;';
             txt.textContent = '⚠️ ' + list.length + ' صنف متسجل على الجهاز ده بس ولسه مش متسجل في ملف الأكسيل على الموقع: ' + names
-                + ' — دوس «💾 حفظ وإظهار الأصناف على الموقع» عشان يتسجلوا. الأصناف دي هتفضل ظاهرة بعد الريفريش لحد ما الحفظ ينجح.';
+                + ' — دوس «٢ ارفع على الموقع» عشان يتسجلوا. الأصناف دي هتفضل ظاهرة بعد الريفريش لحد ما الحفظ ينجح.';
             box.appendChild(txt);
             box.style.display = 'block';
             try { bkSyncPendingBtn(); } catch (eSB) {}
@@ -5541,7 +5541,7 @@ function bkHBarBind() {
             if (!changed) { bkToast('مفيش تغيير اتحفظ', 'warn', 8000); return; }
             try { renderStore(bkMode || 'grade'); } catch (e) {}
             try { calculateTotals(); } catch (e2) {}
-            bkToast('اتحفظ التعديل على «' + (it.rawName || it.title) + '». اضغط «💾 حفظ وإظهار الأصناف على الموقع» عشان ينزل في الأكسيل.', 'ok', 14000);
+            bkToast('اتحفظ التعديل على «' + (it.rawName || it.title) + '». اضغط «٢ ارفع على الموقع» عشان ينزل في الأكسيل.', 'ok', 14000);
         }
 
         function bkAddItemBtnClick() {
@@ -7873,7 +7873,7 @@ mktbPaintBadge();
         if (afColW) writes.push({ col: afColW, val: Math.round(cvv * 85) / 100 });
       } else {
         var col = (field === 'qty') ? (map[invName] || '') : (map['سعر الشراء'] || 'I');
-        if (!col) { toast(field === 'qty' ? 'عمود الفاتورة الحالية لسه مش في الأكسيل — العدد هيتحفظ مع «حفظ وإظهار الأصناف على الموقع»' : 'عمود «سعر الشراء» مش موجود في الأكسيل — التعديل ده مش هيتحفظ', 'warn', 12000); return; }
+        if (!col) { toast(field === 'qty' ? 'عمود الفاتورة الحالية لسه مش في الأكسيل — العدد هيتحفظ مع «٢ ارفع على الموقع»' : 'عمود «سعر الشراء» مش موجود في الأكسيل — التعديل ده مش هيتحفظ', 'warn', 12000); return; }
         writes.push({ col: col, val: v });
       }
       var codeCol = map['كود الصنف'] || 'A';
@@ -10167,6 +10167,2414 @@ function bkResetView() {
 window.bkResetView = bkResetView;
 </script>
 <script src="admin-orders.js?v=11" defer></script>
+
+<!-- ===== [merge] bkcardedit-css — من حزمة العميل ===== -->
+<style id="bkcardedit-css">
+/* ===== تعديل اسم الكارت وتصنيفه من 3 قوايم (وضع الأدمن بس) ===== */
+.bk-ce{display:flex;flex-direction:column;gap:4px;margin-top:5px;padding:5px;border:1px dashed #94a3b8;border-radius:9px;background:#f8fafc;cursor:default;}
+.bk-ce-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+.bk-ce-row3{display:grid;grid-template-columns:1fr;gap:4px;}
+.bk-ce-cell{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.bk-ce-cell .cap{font-family:'Cairo',sans-serif;font-size:9px;font-weight:800;color:#64748b;line-height:1.2;padding-right:2px;}
+.bk-ce select{width:100%;min-width:0;font-family:'Cairo',sans-serif;font-size:10.5px;font-weight:800;color:#0f172a;background:#fff;
+  border:1px solid #cbd5e1;border-radius:7px;padding:2px 1px;height:26px;line-height:1;cursor:pointer;}
+.bk-ce select:focus{outline:2px solid #16a34a;outline-offset:0;}
+.bk-ce-btn{width:100%;border:0;border-radius:8px;background:#0f766e;color:#fff;font-family:'Cairo',sans-serif;
+  font-size:10.5px;font-weight:900;padding:5px 4px;cursor:pointer;line-height:1.3;}
+.bk-ce-btn:hover{background:#0d5f59;}
+.bk-ce-btn:active{transform:scale(.985);}
+.bk-ce-btn[disabled]{opacity:.6;cursor:default;transform:none;}
+@media (max-width:520px){ .bk-ce select{font-size:10px;} .bk-ce-btn{font-size:10px;} }
+</style>
+
+<!-- ===== [merge] bkcardedit-js — من حزمة العميل ===== -->
+<script id="bkcardedit-js">
+/* ==========================================================================
+   تعديل الكارت من 3 قوايم (النوع / المادة / الصف-الشعبة) + زرار «حفظ تعديلات الكروت»
+   - وضع الأدمن بس. وضع العميل زي ما هو بالحرف.
+   - الاختيارات بتتولّد من القيم الموجودة فعلاً في الشيت (قيم فريدة) — مفيش كتابة يدوية.
+   - الحفظ: اسم الكارت يتعيد بناؤه من التلاتة، الكارت يروح على عمود الصف الجديد فوراً،
+     والتعديل يتكتب في BookClac.xlsx على الموقع بنفس مفتاح الحفظ ومسار الحفظ بتاع وضع الأدمن.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var SHEET_FILE = 'BookClac.xlsx';
+  var SHEET_FOLDER = 'الشيت';
+
+  /* ---------- أدوات مساعدة صغيرة ---------- */
+  function adminOn() {
+    if (document.body && document.body.classList.contains('bkembed2')) return false;  /* جوه صفحة العروض: مفيش حاجة */
+    var c = document.getElementById('priceTypeCheckbox');
+    return !!(c && c.checked);
+  }
+  function itemById(id) {
+    var arr = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
+    for (var i = 0; i < arr.length; i++) { if (arr[i] && arr[i].id === id) return arr[i]; }
+    return null;
+  }
+  function txt(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function norm(s) {
+    try { if (typeof bkNorm === 'function') return bkNorm(s); } catch (e) {}
+    return txt(s).replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+  }
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function toast(m, c, ms) { try { if (typeof bkToast === 'function') bkToast(m, c || 'ok', ms || 9000); } catch (e) {} }
+
+  /* ---------- 1) القوايم: قيم فريدة من بيانات الشيت ---------- */
+  /* الأقسام المعروفة في صفحة الكتب اللي ممكن تكون لسه ملهاش أصناف (زي «مراجعات»):
+     بتتضاف بكودها في قايمة الصف، عشان تقدر تنزّل أول صنف في القسم فيظهر عموده. */
+  var KNOWN_SECTIONS = [
+    ['كج1', 'كي جي'],
+    ['ب1', 'الصف الأول الابتدائي'], ['ب2', 'الصف الثاني الابتدائي'], ['ب3', 'الصف الثالث الابتدائي'],
+    ['ب4', 'الصف الرابع الابتدائي'], ['ب5', 'الصف الخامس الابتدائي'], ['ب6', 'الصف السادس الابتدائي'],
+    ['ع1', 'الصف الأول الإعدادي'], ['ع2', 'الصف الثاني الإعدادي'], ['ع3', 'الصف الثالث الإعدادي'],
+    ['عام 1', 'الثانوية العامة (أولى ثانوي)'], ['عام 2 بكالوريا', 'الثانوية العامة (تانية ثانوي)'], ['عام 3', 'الثانوية العامة (تالتة ثانوي)'],
+    ['تاسيس', 'كتب التأسيس'],
+    ['مراجعات', 'مراجعات']
+  ];
+  function sectionKey(v) {
+    var s = norm(v).replace(/[\u2600-\u27BF\uD800-\uDFFF\uFE0F]/g, '').replace(/[()]/g, ' ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  function addKnownSections(grList) {
+    var have = {}, i;
+    for (i = 0; i < grList.length; i++) have[sectionKey(grade2For(grList[i]))] = 1;
+    for (i = 0; i < KNOWN_SECTIONS.length; i++) {
+      var code = KNOWN_SECTIONS[i][0], sec = KNOWN_SECTIONS[i][1];
+      if (have[sectionKey(sec)]) continue;
+      if (have[sectionKey(code)]) continue;
+      grList.push(code);
+      have[sectionKey(sec)] = 1;
+    }
+    return grList;
+  }
+  function buildOptions() {
+    var pubs = {}, subs = {}, grs = {}, i, it;
+    var arr = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
+    for (i = 0; i < arr.length; i++) {
+      it = arr[i];
+      if (!it || it._deleted) continue;
+      var p = txt(it.publisher), s = txt(it.subject), g = txt(it.grade);
+      if (p) pubs[p] = 1;
+      if (s) subs[s] = 1;
+      if (g) {
+        var isSum = false;
+        try { isSum = (typeof bkIsSummaryLabel === 'function') && bkIsSummaryLabel(g); } catch (e) {}
+        if (!isSum) grs[g] = 1;
+      }
+    }
+    var pubList = Object.keys(pubs).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    var subList = Object.keys(subs).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    var grList = Object.keys(grs).sort(function (a, b) {
+      var ra = 50, rb = 50;
+      try { ra = bkGradeRank(a); rb = bkGradeRank(b); } catch (e) {}
+      if (ra !== rb) return ra - rb;
+      return a.localeCompare(b, 'ar');
+    });
+    addKnownSections(grList);
+    return { pubs: pubList, subs: subList, grs: grList };
+  }
+  function grade2For(code) {
+    code = txt(code);
+    if (!code) return '';
+    var map = null;
+    try { map = (typeof bkGradeNameMap === 'function') ? bkGradeNameMap() : null; } catch (e) {}
+    if (map) { var hit = map[norm(code)]; if (hit) return hit; }
+    try { if (typeof bkGradeNameFor === 'function') { var g2 = bkGradeNameFor(code); if (g2) return g2; } } catch (e) {}
+    return code;
+  }
+  function gradeLabel(code) {
+    var g2 = grade2For(code);
+    var clean = txt(g2).replace(/[\u2600-\u27BF\uD800-\uDFFF\uFE0F]/g, '').trim();
+    if (!clean || clean === txt(code)) return txt(code);
+    return txt(code) + ' — ' + clean;
+  }
+
+  /* ---------- 2) رسم القوايم تحت اسم كل كارت (أدمن بس) ---------- */
+  function decorate() {
+    var wrap = document.getElementById('sectionsWrapper');
+    if (!wrap) return;
+    var isAdmin = adminOn();
+    var cards = wrap.querySelectorAll('.book-card');
+
+    if (!isAdmin) {
+      /* وضع العميل: مفيش أي أثر للقوايم */
+      var olds = wrap.querySelectorAll('.bk-ce');
+      for (var o = 0; o < olds.length; o++) { if (olds[o].parentNode) olds[o].parentNode.removeChild(olds[o]); }
+      return;
+    }
+
+    var opts = null;
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (card.querySelector('.bk-ce')) continue;
+      var it = itemById(Number(card.getAttribute('data-item-id')));
+      if (!it) continue;
+      if (!opts) opts = buildOptions();
+      insertEditor(card, it, opts);
+    }
+  }
+
+  function optionsHtml(list, current, emptyLabel) {
+    var out = '<option value="">' + escHtml(emptyLabel || '—') + '</option>';
+    var cur = txt(current), found = false;
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      var sel = (v === cur);
+      if (sel) found = true;
+      out += '<option value="' + escHtml(v) + '"' + (sel ? ' selected' : '') + '>' + escHtml(v) + '</option>';
+    }
+    if (cur && !found) out += '<option value="' + escHtml(cur) + '" selected>' + escHtml(cur) + '</option>';
+    return out;
+  }
+  function gradeOptionsHtml(list, current) {
+    var out = '<option value="">—</option>';
+    var cur = txt(current), found = false;
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      var sel = (v === cur);
+      if (sel) found = true;
+      out += '<option value="' + escHtml(v) + '"' + (sel ? ' selected' : '') + '>' + escHtml(gradeLabel(v)) + '</option>';
+    }
+    if (cur && !found) out += '<option value="' + escHtml(cur) + '" selected>' + escHtml(gradeLabel(cur)) + '</option>';
+    return out;
+  }
+
+  function insertEditor(card, it, opts) {
+    var box = document.createElement('div');
+    box.className = 'bk-ce bk-card-admin';
+    box.setAttribute('data-bkce', '1');
+    box.addEventListener('click', function (e) { e.stopPropagation(); });
+    box.addEventListener('change', function (e) { e.stopPropagation(); });
+    box.innerHTML =
+      '<div class="bk-ce-row">' +
+        '<div class="bk-ce-cell"><span class="cap">النوع</span><select data-f="pub" aria-label="النوع">' + optionsHtml(opts.pubs, it.publisher, '—') + '</select></div>' +
+        '<div class="bk-ce-cell"><span class="cap">المادة</span><select data-f="subj" aria-label="المادة">' + optionsHtml(opts.subs, it.subject, '—') + '</select></div>' +
+      '</div>' +
+      '<div class="bk-ce-row3">' +
+        '<div class="bk-ce-cell"><span class="cap">الصف / الشعبة</span><select data-f="grade" aria-label="الصف">' + gradeOptionsHtml(opts.grs, it.grade) + '</select></div>' +
+      '</div>' +
+      '<button type="button" class="bk-ce-btn">حفظ تعديلات الكروت</button>';
+
+    var btn = box.querySelector('.bk-ce-btn');
+    btn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      saveCard(card, it, box, btn);
+    });
+
+    var top = card.querySelector('.book-row-top');
+    if (top && top.nextSibling) card.insertBefore(box, top.nextSibling);
+    else card.appendChild(box);
+  }
+
+  /* ---------- 3) الحفظ: إعادة بناء الاسم + نقل الكارت + الكتابة في الأكسيل ---------- */
+  function termSuffix(name) {
+    var m = String(name || '').match(/ترم\s*(ثانى|ثاني|تاني|اول|أول|١|٢|1|2)\s*$/);
+    return m ? txt(m[0]) : '';
+  }
+
+  function saveCard(card, it, box, btn) {
+    var selPub = box.querySelector('select[data-f="pub"]');
+    var selSub = box.querySelector('select[data-f="subj"]');
+    var selGr = box.querySelector('select[data-f="grade"]');
+    var pub = txt(selPub && selPub.value);
+    var subj = txt(selSub && selSub.value);
+    var code = txt(selGr && selGr.value);
+
+    var oldPub = txt(it.publisher), oldSubj = txt(it.subject), oldCode = txt(it.grade);
+    var wantG2 = grade2For(code);
+    var colMismatch = !!wantG2 && txt(wantG2) !== txt(it.grade2);
+    if (pub === oldPub && subj === oldSubj && code === oldCode && !colMismatch) {
+      toast('مفيش تغيير في الكارت ده — نفس القيم اللي في الشيت', 'warn', 7000);
+      return;
+    }
+    if (!pub && !subj && !code) {
+      toast('اختار النوع أو المادة أو الصف الأول', 'warn', 7000);
+      return;
+    }
+
+    var oldName = txt(it.rawName || it.title || '');
+    var partsChanged = (pub !== oldPub || subj !== oldSubj || code !== oldCode);
+    var newName = oldName;
+    if (partsChanged) {
+      /* الاسم بيتعاد بناؤه من التلاتة (وبنحافظ على «ترم أول/ثاني» لو كانت في الاسم) */
+      var parts = [];
+      if (pub) parts.push(pub);
+      if (subj) parts.push(subj);
+      if (code) parts.push(code);
+      var term = termSuffix(oldName);
+      if (term) parts.push(term);
+      newName = txt(parts.join(' '));
+    }
+
+    var orig = {
+      name: oldName,
+      code: oldCode,
+      pub: oldPub,
+      subj: oldSubj,
+      itemCode: txt(it.itemCode)
+    };
+
+    /* (أ) تحديث الصنف على الشاشة */
+    it.publisher = pub;
+    it.subject = subj;
+    it.grade = code;
+    it.gradeCode = code;
+    var g2 = wantG2;
+    if (g2) it.grade2 = g2;
+    if (partsChanged) {
+      it.rawName = newName;
+      it.title = newName;
+      it.nameMissing = false;
+    }
+
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ بيتحفظ…'; }
+
+    /* (ب) إعادة الرسم فوراً — الكارت بيروح على عمود الصف الجديد */
+    try { if (typeof renderStore === 'function') renderStore((typeof bkMode === 'string' && bkMode) ? bkMode : 'grade'); } catch (e) {}
+
+    var colName = '';
+    try { colName = (typeof bkGradeColumnName === 'function') ? bkGradeColumnName(it.grade2) : it.grade2; } catch (e2) {}
+
+    /* (ج) الكتابة في ملف الأكسيل على الموقع */
+    persist([{ it: it, orig: orig }]).then(function (r) {
+      if (r && r.ok) {
+        toast('اتحفظ ✔ «' + newName + '» — الكارت نزل في عمود «' + (colName || '') + '» واتسجل في ملف الأكسيل على الموقع', 'ok', 15000);
+      } else {
+        toast('التعديل ظاهر على الشاشة بس — ' + ((r && r.message) || 'الحفظ على الموقع فشل') + '. جرّب «حفظ تعديلات الكروت» تاني بعد ما مفتاح الحفظ يبقى موجود.', 'warn', 18000);
+      }
+    }, function (e) {
+      toast('التعديل ظاهر على الشاشة بس — الحفظ على الموقع فشل (' + (e && e.message ? e.message : e) + ')', 'warn', 18000);
+    });
+  }
+
+  /* ---------- 4) كتابة التعديل في BookClac.xlsx (نفس الملف/المفتاح بتاع وضع الأدمن) ---------- */
+  function b64ToBytes(b64) {
+    var bin = atob(String(b64 || '')), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  function bytesToB64(u8) {
+    var s = '', CH = 0x8000;
+    for (var i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+    return btoa(s);
+  }
+  function driveReady() { return !!(window.bkDrive && window.bkDrive.ready && window.bkDrive.ready()); }
+  function dpost(op, params) {
+    return new Promise(function (res) {
+      try { window.bkDrive.post(op, params || {}, res); }
+      catch (e) { res({ ok: false, error: String(e) }); }
+    });
+  }
+  function ghTokenVal() { try { return (typeof ghToken === 'function') ? ghToken() : ''; } catch (e) { return ''; } }
+
+  async function readSheetBytes(useDrive, token) {
+    if (useDrive) {
+      var g = await dpost('getFile', { folder: SHEET_FOLDER, name: SHEET_FILE });
+      if (g && g.ok && g.b64) return { ok: true, bytes: b64ToBytes(g.b64), via: 'drive' };
+    }
+    if (token) {
+      var url = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + SHEET_FILE + '?ref=' + GH_BRANCH + '&t=' + Date.now();
+      try {
+        var r = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github.raw' }, cache: 'no-store' });
+        if (r.ok) return { ok: true, bytes: new Uint8Array(await r.arrayBuffer()), via: 'gh' };
+      } catch (e) {}
+    }
+    return { ok: false };
+  }
+
+  async function persist(list) {
+    if (!list || !list.length) return { ok: false, message: 'مفيش تعديل' };
+    var useDrive = driveReady();
+    var token = useDrive ? '' : ghTokenVal();
+    if (!useDrive && !token) return { ok: false, message: 'مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده' };
+
+    var src = await readSheetBytes(useDrive, token);
+    if (!src.ok) return { ok: false, message: 'مش قادر أقرا ملف الأكسيل من الموقع' };
+    var via = src.via;
+
+    try { await window.__bkLib('jszip'); } catch (e) {}
+    if (typeof JSZip === 'undefined') return { ok: false, message: 'مكتبة الأكسيل مش محمّلة على الصفحة' };
+
+    var zip = await JSZip.loadAsync(src.bytes);
+    var sheetFile = zip.file('xl/worksheets/sheet1.xml');
+    if (!sheetFile) return { ok: false, message: 'مفيش ورقة أساسية في الملف' };
+    var xml = await sheetFile.async('string');
+
+    var shared = [];
+    try {
+      var ssFile = zip.file('xl/sharedStrings.xml');
+      if (ssFile) shared = sharedList(await ssFile.async('string'));
+    } catch (eSS) { shared = []; }
+
+    var patched = patchSheet(xml, shared, list);
+    if (!patched.ok) return patched;
+
+    zip.file('xl/worksheets/sheet1.xml', patched.xml);
+    var outBuf = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+
+    var w = await writeSheetBytes(outBuf, via, token, 'صفحة الكتب: تعديل اسم/تصنيف كروت (' + patched.written + ')');
+    if (!w.ok) return w;
+    w.written = patched.written;
+    return w;
+  }
+
+  /* الكتابة الفعلية في BookClac.xlsx (درايف لو متصل، وإلا جيت هب) — بنسخة احتياطية قبلها */
+  async function writeSheetBytes(outBuf, via, token, commitMsg) {
+    try { if (window.__bkBackupNow) await window.__bkBackupNow(commitMsg || 'تعديل'); } catch (eBk) {}
+
+    if (via === 'drive') {
+      var w = await dpost('writeSheet', { b64: bytesToB64(outBuf) });
+      if (!w || !w.ok) return { ok: false, message: 'الحفظ على الدرايف فشل: ' + ((w && (w.error || w.message)) || '') };
+      var p = await dpost('publishSheet', {});
+      rememberSheet(outBuf);
+      if (!p || !p.ok) {
+        /* الحفظ على الدرايف تم — النشر على جيت هب بيتأخر/يفشل أحيانًا، فما يفشّلش العملية */
+        return { ok: true, via: 'drive', warn: 'اتحفظ على الدرايف، بس النشر على جيت هب لسه: ' + ((p && (p.error || p.message)) || 'هيترفع لوحده') };
+      }
+      return { ok: true, via: 'drive' };
+    }
+
+    var api = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + SHEET_FILE;
+    var meta = null;
+    try {
+      var mr = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+      if (mr.ok) meta = await mr.json();
+    } catch (eM) {}
+    var body = {
+      message: commitMsg || 'صفحة الكتب: تعديل',
+      content: bytesToB64(outBuf),
+      branch: GH_BRANCH
+    };
+    if (meta && meta.sha) body.sha = meta.sha;
+    var put = await fetch(api, {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (put.status === 401) return { ok: false, message: 'مفتاح الحفظ مش مقبول' };
+    if (put.status === 403) return { ok: false, message: 'المفتاح مش مسموح له يكتب في BookClac.xlsx' };
+    if (!put.ok) return { ok: false, message: 'الحفظ على جيت هب فشل (' + put.status + ')' };
+    rememberSheet(outBuf);
+    return { ok: true, via: 'gh' };
+  }
+
+  /* النسخة اللي في الذاكرة تتحدّث بالملف الجديد — عشان أي حفظ تاني (فاتورة) يبني عليها مش يرجعها */
+  function rememberSheet(bytes) {
+    try {
+      window.__bkCeSheetBytes = bytes;
+      (0, eval)('originalExcelData = window.__bkCeSheetBytes;');
+    } catch (e) {}
+  }
+
+  /* ---------- 4ب) تعديل خلايا الشيت (C الاسم، E الدار، F المادة، G الصف، B لقب العمود) ---------- */
+  function decodeEnt(s) {
+    return String(s == null ? '' : s)
+      .replace(/&#x([0-9a-fA-F]+);/g, function (m, h) { try { return String.fromCodePoint(parseInt(h, 16)); } catch (e) { return m; } })
+      .replace(/&#(\d+);/g, function (m, d) { try { return String.fromCodePoint(parseInt(d, 10)); } catch (e) { return m; } })
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/_x000D_/g, '');
+  }
+  function escXml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function sharedList(ssXml) {
+    var out = [], re = /<si\b[^>]*>([\s\S]*?)<\/si>/g, m;
+    while ((m = re.exec(ssXml)) !== null) {
+      var body = m[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g, '');
+      var parts = [], reT = /<t\b[^>]*>([\s\S]*?)<\/t>/g, mt;
+      while ((mt = reT.exec(body)) !== null) parts.push(mt[1]);
+      out.push(decodeEnt(parts.join('')));
+    }
+    return out;
+  }
+  function cellMap(rowXml) {
+    var map = {}, i = 0;
+    while (true) {
+      var s = rowXml.indexOf('<c ', i);
+      if (s < 0) break;
+      var gt = rowXml.indexOf('>', s);
+      if (gt < 0) break;
+      var head = rowXml.slice(s, gt + 1);
+      var refM = head.match(/\br="([A-Za-z]+)(\d+)"/);
+      var end, cell;
+      if (/\/>$/.test(head)) { end = gt + 1; cell = head; }
+      else {
+        end = rowXml.indexOf('</c>', gt);
+        if (end < 0) break;
+        end += 4;
+        cell = rowXml.slice(s, end);
+      }
+      if (refM) map[refM[1].toUpperCase() + refM[2]] = cell;
+      i = end;
+    }
+    return map;
+  }
+  function cellText(cell, shared) {
+    if (!cell) return '';
+    var t = (cell.match(/\bt="([^"]*)"/) || [])[1] || '';
+    var vm = cell.match(/<v\b[^>]*>([\s\S]*?)<\/v>/);
+    if (t === 's' && vm) return txt(decodeEnt(shared[Number(vm[1])] || ''));
+    var im = cell.match(/<is\b[^>]*>([\s\S]*?)<\/is>/);
+    if (im) {
+      var parts = [], reT = /<t\b[^>]*>([\s\S]*?)<\/t>/g, mt;
+      while ((mt = reT.exec(im[1])) !== null) parts.push(mt[1]);
+      return txt(decodeEnt(parts.join('')));
+    }
+    if (vm) return txt(decodeEnt(vm[1]));
+    return '';
+  }
+  function colIndex(letters) {
+    var s = String(letters || '').toUpperCase(), n = 0;
+    for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64);
+    return n;
+  }
+  function rowList(xml) {
+    var rows = [], i = 0;
+    while (true) {
+      var s = xml.indexOf('<row ', i);
+      if (s < 0) break;
+      var gt = xml.indexOf('>', s);
+      if (gt < 0) break;
+      var head = xml.slice(s, gt + 1);
+      var rM = head.match(/\br="(\d+)"/);
+      var end, rowXml;
+      if (/\/>$/.test(head)) { end = gt + 1; rowXml = head; }
+      else {
+        end = xml.indexOf('</row>', gt);
+        if (end < 0) break;
+        end += 6;
+        rowXml = xml.slice(s, end);
+      }
+      if (rM) rows.push({ num: parseInt(rM[1], 10), start: s, end: end, xml: rowXml });
+      i = end;
+    }
+    return rows;
+  }
+  function setCell(rowXml, ref, val) {
+    var map = cellMap(rowXml);
+    var old = map[ref];
+    var st = old ? ((old.match(/\ss="([^"]*)"/) || [])[1]) : '';
+    var cell = '<c r="' + ref + '"' + (st ? ' s="' + st + '"' : '') + ' t="inlineStr"><is><t xml:space="preserve">' + escXml(val) + '</t></is></c>';
+    if (old) return rowXml.replace(old, cell);
+    /* الخانة مش موجودة: نضيفها في مكانها الصح حسب ترتيب الأعمدة */
+    var want = colIndex(ref.replace(/\d+/g, ''));
+    var keys = Object.keys(map);
+    var before = null;
+    for (var k = 0; k < keys.length; k++) {
+      var ci = colIndex(keys[k].replace(/\d+/g, ''));
+      if (ci > want) { var rk = keys[k]; if (!before || colIndex(rk.replace(/\d+/g, '')) < colIndex(before.replace(/\d+/g, ''))) before = rk; }
+    }
+    if (before) return rowXml.replace(map[before], cell + map[before]);
+    return rowXml.replace('</row>', cell + '</row>');
+  }
+
+  function patchSheet(xml, shared, list) {
+    var rows = rowList(xml);
+    if (!rows.length) return { ok: false, message: 'مش قادر أقرا صفوف الشيت' };
+
+    /* صف العناوين: الصف اللي فيه «بيان الأصناف» */
+    var header = null, headerCells = null;
+    for (var i = 0; i < rows.length; i++) {
+      var cm = cellMap(rows[i].xml);
+      var keys = Object.keys(cm);
+      for (var k = 0; k < keys.length; k++) {
+        var t = cellText(cm[keys[k]], shared);
+        if (t === 'بيان الأصناف') { header = rows[i]; headerCells = cm; break; }
+      }
+      if (header) break;
+    }
+    if (!header) return { ok: false, message: 'مش لاقي صف العناوين في الشيت' };
+
+    var colOf = {};
+    Object.keys(headerCells).forEach(function (ref) {
+      var name = cellText(headerCells[ref], shared);
+      if (name && !colOf[name]) colOf[name] = ref.replace(/\d+/g, '');
+    });
+    var cName = colOf['بيان الأصناف'] || 'C';
+    var cPub = colOf['دار نشر'] || colOf['دار النشر'] || 'E';
+    var cSub = colOf['مادة'] || colOf['المادة'] || 'F';
+    var cGrade = colOf['الصف الدراسي'] || 'G';
+    var cLabel = colOf['لقب العمود'] || colOf['لقب الصف الدراسي'] || 'B';
+    var cCode = colOf['كود الصنف'] || 'A';
+
+    var dataRows = rows.filter(function (r) { return r.num > header.num; });
+    var used = {};
+    var written = 0, missed = [];
+
+    list.forEach(function (job) {
+      var orig = job.orig || {}, it = job.it || {};
+      var wantName = norm(orig.name || '');
+      var wantCode = txt(orig.itemCode);
+      var hit = null, fallback = null;
+
+      for (var r = 0; r < dataRows.length; r++) {
+        var row = dataRows[r];
+        if (used[row.num]) continue;
+        var m = cellMap(row.xml);
+        var rowName = cellText(m[cName + row.num], shared);
+        if (!rowName || norm(rowName) !== wantName) continue;
+        var rowCode = cellText(m[cCode + row.num], shared);
+        if (wantCode && rowCode && txt(rowCode) === wantCode) { hit = row; break; }
+        if (!fallback) fallback = row;
+      }
+      if (!hit) hit = fallback;
+      if (!hit) { missed.push(orig.name); return; }
+
+      used[hit.num] = 1;
+      var rowXml = hit.xml;
+      rowXml = setCell(rowXml, cName + hit.num, txt(it.rawName || ''));
+      rowXml = setCell(rowXml, cPub + hit.num, txt(it.publisher || ''));
+      rowXml = setCell(rowXml, cSub + hit.num, txt(it.subject || ''));
+      rowXml = setCell(rowXml, cGrade + hit.num, txt(it.grade || ''));
+      rowXml = setCell(rowXml, cLabel + hit.num, txt(it.grade2 || ''));
+      xml = xml.slice(0, hit.start) + rowXml + xml.slice(hit.end);
+      /* الأطوال اتغيّرت: نعيد حساب المواضع */
+      var shift = rowXml.length - (hit.end - hit.start);
+      hit.start = hit.start; hit.end = hit.end + shift; hit.xml = rowXml;
+      for (var q = 0; q < dataRows.length; q++) {
+        if (dataRows[q].start > hit.start) { dataRows[q].start += shift; dataRows[q].end += shift; }
+      }
+      written++;
+    });
+
+    if (!written) return { ok: false, message: 'مش لاقي صف الصنف في الشيت' };
+    return { ok: true, xml: xml, written: written, missed: missed };
+  }
+
+  /* ---------- 5) ربط القوايم بإعادة الرسم ---------- */
+  function boot() {
+    try {
+      var orig = window.renderStore;
+      if (typeof orig === 'function' && !orig.__bkCeWrapped) {
+        var wrapped = function () {
+          var r = orig.apply(this, arguments);
+          try { decorate(); } catch (e) {}
+          return r;
+        };
+        wrapped.__bkCeWrapped = true;
+        window.renderStore = wrapped;
+      }
+    } catch (e) {}
+
+    var wrap = document.getElementById('sectionsWrapper');
+    if (wrap && !wrap.__bkCeObserved) {
+      wrap.__bkCeObserved = true;
+      var t = null;
+      try {
+        new MutationObserver(function () {
+          if (t) return;
+          /* فحص رخيص الأول: في كارت لسه من غير قوايم؟ (أو في قوايم مطلوب تشيلها في وضع العميل) */
+          var nc = wrap.querySelectorAll('.book-card').length;
+          var ne = wrap.querySelectorAll('.bk-ce').length;
+          if (adminOn() ? (nc === ne) : (ne === 0)) return;
+          t = setTimeout(function () { t = null; try { decorate(); } catch (e) {} }, 80);
+        }).observe(wrap, { childList: true, subtree: true });
+      } catch (e2) {}
+    }
+    decorate();
+    setTimeout(decorate, 600);
+    setTimeout(decorate, 1800);
+    setTimeout(decorate, 4000);
+  }
+
+  /* [merge] واجهة تعديل الكارت لسه مش متفعّلة — البلوك هنا عشان طبقة القراءة/الكتابة (__bkSheetIO) بس */
+  if (false) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot(); }
+
+  window.bkCeDecorate = decorate;
+
+  /* واجهة صغيرة لبلوك «اعتماد الفواتير» — نفس مسار القراءة/الكتابة في نفس الملف */
+  window.__bkSheetIO = {
+    readSheetBytes: function () {
+      var useDrive = driveReady();
+      var token = useDrive ? '' : ghTokenVal();
+      if (!useDrive && !token) return Promise.resolve({ ok: false, message: 'مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده' });
+      return readSheetBytes(useDrive, token);
+    },
+    writeSheetBytes: writeSheetBytes,
+    ready: function () { return driveReady() || !!ghTokenVal(); },
+    driveReady: driveReady,
+    b64ToBytes: b64ToBytes,
+    bytesToB64: bytesToB64,
+    sharedList: sharedList,
+    cellMap: cellMap,
+    cellText: cellText,
+    setCell: setCell,
+    rowList: rowList,
+    colIndex: colIndex,
+    decodeEnt: decodeEnt,
+    escXml: escXml,
+    rememberSheet: rememberSheet,
+    toast: toast,
+    adminOn: adminOn,
+    ghToken: ghTokenVal
+  };
+})();
+</script>
+
+<!-- ===== [merge] bkinvappr-css — من حزمة العميل ===== -->
+<style id="bkinvappr-css">
+#bkIvBtn{display:none!important;}
+#bkInvToolBtn{grid-column:1/-1!important;width:100%!important;height:40px;min-height:40px;border:0;border-radius:11px;
+  background:#0f766e;color:#fff;font-family:'Cairo',sans-serif;font-weight:900;font-size:13.5px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;}
+#bkInvToolBtn:hover{background:#0d5f59;}
+#bkInvToolBtn .n{background:#fbbf24;color:#0f172a;border-radius:999px;min-width:20px;height:20px;line-height:20px;
+  font-size:11px;font-weight:900;padding:0 6px;display:none;}
+#bkInvToolBtn .n.on{display:inline-block;}
+#bkIvBtn{position:fixed;bottom:70px;left:16px;z-index:9990;height:46px;padding:0 14px;border-radius:23px;border:0;
+  background:#0f766e;color:#fff;font-family:'Cairo',sans-serif;font-size:13px;font-weight:900;cursor:pointer;
+  box-shadow:0 6px 18px rgba(15,23,42,.35);display:flex;align-items:center;gap:7px;}
+#bkIvBtn .n{background:#fbbf24;color:#0f172a;border-radius:999px;min-width:20px;height:20px;line-height:20px;
+  font-size:11.5px;font-weight:900;text-align:center;padding:0 5px;display:none;}
+#bkIvBtn .n.on{display:inline-block;}
+.bkiv-card{border:1.5px solid #e2e8f0;border-radius:14px;padding:10px 11px;margin-bottom:9px;background:#f8fafc;cursor:pointer;}
+.bkiv-card:hover{border-color:#0f766e;}
+.bkiv-card.done{background:#f0fdf4;border-color:#6ee7b7;}
+.bkiv-card .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.bkiv-card .nm{flex:1;min-width:120px;font-size:13.5px;font-weight:900;color:#0f172a;}
+.bkiv-card .meta{font-size:11.5px;font-weight:800;color:#64748b;margin-top:4px;line-height:1.7;}
+.bkiv-badge{font-size:10.5px;font-weight:900;border-radius:999px;padding:2px 9px;border:1px solid;}
+.bkiv-badge.no{background:#fef3c7;border-color:#fcd34d;color:#92400e;}
+.bkiv-badge.ok{background:#d1fae5;border-color:#6ee7b7;color:#065f46;}
+.bkiv-line{border:1.5px solid #e2e8f0;border-radius:12px;padding:8px 9px;margin-bottom:8px;background:#fff;}
+.bkiv-line .l1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;}
+.bkiv-line .nm{flex:1;min-width:140px;font-size:12.5px;font-weight:900;color:#0f172a;line-height:1.6;}
+.bkiv-line .chip{font-size:10.5px;font-weight:900;color:#0f766e;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:1px 7px;white-space:nowrap;}
+.bkiv-line .g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px;}
+.bkiv-line label{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:9.5px;font-weight:800;color:#64748b;font-family:'Cairo',sans-serif;}
+.bkiv-line select{width:100%;min-width:0;font-family:'Cairo',sans-serif;font-size:11px;font-weight:800;color:#0f172a;
+  background:#fff;border:1.5px solid #cbd5e1;border-radius:8px;padding:3px 2px;height:30px;}
+.bkiv-line select:focus{outline:2px solid #0f766e;}
+.bkiv-line.warn{border-color:#fbbf24;background:#fffbeb;}
+.bkiv-line .w{font-size:10px;font-weight:900;color:#b45309;margin-top:4px;}
+.bkiv-foot{position:sticky;bottom:0;background:#fff;border-top:1.5px solid #e2e8f0;padding:9px 0 11px;display:flex;gap:8px;align-items:stretch;}
+.bkiv-approve{flex:1;border:0;border-radius:12px;background:#475569;color:#fff;font-family:'Cairo',sans-serif;
+  font-weight:900;font-size:14px;padding:12px;cursor:pointer;}
+.bkiv-approve:hover{background:#334155;}
+.bkiv-approve[disabled]{opacity:.6;cursor:default;}
+.bkiv-back{flex:0 0 auto;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#475569;
+  font-family:'Cairo',sans-serif;font-weight:900;font-size:13px;padding:12px 16px;cursor:pointer;}
+.bkiv-note{font-size:11px;font-weight:800;color:#64748b;line-height:1.8;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:8px 10px;margin-bottom:9px;}
+@media (max-width:520px){ .bkiv-line .g{grid-template-columns:1fr 1fr;} }
+</style>
+
+<!-- ===== [merge] bkinvappr-js — من حزمة العميل ===== -->
+<script id="bkinvappr-js">
+/* ==========================================================================
+   شاشة الفواتير + اعتماد الفاتورة (وضع الأدمن بس)
+   - الفواتير (S78 / S148 / S283) بتظهر من تابات الفاتورة جوه BookClac.xlsx
+     بحالة «مش متسجلة» لحد ما تتعمد، وبعدها «معتمدة ✓».
+   - جوه الفاتورة: كل سطر بقوايمه التلاتة (النوع/المادة/الصف) متحددة مقدماً
+     بالتصنيف المقترح من اسم الصنف في الفاتورة — تأكّد أو عدّل.
+   - زرار «اعتماد الفاتورة» (رصاصي، تحت): يضيف أصناف الفاتورة لورقة الأصناف
+     (اللي مش موجود بس)، يكتب كميات الفاتورة، ويعلّم الفاتورة معتمدة — والحفظ
+     في BookClac.xlsx على الموقع بنفس مفتاح ومسار الحفظ.
+   - شاشة «الفواتير المسجلة» القديمة (🧾) زي ما هي — قراءة فقط.
+   - وضع العميل: مفيش زرار ولا شاشة.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var OV_ID = 'bkIvOv';
+  var APPROVED_KEY = 'bkInvApprovedV1';
+  var IO = window.__bkSheetIO || null;
+
+  function txt(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function toast(m, c, ms) { try { if (typeof bkToast === 'function') bkToast(m, c || 'ok', ms || 9000); } catch (e) {} }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function money(n) { var v = Number(n); if (!isFinite(v)) return '0'; return (Math.round(v * 100) / 100).toLocaleString('en-US'); }
+  function isAdmin() {
+    if (document.body && document.body.classList.contains('bkembed2')) return false;
+    var c = document.getElementById('priceTypeCheckbox');
+    return !!(c && c.checked);
+  }
+  function stamp() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  /* ---------- 1) القيم المعروفة (النوع/المادة/الصف) ---------- */
+  var PUB_LIST = ['معلم القراءة', 'تأسيس سليم', 'سندباد', 'نور البيان', 'ذا بيست ستارت', 'توب', 'اوكسفورد', 'قران كريم',
+    'سلاح', 'اضواء', 'ستب', 'بت', 'معاصر', 'امتحان', 'برافو', 'ميرسي', 'تفوق', 'كيان', 'مندليف', 'قمه فونيكس', 'لافي', 'حجم'];
+  var SUBJ_LIST = ['حساب', 'عربي', 'انجليزي', 'دين', 'دراسات', 'علوم', 'ماث', 'ساينس', 'بلس', 'فرنساوي', 'تاريخ',
+    'فلسفه', 'جغرافيا', 'كيمياء', 'احياء', 'فيزياء', 'جزء عم', 'العشر الأخير'];
+  var GRADE_LIST = ['KG1', 'KG2', 'ب1', 'ب2', 'ب3', 'ب4', 'ب5', 'ب6', 'ع1', 'ع2', 'ع3', 'عام 1', 'عام 2 بكالوريا', 'عام 3', 'تاسيس'];
+
+  var PUB_RE = [
+    [/معلم\s*القراءه|معلم\s*القراءة/, 'معلم القراءة'],
+    [/تاسيس\s*سليم|التاسيس\s*السليم/, 'تأسيس سليم'],
+    [/نور\s*البيان/, 'نور البيان'],
+    [/سندباد/, 'سندباد'],
+    [/ذا\s*بيست\s*ستارت|بيست\s*ستارت/, 'ذا بيست ستارت'],
+    [/اوكسفورد/, 'اوكسفورد'],
+    [/قران\s*كريم|القران\s*الكريم/, 'قران كريم'],
+    [/ستيب\s*اهيد|ستب\s*اهيد|ستيب|ستب/, 'ستب'],
+    [/بت\s*باي\s*بت|بيت\s*باي\s*بيت|بت\s*باي|بيت\s*باي/, 'بت'],
+    [/[فقغ]مه\s*فون\S*/, 'قمه فونيكس'],
+    [/سلاح/, 'سلاح'],
+    [/اضواء/, 'اضواء'],
+    [/معاصر/, 'معاصر'],
+    [/امتحان/, 'امتحان'],
+    [/برافو/, 'برافو'],
+    [/ميرسي/, 'ميرسي'],
+    [/تفوق/, 'تفوق'],
+    [/كيان/, 'كيان'],
+    [/مندليف/, 'مندليف'],
+    [/لافي/, 'لافي'],
+    [/حجم/, 'حجم'],
+    [/توب/, 'توب']
+  ];
+  var SUBJ_RE = [
+    [/رياضيات|رياضه|رياضة|ماث|مات|math/, 'حساب'],
+    [/انجليزي|انجليزى|english|جيم|كونكت/, 'انجليزي'],
+    [/عربي/, 'عربي'],
+    [/تربيه\s*دينيه|دين/, 'دين'],
+    [/دراسات|مواد/, 'دراسات'],
+    [/علوم/, 'علوم'],
+    [/ساينس|science/, 'ساينس'],
+    [/بلس|بلاس|بلص/, 'بلس'],
+    [/فرنساوي|فرنساوى/, 'فرنساوي'],
+    [/تاريخ/, 'تاريخ'],
+    [/فلسفه/, 'فلسفه'],
+    [/جغرافيا/, 'جغرافيا'],
+    [/كيمياء/, 'كيمياء'],
+    [/احياء/, 'احياء'],
+    [/فيزياء/, 'فيزياء'],
+    [/جزء\s*عم/, 'جزء عم'],
+    [/العشر\s*الاخير/, 'العشر الأخير'],
+    [/حساب/, 'حساب']
+  ];
+
+  function normAr(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, '')
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function suggestGrade(n0) {
+    var n = String(n0 || '').toLowerCase();
+    var m;
+    if ((m = n.match(/kg\s*([12])/))) return 'KG' + m[1];
+    if ((m = n.match(/كج\s*([12])/))) return 'KG' + m[1];
+    if (/بكالوريا/.test(n)) return 'عام 2 بكالوريا';
+    if ((m = n.match(/عام\s*([123])/))) return 'عام ' + m[1];
+    if ((m = n.match(/(?:^|\s)([1-6])\s*ع(?:\s|$)/))) return 'ع' + m[1];
+    if ((m = n.match(/(?:^|\s)ع\s*([1-6])(?:\s|$)/))) return 'ع' + m[1];
+    if ((m = n.match(/(?:^|\s)([1-6])\s*ب(?:\s|$)/))) return 'ب' + m[1];
+    if ((m = n.match(/(?:^|\s)ب\s*([1-6])(?:\s|$)/))) return 'ب' + m[1];
+    if ((m = n.match(/(?:^|\s)([1-6])\s*ت(?:\s|$)/))) {
+      var k = m[1];
+      if (k === '1') return 'عام 1';
+      if (k === '2') return 'عام 2 بكالوريا';
+      if (k === '3') return 'عام 3';
+      return 'ب' + k;
+    }
+    if (/تاسيس|ناسيس/.test(n)) return 'تاسيس';
+    return '';
+  }
+
+  /* سلاسل معروفة إنها لغة إنجليزية/فرنسية — المادة بتتحدد من السلسلة لو الاسم مفيهوش مادة */
+  var EN_SERIES = ['بت', 'ستب', 'توب', 'اوكسفورد', 'ذا بيست ستارت', 'قمه فونيكس'];
+  var FR_SERIES = ['برافو', 'ميرسي'];
+
+  function suggest(name, code) {
+    var n = normAr(name), nl = n.toLowerCase(), i;
+    var pub = '', subj = '', grade = suggestGrade(n);
+    for (i = 0; i < PUB_RE.length; i++) { if (PUB_RE[i][0].test(nl)) { pub = PUB_RE[i][1]; break; } }
+    for (i = 0; i < SUBJ_RE.length; i++) { if (SUBJ_RE[i][0].test(nl)) { subj = SUBJ_RE[i][1]; break; } }
+    if (!subj && pub) {
+      if (EN_SERIES.indexOf(pub) >= 0) subj = 'انجليزي';
+      else if (FR_SERIES.indexOf(pub) >= 0) subj = 'فرنساوي';
+    }
+    /* لو الصنف ده اتعتمد قبل كده، نرجّع نفس تصنيفه المحفوظ (ذاكرة الاعتماد) */
+    try {
+      var saved = (window.bkReadsSync && window.bkReadsSync.classOf) ? window.bkReadsSync.classOf(code, name) : null;
+      if (saved) {
+        if (txt(saved.pub)) pub = txt(saved.pub);
+        if (txt(saved.subj)) subj = txt(saved.subj);
+        if (txt(saved.grade)) grade = txt(saved.grade);
+      }
+    } catch (eS) {}
+    return { pub: pub, subj: subj, grade: grade };
+  }
+
+  /* ---------- 2) الزرار (أدمن بس) ---------- */
+  var btnEl = null;
+  function syncBtn() {
+    if (!isAdmin()) {
+      if (btnEl && btnEl.parentNode) btnEl.parentNode.removeChild(btnEl);
+      btnEl = null;
+      var ov = document.getElementById(OV_ID);
+      if (ov) ov.style.display = 'none';
+      return;
+    }
+    if (!btnEl) {
+      btnEl = document.createElement('button');
+      btnEl.id = 'bkIvBtn';
+      btnEl.type = 'button';
+      btnEl.title = 'الفواتير — اعتماد';
+      btnEl.innerHTML = '📄 الفواتير <span class="n" id="bkIvBtnN"></span>';
+      btnEl.onclick = open;
+      document.body.appendChild(btnEl);
+    }
+    /* [merge] مفيش زرار جديد في الشريط — بنستخدم زرار «الفواتير» الموجود */
+    var ex = document.getElementById('invRevBtn');
+    if (ex && !ex.__bkApprHook) {
+      ex.__bkApprHook = ex.onclick || null;
+      window.__bkOldInvRev = ex.__bkApprHook;
+      ex.onclick = open;
+    }
+  }
+
+  /* ---------- 3) قراءة الفواتير من الشيت ---------- */
+  var INV = [], loading = false, curInv = null;
+
+  function parseInvoices(bytes) {
+    var wb = XLSX.read(bytes, { type: 'array' });
+    var list = [], sumMap = {};
+    try {
+      var s = wb.Sheets['ملخص الفواتير'];
+      if (s) {
+        var a = XLSX.utils.sheet_to_json(s, { header: 1, raw: true });
+        for (var i = 1; i < a.length; i++) {
+          var r = a[i] || [], nm = txt(r[0]);
+          if (!nm) continue;
+          sumMap[nm] = { total: Number(r[2]) || 0, disc: Number(r[3]) || 0, net: Number(r[4]) || 0, paid: Number(r[5]) || 0, rest: Number(r[6]) || 0, note: txt(r[7]), status: txt(r[8]) };
+        }
+      }
+    } catch (eS) {}
+
+    wb.SheetNames.forEach(function (tabName) {
+      /* [merge] تابات الشيت اسمها «شراءS283» — بناخد كود الفاتورة من الاسم */
+      var __m = txt(tabName).match(/S\s*\d+/i);
+      if (!__m) return;
+      var name = __m[0].replace(/\s+/g, '').toUpperCase();
+      var sh = wb.Sheets[tabName];
+      if (!sh) return;
+      var a = XLSX.utils.sheet_to_json(sh, { header: 1, raw: true });
+      var hdr = -1, cols = {};
+      /* [merge] تاب الشيت في نسختنا: العناوين في صف 7 وفيه «كود» و«اسم الصنف» منفصلين */
+      for (var i = 0; i < Math.min(a.length, 14); i++) {
+        var row = a[i] || [];
+        var joined = row.map(function (x) { return String(x == null ? '' : x); }).join('|');
+        if (joined.indexOf('كود الصنف') >= 0 || (joined.indexOf('كود') >= 0 && joined.indexOf('اسم الصنف') >= 0)) {
+          hdr = i;
+          row.forEach(function (v, ci) { var t = txt(v); if (t) cols[t] = ci; });
+          break;
+        }
+      }
+      if (hdr < 0) return;
+      var cCode = (cols['كود الصنف'] != null ? cols['كود الصنف'] : cols['كود']), cName = -1, cQty = -1, cPrice = -1, cTot = -1;
+      Object.keys(cols).forEach(function (k) {
+        if (cName < 0 && /^اسم\s*الصنف/.test(k)) cName = cols[k];
+        if (cQty < 0 && /^الكمية/.test(k)) cQty = cols[k];
+        if (cPrice < 0 && /^السعر/.test(k)) cPrice = cols[k];
+        if (cTot < 0 && /^(الإجمالي|الاجمالي)/.test(k)) cTot = cols[k];
+      });
+      if (cName < 0) return;
+      var lines = [], approved = '';
+      for (var j = hdr + 1; j < a.length; j++) {
+        var r = a[j] || [];
+        if (txt(r[0]) === 'الحالة') { approved = txt(r[1]); continue; }
+        var nm = txt(r[cName]);
+        if (!nm) continue;
+        /* صفوف الحساب تحت الفاتورة (مجموع/الإجمالي/الفرق/خصم/الصافي/المدفوع/رصيد…) مش أصناف */
+        var nn = normAr(nm);
+        if (/^(مجموع|الاجمالي|الإجمالي|الفرق|خصم|الصافي|المدفوع|المتبقي|الباقي|رصيد|تحقق|المطبوع)/.test(nn)) continue;
+        var cQ = (cQty == null ? 0 : (Number(r[cQty]) || 0));
+        var cP = (cPrice == null ? 0 : (Number(r[cPrice]) || 0));
+        if (!txt(cCode == null ? '' : r[cCode]) && !cQ && !cP) continue;
+        lines.push({
+          code: cCode == null ? '' : txt(r[cCode]),
+          name: nm,
+          qty: cQty == null ? 0 : (Number(r[cQty]) || 0),
+          price: cPrice == null ? 0 : (Number(r[cPrice]) || 0),
+          total: cTot == null ? 0 : (Number(r[cTot]) || 0)
+        });
+      }
+      var sum = sumMap[name] || null;
+      if (!approved && sum && sum.status) approved = sum.status;
+      approved = txt(approved).replace(/^معتمدة\s*[—\-–]?\s*/, '');
+      if (!approved) {
+        try {
+          var cache = JSON.parse(localStorage.getItem(APPROVED_KEY) || '{}');
+          if (cache[name]) approved = String(cache[name]);
+        } catch (eC) {}
+      }
+      list.push({ name: name, lines: lines, approved: approved, sum: sum, total: sum ? sum.total : lines.reduce(function (t, x) { return t + (x.total || 0); }, 0) });
+    });
+    list.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+    return list;
+  }
+
+  /* ---------- قراءات الـAI اللي لسه مالهاش تاب في الشيت ---------- */
+  function readKey(n) {
+    var k = txt(n).replace(/\.(jpe?g|png|pdf|webp|heic|jfif)$/i, '');
+    return k;
+  }
+  function invCode(n) {
+    var m = txt(n).match(/S\s*\d+/i);
+    return m ? m[0].replace(/\s+/g, '').toUpperCase() : '';
+  }
+  function readOnlyEntries() {
+    var out = [];
+    var snaps = [];
+    try { snaps = JSON.parse(localStorage.getItem('bkAiRecentReadsV1') || '[]') || []; } catch (e) { snaps = []; }
+    if (!(snaps instanceof Array)) snaps = [];
+    /* الملف (BookClac-reads.json) هو المصدر الأساسي، وlocalStorage احتياطي */
+    try {
+      var all = (window.bkReadsSync && window.bkReadsSync.all) ? (window.bkReadsSync.all() || []) : [];
+      if (all.length) {
+        var seen0 = {};
+        snaps = all.map(function (x) { seen0[txt(x.file)] = 1; return { file: x.file, rows: x.rows, ts: x.ts, approved: x.approved }; })
+          .concat(snaps.filter(function (s) { return !seen0[txt(s && s.file)]; }));
+      }
+    } catch (eR) {}
+    if (!snaps.length) return out;
+    var haveKey = {}, haveCode = {};
+    INV.forEach(function (x) {
+      haveKey[readKey(x.name)] = 1;
+      var c = invCode(x.name); if (c) haveCode[c] = 1;
+    });
+    snaps.forEach(function (s) {
+      var nm = txt(s && s.file);
+      if (!nm) return;
+      var k = readKey(nm), c = invCode(nm);
+      if (haveKey[k] || (c && haveCode[c])) return;
+      haveKey[k] = 1; if (c) haveCode[c] = 1;
+      var rows = (s.rows || []).filter(function (r) { return r && (txt(r.name) || txt(r.code)); });
+      if (!rows.length) return;
+      var lines = rows.map(function (r) {
+        var qty = Number(r.qty) || 0, price = Number(r.pub) || 0, t = Number(r.total);
+        return { code: txt(r.code), name: txt(r.name), qty: qty, price: price, total: isFinite(t) ? t : qty * price };
+      });
+      var total = lines.reduce(function (a, l) { return a + (Number(l.total) || 0); }, 0);
+      out.push({ name: nm, lines: lines, total: total, approved: null, fromRead: true, snap: s });
+    });
+    return out;
+  }
+  function pendingCount() { return INV.filter(function (x) { return !x.approved; }).length + readOnlyEntries().length; }
+  window.__bkReadsDebug = function () { try { return { n: readOnlyEntries().length, inv: INV.length, ls: (localStorage.getItem('bkAiRecentReadsV1')||'').slice(0,80) }; } catch (e) { return { err: String(e && e.message) }; } };
+  function syncBadge() {
+    var c = pendingCount();
+    ['bkIvBtnN', 'bkInvToolN'].forEach(function (id) {
+      var n = document.getElementById(id);
+      if (!n) return;
+      n.textContent = c ? String(c) : '';
+      n.className = 'n' + (c ? ' on' : '');
+    });
+  }
+
+  /* تاب الفاتورة لو الاسم مش مطابق بالحرف: ندوّر بالكود + التاريخ */
+  async function sheetPathLoose(zip, name) {
+    try {
+      var wbx = await zip.file('xl/workbook.xml').async('string');
+      var code = (txt(name).match(/S\s*\d+/i) || [''])[0].replace(/\s+/g, '').toUpperCase();
+      var dm = txt(name).match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-\s](\d{2,4}))?/);
+      var names = [];
+      (wbx.match(/<sheet\b[^>]*\bname="[^"]+"/g) || []).forEach(function (m) {
+        var nm = (m.match(/name="([^"]+)"/) || [])[1] || '';
+        if (nm) names.push(nm);
+      });
+      var hit = names.filter(function (nm) {
+        var c2 = (txt(nm).match(/S\s*\d+/i) || [''])[0].replace(/\s+/g, '').toUpperCase();
+        if (!code || c2 !== code) return false;
+        if (!dm) return true;
+        var n2 = txt(nm);
+        return n2.indexOf(dm[1] + '-' + dm[2]) >= 0 || n2.indexOf(dm[1] + '/' + dm[2]) >= 0 || n2.indexOf(dm[2] + '-' + dm[1]) >= 0;
+      })[0];
+      if (!hit) return '';
+      return await sheetPath(zip, hit);
+    } catch (e) { return ''; }
+  }
+  /* لو مفيش تاب خالص: الحالة تتكتب في «ملخص الفواتير» (عمود I) */
+  async function markApprovedSummary(zip, shared, name, when) {
+    try {
+      var p = await sheetPath(zip, 'ملخص الفواتير');
+      if (!p) return false;
+      var tf = zip.file(p);
+      if (!tf) return false;
+      var xml = await tf.async('string');
+      var rows = IO.rowList(xml), target = null, maxNum = 0;
+      rows.forEach(function (r) {
+        if (r.num > maxNum) maxNum = r.num;
+        var m = IO.cellMap(r.xml);
+        if (IO.cellText(m['A' + r.num], shared) === txt(name)) target = r;
+      });
+      var val = 'معتمدة — ' + when;
+      if (target) {
+        var nx = IO.setCell(target.xml, 'I' + target.num, val);
+        zip.file(p, bumpDim(xml.slice(0, target.start) + nx + xml.slice(target.end), target.num, 'I'));
+        return true;
+      }
+      var rowNum = maxNum + 1;
+      var row = buildRow(rowNum, [['A', txt(name), 's'], ['I', val, 's']]);
+      zip.file(p, bumpDim(xml.replace('</sheetData>', row + '</sheetData>'), rowNum, 'I'));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* كشف سريع: الفاتورة دي معتمدة ولا لأ (من الشيت/الكاش) */
+  window.bkInvIsApproved = function (name) {
+    var n = txt(name);
+    if (!n) return false;
+    var code = (n.match(/S\s*\d+/i) || [''])[0].replace(/\s+/g, '').toUpperCase();
+    for (var i = 0; i < INV.length; i++) {
+      var x = INV[i];
+      if (!x.approved) continue;
+      if (txt(x.name) === n) return true;
+      if (code) { var c2 = (txt(x.name).match(/S\s*\d+/i) || [''])[0].replace(/\s+/g, '').toUpperCase(); if (c2 === code) return true; }
+    }
+    try {
+      var cache = JSON.parse(localStorage.getItem(APPROVED_KEY) || '{}');
+      if (cache[n]) return true;
+      if (code) { for (var k in cache) { if (cache[k] && (k.match(/S\s*\d+/i) || [''])[0].replace(/\s+/g, '').toUpperCase() === code) return true; } }
+    } catch (e) {}
+    return false;
+  };
+
+  /* ---------- 4) الواجهة ---------- */
+  function buildOv() {
+    if (document.getElementById(OV_ID)) return;
+    var ov = document.createElement('div');
+    ov.id = OV_ID;
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:99996;display:none;padding:8px;direction:rtl;font-family:Cairo,sans-serif;overflow:auto';
+    ov.innerHTML =
+      '<div style="max-width:880px;margin:0 auto;background:#fff;border-radius:16px;padding:10px 12px 0;box-shadow:0 20px 50px rgba(0,0,0,.3)">' +
+        '<div style="display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid #e2e8f0">' +
+          '<b id="bkIvTitle" style="flex:1;font-size:15px;color:#0f172a">📄 الفواتير</b>' +
+          '<button type="button" id="bkIvOld" title="الفواتير المسجلة — عرض فقط" style="border:0;background:#f1f5f9;color:#0f172a;border-radius:10px;height:34px;padding:0 10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer">🧾 المسجلة</button>' +
+          '<button type="button" id="bkIvX" style="border:0;background:#f1f5f9;color:#475569;border-radius:10px;width:34px;height:34px;font-size:16px;cursor:pointer">✕</button>' +
+        '</div>' +
+        '<div id="bkIvBody" style="padding:10px 0 12px"></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#bkIvX').onclick = function () { ov.style.display = 'none'; };
+    var oldBtn = ov.querySelector('#bkIvOld');
+    if (oldBtn) oldBtn.onclick = function () { ov.style.display = 'none'; try { if (typeof window.__bkOldInvRev === 'function') window.__bkOldInvRev(); } catch (e) {} };
+  }
+
+  function open() {
+    buildOv();
+    var ov = document.getElementById(OV_ID);
+    ov.style.display = 'block';
+    curInv = null;
+    loadList();
+  }
+
+  function loadList() {
+    var body = document.getElementById('bkIvBody');
+    document.getElementById('bkIvTitle').textContent = '📄 الفواتير';
+    body.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;font-weight:800">بحمّل الفواتير من الشيت…</div>';
+    loading = true;
+    Promise.resolve()
+      .then(function () { return window.__bkLib('xlsx'); })
+      .then(function () {
+        /* نفس الملف اللي الاعتماد بيكتب فيه (درايف/جيت هب) — مش نسخة GitHub Pages المتأخرة */
+        var io = window.__bkSheetIO;
+        if (!io || !io.readSheetBytes) return fetch('BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(function (b) { return { ok: true, bytes: new Uint8Array(b) }; });
+        return io.readSheetBytes();
+      })
+      .then(function (src) {
+        if (!src || !src.ok || !src.bytes) throw new Error((src && src.message) || 'مش قادر أقرا ملف الأكسيل');
+        INV = parseInvoices(src.bytes);
+        renderList(); syncBadge();
+      })
+      .catch(function (e) {
+        body.innerHTML = '<div style="padding:14px;color:#b91c1c;font-weight:900">مش قادر أحمّل الفواتير: ' + esc(e && e.message ? e.message : e) + '</div>';
+      })
+      .then(function () { loading = false; });
+  }
+
+  function renderList() {
+    var body = document.getElementById('bkIvBody');
+    document.getElementById('bkIvTitle').textContent = '📄 الفواتير';
+    var reads = readOnlyEntries();
+    var all = reads.concat(INV);            /* القراءات الجديدة الأول، وبعدها تابات الشيت */
+    /* قاعدة المستخدم: القايمة تعرض بس اللي لسه محتاج اعتماد — المعتمدة تختفي خالص */
+    var items = all.filter(function (x) { return !x.approved; });
+    if (!items.length) {
+      body.innerHTML = (all.length
+        ? '<div class="bkiv-note" style="border-color:#6ee7b7;background:#f0fdf4;color:#065f46">كل الفواتير معتمدة ✓ — مفيش حاجة مستنية اعتماد.</div>'
+        : '<div style="padding:14px;color:#64748b;font-weight:900">مفيش فواتير ولا قراءات لسه.</div>');
+      return;
+    }
+    var pend = items.length;
+    var head = '<div class="bkiv-note">' + ('فيه <b>' + pend + '</b> فاتورة مستنية الاعتماد. افتح كل فاتورة، راجع تصنيف كل سطر (النوع / المادة / الصف)، وبعدها اضغط «اعتماد الفاتورة» — الأصناف هتنزل في الكروت والكميات هتتكتب في الشيت.') +
+      (reads.length ? ('<br>فيه <b>' + reads.length + '</b> فاتورة من آخر القراءات لسه مالهاش تاب في الشيت — اضغط عليها تعرض سطورها في وضع «قراءة».') : '') +
+      '</div>' +
+      '<div id="bkReadsSync"></div>';
+    body.innerHTML = head + items.map(function (x, i) {
+      var badge = x.approved
+        ? '<span class="bkiv-badge ok">✓ معتمدة — ' + esc(x.approved) + '</span>'
+        : '<span class="bkiv-badge no">مش متسجلة</span>';
+      var src = x.fromRead ? ' · من آخر القراءات' : (x.sum ? (' · خصم ' + money(x.sum.disc) + ' · الصافي ' + money(x.sum.net)) : '');
+      return '<div class="bkiv-card' + (x.approved ? ' done' : '') + '" data-i="' + i + '" data-inv="' + esc(x.name) + '"' +
+        (x.fromRead ? ' data-read="1"' : '') + '>' +
+        '<div class="top"><span class="nm">' + esc(x.name) + '</span>' + badge + '</div>' +
+        '<div class="meta">' + x.lines.length + ' سطر · إجمالي ' + money(x.total) + ' ج' + src + '</div>' +
+        '</div>';
+    }).join('');
+    try { if (window.bkReadsSync && window.bkReadsSync.paintNow) window.bkReadsSync.paintNow(); } catch (eP) {}
+    /* كروت تابات الشيت بيفتحها العارض (زي الأول) — كروت القراءات بس هنفتحها هنا */
+    Array.prototype.forEach.call(body.querySelectorAll('.bkiv-card[data-read="1"]'), function (el) {
+      el.onclick = function (ev) {
+        var x = items[Number(el.getAttribute('data-i'))];
+        if (!x || !x.fromRead) return;
+        ev.preventDefault(); ev.stopPropagation();
+        openRead(x);
+      };
+    });
+  }
+
+  /* فاتورة من آخر القراءات: نعرضها في وضع «قراءة» بنفس بياناتها */
+  function openRead(x) {
+    var ov = document.getElementById(OV_ID);
+    if (ov) ov.style.display = 'none';
+    function go() {
+      try {
+        if (window.bkAiSwitch && window.bkAiSwitch.apply) {
+          window.bkAiSwitch.apply({ file: x.name, rows: (x.snap && x.snap.rows) || [], fromTab: false });
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+    var st = null;
+    try { st = window.bkInvoiceState ? window.bkInvoiceState() : null; } catch (e) { st = null; }
+    if (st) { go(); return; }
+    /* لسه مفيش حالة فاتورة: نفتح وضع «قراءة» الأول، وبعدها نحمّل القراءة */
+    try {
+      var seg = document.querySelector('.bkseg[data-key="view"] button[data-val="ai"]');
+      if (seg) seg.click();
+    } catch (e0) {}
+    setTimeout(go, 900);
+    setTimeout(go, 1900);
+  }
+
+  /* ===== قواعد الملاحظات (بتتنفذ وقت الاعتماد) ===== */
+  /* خصم الناشر (H) من دار النشر (E) */
+  var PUB_DISC = { 'سلاح': 17.5, 'معاصر': 18, 'امتحان': 18, 'اضواء': 18, 'بت': 18 };
+  function pubDiscount(pub) {
+    var p = txt(pub);
+    if (!p) return 20;
+    if (PUB_DISC[p] != null) return PUB_DISC[p];
+    var n = normAr(p);
+    if (/^سلاح/.test(n)) return 17.5;
+    if (/^(معاصر|امتحان|اضواء|بت)/.test(n)) return 18;
+    return 20;                                   /* أي دار تانية ← 20 */
+  }
+  /* سعر الغلاف (J) من سعر الفاتورة وخصم الناشر: الغلاف = السعر ÷ (1 − الخصم÷100)، مقرّب لرقم صحيح */
+  function coverFor(price, disc) {
+    var p = Number(price), d = Number(disc);
+    if (!isFinite(p) || p <= 0) return '';        /* سعر فاضي/صفر ← الغلاف فاضي */
+    if (!isFinite(d) || d <= 0 || d >= 100) return '';
+    return Math.round(p / (1 - d / 100));
+  }
+  /* لقب العمود (B) من الصف الدراسي (G) */
+  var LABEL_BY_GRADE = {
+    'KG1': 'كج', 'KG2': 'كج',
+    'ب1': 'الصف الأول الابتدائي', 'ب2': 'الصف الثاني الابتدائي', 'ب3': 'الصف الثالث الابتدائي',
+    'ب4': 'الصف الرابع الابتدائي', 'ب5': 'الصف الخامس الابتدائي', 'ب6': 'الصف السادس الابتدائي',
+    'ع1': 'الصف الأول الإعدادي', 'ع2': 'الصف الثاني الإعدادي', 'ع3': 'الصف الثالث الإعدادي',
+    'عام 1': 'الثانوية العامة (أولى ثانوي)', 'عام 2 بكالوريا': 'الثانوية العامة (تانية ثانوي)',
+    'عام 3': 'الثانوية العامة (تالتة ثانوي)'
+  };
+  function labelForGrade(g) {
+    var k = txt(g);
+    if (!k) return '';
+    if (LABEL_BY_GRADE[k]) return LABEL_BY_GRADE[k];
+    var n = normAr(k);
+    if (/^kg\s*[12]$/.test(n)) return 'كج';
+    return 'كتب التأسيس';                        /* أي قيمة تانية ← كتب التأسيس */
+  }
+  function groupKey(pub, grade, subj) { return normAr(pub) + '|' + normAr(grade) + '|' + normAr(subj); }
+
+  function gradeLabel(g) {
+    var n = labelForGrade(g);
+    if (n && n !== g) return g + ' — ' + String(n).replace(/[\u2600-\u27BF\uD800-\uDFFF\uFE0F]/g, '').trim();
+    return g;
+  }
+
+  function optHtml(list, cur, withLabel) {
+    var out = '<option value="">—</option>', found = false;
+    list.forEach(function (v) {
+      var sel = (v === cur);
+      if (sel) found = true;
+      out += '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(withLabel ? withLabel(v) : v) + '</option>';
+    });
+    if (cur && !found) out += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>';
+    out += '<option value="__other">✎ أخرى…</option>';
+    return out;
+  }
+  /* «أخرى…»: يفتح خانة كتابة القيمة الجديدة ويضيفها للقايمة */
+  function bindOther(sel) {
+    sel.addEventListener('change', function () {
+      if (sel.value !== '__other') return;
+      var v = '';
+      try { v = window.prompt('اكتب القيمة الجديدة:', '') || ''; } catch (e) { v = ''; }
+      v = txt(v);
+      if (!v) { sel.value = ''; return; }
+      var o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      sel.insertBefore(o, sel.lastElementChild);
+      sel.value = v;
+    });
+  }
+
+  function openDetail(inv) {
+    if (!inv) return;
+    curInv = inv;
+    var body = document.getElementById('bkIvBody');
+    document.getElementById('bkIvTitle').textContent = '📄 ' + inv.name + (inv.approved ? ' — معتمدة' : ' — مش متسجلة');
+    var head = '<div class="bkiv-note">' +
+      (inv.approved ? ('الفاتورة دي معتمدة (' + esc(inv.approved) + '). لو عدّلت تصنيف سطر واضغطت اعتماد تاني، التعديل هيتكتب في الشيت من غير ما يتكرر صنف.') :
+        'راجع كل سطر: التصنيف المقترح محدد من اسم الصنف في الفاتورة. عدّل اللي مش صح، وبعدها «اعتماد الفاتورة».') +
+      '</div>';
+    var rows = inv.lines.map(function (l, i) {
+      var s = suggest(l.name, l.code);
+      var missing = (!s.pub || !s.subj || !s.grade);
+      return '<div class="bkiv-line' + (missing ? ' warn' : '') + '" data-i="' + i + '">' +
+        '<div class="l1"><span class="nm">' + (i + 1) + '. ' + esc(l.name) + '</span>' +
+        '<span class="chip">كود ' + esc(l.code || '—') + '</span>' +
+        '<span class="chip">' + l.qty + ' × ' + money(l.price) + ' = ' + money(l.total) + '</span></div>' +
+        '<div class="g">' +
+        '<label>النوع<select data-f="pub">' + optHtml(PUB_LIST, s.pub) + '</select></label>' +
+        '<label>المادة<select data-f="subj">' + optHtml(SUBJ_LIST, s.subj) + '</select></label>' +
+        '<label>الصف<select data-f="grade">' + optHtml(GRADE_LIST, s.grade, gradeLabel) + '</select></label>' +
+        '</div>' +
+        (missing ? '<div class="w">⚠ التصنيف ناقص — كمّله من القوايم قبل الاعتماد</div>' : '') +
+        '</div>';
+    }).join('');
+    body.innerHTML = head +
+      '<div style="max-height:58vh;overflow:auto;-webkit-overflow-scrolling:touch">' + rows + '</div>' +
+      '<div class="bkiv-foot">' +
+      '<button type="button" class="bkiv-approve" id="bkIvApprove">اعتماد الفاتورة</button>' +
+      '<button type="button" class="bkiv-back" id="bkIvBack">رجوع</button>' +
+      '</div>';
+    Array.prototype.forEach.call(body.querySelectorAll('.bkiv-line select'), function (sl) { bindOther(sl); });
+    document.getElementById('bkIvBack').onclick = function () { curInv = null; renderList(); };
+    document.getElementById('bkIvApprove').onclick = function () { approve(inv); };
+    var bx = body.querySelector('div[style*="max-height"]');
+    if (bx) bx.scrollTop = 0;
+  }
+
+  /* ---------- 5) الاعتماد: كتابة الأصناف + كميات الفاتورة + علامة الاعتماد ---------- */
+  function nextCol(L) {
+    var s = String(L || 'A').toUpperCase(), i = s.length - 1, carry = 1, out = '';
+    while (i >= 0) {
+      var c = s.charCodeAt(i) - 64 + carry;
+      carry = c > 26 ? 1 : 0;
+      if (c > 26) c -= 26;
+      out = String.fromCharCode(64 + c) + out;
+      i--;
+    }
+    if (carry) out = 'A' + out;
+    return out;
+  }
+  function cellStr(ref, v) {
+    return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + IO.escXml(v) + '</t></is></c>';
+  }
+  function cellNum(ref, v) {
+    var n = Number(v);
+    if (!isFinite(n)) return '';
+    return '<c r="' + ref + '"><v>' + (Math.round(n * 100) / 100) + '</v></c>';
+  }
+  /* كتابة خانة في صف موجود: نص (inlineStr) أو رقم (v) — مع احترام ترتيب الأعمدة */
+  function setCellVal(rowXml, ref, val, isNum) {
+    var map = IO.cellMap(rowXml);
+    var old = map[ref];
+    var st = old ? ((old.match(/\ss="([^"]*)"/) || [])[1]) : '';
+    var cell = isNum
+      ? ('<c r="' + ref + '"' + (st ? ' s="' + st + '"' : '') + '><v>' + (Math.round(Number(val) * 100) / 100) + '</v></c>')
+      : ('<c r="' + ref + '"' + (st ? ' s="' + st + '"' : '') + ' t="inlineStr"><is><t xml:space="preserve">' + IO.escXml(val) + '</t></is></c>');
+    if (old) return rowXml.replace(old, cell);
+    var want = IO.colIndex(String(ref).replace(/\d+/g, ''));
+    var before = null;
+    Object.keys(map).forEach(function (k) {
+      var ci = IO.colIndex(k.replace(/\d+/g, ''));
+      if (ci > want) {
+        if (!before || IO.colIndex(k.replace(/\d+/g, '')) < IO.colIndex(before.replace(/\d+/g, ''))) before = k;
+      }
+    });
+    if (before) return rowXml.replace(map[before], cell + map[before]);
+    return rowXml.replace('</row>', cell + '</row>');
+  }
+
+  function buildRow(num, cells) {
+    var parts = cells.slice().sort(function (a, b) { return IO.colIndex(a[0]) - IO.colIndex(b[0]); }).map(function (c) {
+      return c[2] === 'n' ? cellNum(c[0] + num, c[1]) : cellStr(c[0] + num, c[1]);
+    }).filter(function (x) { return !!x; });
+    if (!parts.length) return '';
+    return '<row r="' + num + '">' + parts.join('') + '</row>';
+  }
+
+  function appendItems(xml, shared, lines, qtyHeader) {
+    var rows = IO.rowList(xml);
+    if (!rows.length) return { ok: false, message: 'مش قادر أقرا صفوف ورقة الأصناف' };
+    var header = null, hCells = null;
+    for (var i = 0; i < rows.length; i++) {
+      var cm = IO.cellMap(rows[i].xml), ks = Object.keys(cm);
+      for (var k = 0; k < ks.length; k++) {
+        if (IO.cellText(cm[ks[k]], shared) === 'بيان الأصناف') { header = rows[i]; hCells = cm; break; }
+      }
+      if (header) break;
+    }
+    if (!header) return { ok: false, message: 'مش لاقي صف العناوين في ورقة الأصناف' };
+
+    var colOf = {};
+    Object.keys(hCells).forEach(function (ref) {
+      var nm = IO.cellText(hCells[ref], shared);
+      if (nm && !colOf[nm]) colOf[nm] = ref.replace(/\d+/g, '');
+    });
+    var cCode = colOf['كود الصنف'] || 'A';
+    var cLabel = colOf['لقب العمود'] || 'B';
+    var cName = colOf['بيان الأصناف'] || 'C';
+    var cPub = colOf['دار نشر'] || 'E';
+    var cSub = colOf['مادة'] || 'F';
+    var cGrade = colOf['الصف الدراسي'] || 'G';
+    var cPurch = colOf['سعر الشراء'] || 'I';
+    var cDisc = colOf['خصم الناشر'] || 'H';
+    var cCover = colOf['سعر الغلاف'] || 'J';
+
+    /* عمود كمية الفاتورة: موجود؟ وإلا نضيفه في آخر الشيت (برّه الجدول — مش بنلمس تعريف الجدول) */
+    var qtyCol = colOf[qtyHeader] || '';
+    var createdCol = false;
+    if (!qtyCol) {
+      var maxCol = 'A';
+      Object.keys(colOf).forEach(function (nm) { if (IO.colIndex(colOf[nm]) > IO.colIndex(maxCol)) maxCol = colOf[nm]; });
+      qtyCol = nextCol(maxCol);
+      createdCol = true;
+    }
+
+    var dataRows = rows.filter(function (r) { return r.num > header.num; });
+    var byCode = {}, byName = {}, byKey = {}, lastNum = header.num, free = [];
+    dataRows.forEach(function (r) {
+      if (r.num > lastNum) lastNum = r.num;
+      var m = IO.cellMap(r.xml);
+      var code = IO.cellText(m[cCode + r.num], shared);
+      var nm = IO.cellText(m[cName + r.num], shared);
+      var pub = IO.cellText(m[cPub + r.num], shared);
+      var sub = IO.cellText(m[cSub + r.num], shared);
+      var gr = IO.cellText(m[cGrade + r.num], shared);
+      var lbl = IO.cellText(m[cLabel + r.num], shared);
+      if (code) byCode[code] = r;
+      if (nm) byName[normAr(nm)] = r;
+      /* تجميع على (دار النشر + الصف الدراسي + المادة) زي قاعدة المطابقة */
+      var k = groupKey(pub, gr, sub);
+      if (!byKey[k]) byKey[k] = [];
+      byKey[k].push({ row: r, name: nm });
+      if (!code && !nm && !pub && !sub && !gr && !lbl) free.push(r);
+    });
+
+    var changes = {}, added = 0, existing = 0, filled = 0, noCode = 0;
+    var used = {};          /* الصفوف اللي اتستخدمت في الفاتورة دي — عشان سطرين ما يقعوش على نفس الصف */
+    var newRows = [];
+    var headerXml = null;
+
+    if (createdCol) {
+      headerXml = IO.setCell(header.xml, qtyCol + header.num, qtyHeader);
+    }
+
+    lines.forEach(function (l) {
+      var code = txt(l.code), name = txt(l.name);
+      var pub = txt(l.pub), subj = txt(l.subj), grade = txt(l.grade);
+      var disc = pubDiscount(pub);                 /* H من الدار */
+      var cover = coverFor(l.price, disc);         /* J من سعر الفاتورة والخصم */
+      var label = labelForGrade(grade);            /* B من الصف */
+      var grp = byKey[groupKey(pub, grade, subj)] || [];
+      var hit = null, gi;
+
+      /* 1) نفس (الدار + الصف + المادة) ونفس اسم الصنف */
+      for (gi = 0; gi < grp.length; gi++) {
+        if (grp[gi].name && normAr(grp[gi].name) === normAr(name)) { hit = grp[gi].row; break; }
+      }
+      /* 2) الكود */
+      if (!hit && code && byCode[code]) hit = byCode[code];
+      /* 3) الاسم في أي مكان */
+      if (!hit) { var nk = normAr(name); if (byName[nk]) hit = byName[nk]; }
+      /* 4) صف في نفس المجموعة لسه من غير اسم (هيكل) */
+      if (!hit) {
+        for (gi = 0; gi < grp.length; gi++) {
+          if (used[grp[gi].row.num] || grp[gi].name) continue;
+          hit = grp[gi].row;
+          break;
+        }
+      }
+
+      if (hit) {
+        var m = IO.cellMap(hit.xml);
+        var x = changes[hit.num] || hit.xml;
+        var hadName = !!IO.cellText(m[cName + hit.num], shared);
+        if (!hadName) { x = setCellVal(x, cName + hit.num, name, false); filled++; }
+        else existing++;
+        if (code && !IO.cellText(m[cCode + hit.num], shared)) x = setCellVal(x, cCode + hit.num, code, false);
+        if (!IO.cellText(m[cPub + hit.num], shared) && pub) x = setCellVal(x, cPub + hit.num, pub, false);
+        if (!IO.cellText(m[cSub + hit.num], shared) && subj) x = setCellVal(x, cSub + hit.num, subj, false);
+        if (!IO.cellText(m[cGrade + hit.num], shared) && grade) x = setCellVal(x, cGrade + hit.num, grade, false);
+        if (!IO.cellText(m[cLabel + hit.num], shared) && label) x = setCellVal(x, cLabel + hit.num, label, false);
+        if (!IO.cellText(m[cDisc + hit.num], shared)) x = setCellVal(x, cDisc + hit.num, disc, true);
+        if (!IO.cellText(m[cCover + hit.num], shared) && cover !== '') x = setCellVal(x, cCover + hit.num, cover, true);
+        if (l.price && !IO.cellText(m[cPurch + hit.num], shared)) x = setCellVal(x, cPurch + hit.num, l.price, true);
+        if (l.qty) x = setCellVal(x, qtyCol + hit.num, l.qty, true);
+        changes[hit.num] = x;
+        used[hit.num] = 1;
+        return;
+      }
+      /* صنف جديد: نكتبه في أول صف فاضي، وإلا صف جديد في الآخر */
+      var row = null;
+      while (free.length && !row) { var cand = free.shift(); if (!used[cand.num]) row = cand; }
+      var num = row ? row.num : (++lastNum);
+      used[num] = 1;
+      var cells = [];
+      if (code) cells.push([cCode, code, 's']); else noCode++;
+      cells.push([cLabel, label, 's']);
+      cells.push([cName, name, 's']);
+      if (pub) cells.push([cPub, pub, 's']);
+      if (subj) cells.push([cSub, subj, 's']);
+      if (grade) cells.push([cGrade, grade, 's']);
+      cells.push([cDisc, disc, 'n']);
+      if (l.price) cells.push([cPurch, l.price, 'n']);
+      if (cover !== '') cells.push([cCover, cover, 'n']);
+      if (l.qty) cells.push([qtyCol, l.qty, 'n']);
+
+      if (row) {
+        var nx = row.xml;
+        cells.forEach(function (c) { nx = setCellVal(nx, c[0] + num, c[1], c[2] === 'n'); });
+        changes[num] = nx;
+      } else {
+        var rx = buildRow(num, cells);
+        if (rx) newRows.push({ num: num, xml: rx });
+      }
+      added++;
+    });
+
+    /* تطبيق التغييرات من الآخر للأول عشان المواضع تفضل صح */
+    var sorted = dataRows.slice().sort(function (a, b) { return b.start - a.start; });
+    sorted.forEach(function (r) {
+      if (!changes[r.num]) return;
+      xml = xml.slice(0, r.start) + changes[r.num] + xml.slice(r.end);
+    });
+    /* صف العناوين (لو اتضاف عمود كمية جديد) */
+    if (headerXml) {
+      var hStart = xml.indexOf(header.xml);
+      if (hStart >= 0) xml = xml.slice(0, hStart) + headerXml + xml.slice(hStart + header.xml.length);
+    }
+    /* الصفوف الجديدة في آخر الشيت */
+    if (newRows.length) {
+      newRows.sort(function (a, b) { return a.num - b.num; });
+      xml = xml.replace('</sheetData>', newRows.map(function (r) { return r.xml; }).join('') + '</sheetData>');
+    }
+
+    return { ok: true, xml: xml, added: added, existing: existing, filled: filled, createdCol: createdCol, qtyCol: qtyCol, qtyHeader: qtyHeader, noCode: noCode };
+  }
+
+  /* الأكسيل بيقول لـSheetJS مدى الشيت من <dimension> — لو كتبنا صف بره المدى لازم نوسّعه،
+     وإلا الصف بيتكتب في الملف لكن القارئ مش شايفه (وكان ده سبب إن الفاتورة تبان مش متسجلة) */
+  function bumpDim(xml, rowNum, colLetter) {
+    try {
+      return xml.replace(/<dimension\b[^>]*\/>/, function (tag) {
+        var m = tag.match(/ref="([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?"/);
+        if (!m) return tag;
+        var c1 = m[1], r1 = m[2], c2 = m[3] || m[1], r2 = m[4] || m[2];
+        var rr = Math.max(Number(r2) || 0, Number(rowNum) || 0);
+        var cc = c2;
+        if (colLetter && colLetter.length === c2.length && colLetter > c2) cc = colLetter;
+        return '<dimension ref="' + c1 + r1 + ':' + cc + rr + '"/>';
+      });
+    } catch (e) { return xml; }
+  }
+  function markApproved(xml, shared, when) {
+    var rows = IO.rowList(xml);
+    var maxNum = 0, st = null;
+    rows.forEach(function (r) {
+      if (r.num > maxNum) maxNum = r.num;
+      var m = IO.cellMap(r.xml);
+      if (IO.cellText(m['A' + r.num], shared) === 'الحالة') st = r;
+    });
+    var val = 'معتمدة — ' + when;
+    if (st) {
+      var nx = IO.setCell(IO.setCell(st.xml, 'A' + st.num, 'الحالة'), 'B' + st.num, val);
+      return bumpDim(xml.slice(0, st.start) + nx + xml.slice(st.end), st.num, 'B');
+    }
+    var rowNum = maxNum + 1;
+    var row = buildRow(rowNum, [['A', 'الحالة', 's'], ['B', val, 's']]);
+    return bumpDim(xml.replace('</sheetData>', row + '</sheetData>'), rowNum, 'B');
+  }
+
+  async function sheetPath(zip, name) {
+    try {
+      var wbx = await zip.file('xl/workbook.xml').async('string');
+      var re = new RegExp('<sheet\\b[^>]*\\bname="' + String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*>');
+      var m = re.exec(wbx);
+      if (!m) return '';
+      var rid = (m[0].match(/r:id="([^"]+)"/) || [])[1];
+      if (!rid) return '';
+      var rels = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+      var rm = new RegExp('<Relationship\\b[^>]*\\bId="' + rid + '"[^>]*>').exec(rels);
+      if (!rm) return '';
+      var target = (rm[0].match(/Target="([^"]+)"/) || [])[1] || '';
+      if (!target) return '';
+      target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
+      return 'xl/' + target;
+    } catch (e) { return ''; }
+  }
+
+  function collectLines(inv) {
+    var body = document.getElementById('bkIvBody');
+    var out = [];
+    Array.prototype.forEach.call(body.querySelectorAll('.bkiv-line'), function (el) {
+      var i = Number(el.getAttribute('data-i'));
+      var l = inv.lines[i];
+      if (!l) return;
+      var pub = txt(el.querySelector('select[data-f="pub"]').value);
+      var subj = txt(el.querySelector('select[data-f="subj"]').value);
+      var grade = txt(el.querySelector('select[data-f="grade"]').value);
+      var label = labelForGrade(grade);
+      out.push({ code: l.code, name: l.name, qty: l.qty, price: l.price, pub: pub, subj: subj, grade: grade, label: label || grade });
+    });
+    return out;
+  }
+
+  async function approve(inv) {
+    if (!IO) { toast('الشاشة مش جاهزة — حدّث الصفحة', 'warn', 9000); return; }
+    var btn = document.getElementById('bkIvApprove');
+    var lines = collectLines(inv);
+    if (!lines.length) { toast('مفيش سطور في الفاتورة', 'warn', 8000); return; }
+
+    var missing = lines.filter(function (l) { return !l.pub || !l.subj || !l.grade; });
+    var ok = false;
+    try {
+      ok = window.confirm('اعتماد الفاتورة «' + inv.name + '»؟\n\n' +
+        lines.length + ' سطر هتتراجع في ورقة الأصناف: اللي مش موجود هيتضاف، والكميات هتتكتب في عمود «' + ('كمية ' + inv.name) + '».\n' +
+        'والفاتورة هتتعلّم «معتمدة» في الشيت.' +
+        (missing.length ? ('\n\n⚠ فيه ' + missing.length + ' سطر تصنيفهم ناقص (النوع/المادة/الصف) — هيتضافوا ناقصين، وتقدر تكمّلهم بعدين من كارت الصنف في وضع الأدمن.') : ''));
+    } catch (e) { ok = true; }
+    if (!ok) return;
+
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الاعتماد…'; }
+    try {
+      var src = await IO.readSheetBytes();
+      if (!src || !src.ok) throw new Error((src && src.message) || 'مش قادر أقرا ملف الأكسيل');
+      try { await window.__bkLib('jszip'); } catch (eL) {}
+      if (typeof JSZip === 'undefined') throw new Error('مكتبة الأكسيل مش محمّلة على الصفحة');
+      var zip = await JSZip.loadAsync(src.bytes);
+      var sf = zip.file('xl/worksheets/sheet1.xml');
+      if (!sf) throw new Error('مفيش ورقة أصناف في الملف');
+      var xml = await sf.async('string');
+      var shared = [];
+      var ss = zip.file('xl/sharedStrings.xml');
+      if (ss) shared = IO.sharedList(await ss.async('string'));
+
+      var res = appendItems(xml, shared, lines, 'كمية ' + inv.name);
+      if (!res.ok) throw new Error(res.message);
+      zip.file('xl/worksheets/sheet1.xml', res.xml);
+
+      var when = stamp();
+      var marked = false;
+      try {
+        var p = await sheetPath(zip, inv.name);
+        if (!p) p = await sheetPathLoose(zip, inv.name);
+        if (p) {
+          var tf = zip.file(p);
+          if (tf) { zip.file(p, markApproved(await tf.async('string'), shared, when)); marked = true; }
+        }
+      } catch (eT) { console.warn('status row', eT); }
+      if (!marked) {
+        try { marked = await markApprovedSummary(zip, shared, inv.name, when); } catch (eS2) { console.warn('status summary', eS2); }
+      }
+
+      var outBuf = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+      var w = await IO.writeSheetBytes(outBuf, src.via, src.via === 'gh' ? IO.ghToken() : '', 'صفحة الكتب: اعتماد فاتورة ' + inv.name);
+      if (!w || !w.ok) throw new Error((w && w.message) || 'الحفظ على الموقع فشل');
+      if (w.warn) toast('⚠️ ' + w.warn, 'warn', 14000);
+
+      try {
+        var cache = JSON.parse(localStorage.getItem(APPROVED_KEY) || '{}');
+        cache[inv.name] = when;
+        localStorage.setItem(APPROVED_KEY, JSON.stringify(cache));
+      } catch (eC) {}
+      inv.approved = when;
+
+      /* الكروت تتحدّث من الملف الجديد على طول */
+      try { if (typeof parseExcelData === 'function') await parseExcelData(outBuf); } catch (eR) { console.warn('reload', eR); }
+
+      renderList(); syncBadge();
+      toast('اتعمدت الفاتورة «' + inv.name + '» ✔ — اتضاف ' + res.added + ' صنف' +
+        (res.filled ? ('، و' + res.filled + ' صنف اتكمّل في صفوفه الموجودة') : '') +
+        (res.existing ? ('، و' + res.existing + ' صنف كان موجود اتكتبت كميته') : '') +
+        (res.createdCol ? ('، وعمود «' + res.qtyHeader + '» اتعمل جديد') : '') +
+        '. الأصناف ظهرت في الكروت.', 'ok', 18000);
+    } catch (e) {
+      toast('الاعتماد فشل: ' + (e && e.message ? e.message : e), 'warn', 20000);
+      if (btn) { btn.disabled = false; btn.textContent = 'اعتماد الفاتورة'; }
+      return;
+    }
+    if (btn) { btn.disabled = false; btn.textContent = 'اعتماد الفاتورة'; }
+  }
+
+  /* ---------- 6) تشغيل ---------- */
+  function boot() {
+    syncBtn();
+    setInterval(function () { try { syncBtn(); } catch (e) {} }, 1500);
+    /* عدد الفواتير المش متسجلة على الزرار — قراءة خفيفة مرة كل دقيقة لو الشاشة ما اتفتحتش */
+    setTimeout(function () {
+      if (!isAdmin() || INV.length) return;
+      try {
+        window.__bkLib('xlsx').then(function () {
+          return fetch('BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' });
+        }).then(function (r) { return r.arrayBuffer(); }).then(function (b) {
+          if (!INV.length) { INV = parseInvoices(new Uint8Array(b)); syncBadge(); }
+        }).catch(function () {});
+      } catch (e) {}
+    }, 4000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.bkInvoiceApprove = { open: open, reload: loadList, api: {
+    list: function () { return INV; },
+    suggest: suggest,
+    lists: { pub: PUB_LIST, subj: SUBJ_LIST, grade: GRADE_LIST },
+    optHtml: optHtml, gradeLabel: gradeLabel, labelForGrade: labelForGrade,
+    openDetail: openDetail, approve: approve, syncBadge: syncBadge, loadList: loadList
+  } };
+})();
+</script>
+
+<!-- ===== [merge] bkinvpage-css — من حزمة العميل ===== -->
+<style id="bkinvpage-css">
+/* ===== مراجعة الفاتورة على الصفحة نفسها: الصورة في المربع الأخضر فوق، والسطور كروت، والاعتماد مع أدوات التعديل ===== */
+body.bkrv-on .mini-invoice-preview{background:#fff!important;border:2px solid #0f766e!important;padding:0!important;
+  max-height:none!important;overflow:hidden!important;display:block!important;}
+#bkrvTop{display:flex;gap:9px;align-items:stretch;width:100%;padding:6px;flex-wrap:wrap;}
+#bkrvShot{flex:1 1 240px;min-width:190px;height:150px;background:#f1f5f9;border-radius:8px;overflow:hidden;
+  display:block;cursor:grab;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;}
+#bkrvShot img{width:100%;height:100%;display:block;object-fit:cover;object-position:top center;
+  transform-origin:50% 50%;will-change:transform;pointer-events:none;}
+#bkrvShot .nope{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8px;}
+#bkrvZoom{position:absolute;left:6px;bottom:6px;display:flex;gap:4px;z-index:2;}
+#bkrvZoom button{width:26px;height:26px;border:1px solid #0f766e;background:rgba(255,255,255,.92);color:#0f766e;
+  border-radius:8px;font-family:'Cairo',sans-serif;font-weight:900;font-size:13px;line-height:1;cursor:pointer;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;}
+#bkrvZoom button:hover{background:#ecfdf5;}
+#bkrvZoom button[data-z="big"]{width:auto;padding:0 7px;font-size:11px;}
+#bkrvShot .nope{font-size:11.5px;font-weight:900;color:#64748b;text-align:center;line-height:1.7;padding:0 8px;}
+#bkrvShot .spin{width:18px;height:18px;border:2.5px solid #a7f3d0;border-top-color:#0f766e;border-radius:50%;animation:bkrvSpin .8s linear infinite;}
+@keyframes bkrvSpin{to{transform:rotate(360deg)}}
+#bkrvSide{flex:1 1 330px;display:flex;flex-direction:column;gap:7px;align-items:stretch;justify-content:center;min-width:0;}
+#bkrvSide .nm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+#bkrvSide b{font-size:12.5px;color:#0f172a;line-height:1.4;}
+#bkrvSide .c{font-size:11px;font-weight:800;color:#64748b;line-height:1.5;}
+#bkrvActs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+#bkrvActs button{height:31px;border:1.5px solid transparent;border-radius:9px;font-family:'Cairo',sans-serif;font-weight:900;
+  font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 7px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#bkrvActs button:active{transform:translateY(1px);}
+#bkrvActs button[data-a="upload"]{background:#0ea5e9;color:#fff;}
+#bkrvActs button[data-a="cam"]{background:#0f766e;color:#fff;}
+#bkrvActs button[data-a="read"]{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;}
+#bkrvActs button[data-a="approve"]{background:#16a34a;color:#fff;}
+#bkrvActs button[data-a="save"]{background:#fff;color:#0f766e;border-color:#0f766e;}
+#bkrvActs button[data-a="back"]{background:#fff;color:#475569;border-color:#cbd5e1;}
+#bkrvBack{border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;height:30px;padding:0 9px;font-family:'Cairo',sans-serif;
+  font-weight:900;font-size:11.5px;color:#334155;cursor:pointer;}
+#bkrvBack:hover{background:#f1f5f9;}
+@media (max-width:640px){
+  #bkrvShot{height:130px;flex:1 1 100%;}
+  #bkrvSide{flex:1 1 100%;}
+  #bkrvActs{grid-template-columns:repeat(2,minmax(0,1fr));}
+  #bkrvActs button{font-size:10.5px;height:30px;}
+}
+
+/* السطور ككروت في نفس مكان كروت الكتب */
+body.bkrv-on #sectionsWrapper{display:none!important;}
+#bkrvHead{padding:0 0 2px;}
+#bkrvHeadIn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#ecfdf5;border:1.5px solid #0f766e;
+  border-radius:12px;padding:8px 12px;font-family:'Cairo',sans-serif;}
+#bkrvHeadIn b{font-size:13px;color:#0f766e;}
+#bkrvHeadIn .d{font-size:11.5px;font-weight:900;color:#0f172a;background:#fff;border:1px solid #a7f3d0;border-radius:999px;padding:2px 9px;}
+#bkrvHeadIn .s{font-size:11.5px;font-weight:800;color:#475569;}
+#bkrvCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px;padding:12px 12px 26px;max-width:1400px;margin:0 auto;}
+/* القوايم في كروت المراجعة: النوع والمادة جنب بعض، والصف لوحده بالعرض الكامل عشان الاسم يبان كامل */
+#bkrvCards .bkiv-line .g{grid-template-columns:1fr 1fr;gap:8px;}
+#bkrvCards .bkiv-line .g > label:nth-child(3){grid-column:1/-1;}
+#bkrvCards .bkiv-line select{font-size:11.5px;height:32px;padding:3px 4px;}
+@media (max-width:640px){ #bkrvCards{grid-template-columns:1fr;padding:10px 8px 24px;} }
+#bkrvCards .bkiv-line{margin:0;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;}
+#bkrvCards .bkiv-line .nm{min-width:0;}
+
+/* زرار الاعتماد جوه أدوات التعديل */
+#bkrvApprove{grid-column:1/-1!important;width:100%!important;height:44px!important;min-height:44px;border:0;border-radius:11px;
+  background:#0f766e;color:#fff;font-family:'Cairo',sans-serif;font-weight:900;font-size:13.5px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 8px rgba(15,118,110,.35);}
+#bkrvApprove:hover{background:#0d5f59;}
+#bkrvApprove[disabled]{opacity:.6;cursor:default;}
+</style>
+
+<!-- ===== [merge] bkinvpage-js — من حزمة العميل ===== -->
+<script id="bkinvpage-js">
+/* ==========================================================================
+   مراجعة الفاتورة على الصفحة (وضع الأدمن)
+   - صورة الفاتورة في المربع الأخضر اللي فوق (نفس مربع معاينة الفاتورة).
+   - سطور الفاتورة تظهر كروت في نفس مكان كروت الكتب، بنفس القوايم التلاتة.
+   - زرار «اعتماد الفاتورة» في أدوات التعديل.
+   مفيش أي لمسة في منطق الاعتماد أو الحفظ أو التاب أو العمود: الاعتماد بينده
+   على نفس دالة approve الموجودة، والقيم بتتنسخ للسطور الأصلية قبل النداء.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var RV = { inv: null, on: false, savedTop: null, shot: {} };
+  var SHOT_MAX = 460;
+
+  function api() { return (window.bkInvoiceApprove && window.bkInvoiceApprove.api) || null; }
+  function txt(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function money(n) { var x = Number(n); return isFinite(x) ? (Math.round(x * 100) / 100).toLocaleString('en-US') : '—'; }
+  function adminOn() {
+    if (document.body && document.body.classList.contains('bkembed2')) return false;
+    var c = document.getElementById('priceTypeCheckbox');
+    return !!(c && c.checked);
+  }
+
+  /* ---------- صورة الفاتورة (نفس مصدر العارض الكبير) ---------- */
+  function pdfShot(bytes) {
+    return new Promise(function (res) {
+      var ens = window.__bkEnsurePdf;
+      if (typeof ens !== 'function') { res(null); return; }
+      ens().then(function (pdfjs) { return pdfjs.getDocument({ data: bytes.slice(0) }).promise; })
+        .then(function (doc) { return doc.getPage(1); })
+        .then(function (page) {
+          var v1 = page.getViewport({ scale: 1 });
+          var sc = Math.min(SHOT_MAX / v1.width, SHOT_MAX / v1.height) || 0.3;
+          var v = page.getViewport({ scale: sc });
+          var cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(v.width));
+          cv.height = Math.max(1, Math.round(v.height));
+          return page.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise.then(function () {
+            res(cv.toDataURL('image/jpeg', 0.86));
+          });
+        }).then(null, function () { res(null); });
+    });
+  }
+  function loadShot(name) {
+    if (RV.shot[name] !== undefined) return Promise.resolve(RV.shot[name]);
+    return new Promise(function (res) {
+      try {
+        if (typeof window.__bkFindPdf !== 'function' || typeof window.__bkGhBytes !== 'function') { res(null); return; }
+        window.__bkFindPdf(name).then(function (p) {
+          if (!p) { res(null); return; }
+          window.__bkGhBytes(p).then(function (r) {
+            if (!r || !r.ok || !r.bytes) { res(null); return; }
+            if (/\.pdf$/i.test(p)) { pdfShot(r.bytes).then(res, function () { res(null); }); return; }
+            try {
+              var bin = '', CH = 0x8000, u8 = r.bytes;
+              for (var i = 0; i < u8.length; i += CH) bin += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+              res('data:' + (/\.png$/i.test(p) ? 'image/png' : 'image/jpeg') + ';base64,' + btoa(bin));
+            } catch (e) { res(null); }
+          }, function () { res(null); });
+        }, function () { res(null); });
+      } catch (e) { res(null); }
+    }).then(function (v) { RV.shot[name] = v; return v; });
+  }
+
+  /* ---------- المربع اللي فوق: صورة الفاتورة ---------- */
+  function renderTop() {
+    var box = document.querySelector('.mini-invoice-preview');
+    if (!box || !RV.inv) return;
+    if (RV.savedTop == null) RV.savedTop = box.innerHTML;
+    var n = RV.inv.lines.length;
+    var total = RV.inv.lines.reduce(function (s, l) { return s + (Number(l.total) || 0); }, 0);
+    box.innerHTML =
+      '<div id="bkrvTop">' +
+        '<div id="bkrvShot" title="صورة الفاتورة — كبّر واسحب جوه المربع">' +
+          '<span class="spin"></span>' +
+          '<div id="bkrvZoom">' +
+            '<button type="button" data-z="in" title="تكبير">＋</button>' +
+            '<button type="button" data-z="out" title="تصغير">−</button>' +
+            '<button type="button" data-z="reset" title="إرجاع">⟲</button>' +
+            '<button type="button" data-z="big" title="فتح العارض الكبير">⤢ كبير</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="bkrvSide">' +
+          '<div class="nm"><b>📄 ' + esc(RV.inv.name) + '</b>' +
+            '<span class="c">' + n + ' سطر · ' + money(total) + ' ج</span></div>' +
+          '<div id="bkrvActs">' +
+            '<button type="button" data-a="upload">📤 رفع صورة/ملف الفاتورة</button>' +
+            '<button type="button" data-a="cam">📷 كاميرا</button>' +
+            '<button type="button" data-a="read">👁️ اقرأ بعينك</button>' +
+            '<button type="button" data-a="approve">✅ اعتماد الفاتورة</button>' +
+            '<button type="button" data-a="save">💾 حفظ</button>' +
+            '<button type="button" data-a="back" id="bkrvBack">↩ رجوع للكروت</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    var back = document.getElementById('bkrvBack');
+    if (back) back.onclick = leave;
+    Array.prototype.forEach.call(document.querySelectorAll('#bkrvActs button[data-a]'), function (b) {
+      var a = b.getAttribute('data-a');
+      if (a === 'back') return;
+      b.onclick = function () { sideAct(a); };
+    });
+    var shot = document.getElementById('bkrvShot');
+    if (shot) bindShot(shot, RV.inv.name);
+
+    loadShot(RV.inv.name).then(function (src) {
+      var s = document.getElementById('bkrvShot');
+      if (!s || !RV.on) return;
+      if (!src) { s.innerHTML = '<span class="nope">مفيش صورة محفوظة للفاتورة دي<br>دوس تفتح العارض</span>'; return; }
+      var im = document.createElement('img');
+      im.alt = 'صورة ' + RV.inv.name;
+      im.src = src;
+      var zbar = s.querySelector('#bkrvZoom');
+      s.innerHTML = '';
+      s.appendChild(im);
+      if (zbar) s.appendChild(zbar);
+      s.setAttribute('data-has', '1');
+      bindGestures(s);
+    });
+  }
+
+  function totalOf(inv) {
+    return (inv && inv.lines ? inv.lines : []).reduce(function (s2, l) { return s2 + (Number(l.total) || 0); }, 0);
+  }
+
+  /* ---------- أزرار الشريط: بتضغط نفس أزرار لوحة الـAI الأصلية ---------- */
+  function sideAct(a) {
+    var ids = { upload: 'bkAiUpload', cam: 'bkAiCam', read: 'bkAiRead', save: 'bkAiSave' };
+    if (a === 'approve') {
+      var ap = document.getElementById('bkrvApprove');
+      if (ap && !ap.disabled) { ap.click(); return; }
+      return;
+    }
+    var el = document.getElementById(ids[a]);
+    if (el) { el.click(); return; }
+    var api = window.__bkNewInvoice;
+    if (!api) { try { window.__bkLoadInvoice && window.__bkLoadInvoice(); } catch (e) {} return; }
+    try {
+      if (a === 'upload' && api.upload) api.upload();
+      else if (a === 'cam' && api.cam) api.cam();
+      else if (a === 'read' && api.reader) api.reader();
+      else if (a === 'save' && api.save) api.save();
+    } catch (e) {}
+  }
+
+  /* ---------- الزوم والسحب جوه مربع الصورة (نفس إحساس العارض القديم) ---------- */
+  var GEST = null;   /* حالة المربع الحالي */
+  function bindShot(box, name) {
+    var big = box.querySelector('#bkrvZoom button[data-z="big"]');
+    if (big) big.onclick = function (ev) { ev.stopPropagation(); try { window.__bkOpenInvImage(name); } catch (e) {} };
+    ['in', 'out', 'reset'].forEach(function (k) {
+      var b = box.querySelector('#bkrvZoom button[data-z="' + k + '"]');
+      if (!b) return;
+      b.onclick = function (ev) {
+        ev.stopPropagation();
+        if (!GEST) return;
+        if (k === 'in') GEST.s = Math.min(6, GEST.s * 1.35);
+        else if (k === 'out') GEST.s = Math.max(1, GEST.s / 1.35);
+        else { GEST.s = 1; GEST.x = 0; GEST.y = 0; }
+        applyGest();
+      };
+    });
+    bindGestures(box);
+  }
+  function applyGest() {
+    if (!GEST) return;
+    var img = GEST.box.querySelector('img');
+    if (!img) return;
+    var w = GEST.box.clientWidth, h = GEST.box.clientHeight;
+    var maxX = Math.max(0, (w * GEST.s - w) / 2);
+    var maxY = Math.max(0, (h * GEST.s - h) / 2);
+    GEST.x = Math.max(-maxX, Math.min(maxX, GEST.x));
+    GEST.y = Math.max(-maxY, Math.min(maxY, GEST.y));
+    img.style.transform = 'translate(' + GEST.x.toFixed(1) + 'px,' + GEST.y.toFixed(1) + 'px) scale(' + GEST.s.toFixed(3) + ')';
+    GEST.box.style.cursor = GEST.s > 1 ? 'grab' : 'zoom-in';
+  }
+  function openBig() {
+    try { window.__bkOpenInvImage(RV.inv && RV.inv.name); } catch (e) {}
+  }
+  function bindGestures(box) {
+    if (box.getAttribute('data-gest') === '1') return;
+    box.setAttribute('data-gest', '1');
+    GEST = { box: box, s: 1, x: 0, y: 0 };
+    var touching = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+    if (!touching) {
+      box.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        GEST.s = Math.max(1, Math.min(6, GEST.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+        applyGest();
+      }, { passive: false });
+      var drag = null, downAt = null;
+      box.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        drag = { x: e.clientX, y: e.clientY, sx: GEST.x, sy: GEST.y };
+        downAt = { x: e.clientX, y: e.clientY, t: Date.now() };
+        try { box.setPointerCapture(e.pointerId); } catch (er) {}
+        box.style.cursor = 'grabbing';
+      });
+      box.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        GEST.x = drag.sx + (e.clientX - drag.x);
+        GEST.y = drag.sy + (e.clientY - drag.y);
+        applyGest();
+      });
+      box.addEventListener('pointerup', function (e) {
+        var tap = downAt && Math.abs(e.clientX - downAt.x) < 7 && Math.abs(e.clientY - downAt.y) < 7 && (Date.now() - downAt.t) < 700;
+        drag = null; downAt = null; applyGest();
+        if (tap) openBig();
+      });
+      ['pointercancel', 'pointerleave'].forEach(function (ev) {
+        box.addEventListener(ev, function () { drag = null; downAt = null; applyGest(); });
+      });
+    } else {
+      var t0 = null, pinch = null, tapAt = 0, tapStart = null;
+      function dist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
+      box.addEventListener('touchstart', function (e) {
+        if (e.touches.length === 1) {
+          t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, sx: GEST.x, sy: GEST.y };
+          tapStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+          tapAt = 0;
+        } else if (e.touches.length === 2) {
+          tapStart = null;
+          pinch = { d: dist(e.touches), s: GEST.s };
+          t0 = null;
+        }
+      }, { passive: true });
+      box.addEventListener('touchmove', function (e) {
+        if (e.touches.length === 2 && pinch) {
+          e.preventDefault();
+          GEST.s = Math.max(1, Math.min(6, pinch.s * (dist(e.touches) / pinch.d)));
+          applyGest();
+        } else if (e.touches.length === 1 && t0) {
+          e.preventDefault();
+          GEST.x = t0.sx + (e.touches[0].clientX - t0.x);
+          GEST.y = t0.sy + (e.touches[0].clientY - t0.y);
+          if (tapStart && (Math.abs(e.touches[0].clientX - tapStart.x) > 7 || Math.abs(e.touches[0].clientY - tapStart.y) > 7)) tapStart = null;
+          applyGest();
+        }
+      }, { passive: false });
+      box.addEventListener('touchend', function (e) {
+        if (e.touches.length < 2) pinch = null;
+        if (e.touches.length === 0) {
+          t0 = null;
+          if (tapStart && (Date.now() - tapStart.t) < 700) openBig();
+          tapStart = null;
+        }
+      }, { passive: true });
+    }
+    applyGest();
+  }
+
+  /* ---------- الكروت: سطور الفاتورة بنفس شكل كروت الكتب ---------- */
+  function renderCards() {
+    var wrap = document.getElementById('sectionsWrapper');
+    if (!wrap || !RV.inv) return;
+    var a = api(); if (!a) return;
+    var old = document.getElementById('bkrvCards');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var host = document.createElement('div');
+    host.id = 'bkrvCards';
+    var html = RV.inv.lines.map(function (l, i) {
+      var s = a.suggest(l.name, l.code) || {};
+      var missing = (!s.pub || !s.subj || !s.grade);
+      return '<div class="bkiv-line' + (missing ? ' warn' : '') + '" data-i="' + i + '">' +
+        '<div class="l1"><span class="nm">' + (i + 1) + '. ' + esc(l.name) + '</span>' +
+        '<span class="chip">كود ' + esc(l.code || '—') + '</span>' +
+        '<span class="chip">' + l.qty + ' × ' + money(l.price) + ' = ' + money(l.total) + '</span></div>' +
+        '<div class="g">' +
+        '<label>النوع<select data-f="pub">' + a.optHtml(a.lists.pub, s.pub) + '</select></label>' +
+        '<label>المادة<select data-f="subj">' + a.optHtml(a.lists.subj, s.subj) + '</select></label>' +
+        '<label>الصف<select data-f="grade">' + a.optHtml(a.lists.grade, s.grade, a.gradeLabel) + '</select></label>' +
+        '</div>' +
+        (missing ? '<div class="w">⚠ التصنيف ناقص — كمّله قبل الاعتماد</div>' : '') +
+        '</div>';
+    }).join('');
+    host.innerHTML = html;
+    wrap.parentNode.insertBefore(host, wrap);
+
+    /* هيدر يوضّح إن الكروت دي بتاعة أنهي فاتورة */
+    var oldH = document.getElementById('bkrvHead');
+    if (oldH && oldH.parentNode) oldH.parentNode.removeChild(oldH);
+    var head = document.createElement('div');
+    head.id = 'bkrvHead';
+    head.style.cssText = 'grid-column:1/-1;';
+    head.innerHTML = '<div id="bkrvHeadIn">' +
+      '<b>📄 كروت فاتورة ' + esc(RV.inv.name) + '</b>' +
+      '<span class="s">' + RV.inv.lines.length + ' سطر · إجمالي ' + money(totalOf(RV.inv)) + ' ج</span>' +
+      '<span class="s">— راجع التصنيف وبعدها «اعتماد الفاتورة» من أدوات التعديل</span>' +
+      '</div>';
+    host.insertBefore(head, host.firstChild);
+
+    Array.prototype.forEach.call(host.querySelectorAll('select'), function (sel) {
+      sel.addEventListener('change', function () {
+        if (sel.value !== '__other') return;
+        var v = '';
+        try { v = window.prompt('اكتب القيمة الجديدة:', '') || ''; } catch (e) { v = ''; }
+        v = txt(v);
+        if (!v) { sel.value = ''; return; }
+        var o = document.createElement('option');
+        o.value = v; o.textContent = v;
+        sel.insertBefore(o, sel.lastElementChild);
+        sel.value = v;
+      });
+    });
+  }
+
+  /* ---------- الزرار: مع أدوات التعديل ---------- */
+  function renderTools() {
+    var box = document.getElementById('bkTopBarIn');
+    if (!box) return;
+    var b = document.getElementById('bkrvApprove');
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'bkrvApprove';
+      box.insertBefore(b, box.firstChild);
+    }
+    b.textContent = '✅ اعتماد فاتورة ' + (RV.inv ? RV.inv.name : '');
+    b.disabled = false;
+    b.onclick = approveNow;
+  }
+
+  function mirror() {
+    var body = document.getElementById('bkIvBody');
+    if (!body) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#bkrvCards .bkiv-line'), function (card) {
+      var i = card.getAttribute('data-i');
+      var tgt = body.querySelector('.bkiv-line[data-i="' + i + '"]');
+      if (!tgt) return;
+      ['pub', 'subj', 'grade'].forEach(function (f) {
+        var s = card.querySelector('select[data-f="' + f + '"]');
+        var t = tgt.querySelector('select[data-f="' + f + '"]');
+        if (s && t) t.value = s.value;
+      });
+    });
+  }
+
+  function approveNow() {
+    var a = api();
+    if (!a || !RV.inv) return;
+    var b = document.getElementById('bkrvApprove');
+    mirror();                                  /* نفس القيم اللي في الكروت */
+    var inv = RV.inv;
+    var p = a.approve(inv);                    /* نفس دالة الاعتماد بالحرف */
+    if (b) { b.disabled = true; b.textContent = '⏳ جاري الاعتماد…'; }
+    if (p && p.then) {
+      p.then(function () {
+        var btn = document.getElementById('bkrvApprove');
+        if (inv.approved) { leave(); return; }
+        if (btn) { btn.disabled = false; btn.textContent = '✅ اعتماد فاتورة ' + (inv ? inv.name : ''); }
+      }, function () {
+        var btn = document.getElementById('bkrvApprove');
+        if (btn) { btn.disabled = false; btn.textContent = '✅ اعتماد فاتورة ' + (inv ? inv.name : ''); }
+      });
+    }
+  }
+
+  /* ---------- دخول وخروج ---------- */
+  function enter(inv) {
+    var a = api();
+    if (!a || !inv) return;
+    RV.inv = inv;
+    try { a.openDetail(inv); } catch (e) {}      /* سطور الشاشة الأصلية = مصدر القيم */
+    var ov = document.getElementById('bkIvOv');
+    if (ov) ov.style.display = 'none';
+    RV.on = true;
+    document.body.classList.add('bkrv-on');
+    renderTop();
+    renderCards();
+    renderTools();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+  }
+
+  function leave() {
+    RV.on = false;
+    RV.inv = null;
+    document.body.classList.remove('bkrv-on');
+    var host = document.getElementById('bkrvCards');
+    if (host && host.parentNode) host.parentNode.removeChild(host);
+    var head = document.getElementById('bkrvHead');
+    if (head && head.parentNode) head.parentNode.removeChild(head);
+    var b = document.getElementById('bkrvApprove');
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+    var box = document.querySelector('.mini-invoice-preview');
+    if (box && RV.savedTop != null) { box.innerHTML = RV.savedTop; RV.savedTop = null; }
+  }
+
+  /* ---------- الفتح من قايمة الفواتير ---------- */
+  document.addEventListener('click', function (e) {
+    if (!adminOn()) return;
+    var card = e.target && e.target.closest ? e.target.closest('#bkIvBody .bkiv-card') : null;
+    if (!card) return;
+    if (card.getAttribute('data-read') === '1') return;   /* فاتورة من آخر القراءات — مش تاب في الشيت */
+    var a = api();
+    if (!a) return;
+    var nm = card.getAttribute('data-inv') || '';
+    var inv = (a.list() || []).filter(function (x) { return txt(x.name) === txt(nm); })[0] ||
+              (a.list() || [])[Number(card.getAttribute('data-i'))];
+    if (!inv) return;
+    e.preventDefault();
+    e.stopPropagation();
+    enter(inv);
+  }, true);
+
+  window.bkInvoiceReview = { enter: enter, leave: leave, current: function () { return RV.inv; } };
+})();
+</script>
+
+<!-- ===== [merge] bkreadimg-css ===== -->
+<style id="bkreadimg-css">
+body.bkreadimg .mini-invoice-preview{max-height:none!important;overflow:visible!important;padding:0!important;
+  display:block!important;min-width:0!important;background:#fff!important;border:2px solid #0f766e!important;}
+body.bkreadimg .mini-invoice-preview > *:not(#bkReadImgHost){display:none!important;}
+#bkReadImgHost{width:100%;display:none;flex-direction:column;border-radius:8px;overflow:hidden;background:#fff;}
+body.bkreadimg #bkReadImgHost{display:flex;}
+#bkRiBar{display:flex;align-items:center;gap:6px;padding:5px 7px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;}
+#bkRiBar button{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;min-width:34px;height:30px;
+  font-family:'Cairo',sans-serif;font-weight:900;font-size:13px;cursor:pointer;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
+#bkRiBar button:hover{background:#ecfdf5;border-color:#0f766e;color:#0f766e;}
+#bkRiBar button[disabled]{opacity:.45;cursor:default;}
+#bkRiPage{font-size:11.5px;font-weight:900;color:#475569;min-width:52px;text-align:center;}
+#bkRiPctWrap{display:flex;align-items:center;gap:3px;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:11px;padding:2px 4px;}
+#bkRiPctWrap span.lbl{font-size:9.5px;font-weight:900;color:#047857;padding:0 2px;}
+#bkRiPctWrap button{border:0;background:#fff;color:#065f46;box-shadow:0 0 0 1px #a7f3d0 inset;min-width:28px;height:26px;font-size:15px;}
+#bkRiPctLbl{font-size:11.5px;font-weight:900;color:#065f46;min-width:34px;text-align:center;}
+#bkRiName{flex:1;font-size:10.5px;font-weight:800;color:#94a3b8;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#bkRiBody{height:25vh;min-height:90px;background:#eef2f6;overflow:auto;display:flex;align-items:flex-start;justify-content:center;}
+#bkRiBody img{display:block;max-width:100%;height:auto;cursor:zoom-in;}
+#bkRiShow{display:none;position:absolute;left:8px;bottom:6px;border:1.5px solid #0f766e;background:#fff;color:#0f766e;
+  border-radius:9px;height:28px;padding:0 9px;font-family:'Cairo',sans-serif;font-weight:900;font-size:11px;cursor:pointer;}
+body.bkreadimg.bkreadimg-off #bkRiShow{display:inline-flex;}
+body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
+.mini-invoice-preview{position:relative;}
+</style>
+
+<!-- ===== [merge] bkreadimg-js ===== -->
+<script id="bkreadimg-js">
+/* ==========================================================================
+   صورة الفاتورة جوه مربع الشريط الأخضر في وضع القراءة (وضع الـAI) بس:
+   • الصورة بتاخد المربع، وفوقها زراير العارض (تقليب الصفحات، ارتفاع، تكبير، إخفاء).
+   • «ارتفاع» بيكبّر ويصغّر الشريط الأخضر نفسه.
+   • مفيش أي تغيير في منطق القراءة أو الاعتماد — عرض بس.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var STEP = [25, 40, 55, 70, 85];
+  var ST = { pct: 0, page: 1, pages: 0, name: '', bytes: null, isPdf: false, url: '', hidden: false, busy: false, lastKey: '' };
+
+  function txt(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function adminOn() {
+    if (document.body && document.body.classList.contains('bkembed2')) return false;
+    var c = document.getElementById('priceTypeCheckbox');
+    return !!(c && c.checked);
+  }
+  function readMode() {
+    var p = document.getElementById('bkAiPanel');
+    if (!p) return false;
+    if (document.body.classList.contains('bkrv-on')) return false;
+    var cs = getComputedStyle(p);
+    return cs.display !== 'none' && p.offsetParent !== null;
+  }
+  function invName() {
+    try { var st = window.bkInvoiceState ? window.bkInvoiceState() : null; if (st && txt(st.fileName)) return txt(st.fileName); } catch (e) {}
+    return '';
+  }
+
+  function build() {
+    var box = document.querySelector('.mini-invoice-preview');
+    if (!box) return null;
+    var h = document.getElementById('bkReadImgHost');
+    if (h) return h;
+    h = document.createElement('div');
+    h.id = 'bkReadImgHost';
+    h.innerHTML =
+      '<div id="bkRiBar">' +
+        '<button type="button" id="bkRiPrev" title="الصفحة السابقة">‹</button>' +
+        '<span id="bkRiPage">—</span>' +
+        '<button type="button" id="bkRiNext" title="الصفحة التالية">›</button>' +
+        '<span id="bkRiPctWrap"><span class="lbl">ارتفاع</span>' +
+          '<button type="button" id="bkRiMinus" title="تصغير">−</button>' +
+          '<span id="bkRiPctLbl">25%</span>' +
+          '<button type="button" id="bkRiPlus" title="تكبير">+</button>' +
+        '</span>' +
+        '<button type="button" id="bkRiBig" title="العارض الكبير">⛶</button>' +
+        '<button type="button" id="bkRiX" title="إخفاء الصورة">✕</button>' +
+        '<span id="bkRiName"></span>' +
+      '</div>' +
+      '<div id="bkRiBody"><img id="bkRiImg" alt="صورة الفاتورة"></div>';
+    box.appendChild(h);
+    var sh = document.createElement('button');
+    sh.type = 'button'; sh.id = 'bkRiShow'; sh.textContent = '👁 صورة الفاتورة';
+    box.appendChild(sh);
+    sh.onclick = function () { ST.hidden = false; document.body.classList.remove('bkreadimg-off'); };
+    h.querySelector('#bkRiX').onclick = function () { ST.hidden = true; document.body.classList.add('bkreadimg-off'); };
+    h.querySelector('#bkRiPrev').onclick = function () { goPage(-1); };
+    h.querySelector('#bkRiNext').onclick = function () { goPage(1); };
+    h.querySelector('#bkRiPlus').onclick = function () { setPct(1); };
+    h.querySelector('#bkRiMinus').onclick = function () { setPct(-1); };
+    h.querySelector('#bkRiBig').onclick = function () { try { window.__bkOpenInvImage(ST.name || invName()); } catch (e) {} };
+    h.querySelector('#bkRiImg').onclick = function () { try { window.__bkOpenInvImage(ST.name || invName()); } catch (e) {} };
+    setPct(0, true);
+    return h;
+  }
+
+  function setPct(dir, init) {
+    if (init) { ST.pct = 0; }
+    else { ST.pct = Math.max(0, Math.min(STEP.length - 1, ST.pct + dir)); }
+    var v = STEP[ST.pct];
+    var body = document.getElementById('bkRiBody');
+    if (body) body.style.height = v + 'vh';
+    var lbl = document.getElementById('bkRiPctLbl');
+    if (lbl) lbl.textContent = v + '%';
+  }
+
+  function paintPages() {
+    var p = document.getElementById('bkRiPage');
+    if (p) p.textContent = ST.pages > 1 ? (ST.page + '/' + ST.pages) : (ST.pages === 1 ? '1/1' : '—');
+    var a = document.getElementById('bkRiPrev'), b = document.getElementById('bkRiNext');
+    if (a) a.disabled = !(ST.pages > 1 && ST.page > 1);
+    if (b) b.disabled = !(ST.pages > 1 && ST.page < ST.pages);
+  }
+
+  /* [fix] رسالة واضحة بدل مربع فاضي */
+  function showMsg(t) {
+    var body = document.getElementById('bkRiBody');
+    if (!body) return;
+    var old = document.getElementById('bkRiMsg');
+    if (old) old.parentNode.removeChild(old);
+    var d = document.createElement('div');
+    d.id = 'bkRiMsg';
+    d.style.cssText = 'padding:14px;font-family:Cairo,sans-serif;font-weight:900;font-size:13px;color:#475569;text-align:center;line-height:1.8';
+    d.textContent = t || 'مفيش صورة للفاتورة دي';
+    body.appendChild(d);
+  }
+  function clearMsg() { var m = document.getElementById('bkRiMsg'); if (m && m.parentNode) m.parentNode.removeChild(m); }
+  /* [fix] لو قارئ الـPDF مش محمّل على الصفحة، نحمّله من CDN بدل ما الشاشة تفضل فاضية */
+  function ensurePdfLib() {
+    if (typeof window.__bkEnsurePdf === 'function') {
+      try { return Promise.resolve(window.__bkEnsurePdf()); } catch (e) { return Promise.reject(e); }
+    }
+    return new Promise(function (res, rej) {
+      if (window.pdfjsLib) return res(window.pdfjsLib);
+      var s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload = function () {
+        try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
+        if (window.pdfjsLib) res(window.pdfjsLib); else rej(new Error('pdf.js مش محمّل'));
+      };
+      s.onerror = function () { rej(new Error('مش قادر أحمّل قارئ الـPDF')); };
+      document.head.appendChild(s);
+    });
+  }
+  function renderPage() {
+    var img = document.getElementById('bkRiImg');
+    if (!img) return;
+    if (!ST.isPdf) { if (ST.url) { clearMsg(); img.src = ST.url; } paintPages(); return; }
+    ST.busy = true;
+    clearMsg();
+    ensurePdfLib().then(function (pdfjs) { return pdfjs.getDocument({ data: ST.bytes.slice(0) }).promise; })
+      .then(function (doc) {
+        ST.pages = doc.numPages || 1;
+        return doc.getPage(Math.min(ST.page, ST.pages)).then(function (page) {
+          var v1 = page.getViewport({ scale: 1 });
+          var sc = Math.min(1400 / v1.width, 1400 / v1.height) || 1;
+          var v = page.getViewport({ scale: sc });
+          var cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(v.width));
+          cv.height = Math.max(1, Math.round(v.height));
+          return page.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise.then(function () {
+            img.src = cv.toDataURL('image/jpeg', 0.9);
+          });
+        });
+      })
+      .then(function () { ST.busy = false; paintPages(); })
+      .catch(function (e) { ST.busy = false; showMsg('مش قادر أعرض الفاتورة: ' + ((e && e.message) || '')); paintPages(); });
+  }
+
+  function goPage(d) {
+    if (ST.pages <= 1) return;
+    var n = Math.max(1, Math.min(ST.pages, ST.page + d));
+    if (n === ST.page) return;
+    ST.page = n;
+    renderPage();
+  }
+
+  function load(name) {
+    ST.name = name; ST.page = 1; ST.pages = 0; ST.bytes = null; ST.url = ''; ST.isPdf = false;
+    var nm = document.getElementById('bkRiName');
+    if (nm) nm.textContent = name;
+    paintPages();
+    var img = document.getElementById('bkRiImg');
+    if (img) img.removeAttribute('src');
+    if (typeof window.__bkFindPdf !== 'function' || typeof window.__bkGhBytes !== 'function') return;
+    window.__bkFindPdf(name).then(function (p) {
+      if (!p) return;
+      window.__bkGhBytes(p).then(function (r) {
+        if (!r || !r.ok || !r.bytes) { showMsg('مش قادر أقرا صورة الفاتورة' + (r && r.message ? ': ' + r.message : '')); return; }
+        ST.bytes = r.bytes;
+        /* [fix] نوع الملف من البايتات نفسها، مش من الامتداد: صور كتير محفوظة باسم .pdf */
+        var u8 = r.bytes, magic = '';
+        try { magic = String.fromCharCode(u8[0], u8[1], u8[2], u8[3]); } catch (e0) {}
+        var isPdfBytes = magic.indexOf('%PDF') === 0;
+        ST.isPdf = isPdfBytes;
+        if (ST.isPdf) { renderPage(); return; }
+        try {
+          var bin = '', CH = 0x8000;
+          for (var i = 0; i < u8.length; i += CH) bin += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+          var mime = (u8[0] === 0x89 && u8[1] === 0x50) ? 'image/png'
+                   : (u8[0] === 0xFF && u8[1] === 0xD8) ? 'image/jpeg'
+                   : (u8[0] === 0x47 && u8[1] === 0x49) ? 'image/gif'
+                   : (u8[0] === 0x52 && u8[1] === 0x49) ? 'image/webp'
+                   : (/\.png$/i.test(p) ? 'image/png' : 'image/jpeg');
+          ST.url = 'data:' + mime + ';base64,' + btoa(bin);
+          ST.pages = 1;
+          renderPage();
+        } catch (e) { showMsg('مش قادر أعرض الصورة'); }
+      });
+    });
+  }
+
+  function tick() {
+    var box = document.querySelector('.mini-invoice-preview');
+    var on = !!(box && adminOn() && readMode() && invName());
+    if (!on) {
+      document.body.classList.remove('bkreadimg');
+      document.body.classList.remove('bkreadimg-off');
+      var h0 = document.getElementById('bkReadImgHost');
+      if (h0) h0.style.display = '';
+      return;
+    }
+    var h = build();
+    if (!h) return;
+    document.body.classList.add('bkreadimg');
+    if (ST.hidden) document.body.classList.add('bkreadimg-off');
+    var nm = invName();
+    if (nm !== ST.lastKey) { ST.lastKey = nm; load(nm); }
+    paintPages();
+  }
+
+  setInterval(tick, 700);
+  document.addEventListener('DOMContentLoaded', tick);
+  window.bkReadImg = { show: function () { ST.hidden = false; document.body.classList.remove('bkreadimg-off'); }, state: function () { return ST; }, tick: tick };
+})();
+</script>
+
 </body>
 
 </html>
