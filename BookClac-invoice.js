@@ -3406,8 +3406,9 @@
     });
     return chain.then(function () { return out; });
   }
-  function pickPhotos(card) {
+  function pickPhotos(card, ai) {
     window.__bkCamCard = !!card;
+    window.__bkCamAi = !!ai;
     var i = document.getElementById('bkCamInput');
     if (!i) {
       i = document.createElement('input');
@@ -3419,7 +3420,7 @@
     i.onchange = function () {
       var fs = Array.prototype.slice.call(i.files || []);
       i.value = '';
-      if (fs.length) photoPreview(fs, !!window.__bkCamCard);
+      if (fs.length) photoPreview(fs, !!window.__bkCamCard, !!window.__bkCamAi);
     };
     i.click();
   }
@@ -4254,7 +4255,11 @@
     });
   }
   /* 📤 ابعتها لانستنكت: PDF واحد → invoices/ في المستودع → استنى السطور */
-  function bkCamUpload(list, o, isCard, quads) {
+  function bkCamUpload(list, o, isCard, quads, waitAi) {
+    function done(name) {   /* [خطوة ٧] بعد الرفع: نستنى قراءة الـAI */
+      try { afterUploadNew(name); } catch (eD) {}
+      if (waitAi) { try { startPoll(name); } catch (eP) {} }
+    }
     var st = document.getElementById('bkPhStatus');
     var dir = isCard ? 'cards/' : 'invoices/';
     var pre = isCard ? 'card-' : 'inv-';
@@ -4268,11 +4273,11 @@
           if (!r.ok) { say('❌ مش اترفع: ' + esc(r.message || '') + '<br>راجع إعداد 📤 (مفتاح/مستودع).'); return; }
           if (isCard) { say('✅ اترفعت: <b>' + esc(name) + '</b><br>البطاقة في مجلد cards — هتقرأ عندي.'); toast('البطاقة اترفعت — هتقرأ عندي', 'ok', 9000); return; }
           bkGhList('invoices').then(function (L) {
-            if (!L.ok || !r.sha) { afterUploadNew(name); return; }
+            if (!L.ok || !r.sha) { done(name); return; }
             var same = L.items.filter(function (f) { return /\.pdf$/i.test(f.name) && f.sha === r.sha && f.name !== name; });
-            if (!same.length) { afterUploadNew(name); return; }
+            if (!same.length) { done(name); return; }
             bkGhGet('invoices/' + same[0].name + '.rows.json').then(function (g) {
-              if (!g.ok) { afterUploadNew(name); return; }
+              if (!g.ok) { done(name); return; }
               bkGhDelete('invoices/' + name, r.sha);
               var po = document.getElementById('bkPhOv'); if (po) po.remove();
               toast('دي نفس الفاتورة اللي اتقرأت قبل كده — فتحتلك سطورها', 'ok', 9000);
@@ -4393,14 +4398,15 @@
       ov.querySelector('#bkQX').onclick = function () { ov.remove(); cb(null); };
     });
   }
-  function photoPreview(files, cardMode) {
+  function photoPreview(files, cardMode, aiMode) {
     cardMode = !!cardMode;
+    aiMode = !!aiMode;
     var SO = { mode: 'gray', sharpen: 55, bright: 0, contrast: 0 };
     try {
       var sv = JSON.parse(localStorage.getItem('bkScanOpts') || 'null');
       if (sv) { for (var kk in SO) if (sv[kk] != null) SO[kk] = sv[kk]; }
     } catch (e) {}
-    var S = { files: files.slice(), card: cardMode, quads: [], det: {}, sel: 0, asked: {}, o: { mode: SO.mode, sharpen: SO.sharpen, bright: SO.bright, contrast: SO.contrast, rot: 0, pair: cardMode } };
+    var S = { files: files.slice(), card: cardMode, ai: aiMode, quads: [], det: {}, sel: 0, asked: {}, o: { mode: SO.mode, sharpen: SO.sharpen, bright: SO.bright, contrast: SO.contrast, rot: 0, pair: cardMode } };
     var old = document.getElementById('bkPhOv'); if (old) old.remove();
     var ov = document.createElement('div'); ov.id = 'bkPhOv';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:99995;display:flex;align-items:flex-start;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif;overflow:auto';
@@ -4450,11 +4456,11 @@
           '<div style="text-align:center;font-size:9.5px;font-weight:900;color:#334155;margin-top:2px">' + (S.card ? (i === 0 ? 'الوش' : 'الظهر') : 'صفحة ' + (i + 1)) + (S.quads[i] ? ' ✓' : '') + '</div></div>';
       }).join('');
       ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:12px">' +
-        '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">' + (S.card ? '🪪 صورة بطاقة (' + S.files.length + '/2)' : '📷 صور الفاتورة (' + S.files.length + ')') + '</div>' +
+        '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:4px">' + (S.ai ? ('📷 قراءة تصوير الكاميرا بالـ AI (' + S.files.length + ')') : (S.card ? '🪪 صورة بطاقة (' + S.files.length + '/2)' : '📷 صور الفاتورة (' + S.files.length + ')')) + '</div>' +
         (S.card ? '<div style="font-size:11px;color:#64748b;font-weight:800;line-height:1.7;margin-bottom:6px">صوّر الوش الأول وبعده الظهر — هيتعملوا صفحة واحدة، الوش فوق والظهر تحت.</div>' : '') +
         '<div style="display:flex;gap:8px;overflow-x:auto;padding:4px 0">' + th + '</div>' +
         '<button type="button" id="bkPhAdd" style="width:100%;margin-top:6px;border:1.5px solid #cbd5e1;border-radius:11px;background:#f8fafc;color:#475569;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px">＋ صورة كمان</button>' +
-        '<div style="border-top:1px dashed #cbd5e1;margin-top:10px;padding-top:9px">' +
+        '<div id="bkPhOpts" style="border-top:1px dashed #cbd5e1;margin-top:10px;padding-top:9px' + (S.ai ? ';display:none' : '') + '">' +
         '<div style="font-size:11.5px;font-weight:900;color:#334155;margin-bottom:5px">الوضع</div>' +
         '<div style="display:flex;gap:6px">' + chip('color', 'ملوّن') + chip('gray', 'رمادي') + chip('bw', 'أبيض وأسود') + '</div>' +
         '<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><span style="font-size:11.5px;font-weight:900;color:#334155;flex:0 0 52px">توضيح</span><input type="range" id="bkPhSh" min="0" max="100" value="' + S.o.sharpen + '" style="flex:1;accent-color:#0f766e"></div>' +
@@ -4466,10 +4472,10 @@
         '<button type="button" id="bkPhEdit" style="border:1.5px solid #0f766e;border-radius:9px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:11.5px;padding:7px 9px">✏️ ظبط الحواف</button></div>' +
         '<div id="bkPhPrev" style="min-height:40px;display:flex;align-items:center;justify-content:center"></div>' +
         '</div>' +
-        '<button type="button" id="bkPhSend" style="width:100%;margin-top:10px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:15px;padding:14px">📤 ابعتها لانستنكت</button>' +
-        '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">بتترفع على المستودع، أنا أقراها وأرجّع السطور لوحدها.</div>' +
+        '<button type="button" id="bkPhSend" style="width:100%;margin-top:10px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:15px;padding:14px">' + (S.ai ? 'انهاء وقراءة بالـ AI' : '📤 ابعتها لانستنكت') + '</button>' +
+        '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">' + (S.ai ? 'بتترفع على درايفك في «الفواتير»، والـAI بيقراها ويرجّع السطور لوحده.' : 'بتترفع على المستودع، أنا أقراها وأرجّع السطور لوحدها.') + '</div>' +
         '<div id="bkPhStatus" style="font-size:11.5px;font-weight:900;color:#334155;line-height:1.8;margin-top:7px"></div>' +
-        '<div style="border-top:1px dashed #cbd5e1;margin-top:9px;padding-top:8px">' +
+        '<div id="bkPhHereWrap" style="border-top:1px dashed #cbd5e1;margin-top:9px;padding-top:8px' + (S.ai ? ';display:none' : '') + '">' +
         '<button type="button" id="bkPhHere" style="width:100%;border:1.5px solid #94a3b8;border-radius:12px;background:#fff;color:#0f172a;font-family:inherit;font-weight:900;font-size:13px;padding:11px">اقراها هنا</button>' +
         '<div style="font-size:10.5px;color:#64748b;font-weight:800;margin:3px 2px 0">قراءة على تليفونك — بتاخد وقت، وأول مرة بتنزّل ٢٥ ميجا.</div></div>' +
         '<button type="button" id="bkPhX" style="width:100%;margin-top:9px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:10px">إلغاء</button></div>';
@@ -4508,7 +4514,7 @@
       ov.querySelector('#bkPhBr').oninput = function () { S.o.bright = Number(this.value); saveOpts(); later(); };
       ov.querySelector('#bkPhCt').oninput = function () { S.o.contrast = Number(this.value); saveOpts(); later(); };
       ov.querySelector('#bkPhRot').onclick = function () { S.o.rot = (S.o.rot + 90) % 360; preview(); };
-      ov.querySelector('#bkPhSend').onclick = function () { bkCamUpload(S.files, S.o, S.card, S.quads); };
+      ov.querySelector('#bkPhSend').onclick = function () { bkCamUpload(S.files, S.o, S.card, S.quads, S.ai); };
       ov.querySelector('#bkPhHere').onclick = function () { bkCamReadLocal(S.files, S.o, S.quads); };
     }
     draw();
@@ -6599,14 +6605,6 @@
       var slot = document.getElementById('bkLastSlot');
       (slot || bar).appendChild(lb);
     }
-    if (!document.getElementById('bkUpBtn')) {
-      var ub = document.createElement('button');
-      ub.type = 'button'; ub.id = 'bkUpBtn'; ub.textContent = '📤 رفع فاتورة';
-      ub.title = 'ارفع PDF الفاتورة وأنا أرجّع السطور';
-      ub.style.cssText = 'border:0;border-radius:11px;background:#0ea5e9;color:#fff;font-family:inherit;font-weight:900;font-size:12px;padding:8px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #e0f2fe';
-      ub.addEventListener('click', function () { openUpload(false); });
-      bar.appendChild(ub);
-    }
     if (!document.getElementById('bkPasteBtn')) {
       var pb = document.createElement('button');
       pb.type = 'button'; pb.id = 'bkPasteBtn'; pb.textContent = '📋 لصق سطور';
@@ -6633,6 +6631,7 @@
     upload: function () { openUpload(false); },
     aiPdfRead: bkAiPdfRead,
     cam: function () { pickPhotos(false); },
+    camAi: function () { pickPhotos(false, true); },
     prompt: openPrompt,
     save: applyInvoice,
     edit: function () { if (NV.rows && NV.rows.length) renderPanel(); },

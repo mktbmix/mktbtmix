@@ -9971,7 +9971,7 @@ mktbPaintBadge();
   var ALWAYS = ['comboBox_1', 'bkReloadBtn'];
   var CUSTOMER = ['PrntBtn'];
   var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn',
-                 'bkNewInvBtn', 'bkLastBtn', 'bkUpBtn', 'bkPasteBtn', 'bkCodeBtn', 'bkCamBtn'];
+                 'bkNewInvBtn', 'bkLastBtn', 'bkPasteBtn', 'bkCodeBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn', 'bkLockBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
   function inn() { return document.getElementById('bkTopBarIn'); }
@@ -12025,7 +12025,7 @@ body.bkrv-on #sectionsWrapper{display:none!important;}
           '<div class="nm"><b>📄 ' + esc(RV.inv.name) + '</b>' +
             '<span class="c">' + n + ' سطر · ' + money(total) + ' ج</span></div>' +
           '<div id="bkrvActs">' +
-            '<button type="button" data-a="cam">📷 كاميرا</button>' +
+            '<button type="button" data-a="cam" style="font-size:9.5px">قراءة تصوير الكاميرا بالـ AI</button>' +
             '<button type="button" data-a="aipdf">📄 قراءة PDF بالـ AI</button>' +
             '<button type="button" data-a="read">👁️ اقرأ بعينك</button>' +
             '<button type="button" data-a="approve">✅ اعتماد الفاتورة</button>' +
@@ -12071,6 +12071,12 @@ body.bkrv-on #sectionsWrapper{display:none!important;}
     if (a === 'approve') {
       var ap = document.getElementById('bkrvApprove');
       if (ap && !ap.disabled) { ap.click(); return; }
+      return;
+    }
+    if (a === 'cam') {   /* [خطوة ٧] تصوير ثم PDF واحد ثم قراءة بالـAI */
+      var apC = window.__bkNewInvoice;
+      if (apC && apC.camAi) { try { apC.camAi(); return; } catch (eAC) {} }
+      if (apC && apC.cam) { try { apC.cam(); return; } catch (eAC2) {} }
       return;
     }
     if (a === 'aipdf') {   /* [خطوة ٦] قراءة PDF بالـ AI — يختار ملف ثم يرفعه ويستنى قراءة الـAI */
