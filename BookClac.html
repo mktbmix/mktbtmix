@@ -7443,7 +7443,6 @@ mktbPaintBadge();
 
     var tools =
       '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:11px 14px;background:#fff;border-bottom:1px solid #f1f5f9">' +
-      aiBtn('bkAiCam', '\ud83d\udcf7', 'كاميرا', '#0f766e', '#fff') +
       aiBtn('bkAiPrompt', '\ud83e\uddfe', 'البرومبت', '#f5f3ff', '#6d28d9', '#c4b5fd') +
       aiBtn('bkAiEdit', '\u270f\ufe0f', 'افتحها في الفاتورة', '#fff', '#0f766e', '#0f766e') +
       '</div>';
@@ -7498,7 +7497,6 @@ mktbPaintBadge();
       '</div></div>';
 
     var wire = function (id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', fn); };
-    wire('bkAiCam', function () { aiDo('cam'); });
     wire('bkAiPrompt', function () { aiDo('prompt'); });
     wire('bkAiEdit', function () { aiDo('edit'); });
 
@@ -12047,7 +12045,8 @@ body.bkrv-on #sectionsWrapper{display:none!important;}
 
   /* ---------- أزرار الشريط: بتضغط نفس أزرار لوحة الـAI الأصلية ---------- */
   function sideAct(a) {
-    var ids = { upload: 'bkAiUpload', cam: 'bkAiCam', read: 'bkAiRead', save: 'bkAiSave' };
+    /* [خطوة ٣] كاميرا نافذة القارئ بقت تنادي التصوير مباشرة — مفيش وسيط */
+    var ids = { upload: 'bkAiUpload', read: 'bkAiRead', save: 'bkAiSave' };
     if (a === 'approve') {
       var ap = document.getElementById('bkrvApprove');
       if (ap && !ap.disabled) { ap.click(); return; }

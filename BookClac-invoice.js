@@ -6569,14 +6569,6 @@
       b.addEventListener('click', pickFile);
       bar.appendChild(b);
     }
-    if (!document.getElementById('bkCamBtn')) {
-      var cb = document.createElement('button');
-      cb.type = 'button'; cb.id = 'bkCamBtn'; cb.textContent = '📷';
-      cb.title = 'صوّر وش وظهر الفاتورة في صفحة واحدة (وتقرا سطورها)';
-      cb.style.cssText = 'border:0;border-radius:11px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:7px 11px;cursor:pointer;margin-inline-start:6px;box-shadow:0 0 0 3px #ccfbf1';
-      cb.addEventListener('click', function () { pickPhotos(true); });
-      bar.appendChild(cb);
-    }
     if (!document.getElementById('bkLastBtn')) {
       var lb = document.createElement('button');
       lb.type = 'button'; lb.id = 'bkLastBtn'; lb.textContent = '📂 آخر فاتورة';
