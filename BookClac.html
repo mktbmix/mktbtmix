@@ -722,7 +722,7 @@ body .category-body{touch-action:auto !important;}
 
         <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:flex;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
-        <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">💾 حفظ على الموقع</button>
+        <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">💾 حفظ وإظهار الأصناف على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
         <button id="editItemBtn" class="btn-action" style="background:#0891b2; display:none;" onclick="bkEditItemBtnClick()">✏️ تعديل صنف</button>
         <button id="clearPendingBtn" class="btn-action" style="background:#b91c1c; display:none;" onclick="bkClearPendingBtnClick()">🗑️ مسح الأصناف المعلقة</button>
@@ -4499,22 +4499,54 @@ function bkHBarBind() {
             if (ms) bkToastTimer = setTimeout(function () { t.className = cls; }, ms);
         }
 
-        async function saveInvoiceToSite(auto) {
+        async function saveInvoiceToSite(auto, quiet) {
+            /* ===== تأكيد حقيقي: نقرا الملف المنشور نفسه ونتأكد إن عمود الفاتورة نزل فيه ===== */
+            var bkVerifyColPublished = async function (colName) {
+                var want = String(colName || '').trim();
+                if (!want) return { ok: false, why: 'اسم العمود فاضي' };
+                var u8 = null;
+                try {
+                    var rr = await fetch('https://raw.githubusercontent.com/' + GH_OWNER + '/' + GH_REPO + '/' + GH_BRANCH + '/' + GH_XLSX_PATH + '?t=' + Date.now(), { cache: 'no-store' });
+                    if (rr && rr.ok) {
+                        var ab = await rr.arrayBuffer();
+                        if (ab && ab.byteLength) u8 = new Uint8Array(ab);
+                    }
+                } catch (eU) {}
+                if (!u8) return { ok: false, why: 'ما قدرتش أقرا الملف المنشور للتأكيد' };
+                try { if (!window.XLSX && typeof window.__bkLib === 'function') await window.__bkLib('xlsx'); } catch (eL) {}
+                if (!window.XLSX) return { ok: false, why: 'قارئ الأكسيل مش متحمّل — ما قدرتش أتأكد إن العمود نزل' };
+                var wb = null;
+                try { wb = window.XLSX.read(u8, { type: 'array' }); } catch (eR2) { return { ok: false, why: 'الملف المنشور مش مقروء' }; }
+                var found = false;
+                (wb.SheetNames || []).forEach(function (snm) {
+                    if (found) return;
+                    var rowsV = [];
+                    try { rowsV = window.XLSX.utils.sheet_to_json(wb.Sheets[snm], { header: 1, raw: true, defval: '' }) || []; } catch (eR) { rowsV = []; }
+                    for (var ri = 0; ri < Math.min(rowsV.length, 12) && !found; ri++) {
+                        var rv = rowsV[ri] || [];
+                        for (var ci = 0; ci < rv.length; ci++) { if (String(rv[ci] == null ? '' : rv[ci]).trim() === want) { found = true; break; } }
+                    }
+                });
+                return found ? { ok: true } : { ok: false, why: 'العمود «' + want + '» مش موجود في الملف المنشور' };
+            };
+            window.__bkVerifyColPublished = bkVerifyColPublished;
             if (!originalExcelData) {
-                if (auto) { bkToast('الصنف في الكروت، بس مفيش ملف أكسيل محمّل عشان يتحفظ على الموقع', 'warn', 12000); return; }
+                var __noFile = 'مفيش ملف أكسيل محمّل في الصفحة عشان يتحفظ عليه';
+                if (auto) { if (!quiet) bkToast('الصنف في الكروت، بس مفيش ملف أكسيل محمّل عشان يتحفظ على الموقع', 'warn', 12000); return { ok: false, message: __noFile }; }
                 alert("يرجى تحميل ملف Excel أولاً!");
-                return;
+                return { ok: false, message: __noFile };
             }
 
             var useDrive = !!(window.bkDrive && window.bkDrive.ready && window.bkDrive.ready());
             var token = useDrive ? '' : ghToken();
             if (!useDrive && !token) {
+                var __noKey = 'مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده، وموديول الدرايف مش متصل';
                 if (auto) {
-                    bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «💾 حفظ على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
-                    return;
+                    if (!quiet) bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «💾 حفظ على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
+                    return { ok: false, message: __noKey };
                 }
                 token = (prompt('الصق مفتاح الحفظ (مرة واحدة بس على الجهاز ده):') || '').trim();
-                if (!token) { bkToast('مش هيتحفظ على الموقع: مفيش مفتاح حفظ', 'warn', 9000); return; }
+                if (!token) { bkToast('مش هيتحفظ على الموقع: مفيش مفتاح حفظ', 'warn', 9000); return { ok: false, message: __noKey }; }
                 setGhToken(token);
             }
 
@@ -4525,7 +4557,7 @@ function bkHBarBind() {
 
             try {
                 var built = await buildInvoiceWorkbook();
-                if (!built.ok) { bkToast(built.message, 'warn', 14000); return; }
+                if (!built.ok) { bkToast(built.message, 'warn', 14000); return { ok: false, message: built.message }; }
 
                 if (useDrive) {
                     var dpost2 = function (op, params) {
@@ -4565,6 +4597,13 @@ function bkHBarBind() {
                     } catch (ePub) { pub = { ok: false, error: String(ePub) }; }
                     window.__bkPubResult = pub;
                     bkStep('جيت هب', pub && pub.ok, (pub && (pub.error || pub.message)) || '');
+                    /* تأكيد حقيقي بعد النشر: العمود موجود في الملف اللي على الموقع؟ */
+                    window.__bkVerify = null;
+                    if (pub && pub.ok) {
+                        try { window.__bkVerify = await bkVerifyColPublished(built.columnName); }
+                        catch (eVd) { window.__bkVerify = { ok: false, why: String((eVd && eVd.message) || eVd) }; }
+                        bkStep('تأكيد العمود', window.__bkVerify && window.__bkVerify.ok, (window.__bkVerify && window.__bkVerify.why) || '');
+                    }
 
                     if (!pub || !pub.ok) {
                         /* (3) رجوع: الدرايف يرجع للنسخة اللي قبل الكتابة، ونتأكد من الرجوع نفسه */
@@ -4618,6 +4657,17 @@ function bkHBarBind() {
                     var errText = await putResp.text();
                     throw new Error('write ' + putResp.status + ' ' + errText.slice(0, 120));
                 }
+                /* إثبات إن الملف اتغيّر على السيرفر فعلًا: الـsha اللي رجع من جيت هب لازم يختلف عن القديم */
+                try {
+                    var putJson = await putResp.json();
+                    var newSha = putJson && putJson.content && putJson.content.sha;
+                    if (newSha && meta && meta.sha && newSha === meta.sha) throw new Error('جيت هب رد إن الملف ما اتغيّرش — الحفظ ما ثبتش');
+                } catch (eVf) {
+                    if (eVf && String(eVf.message || '').indexOf('ما اتغيّرش') >= 0) throw eVf;
+                }
+                /* تأكيد حقيقي: العمود موجود في الملف اللي على الموقع */
+                var vvGh = await bkVerifyColPublished(built.columnName);
+                if (!vvGh.ok) throw new Error(vvGh.why);
                 }
 
                 originalExcelData = built.buffer;
@@ -4653,8 +4703,12 @@ function bkHBarBind() {
                 if (useDrive) {
                     var pr = window.__bkPubResult || {};
                     var rbk = window.__bkRollback || null;
-                    if (pr.ok) {
-                        savedMsg = 'اتحفظ على الدرايف ✔ واتحفظ على جيت هب ✔ — عمود ';
+                    var vvD = window.__bkVerify || null;
+                    if (pr.ok && vvD && vvD.ok) {
+                        savedMsg = 'اتحفظ على الدرايف ✔ واتحفظ على جيت هب ✔ واتأكدت إن العمود نزل في الملف — عمود ';
+                    } else if (pr.ok) {
+                        savedCls = 'warn';
+                        savedMsg = '⚠️ اتحفظ على الدرايف، بس ما اتأكدتش إن العمود نزل في الملف اللي على الموقع (' + String((vvD && vvD.why) || 'مفيش تأكيد') + '). عمود ';
                     } else {
                         /* فشل جيت هب: الدرايف رجع للنسخة اللي قبله — مفيش حالة نص-نص */
                         savedCls = 'warn';
@@ -4665,18 +4719,31 @@ function bkHBarBind() {
                         savedMsg = '⚠️ فشل النشر على جيت هب (' + String((pr && (pr.error || pr.message)) || 'النشر فشل').slice(0, 80) + '). ' + rbTxt + '. عمود ';
                     }
                 } else {
-                    savedMsg = 'اتحدّث على الموقع ✅ — عمود ';
+                    savedMsg = 'اتحدّث على الموقع ✅ واتأكدت إن العمود نزل في الملف — عمود ';
                 }
-                bkToast(savedMsg + built.columnName + ' اتحفظ في ملف الأكسيل' + dedupMsg + (coverMsg ? ' | ' + coverMsg : ''), savedCls, 18000);
+                var __finalMsg = savedMsg + built.columnName + ' اتحفظ في ملف الأكسيل' + dedupMsg + (coverMsg ? ' | ' + coverMsg : '');
+                var __okNow = (savedCls === 'ok');
+                if (!quiet) {
+                    if (__okNow && window.__bkInvSaveBar) window.__bkInvSaveBar('ok', '✅ ' + __finalMsg, built.columnName);
+                    else if (!__okNow && window.__bkInvSaveBar) window.__bkInvSaveBar('fail', '⚠️ ' + __finalMsg, built.columnName);
+                    else bkToast(__finalMsg, savedCls, 18000);
+                }
+                return { ok: __okNow, message: __finalMsg, column: built.columnName };
             } catch (err) {
+                var __failMsg = 'فشل الحفظ: ' + (err && err.message ? err.message : 'مشكلة في الاتصال');
                 if (err && err.message === 'auth') {
                     setGhToken('');
-                    bkToast('مفتاح الحفظ مش مقبول. اتمسح، هيتحط من جديد لما تحفظ.', 'warn', 15000);
+                    __failMsg = 'مفتاح الحفظ مش مقبول. اتمسح، هيتحط من جديد لما تحفظ.';
+                    bkToast(__failMsg, 'warn', 15000);
                 } else if (err && err.message === 'forbidden') {
-                    bkToast('مفتاح الحفظ شغال بس مش مسموح له يكتب في ملف BookClac.xlsx. المفتاح زي ما هو — محتاج توسّع صلاحيته للملف ده من جيت هب.', 'warn', 18000);
+                    __failMsg = 'مفتاح الحفظ شغال بس مش مسموح له يكتب في ملف BookClac.xlsx. المفتاح زي ما هو — محتاج توسّع صلاحيته للملف ده من جيت هب.';
+                    bkToast(__failMsg, 'warn', 18000);
+                } else if (window.__bkInvSaveBar) {
+                    window.__bkInvSaveBar('fail', '⛔ ' + __failMsg, '');
                 } else {
-                    bkToast('فشل الحفظ: ' + (err && err.message ? err.message : 'مشكلة في الاتصال'), 'warn', 15000);
+                    bkToast(__failMsg, 'warn', 15000);
                 }
+                return { ok: false, message: __failMsg };
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
             }
@@ -5135,8 +5202,8 @@ function bkHBarBind() {
             bkToggleAddItem(false);
             bkClearAddItemFields();
             var np = bkDupPriceTxt(target);
-            bkToast('اتحدّث الصنف الموجود: «' + oldName + '» ⬅️ «' + newName + '» — الغلاف: ' + oldPrices.cover + ' ⬅️ ' + np.cover + ' | الشراء: ' + oldPrices.purchase + ' ⬅️ ' + np.purchase + '. اضغط «💾 حفظ على الموقع» عشان ينزل في الأكسيل.', 'ok', 20000);
-            /* مفيش حفظ تلقائي هنا: رسالة قبل/بعد تفضل ظاهرة، والحفظ بـ«💾 حفظ على الموقع» */
+            bkToast('اتحدّث الصنف الموجود: «' + oldName + '» ⬅️ «' + newName + '» — الغلاف: ' + oldPrices.cover + ' ⬅️ ' + np.cover + ' | الشراء: ' + oldPrices.purchase + ' ⬅️ ' + np.purchase + '. اضغط «💾 حفظ وإظهار الأصناف على الموقع» عشان ينزل في الأكسيل.', 'ok', 20000);
+            /* مفيش حفظ تلقائي هنا: رسالة قبل/بعد تفضل ظاهرة، والحفظ بـ«💾 حفظ وإظهار الأصناف على الموقع» */
         }
 
         function bkAutoSaveAfterAdd() {
@@ -5227,7 +5294,7 @@ function bkHBarBind() {
             var txt = document.createElement('div');
             txt.style.cssText = 'font-weight:800;line-height:1.7;';
             txt.textContent = '⚠️ ' + list.length + ' صنف متسجل على الجهاز ده بس ولسه مش متسجل في ملف الأكسيل على الموقع: ' + names
-                + ' — دوس «💾 حفظ على الموقع» عشان يتسجلوا. الأصناف دي هتفضل ظاهرة بعد الريفريش لحد ما الحفظ ينجح.';
+                + ' — دوس «💾 حفظ وإظهار الأصناف على الموقع» عشان يتسجلوا. الأصناف دي هتفضل ظاهرة بعد الريفريش لحد ما الحفظ ينجح.';
             box.appendChild(txt);
             box.style.display = 'block';
             try { bkSyncPendingBtn(); } catch (eSB) {}
@@ -5474,7 +5541,7 @@ function bkHBarBind() {
             if (!changed) { bkToast('مفيش تغيير اتحفظ', 'warn', 8000); return; }
             try { renderStore(bkMode || 'grade'); } catch (e) {}
             try { calculateTotals(); } catch (e2) {}
-            bkToast('اتحفظ التعديل على «' + (it.rawName || it.title) + '». اضغط «💾 حفظ على الموقع» عشان ينزل في الأكسيل.', 'ok', 14000);
+            bkToast('اتحفظ التعديل على «' + (it.rawName || it.title) + '». اضغط «💾 حفظ وإظهار الأصناف على الموقع» عشان ينزل في الأكسيل.', 'ok', 14000);
         }
 
         function bkAddItemBtnClick() {
@@ -7812,7 +7879,7 @@ mktbPaintBadge();
         if (afColW) writes.push({ col: afColW, val: Math.round(cvv * 85) / 100 });
       } else {
         var col = (field === 'qty') ? (map[invName] || '') : (map['سعر الشراء'] || 'I');
-        if (!col) { toast(field === 'qty' ? 'عمود الفاتورة الحالية لسه مش في الأكسيل — العدد هيتحفظ مع «حفظ على الموقع»' : 'عمود «سعر الشراء» مش موجود في الأكسيل — التعديل ده مش هيتحفظ', 'warn', 12000); return; }
+        if (!col) { toast(field === 'qty' ? 'عمود الفاتورة الحالية لسه مش في الأكسيل — العدد هيتحفظ مع «حفظ وإظهار الأصناف على الموقع»' : 'عمود «سعر الشراء» مش موجود في الأكسيل — التعديل ده مش هيتحفظ', 'warn', 12000); return; }
         writes.push({ col: col, val: v });
       }
       var codeCol = map['كود الصنف'] || 'A';
