@@ -7441,19 +7441,16 @@ mktbPaintBadge();
 
     var tools =
       '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:11px 14px;background:#fff;border-bottom:1px solid #f1f5f9">' +
-      aiBtn('bkAiUpload', '\ud83d\udce4', 'رفع صورة/ملف الفاتورة', '#0ea5e9', '#fff') +
       aiBtn('bkAiCam', '\ud83d\udcf7', 'كاميرا', '#0f766e', '#fff') +
-      aiBtn('bkAiRead', '\ud83d\udc41\ufe0f', 'اقرأ بعينك', 'linear-gradient(135deg,#7c3aed,#4f46e5)', '#fff') +
       aiBtn('bkAiPrompt', '\ud83e\uddfe', 'البرومبت', '#f5f3ff', '#6d28d9', '#c4b5fd') +
       aiBtn('bkAiEdit', '\u270f\ufe0f', 'افتحها في الفاتورة', '#fff', '#0f766e', '#0f766e') +
-      aiBtn('bkAiSave', '\ud83d\udcbe', 'حفظ', '#16a34a', '#fff') +
       '</div>';
 
     var body;
     if (!rows.length) {
       body = '<div style="padding:22px 16px;text-align:center;color:#64748b;font-weight:800;font-size:12.5px;line-height:2">' +
         'مفيش بنود مستخرجة لسه.<br>' +
-        '<span style="color:#5b21b6">ارفع ملف الفاتورة (PDF) أو صوّرها، وبعدها «اقرأ بعينك» — والقراءة هتظهر هنا في جدول قابل للتعديل.</span>' +
+        '<span style="color:#5b21b6">من شريط الأدوات فوق: «📤 رفع فاتورة» أو «📷» للتصوير، وبعدها «👁️ اقرأ بعينك» — والقراءة هتظهر هنا في جدول قابل للتعديل.</span>' +
         '<div style="margin-top:10px;font-size:11px;color:#94a3b8;font-weight:800">القراءة بتشتغل على الكمبيوتر (المحرك بينزل مرة واحدة). على الموبايل: صوّر الفاتورة وارفعها.</div>' +
         '</div>';
     } else {
@@ -7499,12 +7496,9 @@ mktbPaintBadge();
       '</div></div>';
 
     var wire = function (id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', fn); };
-    wire('bkAiUpload', function () { aiDo('upload'); });
     wire('bkAiCam', function () { aiDo('cam'); });
-    wire('bkAiRead', function () { aiRead(); });
     wire('bkAiPrompt', function () { aiDo('prompt'); });
     wire('bkAiEdit', function () { aiDo('edit'); });
-    wire('bkAiSave', function () { aiDo('save'); });
 
     [].slice.call(aiPanelEl.querySelectorAll('.bkAiIn')).forEach(function (inp) {
       inp.addEventListener('change', function () {
