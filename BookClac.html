@@ -4680,13 +4680,15 @@ function bkHBarBind() {
 
                 originalExcelData = built.buffer;
                 try { if (typeof window.bkInboxSaveSnapshot === 'function') await window.bkInboxSaveSnapshot(built.columnName); } catch (eSnap) { console.warn('snapshot', eSnap); }
-                /* ملف إكسل الفاتورة المستقل (نسخة احتياطية) + رسالة تاب الشيت */
+                /* ملف الفاتورة المستقل (PDF) + رسالة تاب الشيت */
                 try {
                     var tabRes = window.__bkInvTabResult || null;
                     if (tabRes && tabRes.ok) bkToast('✅ تاب «' + tabRes.tab + '» اتضاف للشيت', 'ok', 9000);
                     else if (tabRes && tabRes.message) bkToast('⚠️ ' + tabRes.message, 'warn', 13000);
                     var dInv = (typeof window.bkInvoiceSheetData === 'function') ? window.bkInvoiceSheetData() : null;
-                    if (dInv && dInv.checksOk && typeof window.bkInvoiceExcelDownload === 'function') await window.bkInvoiceExcelDownload();
+                    /* ملف الفاتورة بقى PDF بدل الإكسل — بنزّله بنفس الاسم (كود-تاريخ.pdf) */
+                    if (dInv && dInv.checksOk && typeof window.bkInvoicePdfSave === 'function') await window.bkInvoicePdfSave();
+                    else if (dInv && dInv.checksOk && typeof window.bkInvoiceExcelDownload === 'function') await window.bkInvoiceExcelDownload();
                 } catch (eInvX) { console.warn('inv excel', eInvX); }
                 try {
                     var curD = Number(NV && NV.invDiff ? NV.invDiff : 0) || 0;
@@ -7995,7 +7997,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=178';
+    sc.src = 'BookClac-invoice.js?v=179';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
