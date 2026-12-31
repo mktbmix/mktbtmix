@@ -10711,7 +10711,17 @@ window.bkResetView = bkResetView;
       rowXml = setCell(rowXml, cPub + hit.num, txt(it.publisher || ''));
       rowXml = setCell(rowXml, cSub + hit.num, txt(it.subject || ''));
       rowXml = setCell(rowXml, cGrade + hit.num, txt(it.grade || ''));
-      rowXml = setCell(rowXml, cLabel + hit.num, txt(it.grade2 || ''));
+      /* [merge] لقب العمود في شيتنا فيه إيموجي في الأول (🎒 الصف الأول…) — منكتبهوش من غير الإيموجي،
+         ولو الصف ما اتغيّرش نسيب الخلية زي ما هي */
+      var __cm0 = cellMap(hit.xml);
+      var __curLabel = cellText(__cm0[cLabel + hit.num], shared) || '';
+      var __newLabel = txt(it.grade2 || '');
+      if (__newLabel) {
+        var __emoji = (__curLabel.match(/^[^A-Za-z\u0621-\u064A0-9]+/) || [''])[0];
+        if (__curLabel && norm(__curLabel.replace(__emoji, '')) === norm(__newLabel)) __newLabel = __curLabel;
+        else if (__emoji) __newLabel = __emoji + __newLabel;
+      } else { __newLabel = __curLabel; }
+      if (__newLabel) rowXml = setCell(rowXml, cLabel + hit.num, __newLabel);
       xml = xml.slice(0, hit.start) + rowXml + xml.slice(hit.end);
       /* الأطوال اتغيّرت: نعيد حساب المواضع */
       var shift = rowXml.length - (hit.end - hit.start);
@@ -10762,8 +10772,9 @@ window.bkResetView = bkResetView;
     setTimeout(decorate, 4000);
   }
 
-  /* [merge] واجهة تعديل الكارت لسه مش متفعّلة — البلوك هنا عشان طبقة القراءة/الكتابة (__bkSheetIO) بس */
-  if (false) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot(); }
+  /* [merge] واجهة تعديل الكارت مفعّلة */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 
   window.bkCeDecorate = decorate;
 
