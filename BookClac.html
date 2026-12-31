@@ -11876,6 +11876,7 @@ body.bkrv-on .mini-invoice-preview{background:#fff!important;border:2px solid #0
 #bkrvActs button:active{transform:translateY(1px);}
 #bkrvActs button[data-a="upload"]{background:#0ea5e9;color:#fff;}
 #bkrvActs button[data-a="cam"]{background:#0f766e;color:#fff;}
+#bkrvActs button[data-a="aipdf"]{background:#0ea5e9;color:#fff;}
 #bkrvActs button[data-a="read"]{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;}
 #bkrvActs button[data-a="approve"]{background:#16a34a;color:#fff;}
 #bkrvActs button[data-a="save"]{background:#fff;color:#0f766e;border-color:#0f766e;}
@@ -12004,8 +12005,8 @@ body.bkrv-on #sectionsWrapper{display:none!important;}
           '<div class="nm"><b>📄 ' + esc(RV.inv.name) + '</b>' +
             '<span class="c">' + n + ' سطر · ' + money(total) + ' ج</span></div>' +
           '<div id="bkrvActs">' +
-            '<button type="button" data-a="upload">📤 رفع صورة/ملف الفاتورة</button>' +
             '<button type="button" data-a="cam">📷 كاميرا</button>' +
+            '<button type="button" data-a="aipdf">📄 قراءة PDF بالـ AI</button>' +
             '<button type="button" data-a="read">👁️ اقرأ بعينك</button>' +
             '<button type="button" data-a="approve">✅ اعتماد الفاتورة</button>' +
             '<button type="button" data-a="save">💾 حفظ</button>' +
@@ -12050,6 +12051,12 @@ body.bkrv-on #sectionsWrapper{display:none!important;}
     if (a === 'approve') {
       var ap = document.getElementById('bkrvApprove');
       if (ap && !ap.disabled) { ap.click(); return; }
+      return;
+    }
+    if (a === 'aipdf') {   /* [خطوة ٦] قراءة PDF بالـ AI — يختار ملف ثم يرفعه ويستنى قراءة الـAI */
+      var ap0 = window.__bkNewInvoice;
+      if (ap0 && ap0.aiPdfRead) { try { ap0.aiPdfRead(); return; } catch (eAP) {} }
+      try { window.__bkLoadInvoice && window.__bkLoadInvoice(); } catch (eAL) {}
       return;
     }
     var el = document.getElementById(ids[a]);
