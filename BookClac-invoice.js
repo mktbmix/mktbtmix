@@ -4209,9 +4209,10 @@
       offs[2] = len; put('2 0 obj\n<< /Type /Pages /Count ' + N + ' /Kids [' + kids.join(' ') + '] >>\nendobj\n');
       for (i = 0; i < N; i++) {
         var p = pages[i], po = 3 + 3 * i, co = po + 1, io = po + 2;
+        var pw = p.pw || p.w, ph = p.ph || p.h;
         offs[po] = len;
-        put(po + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + p.w + ' ' + p.h + '] /Resources << /XObject << /Im0 ' + io + ' 0 R >> >> /Contents ' + co + ' 0 R >>\nendobj\n');
-        var cs = 'q ' + p.w + ' 0 0 ' + p.h + ' 0 0 cm /Im0 Do Q';
+        put(po + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 ' + io + ' 0 R >> >> /Contents ' + co + ' 0 R >>\nendobj\n');
+        var cs = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q';
         offs[co] = len; put(co + ' 0 obj\n<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream\nendobj\n');
         var img = bkB64Bytes(p.b64);
         offs[io] = len;
@@ -4903,92 +4904,274 @@
       '<sheetData>' + out.join('') + '</sheetData></worksheet>';
   }
   /* الملف المستقل: تاب «الاجمالي» + تاب بتاريخ الفاتورة */
-  async function bkInvoiceExcelDownload(silent) {
-    var data = bkInvSheetData();
-    if (!data.checksOk) { try { bkUpStatus('⚠️ ' + data.message); } catch (eS0) {} bkInvToast('⚠️ ' + data.message, 'warn', 12000); return data; }
-    try { await window.__bkLib('xlsx'); } catch (eLx) {}
-    try { await window.__bkLib('jszip'); } catch (eLj) {}
-    var XLSX = window.XLSX;
-    if (!XLSX) { bkInvToast('مكتبة الإكسل مش متاحة — جرّب تحدّث الصفحة', 'warn', 9000); return { ok: false, message: 'no xlsx lib' }; }
-    var sum = [['الكود', 'اسم الصنف', 'السعر', data.tabName]];
-    data.rows.forEach(function (r) { sum.push(['', r.name, r.price, r.total]); });
-    sum.push(['', 'الإجمالي', '', data.total]);
-    /* التصدير بيطلع نفس أعمدة الشيت المهمة (D/E/F/G/B/H/I/J/K) مش الاسم والسعر بس */
-    var __cat = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
-    function __findCat(r) {
-      var n = nvNorm(r.name || ''), c = String(r.code || '').trim(), i, it;
-      if (c) for (i = 0; i < __cat.length; i++) { it = __cat[i]; if (it && String(it.itemCode == null ? '' : it.itemCode).trim() === c) return it; }
-      for (i = 0; i < __cat.length; i++) {
-        it = __cat[i]; if (!it) continue;
-        if (n && (nvNorm(it.rawName || '') === n || nvNorm(it.title || '') === n)) return it;
-      }
-      return null;
+  /* ===== ملف الفاتورة المستقل: PDF (بدل الإكسل) =====
+     الفاتورة بتتحفظ ملف PDF واحد بنفس نظام أسماء فولدر «الفواتير» على الدرايف
+     (كود-تاريخ.pdf زي S283-29-12-2026.pdf)، ومحتواه هو نفسه اللي كان في الإكسل:
+     بيانات الفاتورة + سطورها + الإجماليات.
+     الرسم بيتعمل على canvas (عشان العربي يطلع متشكّل صح)، وبعدها الصفحات
+     بتتحول لـPDF واحد بخط bkPagesToPdf. */
+  function bkInvPdfStamp(data) {
+    var when = String((data && data.when) || NV.invWhen || '');
+    var m = when.match(/(\d{1,2})\s*\/\s*(\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/);
+    var y = new Date().getFullYear();
+    if (m) {
+      return { date: ('0' + m[1]).slice(-2) + '/' + ('0' + m[2]).slice(-2) + '/' + y,
+               time: m[3] ? (('0' + m[3]).slice(-2) + ':' + m[4]) : '' };
     }
-    function __tieClean(t) {
-      var v = String(t == null ? '' : t).trim();
-      if (!v) return '';
-      if (v.indexOf(',') > -1 || v.indexOf('،') > -1) return '';   /* أسماء أصناف محشورة = مش ربطة */
-      return v;
+    var t = String((data && data.tabName) || bkInvTabName());
+    var md = t.match(/(\d{1,2})-(\d{1,2})-(\d{2,4})/);
+    if (md) {
+      var yy = String(md[3]).length === 2 ? ('20' + md[3]) : String(md[3]);
+      return { date: ('0' + md[1]).slice(-2) + '/' + ('0' + md[2]).slice(-2) + '/' + yy, time: '' };
     }
-    /* نفس ترتيب أعمدة الورقة1 بالظبط: A كود · B القسم · C الاسم · D بعد الخصم · E دار · F مادة ·
-       G صف · H خصم الناشر · I سعر الشراء · J سعر الغلاف · K الفرق · L الكمية */
-    var inv = [['كود الصنف', 'القسم', 'اسم الصنف', 'بعد الخصم', 'دار النشر', 'المادة', 'الصف الدراسي', 'خصم الناشر', 'سعر الشراء', 'سعر الغلاف', 'الفرق', 'الكمية']];
-    data.rows.forEach(function (r) {
-      var it = __findCat(r);
-      var cover = it ? Number(it.priceBefore || it.originalPrice || 0) : 0;
-      var after = it ? Number(it.priceAfter || 0) : Math.round(r.price * 85) / 100;
-      if (!after && cover) after = Math.round(cover * 85) / 100;
-      var purch = it ? Number(it.invoicePub || it.purchasePrice || 0) : r.price;
-      var diff = (it && it.coverDiff != null && isFinite(Number(it.coverDiff)) && Math.abs(Number(it.coverDiff)) >= 0.005) ? Number(it.coverDiff) : '';
-      inv.push([r.code, it ? String(it.grade2 || '') : '', r.name,
-                after || '', it ? String(it.publisher || '') : '', it ? String(it.subject || '') : '',
-                it ? String(it.grade || '') : '', (it && it.publisherDiscount != null) ? Number(it.publisherDiscount) : '',
-                purch || '', cover || '', diff, r.qty]);
-    });
-    inv.push([]);
-    inv.push(['', '', 'الإجمالي', '', '', '', '', '', '', '', '', data.total]);
-    inv.push(['', '', 'الخصم', '', '', '', '', '', '', '', '', data.disc]);
-    inv.push(['', '', 'الصافي', '', '', '', '', '', '', '', '', data.net]);
-    inv.push([]);
-    inv.push(['', '', 'ملاحظات المراجعة', '', '', '', '', '', '', '', '', data.notes]);
-    var wb = XLSX.utils.book_new();
-    var ws1 = XLSX.utils.aoa_to_sheet(sum);
-    ws1['!cols'] = [{ wch: 12 }, { wch: 44 }, { wch: 11 }, { wch: 12 }];
-    XLSX.utils.book_append_sheet(wb, ws1, 'الاجمالي');
-    var ws2 = XLSX.utils.aoa_to_sheet(inv);
-    ws2['!cols'] = [{ wch: 11 }, { wch: 26 }, { wch: 44 }, { wch: 11 }, { wch: 16 }, { wch: 14 }, { wch: 13 }, { wch: 11 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 8 }];
-    XLSX.utils.book_append_sheet(wb, ws2, data.tabName);
-    var raw = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-    var JSZip = window.JSZip;
-    if (JSZip) {
-      try {
-        var zip = await JSZip.loadAsync(raw);
-        var names = Object.keys(zip.files).filter(function (p) { return /^xl\/worksheets\/sheet\d+\.xml$/i.test(p); });
-        for (var i = 0; i < names.length; i++) {
-          var x = await zip.file(names[i]).async('string');
-          if (x.indexOf('rightToLeft') === -1) {
-            x = x.replace(/<sheetView\b/, '<sheetView rightToLeft="1"');
-            zip.file(names[i], x);
+    return { date: t, time: '' };
+  }
+  /* اسم ملف الفاتورة: S283-29-12-2026.pdf */
+  function bkInvPdfFileName(data) {
+    var code = String((data && data.code) || '').trim().replace(/^#\s*/, '')
+      .replace(/[\/\\:*?"<>|]+/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+    var tab = String((data && data.tabName) || bkInvTabName()).replace(/[^\d\-]/g, '');
+    return (code ? code + '-' : 'فاتورة-') + tab + '.pdf';
+  }
+  /* صفحات الفاتورة: canvas لكل صفحة A4 (150 نقطة/بوصة) */
+  function bkInvPdfPages(data) {
+    var PW = 1240, PH = 1754, M = 64;
+    var fam = '"Cairo","Noto Sans Arabic",sans-serif';
+    var rows = (data && data.rows) || [];
+    var stamp = bkInvPdfStamp(data);
+    var code = String((data && data.code) || '').trim();
+    var rowH = 34, headH = 48;
+    var firstTop = 296, nextTop = 158, bottomReserve = 268, plainReserve = 150;
+    /* بنملا كل صفحة لآخرها: الصفحة اللي مش أخيرة مش محتاجة مكان الإجماليات */
+    var capOf = function (isFirst, isLast) {
+      var top = isFirst ? firstTop : nextTop;
+      var reserve = isLast ? bottomReserve : plainReserve;
+      return Math.max(1, Math.floor((PH - reserve - top - headH) / rowH));
+    };
+    var chunks = [], rest = rows.slice(), isFirstPage = true;
+    while (rest.length) {
+      if (rest.length <= capOf(isFirstPage, true)) { chunks.push(rest); rest = []; break; }
+      var take = capOf(isFirstPage, false);
+      chunks.push(rest.slice(0, take));
+      rest = rest.slice(take);
+      isFirstPage = false;
+    }
+    if (!chunks.length) chunks.push([]);
+    var tableW = PW - 2 * M;
+    var cols = [
+      { k: 'seq', l: 'م', w: 62, a: 'center' },
+      { k: 'code', l: 'الكود', w: 118, a: 'center' },
+      { k: 'name', l: 'اسم الصنف', w: tableW - 62 - 118 - 92 - 128 - 158, a: 'right' },
+      { k: 'qty', l: 'الكمية', w: 92, a: 'center' },
+      { k: 'price', l: 'السعر', w: 128, a: 'center' },
+      { k: 'total', l: 'الإجمالي', w: 158, a: 'center' }
+    ];
+    function nf(v) {
+      var n = Number(v);
+      if (!isFinite(n)) return '';
+      return (Math.round(n * 100) / 100).toFixed(2);
+    }
+    function cv() {
+      var c = document.createElement('canvas');
+      c.width = PW; c.height = PH;
+      var x = c.getContext('2d');
+      try { x.direction = 'rtl'; } catch (eD) {}
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, PW, PH);
+      x.textBaseline = 'middle';
+      return { c: c, x: x };
+    }
+    function rr(x, X, Y, W, H, r) {
+      var rad = Math.min(r, W / 2, H / 2);
+      x.beginPath();
+      x.moveTo(X + rad, Y);
+      x.lineTo(X + W - rad, Y); x.quadraticCurveTo(X + W, Y, X + W, Y + rad);
+      x.lineTo(X + W, Y + H - rad); x.quadraticCurveTo(X + W, Y + H, X + W - rad, Y + H);
+      x.lineTo(X + rad, Y + H); x.quadraticCurveTo(X, Y + H, X, Y + H - rad);
+      x.lineTo(X, Y + rad); x.quadraticCurveTo(X, Y, X + rad, Y);
+      x.closePath();
+    }
+    function fit(x, s, maxW, size) {
+      var t = String(s == null ? '' : s);
+      if (x.measureText(t).width <= maxW) return t;
+      var cut = t;
+      while (cut.length > 1 && x.measureText(cut + '…').width > maxW) cut = cut.slice(0, -1);
+      return cut + '…';
+    }
+    function put(x, s, X, Y, o) {
+      o = o || {};
+      x.font = (o.weight || 700) + ' ' + (o.size || 17) + 'px ' + fam;
+      x.fillStyle = o.color || '#0f172a';
+      x.textAlign = o.align || 'right';
+      x.fillText(String(s == null ? '' : s), X, Y);
+    }
+    var out = [];
+    for (var pi = 0; pi < chunks.length; pi++) {
+      var o = cv(), x = o.x;
+      var pageNo = pi + 1, pageCount = chunks.length;
+      /* شريط العنوان */
+      x.fillStyle = '#0f766e';
+      rr(x, M, M, tableW, pi === 0 ? 100 : 66, 14); x.fill();
+      put(x, 'مكتبة مكس MKTBTmix', PW - M - 26, M + (pi === 0 ? 42 : 33), { weight: 900, size: pi === 0 ? 34 : 26, color: '#ffffff', align: 'right' });
+      put(x, pi === 0 ? 'فاتورة شراء' : ('فاتورة شراء — تكملة (' + pageNo + '/' + pageCount + ')'),
+        M + 26, M + (pi === 0 ? 40 : 33), { weight: 900, size: pi === 0 ? 30 : 22, color: '#d1fae5', align: 'left' });
+      if (pi === 0) {
+        put(x, 'نسخة PDF من الفاتورة', PW - M - 26, M + 78, { weight: 700, size: 17, color: '#a7f3d0', align: 'right' });
+        /* بيانات الفاتورة */
+        var iy = M + 118, ih = 84;
+        x.fillStyle = '#f0fdfa';
+        rr(x, M, iy, tableW, ih, 12); x.fill();
+        x.strokeStyle = '#99f6e4'; x.lineWidth = 2; x.stroke();
+        var cells = [
+          { l: 'كود الفاتورة', v: code || '—' },
+          { l: 'التاريخ', v: stamp.date || '—' },
+          { l: 'الساعة', v: stamp.time || '—' },
+          { l: 'عدد الأصناف', v: String(rows.length) }
+        ];
+        var cw = tableW / cells.length;
+        cells.forEach(function (cl, ci) {
+          var cxr = PW - M - ci * cw;                 /* حد الخانة من اليمين */
+          var cx = cxr - cw / 2;
+          put(x, cl.l, cx, iy + 28, { weight: 700, size: 16, color: '#0f766e', align: 'center' });
+          put(x, cl.v, cx, iy + 58, { weight: 900, size: 22, color: '#0f172a', align: 'center' });
+          if (ci < cells.length - 1) {
+            x.strokeStyle = '#ccfbf1'; x.lineWidth = 1.5;
+            x.beginPath(); x.moveTo(cxr - cw, iy + 16); x.lineTo(cxr - cw, iy + ih - 16); x.stroke();
           }
+        });
+      }
+      /* جدول السطور */
+      var top = pi === 0 ? firstTop : nextTop;
+      var xr = PW - M;
+      x.fillStyle = '#0f766e';
+      x.fillRect(M, top, tableW, headH);
+      cols.forEach(function (c) {
+        var left = xr - c.w;
+        put(x, c.l, c.a === 'right' ? left + c.w - 12 : left + c.w / 2, top + headH / 2,
+          { weight: 900, size: 18, color: '#ffffff', align: c.a === 'right' ? 'right' : 'center' });
+        xr = left;
+      });
+      var y = top + headH;
+      chunks[pi].forEach(function (r, ri) {
+        if (ri % 2 === 1) { x.fillStyle = '#f8fafc'; x.fillRect(M, y, tableW, rowH); }
+        x.strokeStyle = '#e2e8f0'; x.lineWidth = 1;
+        x.beginPath(); x.moveTo(M, y + rowH); x.lineTo(PW - M, y + rowH); x.stroke();
+        var cx2 = PW - M;
+        cols.forEach(function (c) {
+          var left = cx2 - c.w;
+          var val = r[c.k];
+          var align = c.a === 'right' ? 'right' : 'center';
+          var tx = align === 'right' ? left + c.w - 12 : left + c.w / 2;
+          var shown = c.k === 'price' || c.k === 'total' ? nf(val) : val;
+          x.font = '800 17px ' + fam;
+          var w2 = c.w - (align === 'right' ? 22 : 14);
+          put(x, fit(x, shown, w2), tx, y + rowH / 2, { weight: 800, size: 17, color: '#0f172a', align: align });
+          cx2 = left;
+        });
+        y += rowH;
+      });
+      /* الإجماليات (آخر صفحة) */
+      if (pi === chunks.length - 1) {
+        var by = y + 26, bw = 520, bh = 168;
+        x.fillStyle = '#f0fdfa';
+        rr(x, M, by, bw, bh, 12); x.fill();
+        x.strokeStyle = '#0f766e'; x.lineWidth = 2.5; x.stroke();
+        var lines = [
+          { l: 'الإجمالي', v: nf(data.total), w: 700, s: 20, c: '#0f172a' },
+          { l: 'الخصم', v: nf(data.disc), w: 700, s: 20, c: '#0f172a' },
+          { l: 'الصافي', v: nf(data.net), w: 900, s: 24, c: '#065f46' }
+        ];
+        lines.forEach(function (ln, li) {
+          var ly = by + 34 + li * 50;
+          put(x, ln.l, M + bw - 22, ly, { weight: ln.w, size: ln.s, color: ln.c, align: 'right' });
+          put(x, ln.v, M + 26, ly, { weight: ln.w, size: ln.s, color: ln.c, align: 'left' });
+          if (li < lines.length - 1) {
+            x.strokeStyle = '#ccfbf1'; x.lineWidth = 1.5;
+            x.beginPath(); x.moveTo(M + 18, ly + 25); x.lineTo(M + bw - 18, ly + 25); x.stroke();
+          }
+        });
+        /* ملاحظات المراجعة (لو فيه) */
+        var note = String(data.notes || '');
+        if (note && note.indexOf('مفيش ملاحظات') !== 0) {
+          x.font = '700 15px ' + fam;
+          var nlines = [], cur = '';
+          note.split('·').forEach(function (seg) {
+            var t2 = (cur ? cur + ' · ' : '') + String(seg).trim();
+            if (x.measureText(t2).width > bw - 44 && cur) { nlines.push(cur); cur = String(seg).trim(); }
+            else cur = t2;
+          });
+          if (cur) nlines.push(cur);
+          nlines.slice(0, 3).forEach(function (ln2, li2) {
+            put(x, fit(x, ln2, bw - 44), M + bw - 22, by + bh + 28 + li2 * 24, { weight: 700, size: 15, color: '#64748b', align: 'right' });
+          });
         }
-        var wbx = await zip.file('xl/workbook.xml').async('string');
-        if (wbx.indexOf('rightToLeft') === -1) {
-          wbx = wbx.replace(/<workbookView\b/, '<workbookView rightToLeft="1"');
-          zip.file('xl/workbook.xml', wbx);
-        }
-        raw = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-      } catch (eRtl) { console.warn('rtl', eRtl); }
+      }
+      /* تذييل */
+      x.strokeStyle = '#e2e8f0'; x.lineWidth = 1.5;
+      x.beginPath(); x.moveTo(M, PH - 84); x.lineTo(PW - M, PH - 84); x.stroke();
+      put(x, 'مكتبة مكس MKTBTmix' + (code ? ' — فاتورة شراء ' + code : ''), PW - M, PH - 58,
+        { weight: 800, size: 15, color: '#64748b', align: 'right' });
+      put(x, 'صفحة ' + pageNo + ' من ' + pageCount, M, PH - 58, { weight: 800, size: 15, color: '#64748b', align: 'left' });
+      out.push(o.c);
     }
-    var blob = (raw instanceof Blob) ? raw : new Blob([raw], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'فاتورة ' + (data.code ? data.code + ' - ' : '') + data.tabName + '.xlsx';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (eR2) {} }, 5000);
-    try { bkInvToast('📥 نزّل ملف إكسل الفاتورة: ' + a.download, 'ok', 9000); } catch (eT) {}
-    return data;
+    return out;
+  }
+  /* الصفحات → PDF واحد */
+  function bkInvPdfBlob(data) {
+    return new Promise(function (res, rej) {
+      var go = function () {
+        try {
+          var pages = bkInvPdfPages(data);
+          var imgs = [];
+          pages.forEach(function (c) {
+            var b64 = '', w = c.width, h = c.height;
+            try { b64 = String(c.toDataURL('image/jpeg', 0.86)).split(',')[1] || ''; } catch (eD) {}
+            /* بنفضّي الصفحة من الذاكرة بعد ما اتحولت صورة — الفواتير الكبيرة على الموبايل */
+            try { c.width = 0; c.height = 0; } catch (eFree) {}
+            if (b64) imgs.push({ w: w, h: h, pw: 595.28, ph: 841.89, b64: b64 });
+          });
+          if (!imgs.length) { rej(new Error('مش عارف أرسم صفحات الفاتورة')); return; }
+          bkPagesToPdf(imgs).then(res, rej);
+        } catch (e) { rej(e); }
+      };
+      var ready = Promise.resolve();
+      try {
+        if (document.fonts) {
+          if (document.fonts.load) { try { document.fonts.load('900 32px Cairo'); document.fonts.load('700 17px Cairo'); } catch (eL) {} }
+          if (document.fonts.ready) ready = document.fonts.ready;
+        }
+      } catch (eF) {}
+      ready.then(go, go);
+    });
+  }
+  /* الحفظ: بينزّل ملف PDF باسم الفاتورة (نفس مكان ملف الإكسل قبل كده) */
+  async function bkInvoicePdfSave(silent) {
+    var data = bkInvSheetData();
+    if (!data || !data.checksOk) {
+      try { bkUpStatus('⚠️ ' + ((data && data.message) || 'الفاتورة مش جاهزة')); } catch (eS0) {}
+      bkInvToast('⚠️ ' + ((data && data.message) || 'الفاتورة مش جاهزة'), 'warn', 12000);
+      return data;
+    }
+    data.code = String(NV.invCode || data.code || '').trim();
+    data.when = String(NV.invWhen || '');
+    var name = bkInvPdfFileName(data);
+    bkInvToast('⏳ بجهّز ملف PDF للفاتورة…', 'saving', 0);
+    try {
+      var blob = await bkInvPdfBlob(data);
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (eR2) {} }, 5000);
+      data.pdfName = name;
+      data.pdfSize = blob.size;
+      bkInvToast('📥 نزّل ملف PDF للفاتورة: ' + name + ' (' + Math.max(1, Math.round(blob.size / 1024)) + ' ك.ب)', 'ok', 12000);
+      return data;
+    } catch (e) {
+      bkInvToast('⚠️ مش عارف أجهّز ملف PDF للفاتورة: ' + ((e && e.message) || e), 'warn', 14000);
+      return { ok: false, message: 'فشل تجهيز PDF' };
+    }
   }
   try { window.__bkOcrTotals = ocrTotalsPdf; window.__bkParseTotals = bkParseTotalsText; window.__bkApplyOcrTotals = bkApplyOcrTotals; } catch (eIT0) {}
   try {
@@ -4998,7 +5181,9 @@
     window.bkInvDateFromLines = invDateFromLines;
     window.bkInvCodeFromLines = invCodeFromLines;
   } catch (eI1) {}
-  try { window.bkInvoiceExcelDownload = bkInvoiceExcelDownload; } catch (eI2) {}
+  try { window.bkInvoicePdfSave = bkInvoicePdfSave; window.bkInvoicePdfBlob = bkInvPdfBlob; window.bkInvoicePdfPages = bkInvPdfPages; window.bkInvoicePdfFileName = bkInvPdfFileName; } catch (eI2) {}
+  /* الاسم القديم بقى بيعمل PDF — عشان أي صفحة قديمة لسه بتنادي عليه */
+  try { window.bkInvoiceExcelDownload = bkInvoicePdfSave; } catch (eI3) {}
   function applySnapshot(txt, pdfName) {
     var j = null;
     try { j = JSON.parse(txt); } catch (e) { bkUpStatus('⚠️ اللقطة مش JSON سليم.'); return; }
@@ -5239,16 +5424,57 @@
     } catch (e2) {}
     return removed;
   }
+  /* مفتاح مقارنة أسماء الفواتير (من غير امتداد، ومن غير فروق الهمزات/التاء) */
+  function bkInvKey(n) {
+    return String(n == null ? '' : n)
+      .replace(/\.(pdf|xlsx|xls|jpe?g|png)$/i, '')
+      .replace(/[\u200e\u200f\u061c\u0640\u00a0]/g, '')
+      .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+      .replace(/\u0649/g, '\u064a').replace(/\u0629/g, '\u0647')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  /* اسم الفاتورة من غير الامتداد: S283-29-12-2026 (من .pdf أو .xlsx أو .rows.json) */
+  function bkInvBaseOf(n) {
+    return String(n == null ? '' : n)
+      .replace(/\.rows\.json$/i, '').replace(/\.saved\.json$/i, '')
+      .replace(/\.(pdf|xlsx|xls|jpe?g|png)$/i, '');
+  }
+  /* كود الفاتورة وتاريخها من اسم الملف: S283-29-12-2026 */
+  function bkInvNameParts(n) {
+    var b = bkInvBaseOf(n).replace(/^inv-/, '').replace(/^فاتورة\s*/, '');
+    var m = b.match(/^(.*?)[-_\s]*?(\d{1,2})-(\d{1,2})-(\d{4})$/);
+    if (m) return { code: String(m[1]).replace(/[-_\s]+$/, '') || b, when: ('0' + m[2]).slice(-2) + '/' + ('0' + m[3]).slice(-2) + '/' + m[4] };
+    return { code: b, when: '' };
+  }
+  /* فتح ملف الفاتورة (PDF) اللي في «الفواتير» */
+  function bkOpenInvoicePdf(name) {
+    var nm = String(name || '').trim();
+    if (!nm) return;
+    var getb = window.__bkGhBytes;
+    if (!getb) { try { bkToast('عارض الـPDF مش متاح هنا — افتح الفاتورة من زرار الصورة', 'warn', 9000); } catch (e0) {} return; }
+    try { bkToast('⏳ بجيب ملف الفاتورة…', 'saving', 0); } catch (e1) {}
+    getb('invoices/' + nm).then(function (g) {
+      if (!g || !g.ok) { try { bkToast('مش عارف أحمّل الـPDF: ' + ((g && g.message) || ''), 'warn', 10000); } catch (e2) {} return; }
+      var blob = new Blob([g.bytes], { type: 'application/pdf' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { a.remove(); } catch (e3) {} }, 2000);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e4) {} }, 120000);
+      try { bkToast('📄 ' + nm, 'ok', 7000); } catch (e5) {}
+    }, function (e) { try { bkToast('مش عارف أحمّل الـPDF: ' + String((e && e.message) || e), 'warn', 10000); } catch (e6) {} });
+  }
   function bkFillLastFiles(listEl) {
     if (!listEl) return;
     listEl.innerHTML = 'بجيب القائمة…';
     bkGhList('invoices').then(function (r) {
       if (!r.ok) { listEl.innerHTML = '⚠️ ' + esc(r.message || 'مش عارف أقرا القائمة') + '<br>راجع إعداد 📤 (المستودع/المفتاح).'; return; }
-      /* قاعدة المستخدم: القايمة تعرض النسخة الخام بس (‎.rows.json).
-         سطور الفواتير المسجّلة (‎.saved.json) بتتشال من العرض — الملفات نفسها وبيانات الفواتير
-         المسجلة مش بتتلمس، و«الحسابات»/«الإجماليات» بتتكتب وقت الحفظ من سطور الفاتورة مش من اللقطة دي. */
+      /* ملف الفاتورة بقى PDF: القايمة بتعرض كل ملفات الفواتير اللي في «الفواتير» —
+         ملف الـPDF نفسه، ولو معاه ملف قراءة (‎.rows.json) بيتلمّوا في سطر واحد.
+         سطور الفواتير المسجّلة (‎.saved.json) بتتشال من العرض زي الأول. */
       var savedNames = [];
-      var savedKeys = {};
       /* «إعادة مصنع» بتمسح القايمة منطقيًا: أي فاتورة كانت موجودة وقت الإعادة بتتشال من العرض
          (الملفات نفسها ممكن تكون على الدرايف اللي الحذف منه مش متاح) */
       var gone = {};
@@ -5259,22 +5485,43 @@
         try { (JSON.parse(localStorage.getItem('bkInvClearedNames') || '[]') || []).forEach(function (n) { gone[String(n)] = 1; }); } catch (eG) {}
       }
       savedNames = savedNames.filter(function (f) { return !gone[f.name]; });
-      var names = r.items.filter(function (f) { return /\.rows\.json$/.test(f.name); })
-        .filter(function (f) { return !gone[f.name]; })
-        .sort(function (a, b) { return a.name < b.name ? 1 : -1; }).slice(0, 3);
+      var allFiles = (r.items || []).filter(function (f) { return !gone[f.name]; });
+      var pdfFiles = allFiles.filter(function (f) { return /\.pdf$/i.test(f.name) && !/^card-/i.test(f.name); });
+      var rowsFiles = allFiles.filter(function (f) { return /\.rows\.json$/i.test(f.name); });
+      var pdfByBase = {}, pdfItem = {};
+      pdfFiles.forEach(function (f) { pdfByBase[bkInvKey(bkInvBaseOf(f.name))] = f.name; pdfItem[bkInvKey(bkInvBaseOf(f.name))] = f; });
+      var entries = [], seenBase = {};
+      rowsFiles.forEach(function (f) {
+        var b = bkInvKey(bkInvBaseOf(f.name));
+        seenBase[b] = 1;
+        entries.push({ rows: f.name, pdf: pdfByBase[b] || '', sort: f.name, updated: (pdfItem[b] && pdfItem[b].updated) || f.updated || '' });
+      });
+      pdfFiles.forEach(function (f) {
+        var b = bkInvKey(bkInvBaseOf(f.name));
+        if (seenBase[b]) return;
+        seenBase[b] = 1;
+        entries.push({ rows: '', pdf: f.name, sort: f.name, updated: f.updated || '' });
+      });
+      /* الأحدث الأول (وقت آخر تعديل الملف)، ولو مفيش تاريخ نرتب بالاسم */
+      entries.sort(function (a, b) {
+        var ta = a.updated ? Date.parse(a.updated) : NaN, tb = b.updated ? Date.parse(b.updated) : NaN;
+        if (isFinite(ta) && isFinite(tb) && ta !== tb) return tb - ta;
+        return a.sort < b.sort ? 1 : -1;
+      });
+      var names = entries.slice(0, 6);
       if (!names.length && !savedNames.length) {
         var where = bkDriveReady() ? 'الدرايف' : 'مستودع GitHub';
         var extra = bkDriveReady()
-          ? 'الدرايف متصل والقايمة رجعت ' + (r.items ? r.items.length : 0) + ' ملف، بس مفيش فيها ملفات فواتير (.rows.json).'
+          ? 'الدرايف متصل والقايمة رجعت ' + (r.items ? r.items.length : 0) + ' ملف، بس مفيش فيها ملفات فواتير (.pdf أو .rows.json).'
           : 'اتصال الدرايف مش متسجل على الجهاز. سجّله مرة واحدة: زر «🔑 المفاتيح» (وضع الأدمن) → قسم «☁️ اتصال الدرايف» → الصق رابط السكريبت (بينتهي بـ /exec) والمفتاح → «💾 حفظ» → «🔌 اختبار الاتصال». بعدها القايمة والصورة بيشتغلوا.';
-        listEl.innerHTML = '<div style="font-weight:900;color:#b45309;margin-bottom:6px">مفيش فواتير مقروءة (' + where + ')</div><div style="font-size:11px;line-height:1.8">' + esc(extra) + '</div>';
+        listEl.innerHTML = '<div style="font-weight:900;color:#b45309;margin-bottom:6px">مفيش فواتير في المخزن (' + where + ')</div><div style="font-size:11px;line-height:1.8">' + esc(extra) + '</div>';
         return;
       }
       var chain = Promise.resolve(), out = [];
       savedNames.forEach(function (f) {
         chain = chain.then(function () {
           return bkGhGet('invoices/' + f.name).then(function (g) {
-            var info = { name: f.name, text: g.ok ? g.text : '', code: '', when: '', n: 0, saved: true, col: '' };
+            var info = { name: f.name, text: g.ok ? g.text : '', code: '', when: '', n: 0, saved: true, col: '', pdf: '', rows: f.name };
             if (g.ok) {
               try {
                 var j = JSON.parse(g.text);
@@ -5284,13 +5531,20 @@
               } catch (e) {}
             }
             out.push(info);
-          }, function () { out.push({ name: f.name, text: '', code: '', when: '', n: 0, saved: true, col: '' }); });
+          }, function () { out.push({ name: f.name, text: '', code: '', when: '', n: 0, saved: true, col: '', pdf: '', rows: f.name }); });
         });
       });
       names.forEach(function (f) {
         chain = chain.then(function () {
-          return bkGhGet('invoices/' + f.name).then(function (g) {
-            var info = { name: f.name, text: g.ok ? g.text : '', code: '', when: '', n: 0, saved: false, col: '' };
+          var nm = f.rows || f.pdf;
+          var parts = bkInvNameParts(nm);
+          if (!f.rows) {
+            /* ملف فاتورة PDF من غير ملف قراءة — بيتعرض ويتفتح زي ما هو */
+            out.push({ name: f.pdf, text: '', code: parts.code, when: parts.when, n: 0, saved: false, col: '', pdf: f.pdf, rows: '' });
+            return;
+          }
+          return bkGhGet('invoices/' + f.rows).then(function (g) {
+            var info = { name: f.rows, text: g.ok ? g.text : '', code: '', when: '', n: 0, saved: false, col: '', pdf: f.pdf || '', rows: f.rows };
             if (g.ok) {
               try {
                 var j = JSON.parse(g.text);
@@ -5298,31 +5552,46 @@
                 info.when = (j.date || '') + (j.time ? ' ' + j.time : '');
               } catch (e) {}
             }
+            if (!info.code) info.code = parts.code;
+            if (!info.when) info.when = parts.when;
             out.push(info);
-          }, function () { out.push({ name: f.name, text: '', code: '', when: '', n: 0, saved: false, col: '' }); });
+          }, function () { out.push({ name: f.rows, text: '', code: parts.code, when: parts.when, n: 0, saved: false, col: '', pdf: f.pdf || '', rows: f.rows }); });
         });
       });
       chain.then(function () {
         listEl.innerHTML = out.map(function (x, i) {
-          var title = (x.code ? x.code : x.name.replace(/^inv-/, '').replace(/\.(saved|pdf)\.rows\.json$/, ''));
+          var title = (x.code ? x.code : bkInvBaseOf(x.name));
           var badge = x.saved
             ? '<span style="display:inline-block;margin-inline-start:6px;font-size:10px;font-weight:900;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;border-radius:8px;padding:1px 6px">✓ تم التسجيل' + (x.col ? ': ' + esc(x.col) : '') + '</span>'
-            : '';
+            : (x.pdf ? '<span style="display:inline-block;margin-inline-start:6px;font-size:10px;font-weight:900;color:#7c2d12;background:#ffedd5;border:1px solid #fdba74;border-radius:8px;padding:1px 6px">📄 PDF' + (x.rows ? '' : ' — من غير قراءة') + '</span>' : '');
+          var sub = (x.pdf ? x.pdf : x.name) + (x.n ? ' — ' + x.n + ' صنف' : '');
+          var del = x.pdf
+            ? ''   /* ملف الفاتورة نفسه مش بيتحذف من هنا */
+            : '<button type="button" data-del="' + i + '" title="حذف ملف القراءة نهائيًا" style="flex:0 0 40px;border:1.5px solid #fca5a5;border-radius:12px;background:#fef2f2;color:#b91c1c;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer">✕</button>';
           return '<div style="display:flex;gap:6px;align-items:stretch;margin-bottom:8px">'
-            + '<button type="button" data-last="' + i + '" style="flex:1;min-width:0;text-align:right;border:1.5px solid ' + (x.saved ? '#6ee7b7' : '#94a3b8') + ';border-radius:12px;background:' + (x.saved ? '#f0fdf4' : '#fff') + ';font-family:inherit;font-weight:900;font-size:13px;padding:11px;color:#0f172a">' +
+            + '<button type="button" data-last="' + i + '" style="flex:1;min-width:0;text-align:right;border:1.5px solid ' + (x.saved ? '#6ee7b7' : (x.pdf ? '#fdba74' : '#94a3b8')) + ';border-radius:12px;background:' + (x.saved ? '#f0fdf4' : '#fff') + ';font-family:inherit;font-weight:900;font-size:13px;padding:11px;color:#0f172a">' +
             '<span style="color:#065f46">' + esc(title) + '</span>' + (x.when ? ' — ' + esc(x.when) : '') + badge +
-            '<span style="display:block;font-size:10.5px;color:#64748b;font-weight:800;margin-top:3px">' + esc(x.name) + ' — ' + x.n + ' صنف</span></button>'
-            + '<button type="button" data-del="' + i + '" title="حذف الملف نهائيًا" style="flex:0 0 40px;border:1.5px solid #fca5a5;border-radius:12px;background:#fef2f2;color:#b91c1c;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer">✕</button></div>';
+            '<span style="display:block;font-size:10.5px;color:#64748b;font-weight:800;margin-top:3px">' + esc(sub) + '</span></button>'
+            + del + '</div>';
         }).join('');
         listEl.querySelectorAll('[data-last]').forEach(function (b) {
           b.onclick = function () {
             var x = out[Number(b.getAttribute('data-last'))];
-            if (!x || !x.text) { listEl.innerHTML = '⚠️ مش عارف أحمّل الملف.'; return; }
-            document.getElementById('bkLastOv').style.display = 'none';
-            try { localStorage.setItem('bkLastInvFile', String(x.name).replace(/\.(saved|pdf)\.rows\.json$/, '')); } catch (eLS) {}
-            try { localStorage.setItem('bkLastInvName', String(x.name).replace(/\.(saved|pdf)?\.?rows\.json$/i, '').replace(/\.saved\.json$/i, '')); } catch (eLS2) {}
-            if (x.saved) { applySnapshot(x.text, String(x.name).replace(/\.saved\.json$/i, '')); }
-            else { applyRowsJson(x.text, String(x.name).replace(/\.rows\.json$/i, '')); }
+            if (!x) return;
+            var base = bkInvBaseOf(x.name);
+            try { localStorage.setItem('bkLastInvFile', base); } catch (eLS) {}
+            try { localStorage.setItem('bkLastInvName', base); } catch (eLS2) {}
+            /* ملف قراءة موجود: نفتح سطوره زي الأول (وبنجيب إجماليات الـPDF بتاعه) */
+            if (x.text) {
+              var ovEl = document.getElementById('bkLastOv');
+              if (ovEl) ovEl.style.display = 'none';
+              if (x.saved) { applySnapshot(x.text, x.pdf || (base + '.pdf')); }
+              else { applyRowsJson(x.text, x.pdf || (base + '.pdf')); }
+              return;
+            }
+            /* مفيش قراءة: نفتح ملف الفاتورة نفسه (PDF) */
+            if (x.pdf) { bkOpenInvoicePdf(x.pdf); return; }
+            listEl.innerHTML = '⚠️ مش عارف أحمّل الملف.';
           };
         });
         listEl.querySelectorAll('[data-del]').forEach(function (db) {
