@@ -7396,6 +7396,7 @@ mktbPaintBadge();
       else if (what === 'edit' && api.edit) api.edit();
     } catch (e) { toast('مش عارف أنفّذ الأمر: ' + (e && e.message ? e.message : ''), 'warn', 9000); }
   }
+  try { window.__bkAiDo = aiDo; } catch (eAID) {}
   function aiBtn(id, icon, label, bg, color, border) {
     return '<button type="button" id="' + id + '" style="display:inline-flex;align-items:center;gap:7px;border:' + (border ? '1.5px solid ' + border : '0') + ';border-radius:12px;background:' + bg + ';color:' + color + ';font-family:inherit;font-weight:900;font-size:12.5px;padding:10px 14px;cursor:pointer;white-space:nowrap;">' +
       '<span style="font-size:15px;line-height:1">' + icon + '</span><span>' + label + '</span></button>';
@@ -12025,7 +12026,7 @@ body.bkrv-on #sectionsWrapper{display:none!important;}
           '<div class="nm"><b>📄 ' + esc(RV.inv.name) + '</b>' +
             '<span class="c">' + n + ' سطر · ' + money(total) + ' ج</span></div>' +
           '<div id="bkrvActs">' +
-            '<button type="button" data-a="cam" style="font-size:9.5px">قراءة تصوير الكاميرا بالـ AI</button>' +
+            '<button type="button" id="bkAiCam" style="background:#0f766e;color:#fff;font-size:9.5px" onclick="try{var a=window.__bkNewInvoice;if(a&&a.camAi)a.camAi();else if(window.__bkAiDo)window.__bkAiDo(\'cam\');}catch(e){}">قراءة تصوير الكاميرا بالـ AI</button>' +
             '<button type="button" data-a="aipdf">📄 قراءة PDF بالـ AI</button>' +
             '<button type="button" data-a="read">👁️ اقرأ بعينك</button>' +
             '<button type="button" data-a="approve">✅ اعتماد الفاتورة</button>' +
@@ -12066,17 +12067,10 @@ body.bkrv-on #sectionsWrapper{display:none!important;}
 
   /* ---------- أزرار الشريط: بتضغط نفس أزرار لوحة الـAI الأصلية ---------- */
   function sideAct(a) {
-    /* [خطوة ٣] كاميرا نافذة القارئ بقت تنادي التصوير مباشرة — مفيش وسيط */
-    var ids = { upload: 'bkAiUpload', read: 'bkAiRead', save: 'bkAiSave' };
+    var ids = { upload: 'bkAiUpload', cam: 'bkAiCam', read: 'bkAiRead', save: 'bkAiSave' };
     if (a === 'approve') {
       var ap = document.getElementById('bkrvApprove');
       if (ap && !ap.disabled) { ap.click(); return; }
-      return;
-    }
-    if (a === 'cam') {   /* [خطوة ٧] تصوير ثم PDF واحد ثم قراءة بالـAI */
-      var apC = window.__bkNewInvoice;
-      if (apC && apC.camAi) { try { apC.camAi(); return; } catch (eAC) {} }
-      if (apC && apC.cam) { try { apC.cam(); return; } catch (eAC2) {} }
       return;
     }
     if (a === 'aipdf') {   /* [خطوة ٦] قراءة PDF بالـ AI — يختار ملف ثم يرفعه ويستنى قراءة الـAI */
