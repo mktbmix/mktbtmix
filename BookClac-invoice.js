@@ -706,7 +706,7 @@
     try { ok = window.confirm('هيتحذف من الورقة1 نهائيًا:\n' + lines + '\n\nمتأكد؟'); } catch (eC) { ok = false; }
     if (!ok) return;
     window.__bkPendingDeleteCodes = (window.__bkPendingDeleteCodes || []).concat([code]);
-    bkToast('✅ الكود ' + code + ' هيتشال من الشيت مع الحفظ الجاي — اضغط «حفظ في الأكسيل».', 'ok', 16000);
+    bkToast('✅ الكود ' + code + ' هيتشال من الشيت مع الحفظ الجاي — اضغط «تطبيق الفاتورة على الشيت».', 'ok', 16000);
   }
 
   function findItem(row) {
@@ -795,6 +795,8 @@
     '.bkNiRow .bkNiHead{display:contents}' +
     '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
     '.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/27;display:flex;align-items:center;gap:3px}' +
+    '.bkNiRow .bkTripleWrap{grid-column:1/101;display:block;white-space:normal;line-height:1.5}' +
+    '.bkNiRow .bkTripleChips{grid-column:1/101;display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start}' +
     '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:27/58;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
     '.bkNiRow .bkNiDiscLbl{font-size:8.5px;font-weight:900;color:#475569;white-space:nowrap}' +
     '.bkNiRow .bkNiDiscIn{width:42px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-family:inherit;font-weight:900;font-size:10.5px;text-align:center;padding:1px 2px;height:20px}' +
@@ -1128,6 +1130,85 @@
     };
   }
 
+  /* ===== ربط تلقائي بكومبو السطر (الناشر + المادة + الصف) ===== */
+  function bkTripleList(r) {
+    try {
+      if (!r) return [];
+      var p0 = nvNorm(r.pubName), s0 = nvNorm(r.subjName), g0 = nvNorm(r.gradeName);
+      if (!p0 || !s0 || !g0) return [];
+      var out = [], lst = (typeof data === 'function') ? (data() || []) : [];
+      for (var i = 0; i < lst.length; i++) {
+        var it = lst[i]; if (!it) continue;
+        if (nvNorm(it.publisher || it.pub || '') !== p0) continue;
+        if (nvNorm(it.subject || it.subj || '') !== s0) continue;
+        if (nvNorm(it.grade || it.grade2 || '') !== g0) continue;
+        out.push(it);
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  function bkTripleApply(r, it) {
+    if (!r || !it) return;
+    r.match = it;
+    r.tripleLinked = true;
+    var cd = String(it.itemCode == null ? '' : it.itemCode).trim();
+    if (cd) r.code = cd;
+    if (!r.pubName) r.pubName = String(it.publisher || it.pub || '');
+    if (!r.subjName) r.subjName = subjNorm(it.subject || it.subj || '');
+    if (!r.gradeName) r.gradeName = String(it.grade || it.grade2 || '');
+    if ((!r.pub || !(bkNum2(r.pub) > 0)) && it.purchasePrice != null && Number(it.purchasePrice) > 0) r.pub = fmt2(Number(it.purchasePrice));
+  }
+  function bkTripleLabel(it) {
+    var nm = String((it && (it.rawName || it.title)) || '').trim();
+    var cd = String(it && it.itemCode == null ? '' : (it ? it.itemCode : '')).trim();
+    if (nm && cd) return 'كود ' + cd + ' — ' + nm;
+    if (nm) return nm;
+    if (cd) return 'صف بدون اسم — كود ' + cd;
+    return 'صف بدون اسم';
+  }
+  function bkTripleNamed(r) {
+    return bkTripleList(r).filter(function (x) { return String((x && (x.rawName || x.title)) || '').trim(); });
+  }
+  function bkTripleTagHtml(r, idx) {
+    try {
+      var lst = bkTripleNamed(r);
+      if (!r.match && lst.length === 1) bkTripleApply(r, lst[0]);
+      if (!r.match) return '';
+      var __same = false;
+      if (lst.length === 1) {
+        __same = (lst[0] === r.match)
+          || (lst[0].id != null && r.match.id != null && lst[0].id === r.match.id)
+          || (String(lst[0].itemCode || '').trim() && String(lst[0].itemCode || '').trim() === String(r.match.itemCode || '').trim());
+      }
+      if (!__same) return '';
+      r.match = lst[0];
+      var nm = String(r.match.rawName || r.match.title || '').trim();
+      return '<span class="bkNiTag same" style="color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7">\uD83D\uDD17 ارتبط بـ ' + esc(nm.slice(0, 30)) + '</span>';
+    } catch (e) { return ''; }
+  }
+  function bkTripleChipsHtml(r, idx) {
+    try {
+      var named = bkTripleNamed(r);
+      if (named.length < 2) return '';
+      var all = named.slice(0, 8);
+      return '<div class="bkTripleChips" data-chips="' + idx + '" style="display:flex;flex-wrap:wrap;gap:5px;margin:3px 0 1px">' +
+        all.map(function (it) {
+          return '<button type="button" class="bkTripleChip" data-tchip="' + idx + '" data-titem="' + it.id + '" style="border:1.5px solid #6ee7b7;background:#ecfdf5;color:#065f46;border-radius:999px;padding:4px 10px;font-family:inherit;font-weight:900;font-size:10.5px;cursor:pointer;max-width:100%;text-align:right">' + esc(bkTripleLabel(it).slice(0, 46)) + '</button>';
+        }).join('') + '</div>';
+    } catch (e) { return ''; }
+  }
+  function bkTripleRefreshRow(idx) {
+    try {
+      var r = NV.rows[idx]; if (!r) return;
+      var w = document.querySelector('.bkTripleWrap[data-triple="' + idx + '"]');
+      if (w) w.innerHTML = bkTripleTagHtml(r, idx);
+      var oldC = document.querySelector('.bkTripleChips[data-chips="' + idx + '"]');
+      var newC = bkTripleChipsHtml(r, idx);
+      if (oldC) { if (newC) oldC.outerHTML = newC; else oldC.parentNode.removeChild(oldC); }
+      else if (newC) { var w2 = document.querySelector('.bkTripleWrap[data-triple="' + idx + '"]'); if (w2 && w2.parentNode) w2.insertAdjacentHTML('afterend', newC); }
+    } catch (e) {}
+  }
+
   function renderPanel() {
     styleOnce();
     /* اسم العمود اللي هيتحفظ فعلًا: نقراه من خانة الكود الحالية قبل ما نبني النص */
@@ -1211,12 +1292,19 @@
           }
         }
       } catch (eCov) {}
+      /* ربط تلقائي: لو الكومبو (ناشر + مادة + صف) مطابق لصنف واحد بس في الشيت */
+      try { if (!r.match) { var __tlA = bkTripleNamed(r); if (__tlA.length === 1) bkTripleApply(r, __tlA[0]); } } catch (eTA) {}
+      it = r.match || it;
       /* حالة الكارت — لازم تبان دايماً، ومفيش حالة فاضية */
       var __codeNow = String(r.code || '').trim();
       var __itNow = it; try { __itNow = findItem(r); } catch (eNow) { __itNow = it; }
       var __nmNow = __itNow ? String(__itNow.rawName || __itNow.title || '') : '';
+      var __tripleTag = '';
+      try { __tripleTag = bkTripleTagHtml(r, idx); } catch (eTg) {}
       var tag;
-      if (!__codeNow) {
+      if (__tripleTag) {
+        tag = __tripleTag;
+      } else if (!__codeNow) {
         tag = __itNow
           ? '<span class="bkNiTag same" title="السطر بلا كود — اربطه بصنف مسجل">🔗 مرتبط بالاسم — ' + esc(__nmNow.slice(0, 26)) + '</span>'
           : '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">🔍 اربط صنف مسجل</span>';
@@ -1231,11 +1319,12 @@
         '<div class="bkNiHead"><span class="bkNiNum">' + (idx + 1) + '</span>' +
         '<span class="bkNiCodeWrap" title="اضغط على الكود لتعديله"><span class="bkNiCodeLbl">كود</span><input class="bkNiCodeIn" data-k="code" value="' + esc(r.code) + '" placeholder="—" inputmode="numeric"></span>' +
         (r.flag === 'bad' ? '<span class="bkNiTag" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">✗ مش مقروء</span>' : r.flag === 'check' ? '<span class="bkNiTag" style="color:#b45309;background:#fffbeb;border:1px solid #fcd34d">⚠ راجع</span>' : '') +
-        '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + tag +
+        '<span class="bkNiAp" style="' + (r.priceApproved ? '' : 'display:none') + ';color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:7px;padding:1px 6px;font-size:9.5px;font-weight:900">💲 سعر معتمد</span>' + '<span class="bkTripleWrap" data-triple="' + idx + '">' + tag + '</span>' +
         '</div>' +
         oldLine + '<div class="bkNiNameWrap" style="display:flex;align-items:center;gap:3px;min-width:0"><input class="bkNiName" data-k="name" title="اضغط على الاسم لتعديله" value="' + esc(bkClean(r.name)) + '"><span class="bkNiNamePen" title="الاسم قابل للتعديل — اضغط عليه">✏️</span>' +
         '</div>' +
         '<div class="bkNiCombos">' + comboHtml('pub', 'الناشر', r.pubName, pubs, idx) + comboHtml('subj', 'المادة', r.subjName, subs, idx) + comboHtml('grade', 'الصف', r.gradeName, grs, idx) + '</div>' +
+        (function () { try { return bkTripleChipsHtml(r, idx); } catch (eChip) { return ''; } })() +
         '<div class="bkNiPrices">' +
         '<label class="bkNiP"><b>سعر الناشر</b><input class="bkNiIn" data-k="pubPrice" value="' + esc(bkDisp(r.pub)) + '" inputmode="decimal"></label>' +
         '<label class="bkNiP" title="' + (r.covSuggested ? 'محسوب من سعر الناشر وخصم الدار' : '') + '"><b>سعر الغلاف</b><input class="bkNiIn" data-k="covPrice" value="' + esc(bkDisp(r.cov)) + '" inputmode="decimal"' + (r.covSuggested ? ' style="border-color:#10b981"' : '') + '></label>' +
@@ -1397,7 +1486,7 @@
       '<div id="bkNameNote" style="display:none;margin:6px 11px 0;font-size:10px;font-weight:900;color:#7f1d1d;line-height:1.7"></div>' +
       '<div class="bkNiFoot"><div class="bkNiNote">🔒 خصم الناشر ثابت لكل دار — بيتحدد مرة واحدة وبيتخزن، وتعديل أي سعر مش بيغيّره.</div>' +
       '<div class="bkNiBtns" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:stretch;width:100%;box-sizing:border-box">' +
-      '<button type="button" class="bkNiSave" id="bkNiSave" style="display:block;flex:1.6 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">💾 حفظ في الأكسيل</button>' +
+      '<button type="button" class="bkNiSave" id="bkNiSave" style="display:block;flex:1.6 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">💾 تطبيق الفاتورة على الشيت</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiCancel" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">إلغاء</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiClean" title="تنضيف قوايم الدار/المادة ومسح الصفوف المكررة مرة واحدة" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🧹 تنضيف</button>' +
@@ -1853,6 +1942,18 @@
       ev.preventDefault(); ev.stopPropagation();
       bkPickOpen(Number(b.getAttribute('data-pick')));
     }, true);
+    ov.addEventListener('click', function (ev) {
+      var ch = ev.target.closest && ev.target.closest('[data-tchip]');
+      if (!ch) return;
+      ev.preventDefault(); ev.stopPropagation();
+      var liC = Number(ch.getAttribute('data-tchip'));
+      var idC = Number(ch.getAttribute('data-titem'));
+      var rC = NV.rows[liC];
+      var itC = (data() || []).filter(function (x) { return x && x.id === idC; })[0];
+      if (!rC || !itC) return;
+      bkTripleApply(rC, itC);
+      renderPanel();
+    }, true);
     setTimeout(bkDiffNotes, 0);
     setTimeout(bkSyncCombos, 0);
     ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); });
@@ -2025,16 +2126,17 @@
       }
       if (k === 'pubName') {
         r.pubName = el.value;
+        r.tripleLinked = false;
         if (r.pubName) {
           var known = bkPubDiscOf(r.pubName);
           if (known == null && NV.pendingDisc) { bkPubDiscSet(r.pubName, NV.pendingDisc); NV.pendingDisc = ''; }
           var known2 = bkPubDiscOf(r.pubName);
           if (known2 != null) r.disc = known2;
         }
-        bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true }); return;
+        bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true }); bkTripleRefreshRow(Number(el.closest('.bkNiRow').getAttribute('data-i'))); return;
       }
-      if (k === 'subjName') { r.subjName = el.value; bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true }); return; }
-      if (k === 'gradeName') r.gradeName = el.value;
+      if (k === 'subjName') { r.subjName = el.value; r.tripleLinked = false; bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')), { rebuildCombos: true }); bkTripleRefreshRow(Number(el.closest('.bkNiRow').getAttribute('data-i'))); return; }
+      if (k === 'gradeName') { r.gradeName = el.value; r.tripleLinked = false; bkTripleRefreshRow(Number(el.closest('.bkNiRow').getAttribute('data-i'))); }
     });
     ov.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' && ev.target && ev.target.getAttribute && ev.target.getAttribute('data-k') === 'newName') {
@@ -2729,6 +2831,50 @@
   function closePanel() { var ov = document.getElementById('bkNiOv'); if (ov) ov.remove(); NV.dom = null; }
 
   /* ---------- تطبيق الفاتورة على الأصناف + الحفظ ---------- */
+  /* ===== شريط نتيجة الحفظ: رمادي (جاري) / أخضر (اتأكد) / أحمر (فشل + إعادة المحاولة) ===== */
+  function bkInvSaveBar(kind, text, colName) {
+    try {
+      var old = document.getElementById('bkInvSaveBar');
+      if (old) old.parentNode.removeChild(old);
+      var el = document.createElement('div');
+      el.id = 'bkInvSaveBar';
+      var bg = kind === 'ok' ? '#065f46' : (kind === 'fail' ? '#b91c1c' : '#334155');
+      el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99999;background:' + bg + ';color:#fff;font-family:Cairo,Tahoma,sans-serif;font-weight:900;font-size:14px;padding:12px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.32);display:flex;align-items:center;gap:10px;max-width:min(94vw,780px);line-height:1.7;direction:rtl';
+      var sp = document.createElement('span');
+      sp.textContent = text;
+      el.appendChild(sp);
+      function retry() {
+        bkInvSaveBar('pending', '⏳ جاري إعادة المحاولة…', colName);
+        var p = null, err = '';
+        try { p = (typeof saveInvoiceToSite === 'function') ? saveInvoiceToSite(true, true) : null; if (!p) err = 'دالة الحفظ مش موجودة'; }
+        catch (e) { err = String((e && e.message) || e); }
+        if (!p) { bkInvSaveBar('fail', '⛔ لسه ما اتحفظتش: ' + err, colName); return; }
+        Promise.resolve(p).then(function (res) {
+          if (res && res.ok) bkInvSaveBar('ok', '✅ اتحفظت في ملف الأكسيل واترفعت على الموقع — عمود «' + (colName || '') + '»', colName);
+          else bkInvSaveBar('fail', '⛔ لسه ما اتحفظتش: ' + ((res && res.message) || 'سبب غير معروف'), colName);
+        }).catch(function (e2) { bkInvSaveBar('fail', '⛔ لسه ما اتحفظتش: ' + String((e2 && e2.message) || e2), colName); });
+      }
+      if (kind === 'fail') {
+        var b = document.createElement('button');
+        b.type = 'button'; b.id = 'bkInvSaveRetry'; b.textContent = 'إعادة المحاولة';
+        b.style.cssText = 'border:0;border-radius:10px;background:#fff;color:#b91c1c;font-family:inherit;font-weight:900;font-size:13px;padding:8px 13px;cursor:pointer;white-space:nowrap';
+        b.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); b.disabled = true; b.textContent = '…'; retry(); };
+        el.appendChild(b);
+        var x = document.createElement('button');
+        x.type = 'button'; x.textContent = '✕';
+        x.style.cssText = 'border:0;background:transparent;color:#fff;font-weight:900;font-size:16px;cursor:pointer';
+        x.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (el.parentNode) el.parentNode.removeChild(el); };
+        el.appendChild(x);
+      }
+      if (kind === 'ok') { setTimeout(function () { try { if (el.parentNode) el.parentNode.removeChild(el); } catch (e3) {} }, 14000); }
+      if (kind === 'info') { setTimeout(function () { try { if (el.parentNode) el.parentNode.removeChild(el); } catch (e3) {} }, 18000); }
+      document.body.appendChild(el);
+      return el;
+    } catch (eB) { return null; }
+  }
+
+  try { window.__bkInvSaveBar = bkInvSaveBar; } catch (eExp) {}
+
   function applyInvoice() {
     /* ===== حمايات الحفظ: مفيش سطر يضيع بصمت ===== */
     var allRows = (NV.rows || []);
@@ -2849,17 +2995,10 @@
     closePanel();
     try { if (typeof renderStore === 'function') renderStore('grade'); } catch (e) {}
     try { if (typeof calculateTotals === 'function') calculateTotals(); } catch (e2) {}
-    toast('الفاتورة اتطبقت: ' + updated + ' صنف اتحدّث، ' + created + ' صنف جديد، ' + renamed + ' اسم اتغيّر. الكميات هتنزل في عمود «' + NV.colName + '».', 'ok', 15000);
-    try {
-      if (typeof saveInvoiceToSite === 'function') {
-        var __sv = saveInvoiceToSite();
-        if (__sv && typeof __sv.then === 'function') {
-          __sv.then(function () { setTimeout(function () { try { window.__bkRefreshLastList(); } catch (eR1) {} try { window.__bkReloadInvImage(); } catch (eR2) {} }, 1200); });
-        } else {
-          setTimeout(function () { try { window.__bkRefreshLastList(); } catch (eR3) {} }, 2500);
-        }
-      }
-    } catch (e3) {}
+    var __sum = updated + ' صنف اتحدّث، ' + created + ' صنف جديد، ' + renamed + ' اسم اتغيّر — الكميات في عمود «' + NV.colName + '»';
+    /* «تطبيق الفاتورة على الشيت» = تطبيق السطور وكتابة العمود على الشاشة بس.
+       الرفع بيتم بزرار «حفظ وإظهار الأصناف على الموقع» لوحده، ومفيش أي نداء تلقائي ليه هنا. */
+    bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — لسه ما اترفعتش. دوس «💾 حفظ وإظهار الأصناف على الموقع» عشان تتحفظ في الملف وتوصل للعميل.', NV.colName);
   }
 
   /* ---------- تحميل الملف ---------- */
