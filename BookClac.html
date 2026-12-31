@@ -12586,6 +12586,615 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
 })();
 </script>
 
+<!-- ===== [merge] bkreads-css ===== -->
+<style id="bkreads-css">
+#bkReadsSync{font-size:11px;font-weight:800;color:#64748b;padding:2px 2px 0;display:flex;gap:6px;align-items:center;}
+#bkReadsSync b{color:#0f766e;}
+</style>
+
+<!-- ===== [merge] bkreads-js ===== -->
+<script id="bkreads-js">
+/* ==========================================================================
+   حفظ بيانات الفواتير المقروءة في ملف BookClac-reads.json جوه المستودع:
+   • الملف هو المصدر الأساسي (بيتقرا أول ما الصفحة تفتح).
+   • localStorage (bkAiRecentReadsV1) بيفضل شغال كنسخة احتياطية لو مفيش توكن
+     أو النت قطع — ومفيش أي تغيير في منطق الاعتماد أو الحفظ أو التاب أو العمود.
+   • الكتابة على جيت هب بنفس طريقة الصفحة (offersGhToken + contents API).
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var OWNER = 'mktbmix', REPO = 'mktbtmix', BR = 'main';  /* [merge] المستودع الصح */
+  var FILE = 'BookClac-reads.json';
+  var KEY = 'bkAiRecentReadsV1';
+  var KEEP = 20;                 /* الملف بيحفظ آخر ٢٠ فاتورة، والزرار بيعرض ٣ */
+
+  var remote = [];               /* فواتير الملف */
+  var CLASSES = {};              /* ذاكرة التصنيف: كود/اسم الصنف ← النوع/المادة/الصف */
+  var loaded = false;
+  var lastPushed = '';
+  var lastCore = '';
+  var warned = false;
+
+  function txt(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function token() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
+  function localSnaps() {
+    try { var a = JSON.parse(localStorage.getItem(KEY) || '[]') || []; return a instanceof Array ? a : []; } catch (e) { return []; }
+  }
+  function setLocal(list) { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 3))); } catch (e) {} }
+
+  function b64(s) {
+    var bytes = new TextEncoder().encode(s), bin = '', i, CH = 0x8000;
+    for (i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    return btoa(bin);
+  }
+
+  function classOf(code, name) {
+    var c = txt(code), n = txt(name);
+    if (c && CLASSES['c:' + c]) return CLASSES['c:' + c];
+    if (n && CLASSES['n:' + n]) return CLASSES['n:' + n];
+    return null;
+  }
+  /* وقت الاعتماد: نقرا التصنيف الظاهر على الكروت ونسجله في الذاكرة */
+  function snapshotClasses() {
+    var cards = document.querySelectorAll('#bkrvCards .bkiv-line');
+    if (!cards.length) cards = document.querySelectorAll('#bkIvBody .bkiv-line');
+    var got = 0;
+    Array.prototype.forEach.call(cards, function (c) {
+      var nmEl = c.querySelector('.nm'), chips = c.querySelectorAll('.chip');
+      var nm = nmEl ? txt(nmEl.textContent).replace(/^\d+\s*\.\s*/, '') : '';
+      var code = '';
+      Array.prototype.forEach.call(chips, function (ch) {
+        var t = txt(ch.textContent);
+        var m = t.match(/كود\s*(.+)$/);
+        if (m) code = txt(m[1]);
+      });
+      var pub = c.querySelector('select[data-f="pub"]'), subj = c.querySelector('select[data-f="subj"]'), gr = c.querySelector('select[data-f="grade"]');
+      var v = { pub: pub ? txt(pub.value) : '', subj: subj ? txt(subj.value) : '', grade: gr ? txt(gr.value) : '' };
+      if (!v.pub && !v.subj && !v.grade) return;
+      if (code) CLASSES['c:' + code] = v;
+      if (nm) CLASSES['n:' + nm] = v;
+      got++;
+    });
+    return got;
+  }
+  function codeOf(n) { var m = txt(n).match(/S\s*\d+/i); return m ? m[0].replace(/\s+/g, '').toUpperCase() : ''; }
+
+  /* دمج قايمة الفواتير (بالاسم أو بكود الفاتورة) — الأحدث بيكسب */
+  function merge(a, b) {
+    var out = [], seen = {};
+    function push(x) {
+      if (!x || !txt(x.file)) return;
+      var k = txt(x.file), c = codeOf(x.file);
+      if (seen[k] || (c && seen['#' + c])) return;
+      seen[k] = 1; if (c) seen['#' + c] = 1;
+      out.push(x);
+    }
+    (a || []).forEach(push);
+    (b || []).forEach(push);
+    return out;
+  }
+
+  /* ---------- قراءة الملف ---------- */
+  function loadRemote() {
+    return fetch('https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BR + '/' + FILE + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        var arr = (j && (j.invoices || j.items || j)) || [];
+        if (!(arr instanceof Array)) arr = [];
+        remote = arr.map(function (x) {
+          return {
+            file: txt(x.file || x.name),
+            ts: Number(x.ts) || 0,
+            rows: (x.rows || []).filter(function (r) { return r && (txt(r.name) || txt(r.code)); })
+              .map(function (r) { return { code: r.code, name: r.name, qty: r.qty, pub: r.price, total: r.total, cls: { pub: r.dar, subj: r.subj, grade: r.grade } }; }),
+            approved: txt(x.approved) || null,
+            fromRemote: true
+          };
+        }).filter(function (x) { return x.file && x.rows.length; });
+        loaded = true;
+        remote.forEach(function (inv) {
+          (inv.rows || []).forEach(function (r) {
+            if (!r) return;
+            var c = txt(r.code), n = txt(r.name);
+            var cl = r.cls || {};
+            if (cl.pub || cl.subj || cl.grade) {
+              if (c) CLASSES['c:' + c] = { pub: txt(cl.pub), subj: txt(cl.subj), grade: txt(cl.grade) };
+              if (n) CLASSES['n:' + n] = { pub: txt(cl.pub), subj: txt(cl.subj), grade: txt(cl.grade) };
+            }
+          });
+        });
+        /* نحدّث localStorage عشان زرار «آخر الفواتير» يشتغل بنفس البيانات على أي جهاز */
+        var loc = localSnaps();
+        var merged = merge(remote, loc);
+        if (JSON.stringify(merged.slice(0, 3)) !== JSON.stringify(loc)) setLocal(merged);
+        paint();
+      })
+      .catch(function () { loaded = true; });
+  }
+
+  /* ---------- تجهيز المحتوى اللي هيتكتب ---------- */
+  function approvedMap() {
+    var m = {};
+    try {
+      var a = window.bkInvoiceApprove && window.bkInvoiceApprove.api;
+      var list = (a && a.list) ? (a.list() || []) : [];
+      list.forEach(function (x) { if (x && x.approved) { m[txt(x.name)] = txt(x.approved); var c = codeOf(x.name); if (c) m['#' + c] = txt(x.approved); } });
+    } catch (e) {}
+    return m;
+  }
+
+  function tabInvoices() {
+    var out = [];
+    try {
+      var a = window.bkInvoiceApprove && window.bkInvoiceApprove.api;
+      var list = (a && a.list) ? (a.list() || []) : [];
+      list.forEach(function (inv) {
+        if (!inv || !txt(inv.name)) return;
+        out.push({
+          file: txt(inv.name),
+          ts: 0,
+          approved: txt(inv.approved) || null,
+          sum: inv.sum || null,
+          rows: (inv.lines || []).map(function (l) {
+            return { code: l.code, name: l.name, qty: String(l.qty == null ? '' : l.qty), pub: String(l.price == null ? '' : l.price), total: String(l.total == null ? '' : l.total) };
+          })
+        });
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  function payloadCore() {
+    var ap = approvedMap();
+    var all = merge(merge(localSnaps(), remote), tabInvoices());
+    var out = all.slice(0, KEEP).map(function (x) {
+      var rows = (x.rows || []).map(function (r) {
+        var cls = classOf(r.code, r.name) || {};
+        return {
+          code: txt(r.code), name: txt(r.name), qty: txt(r.qty),
+          price: txt(r.pub != null && r.pub !== '' ? r.pub : (r.price != null ? r.price : '')),
+          total: txt(r.total),
+          dar: txt(cls.pub || (r.cls && r.cls.pub) || ''),
+          subj: txt(cls.subj || (r.cls && r.cls.subj) || ''),
+          grade: txt(cls.grade || (r.cls && r.cls.grade) || '')
+        };
+      });
+      var total = rows.reduce(function (s, r) { return s + (Number(r.total) || 0); }, 0);
+      var c = codeOf(x.file);
+      var dt = (txt(x.file).match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-\s](\d{2,4}))?/) || [])[0] || '';
+      return {
+        file: x.file,
+        code: c,
+        date: dt,
+        ts: Number(x.ts) || 0,
+        lines: rows.length,
+        total: Math.round(total * 100) / 100,
+        approved: (ap[x.file] || (c && ap['#' + c]) || x.approved || null),
+        rows: rows
+      };
+    });
+    return { app: 'BookClac', version: 1, invoices: out };
+  }
+  function payload() {
+    var c = payloadCore();
+    c.updated = new Date().toISOString();
+    return c;
+  }
+
+  /* ---------- الكتابة على جيت هب (نفس آلية الصفحة) ---------- */
+  function push() {
+    var tk = token();
+    var core = JSON.stringify(payloadCore());
+    if (core === lastCore) return Promise.resolve({ ok: true, skip: true });
+    var data = payload();
+    var bodyText = JSON.stringify(data, null, 1);
+    if (!tk) {
+      if (!warned && data.invoices.length) {
+        warned = true;
+        try {
+          if (window.bkToast) window.bkToast('الفواتير المقروءة محفوظة على الجهاز ده. عشان تتسجل في الموقع (BookClac-reads.json) سجّل مفتاح الحفظ (offersGhToken) مرة واحدة.', 'warn', 11000);
+        } catch (e) {}
+      }
+      paint('local');
+      return Promise.resolve({ ok: false, error: 'no-token' });
+    }
+    var api = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + FILE;
+    var headers = { 'Authorization': 'Bearer ' + tk, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+    return fetch(api + '?ref=' + BR + '&t=' + Date.now(), { headers: headers, cache: 'no-store' })
+      .then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error('read ' + r.status); return r.json(); })
+      .then(function (meta) {
+        var body = { message: 'صفحة الكتب: تحديث ملف الفواتير المقروءة', content: b64(bodyText), branch: BR };
+        if (meta && meta.sha) body.sha = meta.sha;
+        return fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
+      })
+      .then(function (r) {
+        if (!r.ok) throw new Error('write ' + r.status);
+        lastPushed = bodyText; lastCore = core;
+        remote = data.invoices.map(function (x) { return { file: x.file, ts: x.ts, rows: x.rows.map(function (r) { return { code: r.code, name: r.name, qty: r.qty, pub: r.price, total: r.total }; }), approved: x.approved, fromRemote: true }; });
+        paint('ok');
+        return { ok: true };
+      })
+      .catch(function (e) {
+        try { if (window.bkToast && !warned) { warned = true; window.bkToast('مش قادر أحدّث ملف الفواتير على الموقع (' + (e && e.message ? e.message : e) + ') — البيانات محفوظة على الجهاز وهتترفع أول ما النت يرجع.', 'warn', 10000); } } catch (e2) {}
+        paint('err');
+        return { ok: false, error: String(e && e.message ? e.message : e) };
+      });
+  }
+
+  /* ---------- مؤشر صغير + مزامنة دورية ---------- */
+  function paint(state) {
+    var el = document.getElementById('bkReadsSync');
+    if (!el) return;
+    var n = merge(localSnaps(), remote).length;
+    var msg = state === 'ok' ? '✓ متسجل على الموقع'
+      : state === 'err' ? '⚠️ محفوظ على الجهاز — هيترفع لما النت يرجع'
+      : state === 'local' ? 'محفوظ على الجهاز (مفيش مفتاح حفظ)'
+      : (loaded ? 'متزامن مع الموقع' : 'بيحمّل…');
+    el.innerHTML = '📥 الفواتير المقروءة: <b>' + n + '</b> · ' + esc(msg);
+  }
+
+  var lastLocal = '';
+  function tick() {
+    var now = '';
+    try { now = localStorage.getItem(KEY) || ''; } catch (e) {}
+    if (now && now !== lastLocal) { lastLocal = now; push(); return; }
+    /* حالة الاعتماد بتتغير بعد الاعتماد — نحدّث الملف لو فيها جديد */
+    if (JSON.stringify(payloadCore()) !== lastCore) push();
+  }
+
+  window.bkReadsSync = {
+    all: function () { return merge(localSnaps(), remote).map(function (x) { return { file: x.file, rows: x.rows, ts: x.ts, approved: x.approved }; }); },
+    push: push,
+    reload: loadRemote,
+    state: function () { return { loaded: loaded, remote: remote.length, local: localSnaps().length, lastPushed: !!lastPushed }; },
+    paintNow: function () { paint(); },
+    classOf: classOf,
+    snapshot: snapshotClasses
+  };
+
+  function boot() {
+    loadRemote();
+    try { lastLocal = localStorage.getItem(KEY) || ''; } catch (e) {}
+    setInterval(tick, 5000);
+    /* بعد الاعتماد: قايمة الفواتير بتتحدّث، فنسجّل الحالة الجديدة */
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && (t.closest('#bkrvApprove') || t.closest('#bkIvApprove'))) {
+        snapshotClasses();
+        setTimeout(push, 8000);
+        setTimeout(push, 20000);
+      }
+    }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
+<!-- ===== [merge] bkaisw-css ===== -->
+<style id="bkaisw-css">
+/* ===== زرار التبديل بين آخر الفواتير المقروءة — جوه شريط أدوات وضع القراءة ===== */
+#bkAiSwitchBtn{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #0f766e;border-radius:12px;background:#fff;
+  color:#0f766e;font-family:'Cairo',sans-serif;font-weight:900;font-size:12.5px;padding:10px 14px;cursor:pointer;white-space:nowrap;}
+#bkAiSwitchBtn:hover{background:#ecfdf5;}
+#bkAiSwitchBtn .n{background:#0f766e;color:#fff;border-radius:999px;min-width:18px;height:18px;line-height:18px;font-size:10.5px;
+  text-align:center;padding:0 5px;}
+#bkAiSwitchBtn .cur{font-weight:900;color:#0f172a;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#bkAiSwitchMenu{position:fixed;z-index:99994;background:#fff;border:1.5px solid #0f766e;border-radius:14px;padding:7px;
+  box-shadow:0 14px 34px rgba(15,23,42,.28);direction:rtl;font-family:'Cairo',sans-serif;min-width:230px;max-width:88vw;}
+#bkAiSwitchMenu .hd{font-size:11px;font-weight:900;color:#64748b;padding:3px 7px 6px;}
+#bkAiSwitchMenu button{display:block;width:100%;text-align:right;border:1.5px solid #e2e8f0;border-radius:10px;background:#f8fafc;
+  font-family:inherit;font-weight:900;font-size:12px;padding:8px 9px;margin-bottom:5px;cursor:pointer;color:#0f172a;}
+#bkAiSwitchMenu button:hover{border-color:#0f766e;background:#ecfdf5;}
+#bkAiSwitchMenu button.on{border-color:#0f766e;background:#ecfdf5;}
+#bkAiSwitchMenu button .m{display:block;font-size:10px;font-weight:800;color:#64748b;margin-top:2px;}
+@media (max-width:520px){ #bkAiSwitchMenu{left:8px!important;right:8px!important;min-width:0;max-width:none;} }
+</style>
+
+<!-- ===== [merge] bkaisw-js ===== -->
+<script id="bkaisw-js">
+/* ==========================================================================
+   زرار «آخر الفواتير» في شريط أدوات وضع القراءة:
+   بيبدّل بين آخر ٣ فواتير اتقرت، وكل واحدة بتعرض سطورها في نفس الجدول.
+   مفيش أي تغيير في منطق القراءة أو الاعتماد أو الحفظ — بيستخدم نفس الحالة
+   اللي القارئ بيستخدمها (rows) وبيعيد رسم اللوحة بنفس دالة العرض.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var KEY = 'bkAiRecentReadsV1';
+  var MAX = 3;
+  var snaps = [];
+
+  function txt(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function adminOn() {
+    if (document.body && document.body.classList.contains('bkembed2')) return false;
+    var c = document.getElementById('priceTypeCheckbox');
+    return !!(c && c.checked);
+  }
+  function reader() { return (window.__bkNewInvoice && window.__bkNewInvoice.rows) ? window.__bkNewInvoice : null; }
+
+  function load() {
+    try { snaps = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { snaps = []; }
+    if (!(snaps instanceof Array)) snaps = [];
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(snaps.slice(0, MAX))); } catch (e) {}
+  }
+  function sig(rows) {
+    if (!rows || !rows.length) return '';
+    var a = txt(rows[0] && rows[0].name), b = txt(rows[rows.length - 1] && rows[rows.length - 1].name);
+    return rows.length + '|' + a + '|' + b;
+  }
+  function cleanRows(rows) {
+    return (rows || []).filter(function (r) { return r && (txt(r.name) || txt(r.code)); });
+  }
+
+  /* آخر ٣ قراءات من الجلسة (بتتسجل لوحدها أول ما القراءة تظهر في الجدول) */
+  function capture() {
+    var api = reader();
+    if (!api) return;
+    var rows = cleanRows(api.rows());
+    if (rows.length < 2) return;
+    var info = {};
+    try { info = api.info ? (api.info() || {}) : {}; } catch (e) {}
+    var file = txt(info.file) || 'قراءة';
+    var s = sig(rows);
+    if (snaps.length && sig(snaps[0].rows) === s && snaps[0].file === file) return;
+    snaps = snaps.filter(function (x) { return !(x.file === file && sig(x.rows) === s); });
+    snaps.unshift({ file: file, rows: JSON.parse(JSON.stringify(rows)), ts: Date.now() });
+    snaps = snaps.slice(0, MAX);
+    save();
+    paint();
+  }
+
+  /* لو لسه مفيش قراءات مسجلة: نعرض فواتير الشيت (نفس التلاتة اللي في شاشة الفواتير) */
+  function tabEntries() {
+    var a = window.bkInvoiceApprove && window.bkInvoiceApprove.api;
+    if (!a || !a.list) return [];
+    return (a.list() || []).map(function (inv) {
+      return {
+        file: inv.name, ts: 0, fromTab: true,
+        rows: (inv.lines || []).map(function (l) {
+          return { code: l.code, name: l.name, qty: String(l.qty == null ? '' : l.qty), pub: String(l.price == null ? '' : l.price),
+            cov: '', total: String(l.total == null ? '' : l.total), flag: 'ok' };
+        })
+      };
+    });
+  }
+  function approved(nm) {
+    try { if (window.bkApprovedFilter && window.bkApprovedFilter.isApproved) return window.bkApprovedFilter.isApproved(nm); } catch (e) {}
+    try { if (typeof window.bkInvIsApproved === 'function') return window.bkInvIsApproved(nm); } catch (e) {}
+    return false;
+  }
+  function entries() {
+    var out = [], seen = {};
+    snaps.forEach(function (s) { var k = txt(s.file); if (!k || seen[k]) return; if (approved(k)) return; seen[k] = 1; out.push(s); });
+    tabEntries().forEach(function (t) { var k = txt(t.file); if (!k || seen[k]) return; if (approved(k)) return; seen[k] = 1; out.push(t); });
+    return out.slice(0, MAX);
+  }
+
+  function currentName() {
+    try {
+      var st = window.bkInvoiceState ? window.bkInvoiceState() : null;
+      if (st && st.fileName) return txt(st.fileName);
+    } catch (e) {}
+    if (snaps.length) return snaps[0].file;
+    var e = entries();
+    return e.length ? e[0].file : '';
+  }
+
+  /* ---------- الزرار ---------- */
+  function paint() {
+    var b = document.getElementById('bkAiSwitchBtn');
+    if (!b) return;
+    var n = entries().length;
+    b.innerHTML = '<span>🕘 آخر الفواتير</span>' +
+      '<span class="cur">' + esc(currentName() || '—') + '</span>' +
+      '<span class="n">' + n + '</span>';
+    b.disabled = false;
+    b.style.opacity = '1';
+    b.title = n ? ('بدّل بين آخر ' + n + ' فاتورة مقروءة') : 'مفيش فواتير مقروءة لسه';
+  }
+
+  function ensureBtn() {
+    if (!adminOn()) return;
+    var panel = document.getElementById('bkAiPanel');
+    if (!panel) return;
+    var bar = panel.querySelector('div[style*="border-bottom:1px solid #f1f5f9"]');
+    if (!bar) return;
+    if (document.getElementById('bkAiSwitchBtn')) { paint(); return; }
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'bkAiSwitchBtn';
+    b.onclick = toggleMenu;
+    /* مكانه: بين «اقرأ بعينك» و«اعتماد الفاتورة» (مكان «افتحها في الفاتورة» القديم) */
+    var save = document.getElementById('bkAiSave');
+    if (save && save.parentNode === bar) bar.insertBefore(b, save); else bar.appendChild(b);
+    paint();
+    watch(panel);
+  }
+
+  /* أول ما القراءة تظهر في اللوحة بنسجّلها على طول */
+  var watching = false, capT = null;
+  function watch(panel) {
+    if (watching || !panel || !window.MutationObserver) return;
+    watching = true;
+    try {
+      new MutationObserver(function () {
+        if (capT) return;
+        capT = setTimeout(function () { capT = null; try { capture(); } catch (e) {} }, 250);
+      }).observe(panel, { childList: true, subtree: true, characterData: true });
+    } catch (e) { watching = false; }
+  }
+
+  /* ---------- القايمة ---------- */
+  function closeMenu() {
+    var m = document.getElementById('bkAiSwitchMenu');
+    if (m && m.parentNode) m.parentNode.removeChild(m);
+  }
+  function toggleMenu(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (document.getElementById('bkAiSwitchMenu')) { closeMenu(); return; }
+    var list = entries();
+    if (list.length < 2) return;
+    var btn = document.getElementById('bkAiSwitchBtn');
+    var m = document.createElement('div');
+    m.id = 'bkAiSwitchMenu';
+    m.innerHTML = '<div class="hd">آخر ' + list.length + ' فاتورة مقروءة — اختار اللي تعرض سطورها</div>' +
+      list.map(function (s, i) {
+        var when = '';
+        if (s.ts) { try { when = new Date(s.ts).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { when = ''; } }
+        return '<button type="button" data-i="' + i + '" class="' + (i === 0 ? 'on' : '') + '">' +
+          esc(s.file) + '<span class="m">' + s.rows.length + ' سطر' + (when ? ' · ' + esc(when) : '') + '</span></button>';
+      }).join('');
+    document.body.appendChild(m);
+    var r = btn ? btn.getBoundingClientRect() : { left: 40, bottom: 80 };
+    var w = m.offsetWidth, h = m.offsetHeight;
+    var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
+    var top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    m.style.left = left + 'px';
+    m.style.top = top + 'px';
+
+    Array.prototype.forEach.call(m.querySelectorAll('button[data-i]'), function (b2) {
+      b2.onclick = function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        var s = list[Number(b2.getAttribute('data-i'))];
+        closeMenu();
+        applyEntry(s);
+      };
+    });
+    setTimeout(function () {
+      document.addEventListener('click', function h(ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('#bkAiSwitchMenu, #bkAiSwitchBtn')) return;
+        document.removeEventListener('click', h, true);
+        closeMenu();
+      }, true);
+    }, 0);
+  }
+
+  /* ---------- التبديل: نفس الحالة اللي القارئ بيستخدمها ---------- */
+  function applyEntry(s) {
+    if (!s || !s.rows) return;
+    var st = null;
+    try { st = window.bkInvoiceState ? window.bkInvoiceState() : null; } catch (e) {}
+    if (!st) { return; }
+    st.rows = JSON.parse(JSON.stringify(s.rows));
+    try { if (s.file) st.fileName = s.file; } catch (e) {}
+    /* نعيد رسم لوحة القراءة من نفس الحالة (نفس زرار العرض «قراءة») */
+    try {
+      var seg = document.querySelector('.bkseg[data-key="view"] button[data-val="ai"]');
+      if (seg) seg.click();
+    } catch (e0) {}
+    setTimeout(function () { ensureBtn(); paint(); }, 180);
+    if (s.fromTab) {
+      /* الفاتورة دي من تابات الشيت: نعرض اسمها في نفس السطر اللي بيقول كام سطر مستخرج */
+      var stat = document.getElementById('bkAiStat');
+      if (stat) stat.textContent = s.rows.length + ' سطر مستخرج · من تاب الفاتورة ' + s.file;
+    }
+    setTimeout(paint, 120);
+  }
+
+  /* ---------- تشغيل ---------- */
+  function tick() {
+    try {
+      if (!adminOn()) return;
+      ensureBtn();
+      capture();
+    } catch (e) {}
+  }
+  load();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setInterval(tick, 1500); });
+  else setInterval(tick, 1500);
+
+  window.bkAiSwitch = { entries: entries, apply: applyEntry, capture: capture };
+})();
+</script>
+
+<!-- ===== [merge] bkapprfilt-js ===== -->
+<script id="bkapprfilt-js">
+/* ==========================================================================
+   الفواتير المعتمدة تختفي من «آخر الفواتير المقروءة» — فورًا وبعد إعادة الفتح.
+   المصدر: الشيت نفسه (سطر «الحالة» في التاب أو عمود الحالة في ملخص الفواتير)،
+   فالحالة مش معتمدة على localStorage.
+   ========================================================================== */
+(function () {
+  'use strict';
+  function txt(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function codeOf(n) { var m = txt(n).match(/S\s*\d+/i); return m ? m[0].replace(/\s+/g, '').toUpperCase() : ''; }
+
+  function approvedNames() {
+    try {
+      var a = window.bkInvoiceApprove && window.bkInvoiceApprove.api;
+      var list = (a && a.list) ? (a.list() || []) : [];
+      return list.filter(function (x) { return x && x.approved; }).map(function (x) { return txt(x.name); });
+    } catch (e) { return []; }
+  }
+  function isApproved(name) {
+    if (typeof window.bkInvIsApproved === 'function') { try { if (window.bkInvIsApproved(name)) return true; } catch (e) {} }
+    var n = txt(name), c = codeOf(n);
+    return approvedNames().some(function (x) { return txt(x) === n || (c && codeOf(x) === c); });
+  }
+
+  /* قايمة الموديول «آخر الفواتير المقروءة» */
+  function filterLastList() {
+    var list = document.getElementById('bkLastList');
+    if (!list) return;
+    var rows = list.children;
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      if (!row || row.nodeType !== 1) continue;
+      var t = txt(row.textContent);
+      var names = approvedNames();
+      var hide = names.some(function (nm) { return nm && t.indexOf(nm) >= 0; });
+      if (!hide) {
+        var m = t.match(/S\s*\d+/i);
+        if (m) hide = isApproved(m[0]);
+      }
+      row.style.display = hide ? 'none' : '';
+    }
+  }
+
+  /* أول ما نافذة آخر الفواتير تفتح: نحدّث حالة الاعتماد من الشيت وبعدها نفلتر */
+  var busy = false;
+  function refreshThenFilter() {
+    if (busy) return;
+    busy = true;
+    try {
+      var a = window.bkInvoiceApprove && window.bkInvoiceApprove.api;
+      if (a && a.loadList) a.loadList();
+    } catch (e) {}
+    setTimeout(function () { filterLastList(); busy = false; }, 1600);
+    setTimeout(filterLastList, 3200);
+  }
+
+  function watch() {
+    var ov = document.getElementById('bkLastOv');
+    if (ov && ov.getAttribute('data-bkfilt') !== '1') {
+      ov.setAttribute('data-bkfilt', '1');
+      var mo = new MutationObserver(function () {
+        if (ov.style.display !== 'none') { refreshThenFilter(); }
+      });
+      mo.observe(ov, { attributes: true, attributeFilter: ['style'] });
+      var list = document.getElementById('bkLastList');
+      if (list) new MutationObserver(filterLastList).observe(list, { childList: true });
+    }
+    var l2 = document.getElementById('bkLastList');
+    if (l2 && l2.getAttribute('data-bkfilt') !== '1') {
+      l2.setAttribute('data-bkfilt', '1');
+      new MutationObserver(filterLastList).observe(l2, { childList: true });
+    }
+  }
+  setInterval(watch, 700);
+  document.addEventListener('DOMContentLoaded', watch);
+  window.bkApprovedFilter = { run: filterLastList, isApproved: isApproved, names: approvedNames };
+})();
+</script>
+
 </body>
 
 </html>
