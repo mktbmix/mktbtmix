@@ -795,6 +795,8 @@
     '.bkNiRow .bkNiHead{display:contents}' +
     '.bkNiRow .bkNiNum,.bkNiRow .bkNiOld,.bkNiRow .bkNiTag{display:none}' +
     '.bkNiRow .bkNiCodeWrap{grid-row:1;grid-column:1/27;display:flex;align-items:center;gap:3px}' +
+    '.bkNiRow .bkTripleWrap{grid-column:1/101;display:block;white-space:normal;line-height:1.5}' +
+    '.bkNiRow .bkTripleChips{grid-column:1/101;display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start}' +
     '.bkNiRow .bkNiDiscWrap{grid-row:1;grid-column:27/58;display:flex;align-items:center;gap:3px;justify-content:flex-start}' +
     '.bkNiRow .bkNiDiscLbl{font-size:8.5px;font-weight:900;color:#475569;white-space:nowrap}' +
     '.bkNiRow .bkNiDiscIn{width:42px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-family:inherit;font-weight:900;font-size:10.5px;text-align:center;padding:1px 2px;height:20px}' +
