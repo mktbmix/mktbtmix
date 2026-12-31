@@ -706,7 +706,7 @@
     try { ok = window.confirm('هيتحذف من الورقة1 نهائيًا:\n' + lines + '\n\nمتأكد؟'); } catch (eC) { ok = false; }
     if (!ok) return;
     window.__bkPendingDeleteCodes = (window.__bkPendingDeleteCodes || []).concat([code]);
-    bkToast('✅ الكود ' + code + ' هيتشال من الشيت مع الحفظ الجاي — اضغط «تطبيق الفاتورة على الشيت».', 'ok', 16000);
+    bkToast('✅ الكود ' + code + ' هيتشال من الشيت مع الحفظ الجاي — اضغط «١ تطبيق على الشيت».', 'ok', 16000);
   }
 
   function findItem(row) {
@@ -1486,7 +1486,7 @@
       '<div id="bkNameNote" style="display:none;margin:6px 11px 0;font-size:10px;font-weight:900;color:#7f1d1d;line-height:1.7"></div>' +
       '<div class="bkNiFoot"><div class="bkNiNote">🔒 خصم الناشر ثابت لكل دار — بيتحدد مرة واحدة وبيتخزن، وتعديل أي سعر مش بيغيّره.</div>' +
       '<div class="bkNiBtns" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:stretch;width:100%;box-sizing:border-box">' +
-      '<button type="button" class="bkNiSave" id="bkNiSave" style="display:block;flex:1.6 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">💾 تطبيق الفاتورة على الشيت</button>' +
+      '<button type="button" class="bkNiSave" id="bkNiSave" style="display:block;flex:1.6 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">١ تطبيق على الشيت</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiCancel" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">إلغاء</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiAdd" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">＋ سطر</button>' +
       '<button type="button" class="bkNiCancel" id="bkNiClean" title="تنضيف قوايم الدار/المادة ومسح الصفوف المكررة مرة واحدة" style="display:block;flex:1 1 0;min-width:0;min-height:46px;padding:12px 10px;font-size:13.5px;box-sizing:border-box">🧹 تنضيف</button>' +
@@ -2996,9 +2996,9 @@
     try { if (typeof renderStore === 'function') renderStore('grade'); } catch (e) {}
     try { if (typeof calculateTotals === 'function') calculateTotals(); } catch (e2) {}
     var __sum = updated + ' صنف اتحدّث، ' + created + ' صنف جديد، ' + renamed + ' اسم اتغيّر — الكميات في عمود «' + NV.colName + '»';
-    /* «تطبيق الفاتورة على الشيت» = تطبيق السطور وكتابة العمود على الشاشة بس.
-       الرفع بيتم بزرار «حفظ وإظهار الأصناف على الموقع» لوحده، ومفيش أي نداء تلقائي ليه هنا. */
-    bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — لسه ما اترفعتش. دوس «💾 حفظ وإظهار الأصناف على الموقع» عشان تتحفظ في الملف وتوصل للعميل.', NV.colName);
+    /* «١ تطبيق على الشيت» = تطبيق السطور وكتابة العمود على الشاشة بس.
+       الرفع بيتم بزرار «٢ ارفع على الموقع» لوحده، ومفيش أي نداء تلقائي ليه هنا. */
+    bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — لسه ما اترفعتش. دوس «٢ ارفع على الموقع» عشان تتحفظ في الملف وتوصل للعميل.', NV.colName);
   }
 
   /* ---------- تحميل الملف ---------- */
