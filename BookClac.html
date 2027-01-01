@@ -1245,16 +1245,8 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
 
                 /* أي صف ناقص نسبة الدار: ناخدها من جدول الدار */
                 globalExcelData.forEach(function (it) {
-                    /* الجدول المعتمد هو المرجع لكل دار معروفة — حتى لو عمود H فيه نسبة قديمة.
-                       أي حفظ بعد كده بيكتب النسبة المعتمدة في H. */
-                    var __kp = String(it.publisher || '').trim();
-                    var __canonRate = (__kp && map[__kp] != null) ? map[__kp] : (__canonNorm[__nk(__kp)] != null ? __canonNorm[__nk(__kp)] : null);
-                    if (__canonRate != null && Number(it.publisherDiscount) !== Number(__canonRate)) {
-                        it.publisherDiscountOld = it.publisherDiscount;
-                        it.publisherDiscount = __canonRate;
-                        it.pubDiscAuto = true;
-                        window.BK_PUB_CHANGED = (window.BK_PUB_CHANGED || 0) + 1;
-                    }
+                    /* 🔒 نسبة «خصم الناشر» (H) في الشيت قيمة يدوية مقدسة: بنقراها زي ما هي.
+                       الجدول المعتمد بيدخل بس لما الخانة فاضية (أو في كارت فاتورة جديد). */
                     if (it.publisherDiscount === null || it.publisherDiscount === undefined) {
                         var k2 = String(it.publisher || '').trim();
                         if (map[k2] != null) { it.publisherDiscount = map[k2]; it.pubDiscAuto = true; }
@@ -3344,7 +3336,7 @@ function bkHBarBind() {
                         cellsXml += buildInlineStringCell(cSubj + insertAt, stOf(cSubj), String(newIt.subject || '').replace(/(^|\s)(مواد|المواد)(?=\s|$)/g, '$1دراسات'));
                         cellsXml += buildInlineStringCell(cGrade + insertAt, stOf(cGrade), (newIt.gradeCode || newIt.grade || bkGradeCodeFor(newIt.grade2) || ''));
                         if (newIt.publisherDiscount != null && isFinite(newIt.publisherDiscount)) {
-                            cellsXml += buildNumberCell(cDisc + insertAt, stOf(cDisc), newIt.publisherDiscount);
+                            /* 🔒 عمود «خصم الناشر» (H) مقدّس — مبنكتبش فيه؛ الحساب بيمشي على نسبة الكارت */
                             var purVal = Math.round((coverVal - coverVal * Number(newIt.publisherDiscount) / 100) * 100) / 100;
                             /* معادلة «الجدول1» بتشتغل بس لو الملف فيه الجدول ده فعلاً — من غيره رقم عادي
                                (المعادلة بتطلع Err:507 لو الصف مش جوه جدول) */
@@ -3796,15 +3788,7 @@ function bkHBarBind() {
                                 coverRowXml = oldN ? coverRowXml.replace(oldN, newN) : coverRowXml.replace('</row>', newN + '</row>');
                             }
                         }
-                        let itDisc = Number(coverItem.publisherDiscount);
-                        if (dsColW && isFinite(itDisc) && itDisc > 0 && itDisc < 100) {
-                            let oldH = getCellXmlExact(coverRowXml, dsColW + rowNumber);
-                            let curH = String(oldH || '').replace(/<[^>]*>/g, '').trim();
-                            if (parseFloat(curH) !== itDisc) {
-                                let newH = buildNumberCell(dsColW + rowNumber, getCellStyle(oldH), itDisc);
-                                coverRowXml = oldH ? coverRowXml.replace(oldH, newH) : coverRowXml.replace('</row>', newH + '</row>');
-                            }
-                        }
+                        /* 🔒 عمود «خصم الناشر» (H) مقدّس: الكود بيقراه بس ومش بيكتب فيه أبدًا */
                     } catch (eCardSrc) {}
                     /* عمود «سعر الغلاف» مش موجود في الأكسيل (اتشال) — الغلاف مش بيتخزن كعمود،
                        فبنكتب اللي بيتحسب منه: «بعد الخصم» و«سعر الشراء» */
@@ -11914,7 +11898,6 @@ window.bkResetView = bkResetView;
         if (!IO.cellText(m[cSub + hit.num], shared) && subj) x = setCellVal(x, cSub + hit.num, subj, false);
         if (!IO.cellText(m[cGrade + hit.num], shared) && grade) x = setCellVal(x, cGrade + hit.num, grade, false);
         if (!IO.cellText(m[cLabel + hit.num], shared) && label) x = setCellVal(x, cLabel + hit.num, label, false);
-        if (!IO.cellText(m[cDisc + hit.num], shared)) x = setCellVal(x, cDisc + hit.num, disc, true);
         if (l.price && !IO.cellText(m[cPurch + hit.num], shared)) x = setCellVal(x, cPurch + hit.num, l.price, true);
         if (l.qty) x = setCellVal(x, qtyCol + hit.num, l.qty, true);
         if (cTot) x = bkSetRowTotal(x, cTot, hit.num);
@@ -11934,7 +11917,6 @@ window.bkResetView = bkResetView;
       if (pub) cells.push([cPub, pub, 's']);
       if (subj) cells.push([cSub, subj, 's']);
       if (grade) cells.push([cGrade, grade, 's']);
-      cells.push([cDisc, disc, 'n']);
       if (l.price) cells.push([cPurch, l.price, 'n']);
       if (l.qty) cells.push([qtyCol, l.qty, 'n']);
 
