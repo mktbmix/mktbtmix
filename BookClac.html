@@ -9192,7 +9192,7 @@ mktbPaintBadge();
   }
 
 
-  var BASE_HEADERS = ['كود الصنف', 'لقب العمود', 'بيان الأصناف', 'بعد الخصم', 'دار نشر', 'مادة', 'الصف الدراسي', 'خصم الناشر', 'سعر الشراء', 'سعر الغلاف', 'فرق صورة الفاتورة'];
+  var BASE_HEADERS = ['كود الصنف', 'لقب العمود', 'بيان الأصناف', 'بعد الخصم', 'دار نشر', 'مادة', 'الصف الدراسي', 'خصم الناشر', 'سعر الشراء', 'سعر الغلاف', 'فرق صورة الفاتورة', 'إجمالي الكميات المشتراة'];
   /* أعمدة الفواتير في شيت الأصناف: بنعرفها من صف العناوين — أي عمود عنوانه مش من عناوين الأصناف الأساسية */
   function invoiceColumnLetters(xml, keep, shared) {
     var row1 = xml.match(/<row\b[^>]*\br="1"[^>]*>([\s\S]*?)<\/row>/);
@@ -11578,6 +11578,40 @@ window.bkResetView = bkResetView;
     return rowXml.replace('</row>', cell + '</row>');
   }
 
+  /* ===== عمود «إجمالي الكميات المشتراة» في ورقة الأصناف =====
+     بيجمع خانات الكميات (القيم الرقمية بس — خانات المعادلات مش كميات) اللي بعد العمود ده */
+  function bkRowQtyTotal(rowXml, totalCol) {
+    try {
+      var map = IO.cellMap(rowXml), want = IO.colIndex(totalCol), sum = 0;
+      Object.keys(map).forEach(function (ref) {
+        if (IO.colIndex(String(ref).replace(/\d+/g, '')) <= want) return;
+        var cell = map[ref];
+        if (/<f[\s>]/.test(cell)) return;
+        var v = (cell.match(/<v[^>]*>([\s\S]*?)<\/v>/) || [])[1];
+        var n = Number(v);
+        if (isFinite(n)) sum += n;
+      });
+      return Math.round(sum * 100) / 100;
+    } catch (e) { return 0; }
+  }
+  function bkSetRowTotal(rowXml, totalCol, rowNum) {
+    if (!totalCol) return rowXml;
+    var ref = totalCol + rowNum, sum = bkRowQtyTotal(rowXml, totalCol);
+    var map = IO.cellMap(rowXml), old = map[ref];
+    if (old) {
+      if (/<v[\s>]/.test(old)) return rowXml.replace(old, old.replace(/<v[^>]*>[\s\S]*?<\/v>/, '<v>' + sum + '</v>'));
+      return rowXml.replace(old, old.replace(/<\/c>/, '<v>' + sum + '</v></c>'));
+    }
+    var cell = '<c r="' + ref + '"><f>SUM(' + nextCol(totalCol) + rowNum + ':ZZ' + rowNum + ')</f><v>' + sum + '</v></c>';
+    var want = IO.colIndex(totalCol), before = null;
+    Object.keys(map).forEach(function (k) {
+      var ci = IO.colIndex(k.replace(/\d+/g, ''));
+      if (ci > want && (!before || ci < IO.colIndex(before.replace(/\d+/g, '')))) before = k;
+    });
+    if (before) return rowXml.replace(map[before], cell + map[before]);
+    return rowXml.replace('</row>', cell + '</row>');
+  }
+
   function buildRow(num, cells) {
     var parts = cells.slice().sort(function (a, b) { return IO.colIndex(a[0]) - IO.colIndex(b[0]); }).map(function (c) {
       return c[2] === 'n' ? cellNum(c[0] + num, c[1]) : cellStr(c[0] + num, c[1]);
@@ -11613,6 +11647,7 @@ window.bkResetView = bkResetView;
     var cPurch = colOf['سعر الشراء'] || 'I';
     var cDisc = colOf['خصم الناشر'] || 'H';
     var cCover = colOf['سعر الغلاف'] || 'J';
+    var cTot = colOf['إجمالي الكميات المشتراة'] || '';
 
     /* عمود كمية الفاتورة: موجود؟ وإلا نضيفه في آخر الشيت (برّه الجدول — مش بنلمس تعريف الجدول) */
     var qtyCol = colOf[qtyHeader] || '';
@@ -11694,6 +11729,7 @@ window.bkResetView = bkResetView;
         if (!IO.cellText(m[cCover + hit.num], shared) && cover !== '') x = setCellVal(x, cCover + hit.num, cover, true);
         if (l.price && !IO.cellText(m[cPurch + hit.num], shared)) x = setCellVal(x, cPurch + hit.num, l.price, true);
         if (l.qty) x = setCellVal(x, qtyCol + hit.num, l.qty, true);
+        if (cTot) x = bkSetRowTotal(x, cTot, hit.num);
         changes[hit.num] = x;
         used[hit.num] = 1;
         return;
@@ -11721,6 +11757,7 @@ window.bkResetView = bkResetView;
         changes[num] = nx;
       } else {
         var rx = buildRow(num, cells);
+        if (rx && cTot) rx = bkSetRowTotal(rx, cTot, num);
         if (rx) newRows.push({ num: num, xml: rx });
       }
       added++;
