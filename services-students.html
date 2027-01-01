@@ -306,7 +306,6 @@ body{padding-top:34px;}
     <b>📋 طلبات الطلاب</b>
     <button type="button" id="opRefresh">🔄 تحديث</button>
     <button type="button" id="opClear" class="op-danger">🧹 تفريغ temp</button>
-    <button type="button" id="opTrash" class="op-danger">🗑️ تفضي السلة</button>
   </div>
   <div class="op-note" id="opNote">بتتقرأ من ملفات الطلبات على درايف المكتبة.</div>
   <div id="opList"></div>
@@ -1665,41 +1664,6 @@ body{padding-top:34px;}
     });
   }
 
-  function opTrash(){
-    var note = document.getElementById('opNote');
-    if(!adminMode){ openLogin(); return; }
-    if(note) note.textContent = 'بيسأل عن عدد ملفات السلة…';
-    opJsonp({ op: 'trashInfo' }, function(res){
-      if(!res || !res.ok){
-        if(note) note.textContent = (res && res.error === 'op') ? 'السكربت لسه محتاج تحديث (نسخة فيها تفضية السلة).' : 'مش عارف أقرأ السلة دلوقتي.';
-        return;
-      }
-      var cnt = Number(res.count || 0);
-      if(note) note.textContent = 'سلة المهملات فيها ' + cnt + ' ملف.';
-      if(!cnt){ alert('سلة المهملات فاضية أصلاً — مفيش حاجة تتفضي.'); return; }
-      cfmOpen({
-        title: '🗑️ تفضي سلة المهملات',
-        countLine: 'السلة فيها ' + cnt + ' ملف',
-        body: 'هيتم حذف كل الملفات اللي في سلة مهملات حساب المكتبة نهائيًا، ومساحتهم تتفضى (السلة بتحسب على الـ15 جيجا). مش هينفع ترجّعهم.',
-        goText: 'افضّي السلة نهائي',
-        onOk: function(){
-          if(note) note.textContent = 'بيفضّي السلة… (ممكن ياخد شوية)';
-          opJsonp({ op: 'emptyTrash' }, function(r2){
-            if(r2 && r2.ok){
-              var msg = 'اتحذف ' + (r2.deleted || 0) + ' ملف نهائيًا من السلة';
-              if(r2.failed) msg += ' — فشل ' + r2.failed;
-              msg += r2.remaining ? (' — فاضل ' + r2.remaining + ' (دوس تاني).') : ' — السلة فضيت.';
-              if(note) note.textContent = msg;
-              loadOrders();
-            } else {
-              if(note) note.textContent = (r2 && r2.error === 'op') ? 'السكربت لسه محتاج تحديث (نسخة فيها تفضية السلة).' : 'مش عارف أفضّي السلة دلوقتي.';
-            }
-          });
-        }
-      });
-    });
-  }
-
   function loadOrders(){
     var note = document.getElementById('opNote');
     if(note) note.textContent = 'بيحمّل…';
@@ -1746,8 +1710,6 @@ body{padding-top:34px;}
     if(opr) opr.addEventListener('click', loadOrders);
     var opc = document.getElementById('opClear');
     if(opc) opc.addEventListener('click', opClear);
-    var opt2 = document.getElementById('opTrash');
-    if(opt2) opt2.addEventListener('click', opTrash);
     var cfmW = document.getElementById('cfmWord');
     if(cfmW) cfmW.addEventListener('input', function(){
       var ok = (this.value || '').trim() === cfmWord;
