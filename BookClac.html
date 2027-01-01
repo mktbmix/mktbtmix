@@ -1857,7 +1857,7 @@ function bkHBarBind() {
             }, 50);
         }
 
-        function printInvoice() { try { if (window.bkPrintWinOpen) { window.bkPrintWinOpen(); return; } } catch (ePW) {} window.print(); }
+        function printInvoice() { window.print(); }
 
         /* تحريك صفوف الشيت لتحت (مع ترقيم الخانات والمعادلات اللي فيها أرقام صفوف) */
         function bkShiftSheetRows(xml, from, delta) {
@@ -11932,13 +11932,13 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
           '<button type="button" id="bkSellClose" style="border:0;border-radius:8px;background:#e2e8f0;color:#334155;font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 20px;cursor:pointer;margin-inline-start:auto">إغلاق</button></div>' +
       '</div>';
     document.body.appendChild(w);
-    function close() { w.style.display = 'none'; }
-    document.getElementById('bkSellX').onclick = close;
-    document.getElementById('bkSellClose').onclick = close;
-    document.getElementById('bkSellBack').onclick = close;
-    document.getElementById('bkSellPrint').onclick = function () { try { window.print(); } catch (e) {} };
-    document.getElementById('bkSellSave').onclick = function () { bkSellSave(this); };
-    document.getElementById('bkSellEdit').onclick = function () { bkSellNote('«تعديل الفاتورة» لسه مش مفعّل — مستنيين تحديد المطلوب منه بالظبط', 'warn'); };
+
+    document.getElementById('bkSellX').onclick = bkClosePrintWindow;
+    document.getElementById('bkSellClose').onclick = bkClosePrintWindow;
+    document.getElementById('bkSellBack').onclick = bkClosePrintWindow;
+    document.getElementById('bkSellPrint').onclick = bkPrintClick;
+    document.getElementById('bkSellSave').onclick = bkSaveCustomerInvoice;
+    document.getElementById('bkSellEdit').onclick = bkEditInvoiceClick;
     /* سحب الشباك من الشريط اللي فوق */
     (function () {
       var bar = document.getElementById('bkSellBar'), box = document.getElementById('bkSellBox'), drag = null;
@@ -11988,22 +11988,63 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
     bkSellRender();
     try { document.getElementById('bkSellWho').focus(); } catch (e) {}
   }
-  async function bkSellSave(btn) {
+  function bkClosePrintWindow() {
+    var w = document.getElementById('bkSellWin');
+    if (w) w.style.display = 'none';
+  }
+  function bkPrintClick() { try { window.print(); } catch (e) {} }
+  function bkEditInvoiceClick() {
+    bkSellNote('«تعديل الفاتورة» لسه مش مفعّل — مستنيين تحديد المطلوب منه بالظبط', 'warn');
+  }
+  /* رقم التليفون أو اسم الطالب اللي في الخانة — بيرجع '' لو مش صالح */
+  function bkSellWhoValue() {
     var inp = document.getElementById('bkSellWho');
     var who = String((inp && inp.value) || '').trim();
-    if (!who) { bkSellNote('اكتب رقم التليفون أو اسم الطالب الأول', 'warn'); return; }
-    var digits = who.replace(/[^\d]/g, '');
+    if (!who) { bkSellNote('اكتب رقم التليفون أو اسم الطالب الأول', 'warn'); return ''; }
     if (/^[\d\s+\-]+$/.test(who)) {
-      if (!/^01\d{9}$/.test(digits)) { bkSellNote('رقم التليفون لازم يكون 11 رقم ويبدأ بـ01 (من غير +20 أو 002)', 'warn'); return; }
-      who = digits;
+      var digits = who.replace(/[^\d]/g, '');
+      if (!/^01\d{9}$/.test(digits)) { bkSellNote('رقم التليفون لازم يكون 11 رقم ويبدأ بـ01 (من غير +20 أو 002)', 'warn'); return ''; }
+      return digits;
     }
-    var cart = bkSellCart();
-    if (!cart.length) { bkSellNote('السلة فاضية — مفيش حاجة تتحفظ', 'warn'); return; }
-    var lines = cart.map(function (it) {
+    return who;
+  }
+  /* سطور السلة اللي هتتحفظ: كل سطر مربوط بصفّه في ورقة الأصناف */
+  function bkSellCartLines() {
+    var cart = bkSellCart(), out = [];
+    cart.forEach(function (it) {
       var idx = Number(String(it.id == null ? '' : it.id).replace(/^bk/, ''));
-      return { row: isFinite(idx) ? idx + 2 : 0, qty: Number(it.q) || 0, name: it.name };
-    }).filter(function (l) { return l.qty > 0; });
-    if (!lines.length) { bkSellNote('مفيش كميات في السلة', 'warn'); return; }
+      var q = Number(it.q) || 0;
+      if (q > 0) out.push({ row: isFinite(idx) ? idx + 2 : 0, qty: q, name: it.name });
+    });
+    return out;
+  }
+  /* الدالة الأولى: تضيف العمود في تاب «المبيعات» جوه ملف الأكسيل */
+  function bkAddSaleColumnToSheet(zip, who, lines) {
+    return sheetPath(zip, 'المبيعات').then(function (p) {
+      if (!p) throw new Error('مفيش تاب «المبيعات» في الملف');
+      return zip.file(p).async('string').then(function (xml) {
+        var res = bkSalesAddColumn(xml, lines, who);
+        if (!res.ok) throw new Error(res.message);
+        zip.file(p, res.xml);
+        return res;
+      });
+    });
+  }
+  /* الدالة التانية: تحفظ ملف الأكسيل نفسه (درايف لو متصل، وإلا جيت هب) */
+  async function bkWriteWorkbookFile(zip, src, who) {
+    var outBuf = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+    var w = await IO.writeSheetBytes(outBuf, src.via, src.via === 'gh' ? IO.ghToken() : '', 'صفحة الكتب: مبيعات — ' + who);
+    if (w && w.ok === false) throw new Error(w.message || 'الحفظ فشل');
+    return w;
+  }
+  /* زرار «حفظ في المبيعات»: بينادي الدالتين — يضيف العمود وبعدين يحفظ الملف */
+  async function bkSaveCustomerInvoice(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var btn = document.getElementById('bkSellSave');
+    var who = bkSellWhoValue();
+    if (!who) return;
+    var lines = bkSellCartLines();
+    if (!lines.length) { bkSellNote('السلة فاضية — مفيش حاجة تتحفظ', 'warn'); return; }
     if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ…'; }
     try {
       var src = await IO.readSheetBytes();
@@ -12011,16 +12052,10 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
       try { await window.__bkLib('jszip'); } catch (eL) {}
       if (typeof JSZip === 'undefined') throw new Error('مكتبة الأكسيل مش محمّلة على الصفحة');
       var zip = await JSZip.loadAsync(src.bytes);
-      var p = await sheetPath(zip, 'المبيعات');
-      if (!p) throw new Error('مفيش تاب «المبيعات» في الملف');
-      var xml = await zip.file(p).async('string');
-      var res = bkSalesAddColumn(xml, lines, who);
-      if (!res.ok) throw new Error(res.message);
-      zip.file(p, res.xml);
-      var outBuf = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-      var w2 = await IO.writeSheetBytes(outBuf, src.via, src.via === 'gh' ? IO.ghToken() : '', 'صفحة الكتب: مبيعات — ' + who);
-      if (w2 && w2.ok === false) throw new Error(w2.message || 'الحفظ فشل');
+      var res = await bkAddSaleColumnToSheet(zip, who, lines);
+      await bkWriteWorkbookFile(zip, src, who);
       bkSellNote('اتحفظ في المبيعات — عمود «' + who + '» (' + res.written + ' صنف)', 'ok');
+      var inp = document.getElementById('bkSellWho');
       if (inp) inp.value = '';
     } catch (e) {
       bkSellNote('مش قادر أحفظ: ' + ((e && e.message) || e), 'err');
@@ -12028,7 +12063,12 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
       if (btn) { btn.disabled = false; btn.textContent = 'حفظ في المبيعات'; }
     }
   }
-  try { window.bkPrintWinOpen = bkSellOpen; } catch (ePW) {}
+  /* زرار «🖨️ طباعة فاتورة» في وضع العملاء — بيفتح النافذة (مفيش أي حيلة استدعاء) */
+  (function () {
+    var b = document.getElementById('PrntBtn');
+    if (b) b.onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkSellOpen(); };
+  })();
+
 
   function collectLines(inv) {
     var body = document.getElementById('bkIvBody');
