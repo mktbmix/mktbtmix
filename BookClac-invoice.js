@@ -164,17 +164,26 @@
   function bkPubDiscSave(m) { try { localStorage.setItem('bkPubDisc', JSON.stringify(m)); } catch (e) {} }
   function bkPubDiscSeed() {
     var m = bkPubDiscMap(), changed = false;
-    /* [1/1] ترقية مرة واحدة: خصم «بت باي بت» (بت) بقى 17.5% بطلب صاحب المكتبة.
-       بتمسح أي قيمة قديمة متخزّنة (18) مرة واحدة بس — لو المستخدم غيّرها بعد كده بيفضل اختياره. */
+    /* [2/1] ترقية مرة واحدة: نسب الدور بقت زي ما في الشيت اللي اعتمده صاحب المكتبة.
+       بتحصل مرة واحدة بس — أي تغيير يعمله المستخدم بعدها بيفضل زي ما هو. */
     try {
-      if (!localStorage.getItem('bkPubDiscV2')) {
-        var had = false;
+      if (!localStorage.getItem('bkPubDiscV3')) {
+        /* المصدر الواحد: جدول النسب اللي في الصفحة. ولو مش متاح (نسخة قديمة) بنستخدم نسخة مطابقة له */
+        var CANON = (window.bkPubDiscTable && typeof window.bkPubDiscTable === 'object') ? window.bkPubDiscTable : {
+          'سلاح': 17.5, 'بت': 17.5, 'معاصر': 18, 'اضواء': 18, 'امتحان': 18,
+          'تأسيس سليم': 20, 'ستب': 20, 'معلم القراءة': 20, 'سندباد': 20, 'نور البيان': 20,
+          'ذا بيست ستارت': 20, 'اوكسفورد': 20, 'قران كريم': 20, 'توب': 20,
+          'برافو': 22, 'لافي': 22, 'ميرسى': 22
+        };
+        Object.keys(CANON).forEach(function (k) { m[k] = CANON[k]; });
+        /* أي مفتاح قديم بنفس الاسم المطبع بيتوحّد على القيمة المعتمدة */
         Object.keys(m).forEach(function (k) {
           var nk = bkPubKey(k);
-          if (nk === 'بت' || /^بت\s*باي/.test(nk) || /^بيت\s*باي/.test(nk)) { m[k] = 17.5; had = true; }
+          Object.keys(CANON).forEach(function (c) {
+            if (bkPubKey(c) === nk) m[k] = CANON[c];
+          });
         });
-        if (!had) m['بت'] = 17.5;
-        localStorage.setItem('bkPubDiscV2', '1');
+        localStorage.setItem('bkPubDiscV3', '1');
         changed = true;
       }
     } catch (eMig) {}
@@ -1721,9 +1730,11 @@
           msgs.push('⚠ سعر الناشر مختلف عن السعر المسجّل لنفس الصنف');
           needCover = true;
         }
-        /* 4) الخصم مش 18% */
+        /* 4) الخصم مختلف عن نسبة الدار المعتمدة (من جدول النسب) */
         var dv = bkNum2(r.discPct);
-        if (dv && Math.abs(dv - 18) > 0.01) msgs.push('⚠ الخصم مش 18% (المحسوب ' + bkF2(dv) + '%)');
+        var __expDisc = null;
+        try { var __pd = bkPubDiscOf(r.pubName); if (__pd != null && __pd > 0 && __pd < 100) __expDisc = __pd; } catch (eED) {}
+        if (dv && __expDisc != null && Math.abs(dv - __expDisc) > 0.01) msgs.push('⚠ الخصم مش ' + bkF2(__expDisc) + '% (المحسوب ' + bkF2(dv) + '%)');
         /* 5) نفس الصنف في سطرين */
         if (code && counts[code] > 1) {
           var where = [];
@@ -1762,16 +1773,18 @@
           var hasPrice = false, hasDisc = false;
           msgs = msgs.filter(function (m) {
             if (m.indexOf('⚠ سعر الناشر مختلف') === 0) { hasPrice = true; return false; }
-            if (m.indexOf('⚠ الخصم مش 18%') === 0) { hasDisc = true; return false; }
+            if (m.indexOf('⚠ الخصم مش ') === 0) { hasDisc = true; return false; }
             return true;
           });
           if (hasPrice) {
             var dd = bkNum2(r.discPct);
-            var mtxt = '⚠ سعر الناشر مختلف عن المسجّل' + (hasDisc ? ' — الخصم المحسوب ' + bkF2(dd) + '% مش 18%' : '');
+            var __expD2 = null;
+            try { var __pd2 = bkPubDiscOf(r.pubName); if (__pd2 != null && __pd2 > 0 && __pd2 < 100) __expD2 = __pd2; } catch (eED2) {}
+            var mtxt = '⚠ سعر الناشر مختلف عن المسجّل' + (hasDisc ? (' — الخصم المحسوب ' + bkF2(dd) + '%' + (__expD2 != null ? ' مش ' + bkF2(__expD2) + '%' : '')) : '');
             msgs.unshift(mtxt);
             needCover = true;
           } else if (hasDisc) {
-            msgs.unshift('⚠ الخصم مش 18% (المحسوب ' + bkF2(bkNum2(r.discPct)) + '%)');
+            msgs.unshift('⚠ الخصم مش النسبة المعتمدة للدار (المحسوب ' + bkF2(bkNum2(r.discPct)) + '%)');
           }
           if (hasNameChg && sug) {
             msgs = msgs.filter(function (m) { return m !== '⚠ الاسم اتغير'; });
@@ -1801,7 +1814,7 @@
             var html = msgs.length ? '<span class="bkSep">•</span>' : '';
             if (needPick) html += '<button type="button" data-pick="' + idx + '">🔍 اربط بصنف مسجل</button>';
             if (needCover) {
-              var disc = dv || 18;
+              var disc = dv || (bkPubDiscOf(r.pubName) || 18);
               var cover = (r.covEdited && bkNum2(r.cov) > 0) ? bkNum2(r.cov) : (nowPrice > 0 ? nowPrice / (1 - disc / 100) : 0);
               html += '<span style="font-size:9px;font-weight:900;color:#7f1d1d;margin-inline-start:0">سعر الغلاف: <input data-cover="' + idx + '" value="' + bkF2(cover) + '" inputmode="decimal" style="width:64px;font-family:inherit;font-weight:900;font-size:9.5px;border:1.5px solid #7f1d1d;border-radius:6px;padding:1px 3px;color:#7f1d1d"></span>';
             }
@@ -1838,7 +1851,7 @@
       if (!cv) return;
       var idx2 = Number(cv.getAttribute('data-cover'));
       var r2 = NV.rows[idx2]; if (!r2) return;
-      var disc2 = bkNum2(r2.discPct) || 18;
+      var disc2 = bkNum2(r2.discPct) || (bkPubDiscOf(r2.pubName) || 18);
       var cover2 = bkNum2(cv.value);
       if (cover2 > 0) {
         r2.cov = bkF2(cover2); r2.covEdited = true; r2.pub = bkF2(cover2 * (1 - disc2 / 100));
@@ -2986,7 +2999,7 @@
         var maxId = 0; list.forEach(function (x) { if (x && x.id > maxId) maxId = x.id; });
         /* نفس القاعدة للصنف الجديد: المحسوب في «سعر الشراء»، والفرق في «فرق صورة الفاتورة» */
         var dN3 = bkPubDiscOf(String(r.pubName || '').trim());
-        if (dN3 == null || !(dN3 > 0) || !(dN3 < 100)) dN3 = Number(r.disc) || 18;
+        if (dN3 == null || !(dN3 > 0) || !(dN3 < 100)) dN3 = Number(r.disc) || bkPubDiscOf(String(r.pubName || '').trim()) || 18;
         var compN = (isFinite(cov) && cov > 0 && dN3 > 0 && dN3 < 100) ? Math.round(cov * (1 - dN3 / 100) * 10) / 10 : NaN;
         var refN = parseFloat(arDigits(r.invoicePub != null && String(r.invoicePub) !== '' ? r.invoicePub : pub));
         if (!isFinite(refN) || refN <= 0) refN = pub;
