@@ -13121,6 +13121,31 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
         applyEntry(s);
       };
     });
+    /* [merge] زرارين تحت القايمة: «تحديث القائمة» و«إغلاق» — بنفس شكل نافذة آخر الفواتير القديمة */
+    try {
+      var foot = document.createElement('div');
+      foot.id = 'bkAiSwitchFoot';
+      foot.style.cssText = 'display:flex;gap:7px;margin-top:10px';
+      var rfb = document.createElement('button');
+      rfb.type = 'button'; rfb.id = 'bkAiSwitchRefresh';
+      rfb.textContent = '🔄 تحديث القائمة';
+      rfb.style.cssText = 'flex:1;border:1.5px solid #0f766e;border-radius:12px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;cursor:pointer';
+      rfb.onclick = function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        try { load(); } catch (eL) {}
+        closeMenu();
+        toggleMenu();
+      };
+      foot.appendChild(rfb);
+      m.appendChild(foot);
+      var xb = document.createElement('button');
+      xb.type = 'button'; xb.id = 'bkAiSwitchClose';
+      xb.textContent = 'إغلاق';
+      xb.style.cssText = 'width:100%;margin-top:8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px;cursor:pointer';
+      xb.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); closeMenu(); };
+      m.appendChild(xb);
+    } catch (eFoot) {}
+
     /* [merge] حذف الفاتورة المعروضة (واحدة بس، وبأمان) */
     try {
       var curNm = currentName();
