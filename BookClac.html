@@ -12177,12 +12177,13 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
   /* بيفتح نافذة الطباعة لو المفتاح متسجل، وإلا بيطلبه مرة واحدة وبيسجله */
   function bkPrintInvoiceOpen(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
-    if (!bkSaveKey()) {
-      var k = '';
-      try { k = String(window.prompt('اكتب مفتاح الحفظ (نفس المفتاح اللي بتستخدمه في الحفظ) — بيتسجل على الجهاز ده مرة واحدة') || '').trim(); } catch (eP) {}
-      if (!k) { bkSellNote('مفيش مفتاح — نافذة الطباعة مقفولة', 'warn'); return; }
-      bkSaveKeySet(k);
-    }
+    var u = '', p = '';
+    try {
+      u = String(window.prompt('اسم المستخدم') || '').trim();
+      if (!u) { bkSellNote('نافذة الطباعة مقفولة', 'warn'); return; }
+      p = String(window.prompt('كلمة السر') || '').trim();
+    } catch (eP) {}
+    if (u !== 'admin2' || p !== 'admin2') { bkSellNote('اسم المستخدم أو كلمة السر غلط — نافذة الطباعة مقفولة', 'warn'); return; }
     bkSellOpen();
   }
   /* زرار «🖨️ طباعة فاتورة» في وضع العملاء — دالة مستقلة لكل زرار */
