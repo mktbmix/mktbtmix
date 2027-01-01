@@ -5860,6 +5860,7 @@
     });
   }
   try { window.bkFillLastList = bkFillLastList; window.bkNormalizeInvTotals = bkNormalizeInvTotals; } catch (eLL) {}
+  try { window.bkPubDiscOf = bkPubDiscOf; window.bkPubDiscMap = bkPubDiscMap; window.bkPubDiscSeed = bkPubDiscSeed; } catch (ePD3) {}
   try { window.__bkWeeklyBackup = bkWeeklyBackup; } catch (eWB) {}
   try { window.__bkBackupPut = bkBackupPut; window.__bkEnsureBackupRepo = bkEnsureBackupRepo; } catch (eBK) {}
   /* نسخة بترجّع الملف base64 زي ما هو (لازم للـPDF — النص العادي بيبوّظ الملفات الثنائية) */
