@@ -187,12 +187,21 @@
         changed = true;
       }
     } catch (eMig) {}
+    /* أي دار مش في الجدول المعتمد: بناخد نسبتها من الشيت (ولو الاسم متطبّع موجود، منضيفهوش تاني) */
     (data() || []).forEach(function (it) {
       if (!it || !it.publisher) return;
       if (it.publisherDiscount == null || it.publisherDiscount === '') return;
       var v = Number(it.publisherDiscount);
       if (!isFinite(v) || v <= 0 || v >= 100) return;
-      if (m[it.publisher] == null) { m[it.publisher] = v; changed = true; }
+      if (m[it.publisher] != null) return;
+      var kNew = bkPubKey(it.publisher);
+      var kNew2 = kNew.replace(/^\u0627\u0644/, '');
+      for (var kk0 in m) {
+        if (!Object.prototype.hasOwnProperty.call(m, kk0)) continue;
+        var nk0 = bkPubKey(kk0);
+        if (nk0 === kNew || nk0.replace(/^\u0627\u0644/, '') === kNew2) return;   /* الدار متسجلة بالاسم المطبع */
+      }
+      m[it.publisher] = v; changed = true;
     });
     if (changed) bkPubDiscSave(m);
     return m;
