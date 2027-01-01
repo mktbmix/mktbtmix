@@ -1857,7 +1857,7 @@ function bkHBarBind() {
             }, 50);
         }
 
-        function printInvoice() { window.print(); }
+        function printInvoice() { try { if (window.bkPrintWinOpen) { window.bkPrintWinOpen(); return; } } catch (ePW) {} window.print(); }
 
         /* تحريك صفوف الشيت لتحت (مع ترقيم الخانات والمعادلات اللي فيها أرقام صفوف) */
         function bkShiftSheetRows(xml, from, delta) {
@@ -11833,6 +11833,222 @@ window.bkResetView = bkResetView;
       return 'xl/' + target;
     } catch (e) { return ''; }
   }
+
+
+  /* ===== محرك: إضافة عمود بيع في تاب «المبيعات» ===== */
+/* إضافة عمود بيع جديد في تاب «المبيعات»:
+   headerName = اسم الطالب أو رقم تليفونه، lines = [{code, row, qty}] */
+function bkSalesAddColumn(sheetXml, lines, headerName) {
+  var rowRe = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g;
+  var cells = {};                    /* rowNum -> {col: xml} */
+  var maxCol = 'A', headerRow = null;
+  var m;
+  while ((m = rowRe.exec(sheetXml)) !== null) {
+    var num = Number(m[1]), map = {}, re2 = /<c\b[^>]*\br="([A-Z]+)\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g, c;
+    while ((c = re2.exec(m[2])) !== null) {
+      var col = (c[0].match(/\br="([A-Z]+)\d+"/) || [])[1];
+      if (col) map[col] = c[0];
+    }
+    cells[num] = map;
+    if (num === 1) headerRow = map;
+    Object.keys(map).forEach(function (k) { if (colIdx(k) > colIdx(maxCol)) maxCol = k; });
+  }
+  if (!headerRow) return { ok: false, message: 'مفيش صف عناوين في تاب المبيعات' };
+  var newCol = nextColL(maxCol);
+  function colIdx(l) { var n = 0; for (var i = 0; i < l.length; i++) n = n * 26 + (l.charCodeAt(i) - 64); return n; }
+  function nextColL(l) { var n = colIdx(l) + 1, s = ''; while (n > 0) { var r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function val(cell) {
+    if (!cell) return '';
+    var v = cell.match(/<v>([\s\S]*?)<\/v>/);
+    return v ? String(v[1]).trim() : '';
+  }
+  /* كود الصنف في العمود D */
+  var byCode = {}, byRow = {};
+  Object.keys(cells).forEach(function (n) {
+    if (Number(n) < 2) return;
+    var code = val(cells[n]['D']);
+    if (code) byCode[code] = Number(n);
+    byRow[Number(n)] = Number(n);
+  });
+  var writes = {}, written = 0, missed = [];
+  lines.forEach(function (l) {
+    var q = Number(l.qty) || 0;
+    if (!q) return;
+    var rowNum = null;
+    var code = String(l.code == null ? '' : l.code).trim();
+    if (code && byCode[code]) rowNum = byCode[code];
+    else if (l.row && byRow[Number(l.row)]) rowNum = byRow[Number(l.row)];
+    if (!rowNum) { missed.push(code || l.name || '?'); return; }
+    writes[rowNum] = (writes[rowNum] || 0) + q;
+    written++;
+  });
+  /* الكتابة: عنوان العمود الجديد + الكميات */
+  var out = sheetXml;
+  var hdrCell = '<c r="' + newCol + '1" s="1" t="inlineStr"><is><t>' + escXmlT(headerName) + '</t></is></c>';
+  out = out.replace(/(<row\b[^>]*\br="1"[^>]*>)([\s\S]*?)(<\/row>)/, function (t, a, body, z) { return a + body + hdrCell + z; });
+  Object.keys(writes).forEach(function (n) {
+    var cell = '<c r="' + newCol + n + '"><v>' + (Math.round(writes[n] * 100) / 100) + '</v></c>';
+    var re3 = new RegExp('(<row\\b[^>]*\\br="' + n + '"[^>]*>)([\\s\\S]*?)(</row>)');
+    out = out.replace(re3, function (t, a, body, z) { return a + body + cell + z; });
+  });
+  /* تحديث القيم المحسوبة لعمودي «إجمالي المبيعات» و«الرصيد» في الصفوف اللي اتكتبت */
+  Object.keys(writes).forEach(function (n) {
+    var rowM = out.match(new RegExp('<row\\b[^>]*\\br="' + n + '"[^>]*>[\\s\\S]*?</row>'));
+    if (!rowM) return;
+    var body = rowM[0];
+    var nums = 0;
+    var re4 = /<c\b[^>]*\br="([A-Z]+)\d+"[^>]*?(?:\/>|>([\s\S]*?)<\/c>)/g, cc;
+    while ((cc = re4.exec(body)) !== null) {
+      var col = (cc[0].match(/\br="([A-Z]+)\d+"/) || [])[1] || '';
+      if (colIdx(col) < colIdx(newCol)) continue;
+      var vm = (cc[2] || '').match(/<v>([\s\S]*?)<\/v>/);
+      var nv = vm ? Number(vm[1]) : 0;
+      if (isFinite(nv)) nums += nv;
+    }
+    var em = body.match(/<c\b[^>]*\br="E\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/);
+    var ev = em ? Number(((em[0].match(/<v>([\s\S]*?)<\/v>/) || [])[1] || '0')) : 0;
+    if (!isFinite(ev)) ev = 0;
+    var sales = Math.round(nums * 100) / 100, rest = Math.round((ev - sales) * 100) / 100;
+    var newBody = body
+      .replace(/(<c\b[^>]*\br="F\d+"[^>]*>[\s\S]*?<f>[\s\S]*?<\/f>)(<v>[\s\S]*?<\/v>)?/, '$1<v>' + sales + '</v>')
+      .replace(/(<c\b[^>]*\br="G\d+"[^>]*>[\s\S]*?<f>[\s\S]*?<\/f>)(<v>[\s\S]*?<\/v>)?/, '$1<v>' + rest + '</v>');
+    out = out.replace(body, newBody);
+  });
+
+  /* توسيع المدى */
+  out = out.replace(/<dimension ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/, function (t, c1, r1, c2, r2) {
+    return '<dimension ref="' + c1 + r1 + ':' + (colIdx(newCol) > colIdx(c2) ? newCol : c2) + r2 + '"/>';
+  });
+  function escXmlT(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  return { ok: true, xml: out, col: newCol, written: written, missed: missed };
+}
+
+
+  /* ===== نافذة «طباعة فاتورة» في وضع العملاء: خانة الطالب/رقمه + حفظ في تاب المبيعات ===== */
+  function bkSellCart() { try { return JSON.parse(localStorage.getItem('mktb_cart') || '[]') || []; } catch (e) { return []; } }
+  function bkSellNote(msg, kind) { try { toast(msg, kind || 'ok', 7000); } catch (e) { try { alert(msg); } catch (e2) {} } }
+  function bkSellWin() {
+    var w = document.getElementById('bkSellWin');
+    if (w) return w;
+    w = document.createElement('div');
+    w.id = 'bkSellWin';
+    w.style.cssText = 'position:fixed;z-index:99999;inset:0;display:none;';
+    w.innerHTML = '<div id="bkSellBack" style="position:absolute;inset:0;background:rgba(15,23,42,.45)"></div>' +
+      '<div id="bkSellBox" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(760px,96vw);max-height:88vh;display:flex;flex-direction:column;background:#fff;border:1px solid #94a3b8;border-radius:14px;box-shadow:0 24px 70px rgba(15,23,42,.5);overflow:hidden;font-family:Cairo,sans-serif">' +
+        '<div id="bkSellBar" style="display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#0f766e,#0d9488);color:#fff;padding:10px 14px;cursor:move;touch-action:none">' +
+          '<span style="font-size:15px;opacity:.9">⠿</span><b style="font-size:14px">طباعة فاتورة</b>' +
+          '<button type="button" id="bkSellX" style="margin-inline-start:auto;border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:3px 12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer">✕</button></div>' +
+        '<div style="padding:12px 14px 6px;overflow:auto">' +
+          '<div style="background:#f0fdfa;border:1px solid #5eead4;border-radius:10px;padding:10px 12px;margin-bottom:10px">' +
+            '<label for="bkSellWho" style="display:block;font-size:11.5px;font-weight:900;color:#0f766e;margin-bottom:4px">رقم التليفون أو اسم الطالب</label>' +
+            '<div style="display:flex;gap:8px;align-items:center">' +
+              '<input id="bkSellWho" type="text" inputmode="tel" placeholder="01xxxxxxxxx أو اسم الطالب" style="flex:1;border:1px solid #94a3b8;border-radius:8px;padding:9px 11px;font-family:inherit;font-weight:900;font-size:13px">' +
+              '<button type="button" id="bkSellSave" style="border:0;border-radius:8px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px 16px;cursor:pointer;white-space:nowrap">حفظ في المبيعات</button></div>' +
+            '<div style="font-size:10.5px;font-weight:800;color:#0f766e;margin-top:5px">الحفظ بيضيف عمود جديد في تاب «المبيعات» باسم/رقم الطالب</div></div>' +
+          '<div id="bkSellLines" style="border:1px solid #cbd5e1;border-radius:10px;overflow:hidden"></div></div>' +
+        '<div style="display:flex;gap:8px;padding:10px 14px 13px">' +
+          '<button type="button" id="bkSellPrint" style="border:0;border-radius:8px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 20px;cursor:pointer">طباعة</button>' +
+          '<button type="button" id="bkSellEdit" style="border:1px solid #fdba74;border-radius:8px;background:#fff7ed;color:#9a3412;font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 18px;cursor:pointer">تعديل الفاتورة</button>' +
+          '<button type="button" id="bkSellClose" style="border:0;border-radius:8px;background:#e2e8f0;color:#334155;font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 20px;cursor:pointer;margin-inline-start:auto">إغلاق</button></div>' +
+      '</div>';
+    document.body.appendChild(w);
+    function close() { w.style.display = 'none'; }
+    document.getElementById('bkSellX').onclick = close;
+    document.getElementById('bkSellClose').onclick = close;
+    document.getElementById('bkSellBack').onclick = close;
+    document.getElementById('bkSellPrint').onclick = function () { try { window.print(); } catch (e) {} };
+    document.getElementById('bkSellSave').onclick = function () { bkSellSave(this); };
+    document.getElementById('bkSellEdit').onclick = function () { bkSellNote('«تعديل الفاتورة» لسه مش مفعّل — مستنيين تحديد المطلوب منه بالظبط', 'warn'); };
+    /* سحب الشباك من الشريط اللي فوق */
+    (function () {
+      var bar = document.getElementById('bkSellBar'), box = document.getElementById('bkSellBox'), drag = null;
+      function down(ev) {
+        var r = box.getBoundingClientRect();
+        box.style.transform = 'none';
+        box.style.left = r.left + 'px'; box.style.top = r.top + 'px';
+        drag = { x: (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left, y: (ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top };
+        ev.preventDefault();
+      }
+      function move(ev) {
+        if (!drag) return;
+        var cx = ev.touches ? ev.touches[0].clientX : ev.clientX, cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        box.style.left = Math.max(0, cx - drag.x) + 'px';
+        box.style.top = Math.max(0, cy - drag.y) + 'px';
+      }
+      function up() { drag = null; }
+      bar.addEventListener('mousedown', down); bar.addEventListener('touchstart', down, { passive: false });
+      document.addEventListener('mousemove', move); document.addEventListener('touchmove', move, { passive: false });
+      document.addEventListener('mouseup', up); document.addEventListener('touchend', up);
+    })();
+    return w;
+  }
+  function bkSellRender() {
+    var host = document.getElementById('bkSellLines');
+    if (!host) return;
+    var cart = bkSellCart(), rows = '', total = 0;
+    cart.forEach(function (it) {
+      var q = Number(it.q) || 0, pr = Number(it.price) || 0, line = Math.round(q * pr * 100) / 100;
+      total += line;
+      rows += '<tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right">' + String(it.name || '') + '</td>' +
+        '<td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:center">' + q + '</td>' +
+        '<td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:center">' + pr + '</td>' +
+        '<td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:900">' + line.toFixed(2) + '</td></tr>';
+    });
+    if (!rows) rows = '<tr><td colspan="4" style="padding:14px;text-align:center;color:#64748b;font-weight:800">السلة فاضية — اختار الكتب الأول</td></tr>';
+    host.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:12px;font-family:Cairo,sans-serif">' +
+      '<thead><tr style="background:#f1f5f9;font-weight:900"><th style="padding:7px 8px">الصنف</th><th style="padding:7px 8px">الكمية</th><th style="padding:7px 8px">السعر</th><th style="padding:7px 8px">الإجمالي</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+      '<tfoot><tr style="background:#ccfbf1;font-weight:900"><td colspan="3" style="padding:7px 8px;text-align:left">الإجمالي</td><td style="padding:7px 8px;text-align:center">' + total.toFixed(2) + '</td></tr></tfoot></table>';
+  }
+  function bkSellOpen() {
+    var w = bkSellWin();
+    w.style.display = 'block';
+    var box = document.getElementById('bkSellBox');
+    box.style.transform = 'translate(-50%,-50%)'; box.style.left = '50%'; box.style.top = '50%';
+    bkSellRender();
+    try { document.getElementById('bkSellWho').focus(); } catch (e) {}
+  }
+  async function bkSellSave(btn) {
+    var inp = document.getElementById('bkSellWho');
+    var who = String((inp && inp.value) || '').trim();
+    if (!who) { bkSellNote('اكتب رقم التليفون أو اسم الطالب الأول', 'warn'); return; }
+    var digits = who.replace(/[^\d]/g, '');
+    if (/^[\d\s+\-]+$/.test(who)) {
+      if (!/^01\d{9}$/.test(digits)) { bkSellNote('رقم التليفون لازم يكون 11 رقم ويبدأ بـ01 (من غير +20 أو 002)', 'warn'); return; }
+      who = digits;
+    }
+    var cart = bkSellCart();
+    if (!cart.length) { bkSellNote('السلة فاضية — مفيش حاجة تتحفظ', 'warn'); return; }
+    var lines = cart.map(function (it) {
+      var idx = Number(String(it.id == null ? '' : it.id).replace(/^bk/, ''));
+      return { row: isFinite(idx) ? idx + 2 : 0, qty: Number(it.q) || 0, name: it.name };
+    }).filter(function (l) { return l.qty > 0; });
+    if (!lines.length) { bkSellNote('مفيش كميات في السلة', 'warn'); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ…'; }
+    try {
+      var src = await IO.readSheetBytes();
+      if (!src || !src.ok) throw new Error((src && src.message) || 'مش قادر أقرا ملف الأكسيل');
+      try { await window.__bkLib('jszip'); } catch (eL) {}
+      if (typeof JSZip === 'undefined') throw new Error('مكتبة الأكسيل مش محمّلة على الصفحة');
+      var zip = await JSZip.loadAsync(src.bytes);
+      var p = await sheetPath(zip, 'المبيعات');
+      if (!p) throw new Error('مفيش تاب «المبيعات» في الملف');
+      var xml = await zip.file(p).async('string');
+      var res = bkSalesAddColumn(xml, lines, who);
+      if (!res.ok) throw new Error(res.message);
+      zip.file(p, res.xml);
+      var outBuf = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+      var w2 = await IO.writeSheetBytes(outBuf, src.via, src.via === 'gh' ? IO.ghToken() : '', 'صفحة الكتب: مبيعات — ' + who);
+      if (w2 && w2.ok === false) throw new Error(w2.message || 'الحفظ فشل');
+      bkSellNote('اتحفظ في المبيعات — عمود «' + who + '» (' + res.written + ' صنف)', 'ok');
+      if (inp) inp.value = '';
+    } catch (e) {
+      bkSellNote('مش قادر أحفظ: ' + ((e && e.message) || e), 'err');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'حفظ في المبيعات'; }
+    }
+  }
+  try { window.bkPrintWinOpen = bkSellOpen; } catch (ePW) {}
 
   function collectLines(inv) {
     var body = document.getElementById('bkIvBody');
