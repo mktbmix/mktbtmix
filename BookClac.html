@@ -721,7 +721,7 @@ body .category-body{touch-action:auto !important;}
         <input type="text" id="invoiceColumnNameInput" placeholder="اسم عمود فاتورة الشراء" style="display:none; width:170px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
 
         <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:flex;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
-        <button id="bkReserveBtn" class="btn-action btn-print" style="background:#b91c1c; display:flex;">🛒 احجز</button>
+        <button id="bkReserveBtn" class="btn-action btn-print" style="background:#b91c1c; display:flex;" onclick="bkReserveOpenClick()">🛒 احجز</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
         <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">٢ ارفع على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
@@ -12176,6 +12176,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
     if (ev && ev.preventDefault) ev.preventDefault();
     bkReserveOpen();
   }
+  try { window.bkReserveOpenClick = bkReserveOpenClick; } catch (eROC) {}
 
 
   function collectLines(inv) {
