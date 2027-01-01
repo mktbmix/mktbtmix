@@ -12749,6 +12749,9 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
           '<span style="font-size:12px;font-weight:900;color:#0f766e">' + bkPasteEsc(inv.who) + '</span>' +
           '<span style="font-size:11px;font-weight:800;color:#64748b">' + bkPasteEsc(inv.when ? inv.when.label : 'بدون تاريخ') + '</span>' +
           '<span style="margin-inline-start:auto;font-size:11.5px;font-weight:900;color:#0f172a">' + inv.count + ' كتاب · ' + bkPasteMoney(inv.total) + ' ج</span>' +
+          (inv.status === 'reserved' ? '<button type="button" class="bksold-tosold" data-col="' + bkPasteEsc(inv.col) + '" style="border:0;background:#166534;color:#fff;border-radius:7px;font-family:inherit;font-weight:900;font-size:11px;padding:3px 9px;cursor:pointer">تحويل لبيع</button>' : '') +
+          '<button type="button" class="bksold-print" data-col="' + bkPasteEsc(inv.col) + '" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:7px;font-family:inherit;font-weight:900;font-size:11px;padding:3px 9px;cursor:pointer">طباعة</button>' +
+          '<button type="button" class="bksold-status" data-col="' + bkPasteEsc(inv.col) + '" data-st="' + (inv.status === 'reserved' ? 'sold' : 'reserved') + '" style="border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:7px;font-family:inherit;font-weight:900;font-size:11px;padding:3px 9px;cursor:pointer">' + (inv.status === 'reserved' ? 'خلّيها مباع' : 'خلّيها محجوز') + '</button>' +
           '<button type="button" class="bksold-edit" data-col="' + bkPasteEsc(inv.col) + '" style="border:1px solid #fdba74;background:#fff7ed;color:#9a3412;border-radius:7px;font-family:inherit;font-weight:900;font-size:11px;padding:3px 9px;cursor:pointer">تعديل</button>' +
           '<button type="button" class="bksold-toggle" data-col="' + bkPasteEsc(inv.col) + '" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:7px;font-family:inherit;font-weight:900;font-size:11px;padding:3px 9px;cursor:pointer">التفاصيل</button></div>' +
         '<div class="bksold-body" data-col="' + bkPasteEsc(inv.col) + '" style="display:none;padding:6px 11px 8px">' + linesHtml + '</div></div>';
@@ -12772,6 +12775,15 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
         body.style.display = open ? 'none' : 'block';
         b.textContent = open ? 'التفاصيل' : 'إخفاء';
       };
+    });
+    Array.prototype.forEach.call(host.querySelectorAll('.bksold-tosold'), function (b) {
+      b.onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkSoldSetStatus(b.getAttribute('data-col'), 'sold'); };
+    });
+    Array.prototype.forEach.call(host.querySelectorAll('.bksold-status'), function (b) {
+      b.onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkSoldSetStatus(b.getAttribute('data-col'), b.getAttribute('data-st')); };
+    });
+    Array.prototype.forEach.call(host.querySelectorAll('.bksold-print'), function (b) {
+      b.onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkSoldPrintClick(b.getAttribute('data-col')); };
     });
     Array.prototype.forEach.call(host.querySelectorAll('.bksold-edit'), function (b) {
       b.onclick = function (ev) {
@@ -12978,6 +12990,72 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   }
   function bkSoldEditClick(col) { bkSoldEditOpen(col); }
   try { window.bkSoldEditClick = bkSoldEditClick; } catch (eSE) {}
+
+  /* ===== حالة الفاتورة: بيع فعلي / محجوز — بتتكتب في عنوان العمود في تاب المبيعات ===== */
+  function bkSoldStatusHeader(inv, status) {
+    var h = String(inv.header || '').replace(/\s*\(محجوز\)\s*$/, '').trim();
+    if (status === 'reserved' && !/\(محجوز\)/.test(h)) h += ' (محجوز)';
+    return h;
+  }
+  async function bkSoldSetStatus(col, status, quiet) {
+    var inv = (bkSoldData || []).filter(function (x) { return x.col === col; })[0];
+    if (!inv) return { ok: false };
+    if (inv.status === status) { if (!quiet) bkPasteNote('الفاتورة حالتها كده بالفعل', 'warn'); return { ok: false }; }
+    var want = bkSoldStatusHeader(inv, status);
+    try {
+      var src = await IO.readSheetBytes();
+      if (!src || !src.ok) throw new Error((src && src.message) || 'مش قادر أقرا ملف الأكسيل');
+      try { await window.__bkLib('jszip'); } catch (eL) {}
+      if (typeof JSZip === 'undefined') throw new Error('مكتبة الأكسيل مش محمّلة على الصفحة');
+      var zip = await JSZip.loadAsync(src.bytes);
+      var p = await sheetPath(zip, 'المبيعات');
+      if (!p) throw new Error('مفيش تاب «المبيعات» في الملف');
+      var xml = await zip.file(p).async('string');
+      var cellRe = new RegExp('<c\\b[^>]*\\br="' + col + '1"[^>]*?(?:/>|>[\\s\\S]*?</c>)');
+      var cm = xml.match(cellRe);
+      if (!cm) throw new Error('مش لاقي عنوان العمود في التاب');
+      var newCell = '<c r="' + col + '1" s="1" t="inlineStr"><is><t>' + String(want).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</t></is></c>';
+      xml = xml.replace(cellRe, newCell);
+      zip.file(p, xml);
+      await bkWriteWorkbookFile(zip, src, 'حالة فاتورة مبيعات');
+      bkSoldData = null;
+      if (!quiet) bkPasteNote(status === 'sold' ? '✅ بقت بيع فعلي — «' + want + '»' : '🔖 بقت محجوز — «' + want + '»', 'ok');
+      try { await bkSoldLoad(true); bkSoldRender(true); } catch (e2) {}
+      return { ok: true, header: want };
+    } catch (e) {
+      bkPasteNote('مش قادر أغيّر الحالة: ' + ((e && e.message) || e), 'err');
+      return { ok: false, message: String((e && e.message) || e) };
+    }
+  }
+  /* طباعة فاتورة مبيعات مرتبة (من غير طباعة الصفحة كلها) */
+  function bkSoldPrint(col) {
+    var inv = (bkSoldData || []).filter(function (x) { return x.col === col; })[0];
+    if (!inv) return;
+    var rows = inv.lines.map(function (l) {
+      return '<tr><td>' + bkPasteEsc(l.name) + '</td><td>' + bkPasteEsc(l.code || '') + '</td><td>' + l.qty + '</td><td>' + bkPasteMoney(l.price) + '</td><td>' + bkPasteMoney(l.line) + '</td></tr>';
+    }).join('');
+    var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة م' + inv.no + '</title>' +
+      '<style>body{font-family:Cairo,Tahoma,sans-serif;padding:18px;color:#0f172a}h1{font-size:19px;margin:0 0 2px}.sub{font-size:12px;color:#475569;margin-bottom:10px}' +
+      'table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:center}th{background:#f1f5f9}' +
+      '.tot{margin-top:10px;font-size:15px;font-weight:900}.badge{display:inline-block;border:1px solid #94a3b8;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:900}</style></head><body>' +
+      '<h1>مكتبة مكس — فاتورة مبيعات م' + inv.no + '</h1>' +
+      '<div class="sub">' + bkPasteEsc(inv.who) + ' · ' + bkPasteEsc(inv.when ? inv.when.label : '') + ' · <span class="badge">' + (inv.status === 'reserved' ? 'محجوز' : 'مباع') + '</span></div>' +
+      '<table><thead><tr><th>الصنف</th><th>الكود</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="tot">عدد الكتب: ' + inv.count + ' · الإجمالي: ' + bkPasteMoney(inv.total) + ' جنيه</div></body></html>';
+    var fr = document.getElementById('bkSoldPrintFrame');
+    if (fr && fr.parentNode) fr.parentNode.removeChild(fr);
+    fr = document.createElement('iframe');
+    fr.id = 'bkSoldPrintFrame';
+    fr.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px;border:0';
+    document.body.appendChild(fr);
+    try {
+      var d = fr.contentWindow.document;
+      d.open(); d.write(html); d.close();
+      setTimeout(function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { bkPasteNote('الطابعة مش متاحة من المتصفح ده', 'warn'); } }, 350);
+    } catch (e) { bkPasteNote('مش قادر أجهّز الطباعة', 'err'); }
+  }
+  function bkSoldPrintClick(col) { bkSoldPrint(col); }
+  try { window.bkSoldPrintClick = bkSoldPrintClick; window.bkSoldSetStatus = bkSoldSetStatus; } catch (eSP) {}
 
 
   function collectLines(inv) {
