@@ -549,6 +549,12 @@
         #deliveryDetailsContainer{display:none;flex-direction:column;gap:6px;align-items:stretch;width:100%;margin-top:6px;}
         #deliveryDetailsContainer input{padding:7px 10px;border:1px solid #f59e0b;border-radius:8px;outline:none;font-size:12.5px;width:100%;box-sizing:border-box;background:#fff;font-family:inherit;font-weight:800;color:#0f172a;}
         #deliveryDetailsContainer input::placeholder{color:#b45309;font-weight:800;}
+        /* العنوان: مايك كتابة بالصوت جوه الخانة · التليفون: أرقام بس */
+        .bkAddrWrap{position:relative;display:flex;align-items:center;width:100%;}
+        #deliveryDetailsContainer .bkAddrWrap input{padding-inline-end:44px;}
+        .bkAddrMic{position:absolute;inset-inline-end:5px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1.5px solid #16a34a;background:#16a34a;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(22,163,74,.25);}
+        .bkAddrMic.on{background:#b91c1c;border-color:#b91c1c;animation:bkmicpulse 1s infinite;}
+        @keyframes bkmicpulse{0%,100%{box-shadow:0 0 0 0 rgba(185,28,28,.45);}50%{box-shadow:0 0 0 7px rgba(185,28,28,0);}}
         
         .status-badge {
             font-size: 13px;
@@ -766,8 +772,11 @@ body .category-body{touch-action:auto !important;}
                 </label>
             </div>
             <div id="deliveryDetailsContainer">
-                <input type="tel" id="deliveryPhoneInput" name="cl-phone-x" placeholder="تليفون" inputmode="tel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="calculateTotals();bkSyncDeliveryPhone()">
-                <input type="text" id="clientAddressInput" name="cl-addr-x" placeholder="العنوان" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="calculateTotals()">
+                <input type="tel" id="deliveryPhoneInput" name="cl-phone-x" placeholder="تليفون" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="bkDigitsOnly(this);calculateTotals();bkSyncDeliveryPhone()">
+                <div class="bkAddrWrap">
+                    <input type="text" id="clientAddressInput" name="cl-addr-x" placeholder="العنوان" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="calculateTotals()">
+                    <button type="button" id="bkAddrMic" class="bkAddrMic" aria-label="اكتب العنوان بالصوت" title="اكتب العنوان بالصوت"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button>
+                </div>
             </div>
         </div>
         <button class="scroll-arrow-btn" onclick="scrollColumns('left')">&gt;</button>
@@ -1338,6 +1347,44 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             if (typeof window.__bkSearchRefresh === 'function' && window.__bkSearchRefresh()) return;
             renderStore(val);
         }
+
+        /* خانة التليفون: أرقام بس — أي حرف أو رمز بيتشال */
+        function bkDigitsOnly(el) {
+            try {
+                var v = String(el.value || '').replace(/[^0-9]/g, '');
+                if (el.value !== v) { var p = el.selectionStart; el.value = v; try { el.setSelectionRange(Math.min(p, v.length), Math.min(p, v.length)); } catch (e) {} }
+            } catch (e) {}
+        }
+
+        /* مايك الكتابة بالصوت في خانة العنوان (نفس فكرة مايك البحث) */
+        (function () {
+            var rec = null;
+            function bind() {
+                var btn = document.getElementById('bkAddrMic');
+                var inp = document.getElementById('clientAddressInput');
+                if (!btn || !inp || btn.__bkBound) return;
+                btn.__bkBound = true;
+                btn.addEventListener('click', function () {
+                    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    if (!SR) { try { alert('المتصفح ده مش بيدعم الكتابة بالصوت — استخدم Chrome'); } catch (e) {} inp.focus(); return; }
+                    if (rec) { try { rec.stop(); } catch (e) {} rec = null; btn.classList.remove('on'); return; }
+                    rec = new SR(); rec.lang = 'ar-EG'; rec.interimResults = true; rec.continuous = false;
+                    rec.onstart = function () { btn.classList.add('on'); };
+                    rec.onresult = function (ev) {
+                        var t = '';
+                        for (var i = ev.resultIndex; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+                        inp.value = t;
+                        inp.dispatchEvent(new Event('input'));
+                        try { calculateTotals(); } catch (e) {}
+                    };
+                    rec.onend = function () { btn.classList.remove('on'); rec = null; };
+                    rec.onerror = function () { btn.classList.remove('on'); rec = null; };
+                    try { rec.start(); } catch (e) { btn.classList.remove('on'); rec = null; }
+                });
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+            else setTimeout(bind, 200);
+        })();
 
         /* رقم الدليفري يتنسخ في خانة رقم الواتس لو فاضية (عشان رسالة الواتس تطلع بالرقم) */
         function bkSyncDeliveryPhone() {
