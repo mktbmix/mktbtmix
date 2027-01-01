@@ -12385,9 +12385,20 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     return out;
   }
   function bkReserveMessage(name, phone, lines) {
+    /* [2/1] التليفون والعنوان في راس الطلبية من فوق */
+    var addr = '';
+    var isDel = false;
+    try {
+      var dc = document.getElementById('deliveryCheckbox');
+      isDel = !!(dc && dc.checked);
+      var ae = document.getElementById('clientAddressInput');
+      addr = String((ae && ae.value) || '').trim();
+    } catch (e) {}
     var msg = ['🛒 حجز من مكتبة مكس'];
-    if (name) msg.push('الاسم: ' + name);
     msg.push('التليفون: ' + phone);
+    if (isDel) msg.push('دليفري' + (addr ? ' — العنوان: ' + addr : ''));
+    else if (addr) msg.push('العنوان: ' + addr);
+    if (name) msg.push('الاسم: ' + name);
     msg.push('—');
     var total = 0;
     lines.forEach(function (l) {
