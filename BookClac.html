@@ -133,6 +133,9 @@
         .scroll-arrow-btn{background:#10b981;color:white;border:none;width:40px;height:40px;border-radius:50%;font-size:20px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:0.2s;box-shadow:0 2px 4px rgba(0,0,0,0.1);flex-shrink:0;}
         .scroll-arrow-btn:hover{background:#059669;}
         .sub-bar-center{display:flex;align-items:center;gap:15px;flex:1;justify-content:center;flex-wrap:wrap;}
+        /* [2/1] زرار «احجز الان» جنب زرار واتس المكتبة على سطر واحد، والاتنين يفضلوا مع بعض */
+        #bkCtaRow{flex:0 1 auto;max-width:100%;}
+        @media (max-width:430px){ #bkCtaRow{flex:1 1 100%;justify-content:center;} .sub-bar-center{gap:8px !important;} }
         
         @keyframes truck-drive {
             0% { transform: translateX(240px); opacity: 0; }
@@ -714,8 +717,10 @@ body .category-body{touch-action:auto !important;}
                 <input type="text" id="clientNameInput" name="cl-name-x" placeholder="اسم العميل" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="calculateTotals()">
                 <input type="text" id="clientAddressInput" name="cl-addr-x" placeholder="العنوان" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="calculateTotals()">
             </div>
-            <button class="btn-action btn-whatsapp whatsapp-pulse" style="padding: 8px 14px; font-size: 14px;" onclick="sendLibraryWhatsApp()">📤 ارسل لواتس المكتبة</button>
-            <button id="bkReserveBtn" class="btn-action" style="background:#b91c1c;padding:8px 14px;font-size:14px;white-space:nowrap;" onclick="bkReserveOpenClick()">🛒 احجز الان</button>
+            <div id="bkCtaRow" style="display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap;min-width:0">
+            <button class="btn-action btn-whatsapp whatsapp-pulse" style="padding:6px 10px;font-size:12px;white-space:nowrap" onclick="sendLibraryWhatsApp()">📤 ارسل لواتس المكتبة</button>
+            <button id="bkReserveBtn" class="btn-action" style="background:#b91c1c;padding:6px 10px;font-size:12px;white-space:nowrap" onclick="bkReserveOpenClick()">🛒 احجز الان</button>
+            </div>
             <button type="button" class="bkadd" onclick="addSelectionToBasket(this)" aria-label="أضف للسلة"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="plus">+</span></button>
         </div>
         <button class="scroll-arrow-btn" onclick="scrollColumns('left')">&gt;</button>
