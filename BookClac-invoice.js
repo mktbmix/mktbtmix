@@ -1363,7 +1363,10 @@
         '<label class="bkNiP"><b>الكمية</b><input class="bkNiIn" data-k="qty" value="' + esc(bkDisp(r.qty)) + '" inputmode="numeric"></label>' +
         (function () {
           var pd = bkPubDiscOf(r.pubName);
-          var shown = (pd != null) ? pd : (r.disc != null && r.disc !== '' ? r.disc : '');
+          /* 🔒 نسبة الصف (عمود H) مقدّسة وبتغلب؛ الجدول الافتراضي بس لو الخانة فاضية */
+          var shown = (r.disc != null && String(r.disc).trim() !== '' && isFinite(Number(r.disc)))
+            ? r.disc
+            : (pd != null ? pd : '');
           return '<label class="bkNiP" title="' + (pd == null ? 'نسبة خصم الدار دي مش مسجّلة — اكتبها مرة واحدة وهتتخزن' : 'خصم الناشر %') + '"><b>خصم الناشر %</b><input class="bkNiIn" data-k="discPct" value="' + esc(shown) + '" inputmode="decimal" placeholder="—"' + (pd == null ? ' style="border-color:#10b981"' : '') + '></label>';
         })() +
         '</div>' +
@@ -2366,7 +2369,15 @@
           var db3 = parseFloat(String((rowsX[i3].querySelector('[data-k="discPct"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
           var qb3 = parseFloat(String((rowsX[i3].querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
           if (!(cb3 > 0) || !(pb3 > 0) || !(qb3 > 0)) continue;
+          /* «حسابنا» = سعر الشراء من صف الورقة1 (I) لو الصنف متطابق، وإلا المحسوب من الغلاف والنسبة */
           var comp3 = Math.round(cb3 * (1 - db3 / 100) * 100) / 100;
+          try {
+            var __ri = Number(rowsX[i3].getAttribute('data-i'));
+            var __rowObj = (NV.rows || [])[__ri];
+            var __si = __rowObj ? findItem(__rowObj) : null;
+            var __sp = __si ? Number(__si.purchasePrice) : NaN;
+            if (isFinite(__sp) && __sp > 0) comp3 = Math.round(__sp * 100) / 100;
+          } catch (eSI) {}
           var ref3 = bkRefPubOf(rowsX[i3]); if (ref3 == null) ref3 = pb3;
           cur += Math.round((ref3 - comp3) * 100) / 100 * qb3;
         }
