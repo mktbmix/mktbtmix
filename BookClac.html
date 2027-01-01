@@ -13125,11 +13125,16 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
           esc(s.file) + '<span class="m">' + s.rows.length + ' سطر' + (when ? ' · ' + esc(when) : '') + '</span></button>';
       }).join('');
     document.body.appendChild(m);
+    /* القايمة بقت أطول (زرار «تحديث القائمة» و«إغلاق») — نسقّف ارتفاعها على الشاشة ونتأكد إنها مش بتطلع برّاها */
+    m.style.boxSizing = 'border-box';
+    m.style.maxHeight = Math.max(180, window.innerHeight - 20) + 'px';
+    m.style.overflowY = 'auto';
     var r = btn ? btn.getBoundingClientRect() : { left: 40, bottom: 80 };
     var w = m.offsetWidth, h = m.offsetHeight;
     var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
     var top = r.bottom + 6;
     if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
     m.style.left = left + 'px';
     m.style.top = top + 'px';
 
@@ -13141,6 +13146,31 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
         applyEntry(s);
       };
     });
+    /* [merge] زرارين تحت القايمة: «تحديث القائمة» و«إغلاق» — بنفس شكل نافذة آخر الفواتير القديمة */
+    try {
+      var foot = document.createElement('div');
+      foot.id = 'bkAiSwitchFoot';
+      foot.style.cssText = 'display:flex;gap:7px;margin-top:10px';
+      var rfb = document.createElement('button');
+      rfb.type = 'button'; rfb.id = 'bkAiSwitchRefresh';
+      rfb.textContent = '🔄 تحديث القائمة';
+      rfb.style.cssText = 'flex:1;border:1.5px solid #0f766e;border-radius:12px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;cursor:pointer';
+      rfb.onclick = function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        try { load(); } catch (eL) {}
+        closeMenu();
+        toggleMenu();
+      };
+      foot.appendChild(rfb);
+      m.appendChild(foot);
+      var xb = document.createElement('button');
+      xb.type = 'button'; xb.id = 'bkAiSwitchClose';
+      xb.textContent = 'إغلاق';
+      xb.style.cssText = 'width:100%;margin-top:8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px;cursor:pointer';
+      xb.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); closeMenu(); };
+      m.appendChild(xb);
+    } catch (eFoot) {}
+
     /* [merge] حذف الفاتورة المعروضة (واحدة بس، وبأمان) */
     try {
       var curNm = currentName();
