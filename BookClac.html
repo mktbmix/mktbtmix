@@ -2981,6 +2981,22 @@ function bkHBarBind() {
                 });
 
                 let requestedColumnName = String((document.getElementById('invoiceColumnNameInput') || {}).value || '').trim().replace(/\s+/g, ' ');
+                /* [fix] اسم العمود = هوية الفاتورة (كودها) مش تاريخ جديد كل مرة.
+                   من غير كود ولا اسم مكتوب: نقف ونسأل بدل ما نعمل عمود باسم افتراضي مكرر. */
+                if (!requestedColumnName) {
+                    let __ic = '';
+                    try { __ic = String(window.bkInvCodeNow ? window.bkInvCodeNow() : '').trim().replace(/^#\s*/, ''); } catch (eIC) {}
+                    if (__ic) requestedColumnName = 'شراء' + __ic;
+                }
+                if (!requestedColumnName) {
+                    /* فاتورة مفتوحة بسطر ومفيهاش كود → نقف ونسأل. تحميل الملف من غير فاتورة مفتوحة
+                       بيفضل يسمّي عمود افتراضي زي الأول عشان مايتعطّلش. */
+                    let __hasInv = false;
+                    try { let __d = (typeof window.bkInvoiceSheetData === 'function') ? window.bkInvoiceSheetData() : null; __hasInv = !!((__d && __d.rows && __d.rows.length) || (window.bkInvCodeNow && window.bkInvCodeNow())); } catch (eHI) {}
+                    if (__hasInv) {
+                        return { ok: false, message: 'الفاتورة مفيهاش كود ومفيش اسم عمود متكتب — اكتب كود الفاتورة (زي S352) في خانة الكود أو في «اسم عمود فاتورة الشراء» الأول. مش بنعمل عمود باسم افتراضي عشان مايتكررش.' };
+                    }
+                }
                 let newColumnName;
                 window.__bkColDedup = null;
                 if (requestedColumnName) {
@@ -2989,16 +3005,9 @@ function bkHBarBind() {
                             return String(name || '').trim() === String(nm || '').trim();
                         });
                     };
-                    if (existsName(requestedColumnName)) {
-                        /* نفس الكود اتسجل قبل كده: نزوّد التاريخ والوقت عشان اسم العمود ما يتكررش */
-                        let cand = requestedColumnName + '-' + bkInvStamp();
-                        let kk = 2;
-                        while (existsName(cand)) { cand = requestedColumnName + '-' + bkInvStamp() + '-' + kk; kk++; }
-                        window.__bkColDedup = { asked: requestedColumnName, used: cand };
-                        newColumnName = cand;
-                    } else {
-                        newColumnName = requestedColumnName;
-                    }
+                    /* [fix] نفس الاسم = نفس الفاتورة: نكتب في العمود الموجود بدل ما نضيف عمود مكرر */
+                    newColumnName = requestedColumnName;
+                    if (existsName(requestedColumnName)) window.__bkColDedup = { asked: requestedColumnName, used: requestedColumnName, reused: true };
                 } else {
                     newColumnName = `شراء${maxNum + 1}-${bkInvStamp()}`;
                 }
@@ -4575,7 +4584,13 @@ function bkHBarBind() {
             bkToast('جارٍ الحفظ على الموقع…', 'saving', 0);
 
             try {
-                var built = await buildInvoiceWorkbook();
+                /* [fix] «إعادة المحاولة» بتنشر نفس الملف اللي اتبنى — مش بتعيد بناء الفاتورة */
+                var __isRetry = (auto === true && quiet === true);
+                var built = (__isRetry && window.__bkBuiltOnce && window.__bkBuiltOnce.ok)
+                    ? window.__bkBuiltOnce
+                    : await buildInvoiceWorkbook();
+                if (built && built.ok) { if (!__isRetry) window.__bkBuiltOnce = built; }
+                else if (built && built.message) { window.__bkBuiltOnce = null; }
                 if (!built.ok) { bkToast(built.message, 'warn', 14000); return { ok: false, message: built.message }; }
 
                 if (useDrive) {

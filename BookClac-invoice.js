@@ -5180,6 +5180,10 @@
     window.bkInvoiceState = function () { return NV; };
     window.bkInvDateFromLines = invDateFromLines;
     window.bkInvCodeFromLines = invCodeFromLines;
+  /* [fix] كود الفاتورة الحالي — بيستخدمه الحفظ عشان يسمّي العمود بكود الفاتورة بدل اسم افتراضي مكرر */
+  window.bkInvCodeNow = function () {
+    try { return String(NV.invCode || invCodeFromLines(NV.lines || []) || '').trim(); } catch (e) { return ''; }
+  };
   } catch (eI1) {}
   try { window.bkInvoicePdfSave = bkInvoicePdfSave; window.bkInvoicePdfBlob = bkInvPdfBlob; window.bkInvoicePdfPages = bkInvPdfPages; window.bkInvoicePdfFileName = bkInvPdfFileName; } catch (eI2) {}
   /* الاسم القديم بقى بيعمل PDF — عشان أي صفحة قديمة لسه بتنادي عليه */
