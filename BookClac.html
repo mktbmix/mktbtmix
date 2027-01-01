@@ -136,7 +136,7 @@
         .top-header > .controls-group{order:2;flex:1 1 0;min-width:0;width:auto;display:flex;justify-content:stretch;align-items:stretch;}
         .top-header > .controls-group > .mini-invoice-preview{flex:1 1 0;min-width:0;width:100%;max-width:none;}
         /* [2/1] مربع ملخص الفاتورة في الهيدر ثابت الارتفاع — القايمة اللي جواه هي اللي بتتمرر */
-        .top-header > .controls-group > .mini-invoice-preview{height:82px !important;max-height:82px !important;overflow:hidden !important;padding:6px 10px !important;align-items:stretch !important;}
+        body:not(.bkrv-on) .top-header > .controls-group > .mini-invoice-preview{height:82px !important;max-height:82px !important;overflow:hidden !important;padding:6px 10px !important;align-items:stretch !important;}
         .top-header .mini-invoice-preview > #mini-invoice-items{flex:1 1 auto !important;min-width:0 !important;max-height:100% !important;overflow-y:auto !important;overflow-x:hidden !important;line-height:1.5 !important;padding-inline-end:4px !important;}
         body.vertical-header-mode .mini-invoice-items{max-height:100% !important;min-width:0 !important;}
         .top-header .mini-invoice-preview > div:last-child{flex:0 0 auto !important;align-self:center !important;max-width:48%;}
@@ -12471,6 +12471,22 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
 
   /* ===== نافذة «طباعة فاتورة» في وضع العملاء: خانة الطالب/رقمه + حفظ في تاب المبيعات ===== */
   function bkSellCart() { try { return JSON.parse(localStorage.getItem('mktb_cart') || '[]') || []; } catch (e) { return []; } }
+  /* سطور البيع: الأصناف المعلَّم عليها في الشاشة الأول، ولو مفيش نرجع للسلة */
+  function bkSellItems() {
+    var sel = [];
+    try {
+      var arr = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
+      arr.forEach(function (it, idx) {
+        if (!it || !it.selected) return;
+        var q = Number(it.qty) || 0;
+        if (!(q > 0)) return;
+        var pr = Number(it.priceAfter);
+        if (!isFinite(pr) || pr <= 0) pr = Number(it.priceBefore) || 0;
+        sel.push({ id: 'bk' + idx, name: String(it.rawName || it.title || it.name || ''), q: q, price: pr, row: idx + 2 });
+      });
+    } catch (e) {}
+    return sel.length ? sel : bkSellCart();
+  }
   function bkSellNote(msg, kind) { try { toast(msg, kind || 'ok', 7000); } catch (e) { try { alert(msg); } catch (e2) {} } }
   function bkSellWin() {
     var w = document.getElementById('bkSellWin');
@@ -12530,7 +12546,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   function bkSellRender() {
     var host = document.getElementById('bkSellLines');
     if (!host) return;
-    var cart = bkSellCart(), rows = '', total = 0;
+    var cart = bkSellItems(), rows = '', total = 0;
     cart.forEach(function (it) {
       var q = Number(it.q) || 0, pr = Number(it.price) || 0, line = Math.round(q * pr * 100) / 100;
       total += line;
@@ -12577,7 +12593,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   }
   /* سطور السلة اللي هتتحفظ: كل سطر مربوط بصفّه في ورقة الأصناف */
   function bkSellCartLines() {
-    var cart = bkSellCart(), out = [];
+    var cart = bkSellItems(), out = [];
     cart.forEach(function (it) {
       var idx = Number(String(it.id == null ? '' : it.id).replace(/^bk/, ''));
       var q = Number(it.q) || 0;
