@@ -163,7 +163,8 @@
         #bkCtaRow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;justify-content:center;max-width:100%;}
         #bkCtaRow > *{flex:0 0 auto;}
         #bkCtaRow .bkcta-red{background:#b91c1c;padding:6px 10px;font-size:12px;white-space:nowrap;}
-        #bkCtaRow .bkcta-wa{padding:6px 10px;font-size:12px;white-space:nowrap;}
+        /* الزرار الأزرق بيكبر ويملا المساحة اللي بيسيبها مستطيل الدليفري لما يصغّر */
+        #bkCtaRow .bkcta-wa{padding:6px 10px;font-size:12px;white-space:nowrap;flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
         #bkCtaRow .bkcta-wa-short{display:none;}
         #bkCtaRow .bkadd{margin-inline-start:0;width:34px;height:34px;}
         #bkdvLabel{transition:padding .38s ease,gap .38s ease,background .38s ease,border-radius .38s ease;}
