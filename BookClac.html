@@ -723,6 +723,7 @@ body .category-body{touch-action:auto !important;}
         <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:flex;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
         <button id="bkReserveBtn" class="btn-action btn-print" style="background:#b91c1c; display:flex;" onclick="bkReserveOpenClick()">🛒 احجز</button>
         <button id="bkPasteBtn" class="btn-action" style="background:#0f766e; display:none;" onclick="bkPasteOpenClick()">📋 لصق رسالة حجز</button>
+        <button id="bkSoldBtn" class="btn-action" style="background:#0369a1; display:none;" onclick="bkSoldOpenClick()">🧾 الفواتير اللي اتباعت</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
         <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">٢ ارفع على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
@@ -988,6 +989,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 document.getElementById('addItemBtn').style.display = 'flex';
                 var eib = document.getElementById('editItemBtn'); if (eib) eib.style.display = 'flex';
                 var _pst = document.getElementById('bkPasteBtn'); if (_pst) _pst.style.display = 'flex';
+                var _sld = document.getElementById('bkSoldBtn'); if (_sld) _sld.style.display = 'flex';
                 try { bkSyncPendingBtn(); } catch (ePB) {}
                 (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='inline-flex';})();
 
@@ -1002,6 +1004,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             bkToggleAddItem(false);
             document.getElementById('addItemBtn').style.display = 'none';
             var _pst2 = document.getElementById('bkPasteBtn'); if (_pst2) _pst2.style.display = 'none';
+            var _sld2 = document.getElementById('bkSoldBtn'); if (_sld2) _sld2.style.display = 'none';
             (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='none';})();
 
             var _exD = document.getElementById('extraDiscountInput'); if (_exD) _exD.style.display = 'none';
@@ -9966,6 +9969,7 @@ mktbPaintBadge();
     set('addItemBtn', on ? 'flex' : 'none');
     set('editItemBtn', on ? 'flex' : 'none');
     set('bkPasteBtn', on ? 'flex' : 'none');
+    set('bkSoldBtn', on ? 'flex' : 'none');
     var pb = document.getElementById('bkPayBox'); if (pb) pb.style.display = on ? 'inline-flex' : 'none';
     var ex = document.getElementById('extraDiscountInput'); if (ex) ex.style.display = on ? 'block' : 'none';
     try { if (typeof bkSyncPendingBtn === 'function') bkSyncPendingBtn(); } catch (e) {}
@@ -12270,6 +12274,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     if (!who) return;
     var lines = bkSellCartLines();
     if (!lines.length) { bkSellNote('السلة فاضية — مفيش حاجة تتحفظ', 'warn'); return; }
+    var hdr = bkSalesHeader(who, 'sold');
     if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ…'; }
     try {
       var src = await IO.readSheetBytes();
@@ -12277,9 +12282,10 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
       try { await window.__bkLib('jszip'); } catch (eL) {}
       if (typeof JSZip === 'undefined') throw new Error('مكتبة الأكسيل مش محمّلة على الصفحة');
       var zip = await JSZip.loadAsync(src.bytes);
-      var res = await bkAddSaleColumnToSheet(zip, who, lines);
-      await bkWriteWorkbookFile(zip, src, who);
-      bkSellNote('اتحفظ في المبيعات — عمود «' + who + '» (' + res.written + ' صنف)', 'ok');
+      var res = await bkAddSaleColumnToSheet(zip, hdr, lines);
+      await bkWriteWorkbookFile(zip, src, hdr);
+      bkSellNote('اتحفظ في المبيعات — عمود «' + hdr + '» (' + res.written + ' صنف)', 'ok');
+      bkSoldData = null;
       var inp = document.getElementById('bkSellWho');
       if (inp) inp.value = '';
     } catch (e) {
@@ -12512,7 +12518,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     if (st.unmatched && st.unmatched.length) { bkPasteNote('في سطور مش لاقي لها صنف — ظبطها الأول', 'warn'); return; }
     var who = String(st.phone || st.name || '').trim();
     if (!who) { bkPasteNote('مفيش رقم تليفون ولا اسم في الرسالة', 'warn'); return; }
-    var hdr = who + (status === 'reserved' ? ' (محجوز)' : '');
+    var hdr = bkSalesHeader(who, status);
     var btnS = document.getElementById('bkPasteSold'), btnR = document.getElementById('bkPasteReserved');
     var lblS = btnS ? btnS.textContent : '', lblR = btnR ? btnR.textContent : '';
     if (btnS) { btnS.disabled = true; } if (btnR) { btnR.disabled = true; }
@@ -12527,7 +12533,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
       var p = await sheetPath(zip, 'المبيعات');
       if (!p) throw new Error('مفيش تاب «المبيعات» في الملف');
       var xml = await zip.file(p).async('string');
-      var exists = bkSalesFindColumn(xml, hdr) || bkSalesFindColumn(xml, who);
+      var exists = bkSalesFindColumn(xml, hdr);
       if (exists) {
         if (bkPasteLast && bkPasteLast.hdr === hdr && bkPasteLast.who === who) {
           bkPasteNote('العمود «' + hdr + '» محفوظ بالفعل في المبيعات — مش هيتكرر', 'ok');
@@ -12559,6 +12565,216 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     bkPasteOpen();
   }
   try { window.bkPasteOpenClick = bkPasteOpenClick; window.bkPasteOpen = bkPasteOpen; } catch (ePB) {}
+
+  /* ===== شاشة «الفواتير اللي اتباعت»: بتقرا أعمدة تاب المبيعات وبتدوّر فيها ===== */
+  var bkSoldData = null, bkSoldBusy = false;
+  function bkSoldClock(d) { var h = d.getHours(), m = d.getMinutes(), ap = h < 12 ? 'ص' : 'م', hh = h % 12; if (!hh) hh = 12; return hh + ':' + (m < 10 ? '0' : '') + m + ' ' + ap; }
+  /* عنوان العمود: الاسم/الرقم · التاريخ والوقت (+ «(محجوز)» في حالة الحجز) */
+  function bkSalesHeader(who, status, when) {
+    var d = when || new Date();
+    var s = String(who == null ? '' : who).trim() + ' \u00b7 ' + d.getDate() + '/' + (d.getMonth() + 1) + ' ' + bkSoldClock(d);
+    if (status === 'reserved') s += ' (محجوز)';
+    return s;
+  }
+  function bkSalesWhoOf(header) { return String(header == null ? '' : header).split('\u00b7')[0].trim(); }
+  /* قراءة تاب المبيعات: العناوين + الكميات لكل عمود */
+  function bkSalesParseTab(xml) {
+    var cols = [], qty = {};
+    var rowRe = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, m;
+    while ((m = rowRe.exec(xml)) !== null) {
+      var n = Number(m[1]), body = m[2];
+      var cRe = /<c\b[^>]*\br="([A-Z]+)\d+"[^>]*?(?:\/>|>([\s\S]*?)<\/c>)/g, c;
+      while ((c = cRe.exec(body)) !== null) {
+        var col = (c[0].match(/\br="([A-Z]+)\d+"/) || [])[1], inner = c[2] || '';
+        if (n === 1) {
+          var t = '';
+          var is = inner.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+          if (is) t = is[1]; else { var v0 = inner.match(/<v>([\s\S]*?)<\/v>/); t = v0 ? v0[1] : ''; }
+          t = String(t).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+          if (t) cols.push({ col: col, header: t });
+        } else if (col && col !== 'A' && col !== 'B' && col !== 'C' && col !== 'D' && col !== 'E' && col !== 'F' && col !== 'G') {
+          var v = inner.match(/<v>([\s\S]*?)<\/v>/);
+          var q = v ? Number(v[1]) : 0;
+          if (isFinite(q) && q) { if (!qty[col]) qty[col] = {}; qty[col][n] = (qty[col][n] || 0) + q; }
+        }
+      }
+    }
+    return { cols: cols, qty: qty };
+  }
+  function bkSoldItemsByRow() {
+    var map = {}, items = bkPasteItems();
+    items.forEach(function (it) { map[Number(it.id) + 2] = it; });
+    return map;
+  }
+  /* تحويل التاب لقايمة فواتير */
+  function bkSoldBuild(tab) {
+    var byRow = bkSoldItemsByRow(), out = [];
+    tab.cols.forEach(function (c, i) {
+      var cells = tab.qty[c.col] || {}, lines = [], total = 0, count = 0, any = false;
+      Object.keys(cells).forEach(function (r) {
+        var q = Number(cells[r]) || 0;
+        if (!q) return;
+        any = true;
+        var it = byRow[Number(r)];
+        var price = it ? Number(it.discountPrice || 0) : 0;
+        lines.push({ code: it ? String(it.itemCode == null ? '' : it.itemCode).trim() : '', name: it ? String(it.title || '') : ('صف ' + r), qty: q, price: price, line: Math.round(q * price * 100) / 100 });
+        total += q * price; count += q;
+      });
+      if (!any) return;
+      var who = bkSalesWhoOf(c.header);
+      var status = /محجوز/.test(c.header) ? 'reserved' : 'sold';
+      var dm = c.header.match(/\u00b7\s*(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(ص|م)/);
+      var when = null;
+      if (dm) {
+        var hh = Number(dm[3]) % 12; if (dm[5] === 'م') hh += 12;
+        when = { d: Number(dm[1]), m: Number(dm[2]), hh: hh, mi: Number(dm[4]), label: dm[1] + '/' + dm[2] + ' ' + dm[3] + ':' + dm[4] + ' ' + dm[5] };
+      }
+      var ord = 0;
+      for (var ci = 0; ci < c.col.length; ci++) ord = ord * 26 + (c.col.charCodeAt(ci) - 64);
+      out.push({ no: ord - 7, col: c.col, header: c.header, who: who, status: status, when: when, lines: lines, total: Math.round(total * 100) / 100, count: count, order: i });
+    });
+    /* الأحدث الأول: اللي ليه تاريخ، وبعده بالترتيب في التاب */
+    out.sort(function (a, b) {
+      if (a.when && b.when) {
+        if (a.when.m !== b.when.m) return b.when.m - a.when.m;
+        if (a.when.d !== b.when.d) return b.when.d - a.when.d;
+        if (a.when.hh !== b.when.hh) return b.when.hh - a.when.hh;
+        if (a.when.mi !== b.when.mi) return b.when.mi - a.when.mi;
+      } else if (!!a.when !== !!b.when) return a.when ? -1 : 1;
+      return b.order - a.order;
+    });
+    return out;
+  }
+  async function bkSoldLoad(force) {
+    if (bkSoldData && !force) return bkSoldData;
+    bkSoldBusy = true;
+    try {
+      var src = await IO.readSheetBytes();
+      if (!src || !src.ok) throw new Error((src && src.message) || 'مش قادر أقرا ملف الأكسيل');
+      try { await window.__bkLib('jszip'); } catch (eL) {}
+      if (typeof JSZip === 'undefined') throw new Error('مكتبة الأكسيل مش محمّلة على الصفحة');
+      var zip = await JSZip.loadAsync(src.bytes);
+      var p = await sheetPath(zip, 'المبيعات');
+      if (!p) throw new Error('مفيش تاب «المبيعات» في الملف');
+      var xml = await zip.file(p).async('string');
+      bkSoldData = bkSoldBuild(bkSalesParseTab(xml));
+      return bkSoldData;
+    } finally { bkSoldBusy = false; }
+  }
+  function bkSoldBox() {
+    var w = document.getElementById('bkSoldWin');
+    if (w) return w;
+    w = document.createElement('div');
+    w.id = 'bkSoldWin';
+    w.style.cssText = 'position:fixed;z-index:99999;inset:0;display:none;';
+    w.innerHTML = '<div id="bkSoldBack" style="position:absolute;inset:0;background:rgba(15,23,42,.45)"></div>' +
+      '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(780px,96vw);max-height:90vh;display:flex;flex-direction:column;background:#fff;border:1px solid #94a3b8;border-radius:14px;box-shadow:0 24px 70px rgba(15,23,42,.5);overflow:hidden;font-family:Cairo,sans-serif">' +
+        '<div style="display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#0f766e,#0d9488);color:#fff;padding:10px 14px">' +
+          '<b style="font-size:14px">🧾 الفواتير اللي اتباعت</b><span id="bkSoldCount" style="font-size:11px;opacity:.9"></span>' +
+          '<button type="button" id="bkSoldX" style="margin-inline-start:auto;border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:3px 12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer">✕</button></div>' +
+        '<div style="padding:10px 14px 6px;display:flex;gap:8px;align-items:center;border-bottom:1px solid #e2e8f0">' +
+          '<input id="bkSoldQ" type="search" placeholder="اسم الطالب أو رقم التليفون أو كود الصنف" style="flex:1;border:1px solid #94a3b8;border-radius:8px;padding:9px 11px;font-family:inherit;font-weight:800;font-size:12.5px">' +
+          '<button type="button" id="bkSoldGo" style="border:0;border-radius:8px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 16px;cursor:pointer">بحث</button>' +
+          '<button type="button" id="bkSoldAll" style="border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#334155;font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 14px;cursor:pointer">كل الفواتير</button></div>' +
+        '<div id="bkSoldList" style="padding:10px 14px;overflow:auto"></div>' +
+        '<div style="display:flex;gap:8px;padding:10px 14px 13px;border-top:1px solid #e2e8f0">' +
+          '<span id="bkSoldSum" style="font-size:11.5px;font-weight:900;color:#0f766e"></span>' +
+          '<button type="button" id="bkSoldCloseBtn" style="border:0;border-radius:8px;background:#e2e8f0;color:#334155;font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 20px;cursor:pointer;margin-inline-start:auto">إغلاق</button></div>' +
+      '</div>';
+    document.body.appendChild(w);
+    document.getElementById('bkSoldX').onclick = bkSoldClose;
+    document.getElementById('bkSoldCloseBtn').onclick = bkSoldClose;
+    document.getElementById('bkSoldBack').onclick = bkSoldClose;
+    document.getElementById('bkSoldGo').onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkSoldRender(false); };
+    document.getElementById('bkSoldAll').onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkSoldRender(true); };
+    document.getElementById('bkSoldQ').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); bkSoldRender(false); } });
+    return w;
+  }
+  function bkSoldClose() { var w = document.getElementById('bkSoldWin'); if (w) w.style.display = 'none'; }
+  function bkSoldOpen() {
+    var w = bkSoldBox();
+    w.style.display = 'block';
+    var q = document.getElementById('bkSoldQ'); if (q) q.value = '';
+    var list = document.getElementById('bkSoldList');
+    if (list) list.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;font-weight:800">⏳ بيقرا الفواتير…</div>';
+    var cnt = document.getElementById('bkSoldCount'); if (cnt) cnt.textContent = '';
+    var sum = document.getElementById('bkSoldSum'); if (sum) sum.textContent = '';
+    return bkSoldLoad(true).then(function () { bkSoldRender(false); }).catch(function (e) {
+      if (list) list.innerHTML = '<div style="padding:14px;border:1px solid #fca5a5;border-radius:10px;background:#fef2f2;color:#991b1b;font-weight:900;font-size:12px">مش قادر أقرا الفواتير: ' + bkPasteEsc((e && e.message) || e) + '</div>';
+    });
+  }
+  function bkSoldMatch(inv, qn) {
+    if (!qn) return true;
+    var hay = [inv.who, String(inv.no), inv.header, inv.when ? inv.when.label : ''];
+    (inv.lines || []).forEach(function (l) { hay.push(l.name || ''); hay.push(l.code || ''); });
+    var h = bkPasteNorm(hay.join(' '));
+    if (h.indexOf(qn) >= 0) return true;
+    var parts = qn.split(' ').filter(Boolean);
+    return parts.length > 1 && parts.every(function (p) { return h.indexOf(p) >= 0; });
+  }
+  function bkSoldRender(showAll) {
+    var host = document.getElementById('bkSoldList');
+    if (!host) return;
+    var all = bkSoldData || [];
+    var q = String((document.getElementById('bkSoldQ') || {}).value || '').trim();
+    var qn = bkPasteNorm(q);
+    var list = all.filter(function (inv) { return bkSoldMatch(inv, qn); });
+    var shown = showAll ? list : list.slice(0, 4);
+    var cnt = document.getElementById('bkSoldCount');
+    if (cnt) cnt.textContent = '· ' + list.length + ' فاتورة' + (q ? ' فيها «' + q + '»' : '');
+    if (!shown.length) {
+      host.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;font-weight:800">' +
+        (all.length ? 'مفيش فاتورة بالبحث ده' : 'لسه مفيش فواتير مبيعات مسجلة') + '</div>';
+      var s0 = document.getElementById('bkSoldSum'); if (s0) s0.textContent = '';
+      return;
+    }
+    var html = '';
+    shown.forEach(function (inv) {
+      var badge = inv.status === 'reserved'
+        ? '<span style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:1px 8px;font-size:10.5px;font-weight:900">محجوز</span>'
+        : '<span style="background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;padding:1px 8px;font-size:10.5px;font-weight:900">مباع</span>';
+      var linesHtml = inv.lines.map(function (l) {
+        return '<div style="display:flex;gap:6px;font-size:11px;font-weight:800;color:#334155;padding:2px 0;border-top:1px dashed #e2e8f0">' +
+          '<span style="flex:1">' + bkPasteEsc(l.name) + (l.code ? ' <span style="color:#94a3b8">(' + bkPasteEsc(l.code) + ')</span>' : '') + '</span>' +
+          '<span style="width:38px;text-align:center">×' + l.qty + '</span>' +
+          '<span style="width:62px;text-align:center">' + bkPasteMoney(l.price) + '</span>' +
+          '<span style="width:72px;text-align:center;font-weight:900">' + bkPasteMoney(l.line) + '</span></div>';
+      }).join('');
+      html += '<div class="bksold-card" style="border:1px solid #cbd5e1;border-radius:10px;margin-bottom:8px;overflow:hidden">' +
+        '<div style="display:flex;align-items:center;gap:8px;background:#f8fafc;padding:8px 11px">' +
+          '<b style="font-size:12.5px;color:#0f172a">م' + inv.no + '</b>' +
+          badge +
+          '<span style="font-size:12px;font-weight:900;color:#0f766e">' + bkPasteEsc(inv.who) + '</span>' +
+          '<span style="font-size:11px;font-weight:800;color:#64748b">' + bkPasteEsc(inv.when ? inv.when.label : 'بدون تاريخ') + '</span>' +
+          '<span style="margin-inline-start:auto;font-size:11.5px;font-weight:900;color:#0f172a">' + inv.count + ' كتاب · ' + bkPasteMoney(inv.total) + ' ج</span>' +
+          '<button type="button" class="bksold-toggle" data-col="' + bkPasteEsc(inv.col) + '" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:7px;font-family:inherit;font-weight:900;font-size:11px;padding:3px 9px;cursor:pointer">التفاصيل</button></div>' +
+        '<div class="bksold-body" data-col="' + bkPasteEsc(inv.col) + '" style="display:none;padding:6px 11px 8px">' + linesHtml + '</div></div>';
+    });
+    if (list.length > shown.length) {
+      html += '<div style="text-align:center;padding:4px 0 8px"><button type="button" id="bkSoldMore" style="border:1px solid #0f766e;background:#f0fdfa;color:#0f766e;border-radius:8px;font-family:inherit;font-weight:900;font-size:12px;padding:8px 18px;cursor:pointer">اعرض الـ' + list.length + ' كلهم</button></div>';
+    }
+    host.innerHTML = html;
+    var s = document.getElementById('bkSoldSum');
+    if (s) {
+      var t = 0, n = 0;
+      list.forEach(function (i2) { t += i2.total; n += i2.count; });
+      s.textContent = list.length + ' فاتورة · ' + n + ' كتاب · إجمالي ' + bkPasteMoney(t) + ' ج';
+    }
+    Array.prototype.forEach.call(host.querySelectorAll('.bksold-toggle'), function (b) {
+      b.onclick = function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        var body = host.querySelector('.bksold-body[data-col="' + b.getAttribute('data-col') + '"]');
+        if (!body) return;
+        var open = body.style.display !== 'none';
+        body.style.display = open ? 'none' : 'block';
+        b.textContent = open ? 'التفاصيل' : 'إخفاء';
+      };
+    });
+    var more = document.getElementById('bkSoldMore');
+    if (more) more.onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkSoldRender(true); };
+  }
+  function bkSoldOpenClick(ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkSoldOpen(); }
+  try { window.bkSoldOpenClick = bkSoldOpenClick; window.bkSoldOpen = bkSoldOpen; } catch (eSB) {}
 
 
   function collectLines(inv) {
