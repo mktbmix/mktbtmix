@@ -2942,8 +2942,22 @@
           it.purchasePrice = pub; it.purchasePriceInput = fmt2(pub);
           it.coverDiff = 0;
         }
+        /* التلات قوائم اللي في الكارت هي المرجع — تتكتب على الصنف ومنها على الشيت */
+        if (r.pubName && String(r.pubName).trim()) {
+          var pNew2 = String(r.pubName).trim();
+          if (nvNorm(pNew2) !== nvNorm(it.publisher || '')) it._editedPub = true;
+          it.publisher = pNew2;
+        }
+        if (r.subjName && String(r.subjName).trim()) {
+          var sNew2 = subjNorm(r.subjName);
+          if (nvNorm(sNew2) !== nvNorm(it.subject || '')) it._editedSubj = true;
+          it.subject = sNew2;
+        }
         var pd2 = bkPubDiscOf(it.publisher || r.pubName);
         if (pd2 != null) it.publisherDiscount = pd2;
+        /* خصم الناشر اللي المستخدم كتبه في الكارت بإيده يكسب على نسبة الدار المخزّنة */
+        var dCard2 = parseFloat(arDigits(r.disc));
+        if (isFinite(dCard2) && dCard2 > 0 && dCard2 < 100) it.publisherDiscount = dCard2;
         if (r.gradeName && String(r.gradeName).trim()) {
           var gNew = String(r.gradeName).trim();
           if (nvNorm(gNew) !== nvNorm(it.grade || '')) it._editedGrade = true;   /* تعديل الكارت يكسب عند الحفظ */

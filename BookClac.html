@@ -3777,6 +3777,78 @@ function bkHBarBind() {
                     });
                 }
 
+                /* ===== الكارت هو المرجع الأخير: قيم الكارت تتكتب في أعمدة الشيت زي ما هي =====
+                   دار نشر · مادة · الصف الدراسي · خصم الناشر · سعر الغلاف · سعر الشراء · بعد الخصم
+                   (من غير أي إعادة حساب — الحساب اتعمل في الكارت، والشيت بيستقبل النتيجة) */
+                (function () {
+                    let cPub = bkCol('دار نشر', ''), cSub = bkCol('مادة', ''), cGrd = bkCol('الصف الدراسي', '');
+                    let cDsc = bkCol('خصم الناشر', ''), cCov = bkCol('سعر الغلاف', ''), cPur2 = bkCol('سعر الشراء', ''), cAft = bkCol('بعد الخصم', '');
+                    let wrote = 0;
+                    for (let k2 = 0; k2 < globalExcelData.length; k2++) {
+                        let it2 = globalExcelData[k2];
+                        if (!it2) continue;
+                        let inInv2 = Number(it2.qty) > 0;
+                        let touched2 = !!it2.lastPriceEdit || !!it2._approvedPrice || !!it2._editedGrade;
+                        if (!inInv2 && !touched2) continue;
+                        let key2 = (typeof bkItemKey === 'function') ? bkItemKey(it2) : '';
+                        let row2 = (it2._newItem && key2 && keyRowMap[key2]) ? keyRowMap[key2] : (dataRowStart + k2);
+                        let rowRx = new RegExp('<row\\b[^>]*\\br="' + row2 + '"[^>]*>[\\s\\S]*?</row>', 'i');
+                        let rowMt = updatedSheetXml.match(rowRx);
+                        if (!rowMt) continue;
+                        let rowX = rowMt[0];
+                        let putStr = function (col, val) {
+                            if (!col || val == null) return;
+                            let v = String(val).replace(/\s+/g, ' ').trim();
+                            if (!v) return;
+                            let old = getCellXmlExact(rowX, col + row2);
+                            let cur = String(old || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+                            if (cur === v) return;
+                            let st = old ? ((old.match(/\ss="[^"]*"/) || [''])[0]) : '';
+                            let cell = '<c r="' + col + row2 + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + escapeXml(v) + '</t></is></c>';
+                            rowX = old ? rowX.replace(old, cell) : rowX.replace('</row>', cell + '</row>');
+                            wrote++;
+                        };
+                        let putNum = function (col, num) {
+                            if (!col) return;
+                            let n2 = Number(num);
+                            if (!isFinite(n2) || n2 <= 0) return;
+                            let old = getCellXmlExact(rowX, col + row2);
+                            let cur = String(old || '').replace(/<[^>]*>/g, '').trim();
+                            if (cur && Math.abs(parseFloat(cur) - n2) < 0.005) return;
+                            let cell;
+                            if (old && old.indexOf('<f>') !== -1) cell = setCellCachedValue(old, n2);
+                            else cell = buildNumberCell(col + row2, getCellStyle(old), n2);
+                            rowX = old ? rowX.replace(old, cell) : rowX.replace('</row>', cell + '</row>');
+                            wrote++;
+                        };
+                        /* التلات قوائم */
+                        putStr(cPub, it2.publisher);
+                        putStr(cSub, it2.subject);
+                        putStr(cGrd, it2.gradeCode || it2.grade);
+                        /* خصم الناشر */
+                        let d2 = Number(it2.publisherDiscount);
+                        if (isFinite(d2) && d2 > 0 && d2 < 100) putNum(cDsc, d2);
+                        /* سعر الغلاف زي ما هو في الكارت (من غير تقريب) */
+                        let cov2 = Number(it2.originalPrice);
+                        if (isFinite(cov2) && cov2 > 0) {
+                            putNum(cCov, cov2);
+                            /* بعد الخصم = الغلاف − 15% (نفس قاعدة الصفحة) */
+                            let aft2 = Math.round(cov2 * 0.85 * 100) / 100;
+                            let oldA = getCellXmlExact(rowX, cAft + row2);
+                            if (oldA && oldA.indexOf('<f>') !== -1) {
+                                rowX = rowX.replace(oldA, setCellCachedValue(oldA, aft2));
+                            } else if (oldA) {
+                                rowX = rowX.replace(oldA, buildNumberCell(cAft + row2, getCellStyle(oldA), aft2));
+                            }
+                        }
+                        /* سعر الشراء زي ما هو في الكارت */
+                        let pur2 = Number(it2.purchasePrice);
+                        if (isFinite(pur2) && pur2 > 0) putNum(cPur2, pur2);
+                        if (rowX !== rowMt[0]) { updatedSheetXml = updatedSheetXml.replace(rowMt[0], rowX); }
+                    }
+                    window.__bkCardWritten = wrote;
+                })();
+
                 /* ===== «فرق صورة الفاتورة» — عمود لكل صنف، صفر لما الحساب يطابق الفاتورة ===== */
                 (function () {
                     let dCol = bkCol('فرق صورة الفاتورة', '');
