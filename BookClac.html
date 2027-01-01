@@ -168,7 +168,9 @@
         .delivery-label{display:flex;align-items:center;gap:8px;font-weight:bold;color:#dc2626;background:#fff7ed;padding:6px 12px;border-radius:8px;border:1px solid #fca5a5;}
         .delivery-label input{width:18px;height:18px;cursor:pointer;}
         /* [2/1] سطر واحد: احجز الان · السلة · واتس المكتبة · دليفري — وحركة العربية */
-        #bkCtaRow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;justify-content:center;max-width:100%;}
+        /* الشريط تلات صفوف تحت بعض: الأزرار · تليفون · عنوان */
+        .sub-bar-center{display:flex !important;flex-direction:column !important;align-items:stretch !important;justify-content:center !important;gap:6px !important;flex:1 1 0 !important;min-width:0 !important;}
+        #bkCtaRow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;justify-content:center;width:100%;max-width:100%;}
         #bkCtaRow > *{flex:0 0 auto;}
         #bkCtaRow .bkcta-red{background:#b91c1c;padding:6px 10px;font-size:12px;white-space:nowrap;}
         /* الزرار الأزرق بيكبر ويملا المساحة اللي بيسيبها مستطيل الدليفري لما يصغّر */
