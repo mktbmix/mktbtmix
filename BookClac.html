@@ -1180,18 +1180,45 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                     counts[k] = counts[k] || {};
                     counts[k][d] = (counts[k][d] || 0) + 1;
                 });
+                /* الأساس: الجدول المعتمد من صاحب المكتبة. الشيت بيكمّل بس الدور اللي مش في الجدول
+                   (عشان أي نسبة قديمة في عمود H ما تسبقش الجدول المعتمد) */
                 var map = {};
+                try {
+                    var __canon = (typeof PUB_DISC !== 'undefined' && PUB_DISC) ? PUB_DISC : (window.bkPubDiscTable || {});
+                    Object.keys(__canon).forEach(function (k) { map[k] = Number(__canon[k]); });
+                } catch (eCan) {}
+                /* مطابقة بالاسم المطبَّع (ى/ي · ة/ه · «ال» التعريف · المسافات) عشان «ميرسي» = «ميرسى» */
+                var __nk = function (x) {
+                    var t = String(x == null ? '' : x).trim().replace(/\s+/g, ' ');
+                    t = t.replace(/[ىي]/g, 'ي').replace(/ة/g, 'ه').replace(/^ال/, '');
+                    return t;
+                };
+                var __canonNorm = {};
+                Object.keys(map).forEach(function (k) { __canonNorm[__nk(k)] = map[k]; });
                 Object.keys(counts).forEach(function (k) {
+                    var kk = String(k).trim();
+                    if (map[kk] != null) return;                       /* الجدول المعتمد بيكسب */
+                    if (__canonNorm[__nk(kk)] != null) { map[kk] = __canonNorm[__nk(kk)]; return; }
                     var best = null, bestN = 0;
                     Object.keys(counts[k]).forEach(function (d) {
                         if (counts[k][d] > bestN) { best = parseFloat(d); bestN = counts[k][d]; }
                     });
-                    if (best !== null) map[k] = best;
+                    if (best !== null) map[kk] = best;
                 });
                 window.BK_PUB_PCT = map;
 
                 /* أي صف ناقص نسبة الدار: ناخدها من جدول الدار */
                 globalExcelData.forEach(function (it) {
+                    /* الجدول المعتمد هو المرجع لكل دار معروفة — حتى لو عمود H فيه نسبة قديمة.
+                       أي حفظ بعد كده بيكتب النسبة المعتمدة في H. */
+                    var __kp = String(it.publisher || '').trim();
+                    var __canonRate = (__kp && map[__kp] != null) ? map[__kp] : (__canonNorm[__nk(__kp)] != null ? __canonNorm[__nk(__kp)] : null);
+                    if (__canonRate != null && Number(it.publisherDiscount) !== Number(__canonRate)) {
+                        it.publisherDiscountOld = it.publisherDiscount;
+                        it.publisherDiscount = __canonRate;
+                        it.pubDiscAuto = true;
+                        window.BK_PUB_CHANGED = (window.BK_PUB_CHANGED || 0) + 1;
+                    }
                     if (it.publisherDiscount === null || it.publisherDiscount === undefined) {
                         var k2 = String(it.publisher || '').trim();
                         if (map[k2] != null) { it.publisherDiscount = map[k2]; it.pubDiscAuto = true; }
@@ -1518,7 +1545,7 @@ function bkHBarBind() {
         function computedCoverFromPurchase(item, purchase) {
             let disc = publisherDiscountPct(item);
             if (disc === null) return null;
-            let cover = Math.round(purchase / (1 - disc / 100));
+            let cover = Math.round((purchase / (1 - disc / 100)) * 100) / 100;
             return (isFinite(cover) && cover > 0) ? cover : null;
         }
 
@@ -3611,7 +3638,7 @@ function bkHBarBind() {
                             let __invP = Number(coverItem.invoicePub);
                             let __baseP = (__inInvoice && isFinite(__invP) && __invP > 0) ? (Math.round(__invP * 10) / 10) : (hasPurchase ? typedPurchaseNum : NaN);
                             if (isFinite(__baseP) && __baseP > 0) {
-                                typedCoverNum = Math.round(__baseP / (1 - __disc / 100));
+                                typedCoverNum = Math.round((__baseP / (1 - __disc / 100)) * 100) / 100;
                                 typedPurchaseNum = __baseP;
                                 hasCover = true; hasPurchase = true;
                             }
@@ -3688,8 +3715,8 @@ function bkHBarBind() {
                         }
                     } catch (eCvGuard) {}
 
-                    /* الغلاف بيتكتب عدد صحيح — الكسور بتتشال وقت الحفظ */
-                    if (finalCover !== null && isFinite(finalCover) && finalCover > 0) finalCover = Math.round(finalCover);
+                    /* الغلاف بيتحفظ بالكسور (خانتين) — 179.02 مش 179 */
+                    if (finalCover !== null && isFinite(finalCover) && finalCover > 0) finalCover = Math.round(finalCover * 100) / 100;
                     if (finalCover === null || !isFinite(finalCover) || finalCover <= 0) { invalidPrices++; continue; }
 
                     let existingCoverStr = String(coverItem.sheetCoverRaw == null ? '' : coverItem.sheetCoverRaw).trim();
@@ -11575,7 +11602,7 @@ window.bkResetView = bkResetView;
     var p = Number(price), d = Number(disc);
     if (!isFinite(p) || p <= 0) return '';        /* سعر فاضي/صفر ← الغلاف فاضي */
     if (!isFinite(d) || d <= 0 || d >= 100) return '';
-    return Math.round(p / (1 - d / 100));
+    return Math.round((p / (1 - d / 100)) * 100) / 100;   /* كسور بخانتين — الغلاف 179.02 مش 179 */
   }
   /* لقب العمود (B) من الصف الدراسي (G) */
   var LABEL_BY_GRADE = {
