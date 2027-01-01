@@ -3240,6 +3240,16 @@ function bkHBarBind() {
                     return rowContent.slice(tagMatch.index, end + 4);
                 }
 
+                /* هل المعادلة بتشاور على خانات في صف تاني؟ (مرجع صف قديم منسوخ) */
+                function bkFormulaHasForeignRow(formula, rowNumber) {
+                    let f = String(formula || '');
+                    let mm, re = /\$?([A-Z]{1,3})\$?(\d+)/g;
+                    while ((mm = re.exec(f))) {
+                        if (Number(mm[2]) !== Number(rowNumber)) return true;
+                    }
+                    return false;
+                }
+
                 // تحديث القيمة المحفوظة جوه خانة معادلة من غير ما نلمس المعادلة نفسها
                 function setCellCachedValue(cellXml, value) {
                     let cached = '<v>' + Number(value) + '</v>';
@@ -3324,8 +3334,11 @@ function bkHBarBind() {
                             cellsXml += buildNumberCell(cCover + insertAt, stOf(cCover), newIt.originalPrice);
                         }
                         var coverVal = (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) ? Number(newIt.originalPrice) : 0;
-                        var afterVal = Math.round((coverVal - coverVal * 15 / 100) * 100) / 100;
-                        if (cCover) {
+                        var isFoundNew = !!newIt.isFoundation;
+                        var afterVal = isFoundNew ? coverVal : Math.round((coverVal - coverVal * 15 / 100) * 100) / 100;
+                        if (cCover && isFoundNew) {
+                            cellsXml += buildFormulaCellV(cAfter + insertAt, stOf(cAfter), cCover + insertAt, afterVal);
+                        } else if (cCover) {
                             cellsXml += buildFormulaCellV(cAfter + insertAt, stOf(cAfter), cCover + insertAt + '-' + cCover + insertAt + '*15/100', afterVal);
                         } else if (afterVal > 0) {
                             cellsXml += buildNumberCell(cAfter + insertAt, stOf(cAfter), afterVal);
@@ -3810,9 +3823,17 @@ function bkHBarBind() {
                     if (oldDCell) {
                         if (oldDCell.indexOf('<f>') !== -1) {
                             let dFormula = (oldDCell.match(/<f>([\s\S]*?)<\/f>/) || [])[1] || '';
-                            let evaluated = evalSimpleFormula(dFormula, 'C' + rowNumber, finalCover);
-                            if (evaluated !== null) afterDiscountValue = evaluated;
-                            coverRowXml = coverRowXml.replace(oldDCell, setCellCachedValue(oldDCell, afterDiscountValue));
+                            if (bkFormulaHasForeignRow(dFormula, rowNumber)) {
+                                /* المعادلة منسوخة من صف تاني — تتبني من جديد على صفها */
+                                let newD = coverItem.isFoundation
+                                    ? buildFormulaCellV(afCol + rowNumber, getCellStyle(oldDCell), cvCol + rowNumber, afterDiscountValue)
+                                    : buildFormulaCellV(afCol + rowNumber, getCellStyle(oldDCell), cvCol + rowNumber + '-' + cvCol + rowNumber + '*15/100', afterDiscountValue);
+                                coverRowXml = coverRowXml.replace(oldDCell, newD);
+                            } else {
+                                let evaluated = evalSimpleFormula(dFormula, cvCol + rowNumber, finalCover);
+                                if (evaluated !== null) afterDiscountValue = evaluated;
+                                coverRowXml = coverRowXml.replace(oldDCell, setCellCachedValue(oldDCell, afterDiscountValue));
+                            }
                         } else {
                             coverRowXml = coverRowXml.replace(oldDCell, buildNumberCell(afCol + rowNumber, getCellStyle(oldDCell), afterDiscountValue));
                         }
@@ -3825,7 +3846,17 @@ function bkHBarBind() {
                         let oldICell = getCellXmlExact(coverRowXml, puCol + rowNumber);
                         if (oldICell) {
                             if (oldICell.indexOf('<f>') !== -1) {
-                                coverRowXml = coverRowXml.replace(oldICell, setCellCachedValue(oldICell, finalPurchase));
+                                let iFormula = (oldICell.match(/<f>([\s\S]*?)<\/f>/) || [])[1] || '';
+                                if (bkFormulaHasForeignRow(iFormula, rowNumber) || /الجدول1/.test(iFormula)) {
+                                    /* معادلة الجدول أو مرجع صف قديم — معادلة على صفها */
+                                    let dNow = Number(coverItem.publisherDiscount);
+                                    let newI = (isFinite(dNow) && dNow > 0 && dNow < 100)
+                                        ? buildFormulaCellV(puCol + rowNumber, getCellStyle(oldICell), cvCol + rowNumber + '-' + cvCol + rowNumber + '*' + dNow + '/100', finalPurchase)
+                                        : buildNumberCell(puCol + rowNumber, getCellStyle(oldICell), finalPurchase);
+                                    coverRowXml = coverRowXml.replace(oldICell, newI);
+                                } else {
+                                    coverRowXml = coverRowXml.replace(oldICell, setCellCachedValue(oldICell, finalPurchase));
+                                }
                             } else {
                                 coverRowXml = coverRowXml.replace(oldICell, buildNumberCell(puCol + rowNumber, getCellStyle(oldICell), finalPurchase));
                             }
