@@ -11955,6 +11955,40 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
 
 
 
+
+  /* ===== قراءة رسالة الواتس اللي جاية من العميل وتحويلها لفاتورة مبيعات ===== */
+  function bkArDigits(t) {
+    return String(t == null ? '' : t)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+  function bkParseReserveMessage(text) {
+    var raw = bkArDigits(text || '').replace(/\r/g, '');
+    var start = raw.search(/حجز\s+من\s+مكتبة\s+مكس/);
+    var body = raw;
+    if (start >= 0) {
+      body = raw.slice(start);
+      var end = body.search(/نهاية\s+الحجز/);
+      if (end >= 0) body = body.slice(0, end);
+    }
+    var lines = body.split('\n').map(function (x) { return x.trim(); });
+    var out = { phone: '', name: '', items: [], total: null, lines: lines };
+    lines.forEach(function (ln) {
+      if (!ln) return;
+      var mp = ln.match(/التليفون\s*:?\s*(01\d{9})/);
+      if (mp) { out.phone = mp[1]; return; }
+      var mn = ln.match(/الاسم\s*:?\s*(.+)$/);
+      if (mn && !out.name) { out.name = mn[1].trim(); return; }
+      var mt = ln.match(/الإجمالي\s*:?\s*([\d.]+)/);
+      if (mt) { out.total = Number(mt[1]) || 0; return; }
+      var mi = ln.match(/^\[(\d+)\]\s*(.+?)\s*[×xX*]\s*(\d+)\s*$/);
+      if (mi) { out.items.push({ code: mi[1], name: mi[2].trim(), qty: Number(mi[3]) || 0 }); return; }
+      var mi2 = ln.match(/^(.+?)\s*[×xX*]\s*(\d+)\s*$/);
+      if (mi2 && mi2[1].indexOf(':') === -1) out.items.push({ code: '', name: mi2[1].trim(), qty: Number(mi2[2]) || 0 });
+    });
+    return out;
+  }
+
   /* ===== زرار «احجز» للعميل: يبني رسالة واتس بصيغة ثابتة للمكتبة ===== */
   var BK_SHOP_WA = '201093393975';
   function bkReserveCart() { try { return JSON.parse(localStorage.getItem('mktb_cart') || '[]') || []; } catch (e) { return []; } }
