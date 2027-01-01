@@ -136,8 +136,8 @@
         .top-header > .controls-group{order:2;flex:1 1 0;min-width:0;width:auto;display:flex;justify-content:stretch;align-items:stretch;}
         .top-header > .controls-group > .mini-invoice-preview{flex:1 1 0;min-width:0;width:100%;max-width:none;}
         /* [2/1] مربع ملخص الفاتورة في الهيدر ثابت الارتفاع — القايمة اللي جواه هي اللي بتتمرر */
-        body:not(.bkrv-on) .top-header > .controls-group > .mini-invoice-preview{height:82px !important;max-height:82px !important;overflow:hidden !important;padding:6px 10px !important;align-items:stretch !important;}
-        .top-header .mini-invoice-preview > #mini-invoice-items{flex:1 1 auto !important;min-width:0 !important;max-height:100% !important;overflow-y:auto !important;overflow-x:hidden !important;line-height:1.5 !important;padding-inline-end:4px !important;}
+        body:not(.bkrv-on) .top-header > .controls-group > .mini-invoice-preview{height:82px !important;max-height:82px !important;overflow:hidden !important;padding:6px 10px !important;align-items:center !important;flex-wrap:nowrap !important;gap:8px !important;}
+        .top-header .mini-invoice-preview > #mini-invoice-items{flex:1 1 0 !important;min-width:0 !important;max-height:100% !important;overflow-y:auto !important;overflow-x:hidden !important;line-height:1.45 !important;padding-inline-end:4px !important;}
         body.vertical-header-mode .mini-invoice-items{max-height:100% !important;min-width:0 !important;}
         .top-header .mini-invoice-preview > div:last-child{flex:0 0 auto !important;align-self:center !important;max-width:48%;gap:3px !important;overflow:hidden;}
         /* الخط صغير شوية عشان الإجمالي والخصم والمطلوب وعدد الكتب يبانوا كلهم جوه الارتفاع الثابت */
