@@ -5848,6 +5848,12 @@
         var hd = (XLSX.utils.sheet_to_json(main, { header: 1, raw: true })[0]) || [];
         hd.forEach(function (x) { x = String(x || '').trim(); if (bkIsInvName(x) && names.indexOf(x) === -1) names.push(x); });
       }
+      /* [fix 1/1] الترقيم كان بيعد أعمدة الجدول وملخص الفواتير بس — التابات كانت بتتساب،
+         فكان كل حفظ يولّد اسم جديد «شراء1-<تاريخ الوقت>» ويعمل تاب مكرر. (شكوى المستخدم 31/12 #4) */
+      (wb.SheetNames || []).forEach(function (nm) {
+        var n3 = String(nm || '').trim();
+        if (n3 && bkIsInvName(n3) && names.indexOf(n3) === -1) names.push(n3);
+      });
       var maxNum = 0, last = '';
       names.forEach(function (nm) {
         var m = String(nm).match(/(?:فاتورة شراء|شراء)\s*-?\s*(\d+)/);
@@ -6220,7 +6226,12 @@
         pubName: r.pubName || '', subjName: r.subjName || '', gradeName: r.gradeName || '', disc: '', match: null, flag: 'ok' };
     });
     try {
-      if (j.date && !window.__bkNameEdited) {
+      /* [fix 1/1] لو الفاتورة كودها معروف، الاسم يبقى «شراء+الكود» — عشان الحفظ التاني
+         يكتب في نفس التاب بدل ما يعمل تاب جديد باسم افتراضي مكرر. */
+      var codeNm = String(j.code || NV.invCode || '').trim().replace(/^#\s*/, '');
+      var nmC = document.getElementById('bkUpName');
+      if (codeNm && nmC && !window.__bkNameEdited) nmC.value = 'شراء' + codeNm;
+      if (!codeNm && j.date && !window.__bkNameEdited) {
         var dpart = String(j.date).match(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})\s*[\/\-]?\s*(\d{2,4})?/);
         var tpart = String(j.time || '').match(/(\d{1,2}):(\d{2})/);
         if (dpart) {
