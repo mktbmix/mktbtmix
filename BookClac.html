@@ -755,6 +755,29 @@ body .category-body{touch-action:auto !important;}
 
     </div>
 
+    <!-- [2/1] زرار «لصق رسالة حجز» ظاهر على طول في وضع الأدمن (مش جوه تاب مقفول) -->
+    <button type="button" id="bkPasteFab" onclick="bkPasteOpenClick()" style="display:none;position:fixed;inset-inline-start:12px;bottom:92px;z-index:9000;border:0;border-radius:999px;background:#0f766e;color:#fff;font-family:Cairo,sans-serif;font-weight:900;font-size:13px;padding:11px 16px;box-shadow:0 8px 24px rgba(15,118,110,.45);cursor:pointer;align-items:center;gap:7px;">📋 لصق رسالة حجز</button>
+    <script>
+      /* يظهر ويختفي مع زرار اللصق اللي جوه أدوات التعديل — من غير ما يعتمد على إن التاب مفتوح */
+      (function () {
+        function sync() {
+          var src = document.getElementById('bkPasteBtn');
+          var fab = document.getElementById('bkPasteFab');
+          if (!src || !fab) return;
+          var on = src.style.display && src.style.display !== 'none';
+          fab.style.display = on ? 'inline-flex' : 'none';
+        }
+        function boot() {
+          var src = document.getElementById('bkPasteBtn');
+          if (!src) return;
+          try { new MutationObserver(sync).observe(src, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) {}
+          sync();
+          setInterval(sync, 1200);
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+        else setTimeout(boot, 300);
+      })();
+    </script>
     <div id="bkTopBar"><div id="editToolsPanel"><div id="bkTopBarHead"><span class="t"><b>🧰</b> أدوات التعديل</span><button type="button" id="bkTopBarTgl" title="اطوي أو افتح">▾</button></div><div id="bkTopBarIn"></div></div></div>
 
     <div class="sub-bar">
