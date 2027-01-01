@@ -5210,6 +5210,31 @@
     });
   }
   function bkNumOf(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return isFinite(n) ? n : 0; }
+  function bkRound2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  /* [fix 1/1] أرقام الفاتورة: خانات التاب لو فيها أرقام، واللي ناقص/أصفار يتكمّل من السطور.
+     الصافي = الإجمالي − الخصم، والمتبقي = الصافي + الرصيد السابق − المدفوع.
+     (المستخدم، 1/1/2027: «نعتمد الأرقام الصحيحة بتاعتنا».) */
+  function bkNormalizeInvTotals(inv) {
+    if (!inv) return inv;
+    var t = inv.totals || (inv.totals = {});
+    var sum = 0;
+    (inv.items || []).forEach(function (x) { sum += bkRound2((Number(x.qty) || 0) * (Number(x.price) || 0)); });
+    sum = bkRound2(sum);
+    inv.sumLines = sum;
+    var total = bkNumOf(t['الإجمالي']);
+    if (!total && sum) { total = sum; t['الإجمالي'] = total; }
+    var disc = bkNumOf(t['خصم 2%'] != null ? t['خصم 2%'] : t['الخصم']);
+    if (!disc && total) { disc = bkRound2(total * 0.02); t['خصم 2%'] = disc; }
+    var netCalc = bkRound2(total - disc);
+    var net = bkNumOf(t['الصافي']);
+    var netFixed = false;
+    if (total && (!net || Math.abs(net - netCalc) > 0.5)) { net = netCalc; t['الصافي'] = net; netFixed = true; }
+    var paid = bkNumOf(t['المدفوع']), prev = bkNumOf(t['رصيد سابق']);
+    var restCalc = bkRound2(net + prev - paid);
+    var rest = bkNumOf(t['المتبقي']);
+    if (total && (!rest || netFixed || Math.abs(rest - restCalc) > 0.5)) t['المتبقي'] = restCalc;
+    return inv;
+  }
   /* كل تاب فاتورة شراء في الملف → رقمه وتاريخه وعميله وسطوره وأرقامه */
   function bkParseSavedInvoices(wb) {
     var out = [];
@@ -5236,7 +5261,7 @@
         if (!r[2]) continue;
         inv.items.push({ code: r[1] || '', name: r[2], qty: bkNumOf(r[3]), price: bkNumOf(r[4]) });
       }
-      if (inv.items.length) out.push(inv);
+      if (inv.items.length) { try { bkNormalizeInvTotals(inv); } catch (eNT) {} out.push(inv); }
     });
     out.sort(function (a, b) {
       var na = parseInt(String(a.no).replace(/\D/g, ''), 10) || 0, nb = parseInt(String(b.no).replace(/\D/g, ''), 10) || 0;
@@ -5774,6 +5799,7 @@
       return { ok: true, done: done, failed: failed, skipped: skipped };
     });
   }
+  try { window.bkNormalizeInvTotals = bkNormalizeInvTotals; } catch (eLL) {}
   try { window.__bkWeeklyBackup = bkWeeklyBackup; } catch (eWB) {}
   try { window.__bkBackupPut = bkBackupPut; window.__bkEnsureBackupRepo = bkEnsureBackupRepo; } catch (eBK) {}
   /* نسخة بترجّع الملف base64 زي ما هو (لازم للـPDF — النص العادي بيبوّظ الملفات الثنائية) */
