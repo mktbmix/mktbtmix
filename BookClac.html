@@ -3795,9 +3795,13 @@ function bkHBarBind() {
                     for (let k2 = 0; k2 < globalExcelData.length; k2++) {
                         let it2 = globalExcelData[k2];
                         if (!it2) continue;
-                        let inInv2 = Number(it2.qty) > 0;
-                        let touched2 = !!it2.lastPriceEdit || !!it2._approvedPrice || !!it2._editedGrade;
-                        if (!inInv2 && !touched2) continue;
+                        /* بنكتب لكل صنف عنده قيمة — مش بس اللي في الفاتورة.
+                           القيمة بتتكتب زي ما هي من الذاكرة، ومفيش اختراع: الخانة الفاضية بتتساب فاضية.
+                           كده أي حفظ بيصلّح الصفوف الناقصة اللي اتكتبت قبل كده. */
+                        let __hasAny = String(it2.publisher || '').trim() || String(it2.subject || '').trim() ||
+                                       String(it2.gradeCode || it2.grade || '').trim() || Number(it2.originalPrice) > 0 ||
+                                       Number(it2.purchasePrice) > 0 || Number(it2.publisherDiscount) > 0;
+                        if (!__hasAny) continue;
                         let key2 = (typeof bkItemKey === 'function') ? bkItemKey(it2) : '';
                         let row2 = (it2._newItem && key2 && keyRowMap[key2]) ? keyRowMap[key2] : (dataRowStart + k2);
                         let rowRx = new RegExp('<row\\b[^>]*\\br="' + row2 + '"[^>]*>[\\s\\S]*?</row>', 'i');
