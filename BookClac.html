@@ -1352,7 +1352,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
         /* خانة التليفون: أرقام بس — أي حرف أو رمز بيتشال */
         function bkDigitsOnly(el) {
             try {
-                var v = String(el.value || '').replace(/[^0-9]/g, '');
+                var v = String(el.value || '').replace(/[^0-9]/g, '').slice(0, 11);   /* 11 رقم بالكتير — مفيش كتابة زيادة */
                 if (el.value !== v) { var p = el.selectionStart; el.value = v; try { el.setSelectionRange(Math.min(p, v.length), Math.min(p, v.length)); } catch (e) {} }
             } catch (e) {}
         }
