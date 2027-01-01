@@ -3323,13 +3323,11 @@ function bkHBarBind() {
                         cellsXml += buildInlineStringCell(cGrade2 + insertAt, stOf(cGrade2), newIt.grade2 || '');
                         cellsXml += buildInlineStringCell(cName + insertAt, stOf(cName), newIt.rawName || '');
                         var coverVal = (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) ? Number(newIt.originalPrice) : 0;
+                        /* صف جديد: عمود «سعر الغلاف» (J) مقدّس ومبنكتبش فيه، فبنكتب «بعد الخصم» قيمة محسوبة
+                           (مش معادلة بتشاور على J فاضية) */
                         var isFoundNew = !!newIt.isFoundation;
                         var afterVal = isFoundNew ? coverVal : Math.round((coverVal - coverVal * 15 / 100) * 100) / 100;
-                        if (cCover && isFoundNew) {
-                            cellsXml += buildFormulaCellV(cAfter + insertAt, stOf(cAfter), cCover + insertAt, afterVal);
-                        } else if (cCover) {
-                            cellsXml += buildFormulaCellV(cAfter + insertAt, stOf(cAfter), cCover + insertAt + '-' + cCover + insertAt + '*15/100', afterVal);
-                        } else if (afterVal > 0) {
+                        if (afterVal > 0) {
                             cellsXml += buildNumberCell(cAfter + insertAt, stOf(cAfter), afterVal);
                         }
                         cellsXml += buildInlineStringCell(cPpub + insertAt, stOf(cPpub), newIt.publisher || '');
@@ -3340,12 +3338,8 @@ function bkHBarBind() {
                             var purVal = Math.round((coverVal - coverVal * Number(newIt.publisherDiscount) / 100) * 100) / 100;
                             /* معادلة «الجدول1» بتشتغل بس لو الملف فيه الجدول ده فعلاً — من غيره رقم عادي
                                (المعادلة بتطلع Err:507 لو الصف مش جوه جدول) */
-                            if (cCover && !window.__bkNoTable1) {
-                                cellsXml += buildFormulaCellV(cPur + insertAt, stOf(cPur),
-                                    'الجدول1[[#This Row],[سعر الغلاف]]-الجدول1[[#This Row],[سعر الغلاف]]*الجدول1[[#This Row],[خصم الناشر]]%', purVal);
-                            } else {
-                                cellsXml += buildNumberCell(cPur + insertAt, stOf(cPur), purVal);
-                            }
+                            /* سعر الشراء قيمة محسوبة (الغلاف المقدّس مش بنكتبه، فمعادلة الجدول هتطلع صفر) */
+                            cellsXml += buildNumberCell(cPur + insertAt, stOf(cPur), purVal);
                         } else {
                             /* مفيش خصم ناشر للدار: سعر الشراء اللي جاي من الفاتورة يتكتب زي ما هو في العمود I */
                             let purOnly = Number(newIt.purchasePrice);
