@@ -550,6 +550,10 @@
         #deliveryDetailsContainer input{padding:7px 10px;border:1px solid #f59e0b;border-radius:8px;outline:none;font-size:12.5px;width:100%;box-sizing:border-box;background:#fff;font-family:inherit;font-weight:800;color:#0f172a;}
         #deliveryDetailsContainer input::placeholder{color:#b45309;font-weight:800;}
         /* العنوان: مايك كتابة بالصوت جوه الخانة · التليفون: أرقام بس */
+        #deliveryDetailsContainer .bkSumRow{display:flex;align-items:center;gap:8px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:900;color:#065f46;}
+        #deliveryDetailsContainer .bkSumRow span{flex:0 0 auto;color:#0f766e;}
+        #deliveryDetailsContainer .bkSumRow b{flex:1 1 auto;min-width:0;text-align:end;direction:rtl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#065f46;font-size:13px;}
+        #deliveryDetailsContainer .bkSumDet b{font-size:11.5px;font-weight:800;color:#334155;}
         .bkAddrWrap{position:relative;display:flex;align-items:center;width:100%;}
         #deliveryDetailsContainer .bkAddrWrap input{padding-inline-end:44px;}
         .bkAddrMic{position:absolute;inset-inline-end:5px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1.5px solid #16a34a;background:#16a34a;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(22,163,74,.25);}
@@ -797,6 +801,8 @@ body .category-body{touch-action:auto !important;}
             <div id="deliveryDetailsContainer">
                 <input type="tel" id="deliveryPhoneInput" name="cl-phone-x" placeholder="تليفون (مصري — محمول أو أرضي)" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="11" oninput="bkDigitsOnly(this);bkPhoneHint();calculateTotals();bkSyncDeliveryPhone()" onblur="bkPhoneHint(true)">
                 <div id="bkPhoneHint" style="display:none;font-size:11px;font-weight:900;line-height:1.5;margin-top:-2px"></div>
+                <div class="bkSumRow"><span>إجمالي الفاتورة</span><b id="bkDvTotal">—</b></div>
+                <div class="bkSumRow bkSumDet"><span>تفاصيل الفاتورة</span><b id="bkDvDetails">—</b></div>
                 <div class="bkAddrWrap">
                     <input type="text" id="clientAddressInput" name="cl-addr-x" placeholder="العنوان" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="calculateTotals()">
                     <button type="button" id="bkAddrMic" class="bkAddrMic" aria-label="اكتب العنوان بالصوت" title="اكتب العنوان بالصوت"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button>
@@ -2035,11 +2041,25 @@ function bkHBarBind() {
                 textarea.value = "خصم 15%";
                 autoResizeTextarea(textarea);
                 document.getElementById('mini-total-count').innerText = "0 صنف";
+                try {
+                    var dvT0 = document.getElementById('bkDvTotal'), dvD0 = document.getElementById('bkDvDetails');
+                    if (dvT0) dvT0.textContent = '0.00 ج (0 كتاب)';
+                    if (dvD0) { dvD0.textContent = '—'; dvD0.title = ''; }
+                } catch (eDv0) {}
                 return;
             }
 
             discountBadgeEl.style.cssText = "font-size: 13px; font-weight: 700; color: #047857;";
             document.getElementById('mini-total-count').innerText = `${totalCount} كتاب`;
+            try {
+                var dvT = document.getElementById('bkDvTotal'), dvD = document.getElementById('bkDvDetails');
+                if (dvT) dvT.textContent = totalFinal.toFixed(2) + ' ج (' + totalCount + ' كتاب)';
+                if (dvD) {
+                    var parts = selectedItems.map(function (b) { return (b.name || '') + ' ×' + b.qty; });
+                    dvD.textContent = parts.length ? parts.join(' · ') : '—';
+                    dvD.title = dvD.textContent;
+                }
+            } catch (eDv) {}
             discountBadgeEl.innerHTML = `الإجمالي: ${totalOriginal.toFixed(2)} ج<br>خصم: ${totalDiscountAmount.toFixed(2)} ج<br>المطلوب: ${totalFinal.toFixed(2)} ج`;
             
             miniItemsContainer.innerHTML = miniItemsHtml;
