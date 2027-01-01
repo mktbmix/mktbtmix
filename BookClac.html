@@ -13105,11 +13105,16 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
           esc(s.file) + '<span class="m">' + s.rows.length + ' سطر' + (when ? ' · ' + esc(when) : '') + '</span></button>';
       }).join('');
     document.body.appendChild(m);
+    /* القايمة بقت أطول (زرار «تحديث القائمة» و«إغلاق») — نسقّف ارتفاعها على الشاشة ونتأكد إنها مش بتطلع برّاها */
+    m.style.boxSizing = 'border-box';
+    m.style.maxHeight = Math.max(180, window.innerHeight - 20) + 'px';
+    m.style.overflowY = 'auto';
     var r = btn ? btn.getBoundingClientRect() : { left: 40, bottom: 80 };
     var w = m.offsetWidth, h = m.offsetHeight;
     var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
     var top = r.bottom + 6;
     if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
     m.style.left = left + 'px';
     m.style.top = top + 'px';
 
