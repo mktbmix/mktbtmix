@@ -779,7 +779,7 @@ body .category-body{touch-action:auto !important;}
                 </label>
             </div>
             <div id="deliveryDetailsContainer">
-                <input type="tel" id="deliveryPhoneInput" name="cl-phone-x" placeholder="تليفون (مصري — محمول أو أرضي)" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="11" oninput="bkDigitsOnly(this);bkPhoneHint();calculateTotals();bkSyncDeliveryPhone()" onblur="bkPhoneHint(true)">
+                <input type="tel" id="deliveryPhoneInput" name="cl-phone-x" placeholder="تليفون (مصري — محمول أو أرضي)" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="20" oninput="bkDigitsOnly(this);bkPhoneHint();calculateTotals();bkSyncDeliveryPhone()" onblur="bkNormPhoneEl(this);bkPhoneHint(true);calculateTotals();bkSyncDeliveryPhone()">
                 <div id="bkPhoneHint" style="display:none;font-size:11px;font-weight:900;line-height:1.5;margin-top:-2px"></div>
                 <div class="bkAddrWrap">
                     <input type="text" id="clientAddressInput" name="cl-addr-x" placeholder="العنوان" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="calculateTotals()">
@@ -932,7 +932,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
     <div class="whatsapp-preview-box">
         <h3>معاينة نص الرسالة والفاتورة (تمدد تلقائياً حسب المحتوى):</h3>
         <div class="whatsapp-input-row">
-            <input type="tel" id="whatsappPhone" name="cl-phone-x" value="" placeholder="...رقم الهاتف (مثال: 010xxxxxxxx)" inputmode="tel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <input type="tel" id="whatsappPhone" name="cl-phone-x" value="" placeholder="...رقم الهاتف (مثال: 010xxxxxxxx)" inputmode="tel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="20" onblur="bkNormPhoneEl(this);calculateTotals()">
             <button class="btn-action btn-whatsapp" style="padding: 8px 15px; font-size: 14px;" onclick="sendCustomWhatsApp()">📤 إرسال للرقم</button>
         </div>
         <textarea id="whatsappTextarea" class="whatsapp-textarea" readonly oninput="autoResizeTextarea(this)">خصم 15%</textarea>
@@ -1360,17 +1360,85 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             renderStore(val);
         }
 
-        /* خانة التليفون: أرقام بس — أي حرف أو رمز بيتشال */
+        /* خانة التليفون: بنشيل الحروف وعلامات الاتجاه المخفية بس — بنسيب + والمسافات والشرطات
+           عشان الرقم يلزق زي ما هو مكتوب (+20 10 40769712)، والتطبيع بيحصل لما يطلع من الخانة */
         function bkDigitsOnly(el) {
             try {
-                var v = String(el.value || '').replace(/[^0-9]/g, '').slice(0, 11);   /* 11 رقم بالكتير — مفيش كتابة زيادة */
+                var v = String(el.value || '').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\u00A0]/g, '');
+                v = v.replace(/[^0-9+\-() ]/g, '');
+                var digits = v.replace(/[^0-9]/g, '');
+                if (digits.length > 14) {                       /* 14 رقم بالكتير مع كود الدولة */
+                    var keep = '', n = 0;
+                    for (var i = 0; i < v.length; i++) { if (/[0-9]/.test(v[i])) { n++; if (n > 14) break; } keep += v[i]; }
+                    v = keep;
+                }
                 if (el.value !== v) { var p = el.selectionStart; el.value = v; try { el.setSelectionRange(Math.min(p, v.length), Math.min(p, v.length)); } catch (e) {} }
             } catch (e) {}
         }
 
+        /* ===== تطبيع رقم التليفون: يقبل +20 / 0020 / 20 والمسافات والشرطات وعلامات الاتجاه
+           ويحوّله لصيغة مصرية محلية: 01040769712 ===== */
+        function bkNormPhone(raw) {
+            var s = String(raw == null ? '' : raw);
+            /* أرقام عربية-هندية وفارسية → إنجليزية */
+            s = s.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+                 .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+            /* علامات الاتجاه والمحارف المخفية (واتساب ويب بيحطها حوالين الرقم) */
+            s = s.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\u00A0\uFEFF]/g, '');
+            /* المسافات والشرطات والأقواس والنقط */
+            s = s.replace(/[\s\-()\.\u2013\u2014]/g, '');
+            s = s.replace(/[^0-9+]/g, '');
+            if (!s) return '';
+            /* كود الدولة في الأول → 0 */
+            if (/^\+?0020/.test(s)) s = s.replace(/^\+?0020/, '0');
+            else if (/^\+?20/.test(s)) s = s.replace(/^\+?20/, '0');
+            else if (/^\+/.test(s)) s = s.replace(/^\+/, '');
+            else if (/^0020/.test(s)) s = s.replace(/^0020/, '0');
+            /* لو بقى فيه صفر زيادة (0020 010… أو +20 0 10…) */
+            if (/^00/.test(s)) s = s.replace(/^0+/, '0');
+            if (/^0{2,}/.test(s)) s = s.replace(/^0+/, '0');
+            return s;
+        }
+        /* يطبّق التطبيع على خانة واحدة */
+        function bkNormPhoneEl(el) {
+            if (!el) return '';
+            var raw = String(el.value || '');
+            if (!raw.trim()) return '';
+            if (el.id === 'bkSellWho' && !/^[\s\d+()\-\u200e\u200f]*$/.test(raw)) return raw;   /* اسم طالب مش رقم */
+            var n = bkNormPhone(raw);
+            if (n && n !== raw) {
+                el.value = n;
+                try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+            }
+            return el.value;
+        }
+        /* كل خانات التليفون في الموقع: تطبيع لما يطلع من الخانة أو يلزق رقم */
+        (function () {
+            function isPhoneEl(el) {
+                if (!el || el.tagName !== 'INPUT') return false;
+                if (el.type === 'tel') return true;
+                var idn = String(el.id || '') + ' ' + String(el.name || '');
+                return /phone|Phone|whats|bkSellWho|tel/i.test(idn);
+            }
+            document.addEventListener('focusout', function (ev) {
+                var el = ev.target;
+                if (!isPhoneEl(el)) return;
+                bkNormPhoneEl(el);
+                try { if (el.id === 'deliveryPhoneInput') bkPhoneHint(true); } catch (e) {}
+            }, true);
+            document.addEventListener('paste', function (ev) {
+                var el = ev.target;
+                if (!isPhoneEl(el)) return;
+                setTimeout(function () {
+                    bkNormPhoneEl(el);
+                    try { if (el.id === 'deliveryPhoneInput') { bkPhoneHint(true); calculateTotals(); bkSyncDeliveryPhone(); } } catch (e) {}
+                }, 0);
+            }, true);
+        })();
+
         /* رقم تليفون مصري بس: محمول 010/011/012/015 (11 رقم) أو أرضي بكود محافظة (9–10 أرقام) */
         function bkEgPhoneKind(v) {
-            var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+            var d = String(bkNormPhone(v) || '').replace(/[^0-9]/g, '');
             if (!d) return 'empty';
             if (/^01[0125][0-9]{8}$/.test(d)) return 'mobile';
             if (/^0[2-9][0-9]{7,8}$/.test(d)) return 'land';
@@ -1845,15 +1913,12 @@ function bkHBarBind() {
         }
 
         function normalizePhone(phone) {
-            let cleaned = phone.replace(/[^\d+]/g, '');
-            if (cleaned.startsWith('01')) {
-                cleaned = '+2' + cleaned;
-            } else if (cleaned.startsWith('1') && cleaned.length === 10) {
-                cleaned = '+20' + cleaned;
-            } else if (!cleaned.startsWith('+') && cleaned.length > 0) {
-                cleaned = '+2' + cleaned;
-            }
-            return cleaned;
+            /* نفس التطبيع: +20 / 0020 / مسافات → أرقام محلية، وبعدين +20 للواتس */
+            let d = String(bkNormPhone(phone) || '').replace(/[^0-9]/g, '');
+            if (!d) return '';
+            if (d.startsWith('0')) d = d.slice(1);
+            if (!d.startsWith('20')) d = '20' + d;
+            return '+' + d;
         }
 
         function getSelectedBooks() {
@@ -12485,8 +12550,9 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     var phoneEl = document.getElementById('bkReservePhone');
     var nameEl = document.getElementById('bkReserveName');
     var phone = String((phoneEl && phoneEl.value) || '').trim();
-    var digits = phone.replace(/[^\d]/g, '');
-    if (!/^01\d{9}$/.test(digits)) { try { alert('رقم التليفون لازم 11 رقم ويبدأ بـ01 (من غير +20 أو 002)'); } catch (e) {} return; }
+    var digits = bkNormPhone(phone);
+    if (phoneEl && digits !== phone) phoneEl.value = digits;
+    if (!/^(01[0125]\d{8}|0[2-9]\d{7,8})$/.test(digits)) { try { alert('رقم التليفون لازم يكون مصري: محمول 11 رقم يبدأ 010/011/012/015 أو أرضي بكود المحافظة (مثال 03…)'); } catch (e) {} return; }
     var name = String((nameEl && nameEl.value) || '').trim();
     var lines = bkReserveData();
     if (!lines.length) { try { alert('السلة فاضية'); } catch (e) {} return; }
@@ -12610,9 +12676,10 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     var inp = document.getElementById('bkSellWho');
     var who = String((inp && inp.value) || '').trim();
     if (!who) { bkSellNote('اكتب رقم التليفون أو اسم الطالب الأول', 'warn'); return ''; }
-    if (/^[\d\s+\-]+$/.test(who)) {
-      var digits = who.replace(/[^\d]/g, '');
-      if (!/^01\d{9}$/.test(digits)) { bkSellNote('رقم التليفون لازم يكون 11 رقم ويبدأ بـ01 (من غير +20 أو 002)', 'warn'); return ''; }
+    if (/^[\d\s+\-()\u200e\u200f]+$/.test(who)) {
+      var digits = bkNormPhone(who);
+      if (inp && digits !== who) inp.value = digits;
+      if (!/^(01[0125]\d{8}|0[2-9]\d{7,8})$/.test(digits)) { bkSellNote('رقم التليفون لازم يكون مصري: محمول 11 رقم يبدأ 010/011/012/015 أو أرضي بكود المحافظة', 'warn'); return ''; }
       return digits;
     }
     return who;
