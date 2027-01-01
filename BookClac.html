@@ -10577,6 +10577,22 @@ window.bkResetView = bkResetView;
       headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
+    /* 409 = الملف اتغيّر على المستودع بعد ما قريت الـsha — بنجيب الـsha الحالي ونعيد المحاولة مرة */
+    if (put.status === 409) {
+      var meta2 = null;
+      try {
+        var mr2 = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+        if (mr2.ok) meta2 = await mr2.json();
+      } catch (eM2) {}
+      if (meta2 && meta2.sha) {
+        body.sha = meta2.sha;
+        put = await fetch(api, {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      }
+    }
     if (put.status === 401) return { ok: false, message: 'مفتاح الحفظ مش مقبول' };
     if (put.status === 403) return { ok: false, message: 'المفتاح مش مسموح له يكتب في BookClac.xlsx' };
     if (!put.ok) return { ok: false, message: 'الحفظ على جيت هب فشل (' + put.status + ')' };

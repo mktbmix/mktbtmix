@@ -1285,7 +1285,7 @@
         var covNow = parseFloat(String(r.cov == null ? '' : r.cov).replace(/[^\d.]/g, ''));
         var pubNow = parseFloat(String(r.pub == null ? '' : r.pub).replace(/[^\d.]/g, ''));
         if ((!isFinite(covNow) || covNow <= 0) && isFinite(pubNow) && pubNow > 0) {
-          var dCov = bkPubDiscOf(r.pubName);
+          var dCov = bkPubDiscOf(r.pubName || (it && it.publisher) || (it && it.pub) || '');
           if (dCov != null && dCov > 0 && dCov < 100) {
             r.cov = fmt2(Math.round((pubNow / (1 - dCov / 100)) * 100) / 100);
             r.covSuggested = true;
