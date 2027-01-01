@@ -3330,9 +3330,6 @@ function bkHBarBind() {
                         }
                         cellsXml += buildInlineStringCell(cGrade2 + insertAt, stOf(cGrade2), newIt.grade2 || '');
                         cellsXml += buildInlineStringCell(cName + insertAt, stOf(cName), newIt.rawName || '');
-                        if (cCover && isFinite(newIt.originalPrice) && newIt.originalPrice > 0) {
-                            cellsXml += buildNumberCell(cCover + insertAt, stOf(cCover), newIt.originalPrice);
-                        }
                         var coverVal = (isFinite(newIt.originalPrice) && newIt.originalPrice > 0) ? Number(newIt.originalPrice) : 0;
                         var isFoundNew = !!newIt.isFoundation;
                         var afterVal = isFoundNew ? coverVal : Math.round((coverVal - coverVal * 15 / 100) * 100) / 100;
@@ -3811,11 +3808,7 @@ function bkHBarBind() {
                     } catch (eCardSrc) {}
                     /* عمود «سعر الغلاف» مش موجود في الأكسيل (اتشال) — الغلاف مش بيتخزن كعمود،
                        فبنكتب اللي بيتحسب منه: «بعد الخصم» و«سعر الشراء» */
-                    if (cvCol) {
-                        let oldCCell = getCellXmlExact(coverRowXml, cvCol + rowNumber);
-                        let newCCell = buildNumberCell(cvCol + rowNumber, getCellStyle(oldCCell), finalCover);
-                        coverRowXml = oldCCell ? coverRowXml.replace(oldCCell, newCCell) : coverRowXml.replace('</row>', newCCell + '</row>');
-                    }
+                    /* 🔒 عمود «سعر الغلاف» (J) مقدّس: الكود بيقراه بس ومش بيكتب فيه أبدًا */
 
                     // «بعد الخصم»: الغلاف ناقص 15% (وكتب التأسيس زي الغلاف) — نفس قاعدة الصفحة
                     let afterDiscountValue = afterDiscountForCover(coverItem, finalCover);
@@ -11888,7 +11881,7 @@ window.bkResetView = bkResetView;
       var code = txt(l.code), name = txt(l.name);
       var pub = txt(l.pub), subj = txt(l.subj), grade = txt(l.grade);
       var disc = pubDiscount(pub);                 /* H من الدار */
-      var cover = coverFor(l.price, disc);         /* J من سعر الفاتورة والخصم */
+      var cover = coverFor(l.price, disc);         /* للعرض بس — عمود J مقدّس ومبيتكتبش */
       var label = labelForGrade(grade);            /* B من الصف */
       var grp = byKey[groupKey(pub, grade, subj)] || [];
       var hit = null, gi;
@@ -11922,7 +11915,6 @@ window.bkResetView = bkResetView;
         if (!IO.cellText(m[cGrade + hit.num], shared) && grade) x = setCellVal(x, cGrade + hit.num, grade, false);
         if (!IO.cellText(m[cLabel + hit.num], shared) && label) x = setCellVal(x, cLabel + hit.num, label, false);
         if (!IO.cellText(m[cDisc + hit.num], shared)) x = setCellVal(x, cDisc + hit.num, disc, true);
-        if (!IO.cellText(m[cCover + hit.num], shared) && cover !== '') x = setCellVal(x, cCover + hit.num, cover, true);
         if (l.price && !IO.cellText(m[cPurch + hit.num], shared)) x = setCellVal(x, cPurch + hit.num, l.price, true);
         if (l.qty) x = setCellVal(x, qtyCol + hit.num, l.qty, true);
         if (cTot) x = bkSetRowTotal(x, cTot, hit.num);
@@ -11944,7 +11936,6 @@ window.bkResetView = bkResetView;
       if (grade) cells.push([cGrade, grade, 's']);
       cells.push([cDisc, disc, 'n']);
       if (l.price) cells.push([cPurch, l.price, 'n']);
-      if (cover !== '') cells.push([cCover, cover, 'n']);
       if (l.qty) cells.push([qtyCol, l.qty, 'n']);
 
       if (row) {
