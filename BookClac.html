@@ -13144,22 +13144,12 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
 
   function openPanel() {
     closeMenu();
-    var list = entries();
     var ov = document.createElement('div');
     ov.id = 'bkAiSwitchOv';
     var m = document.createElement('div');
     m.id = 'bkAiSwitchMenu';
-    var head = '<div class="hd">🕘 آخر الفواتير المقروءة</div>' +
-      '<div class="sub">' + (list.length
-        ? ('آخر ' + list.length + ' فاتورة — اختار اللي تعرض سطورها')
-        : 'مفيش فواتير مقروءة لسه — القايمة اللي تحت فيها الفواتير المحفوظة') + '</div>';
-    var last = list.map(function (s, i) {
-      var when = '';
-      if (s.ts) { try { when = new Date(s.ts).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { when = ''; } }
-      return '<button type="button" data-i="' + i + '" class="' + (i === 0 ? 'on' : '') + '">' +
-        esc(s.file) + '<span class="m">' + s.rows.length + ' سطر' + (when ? ' · ' + esc(when) : '') + '</span></button>';
-    }).join('');
-    m.innerHTML = head + last +
+    m.innerHTML = '<div class="hd">🕘 آخر الفواتير المقروءة</div>' +
+      '<div id="bkAiLast3"></div>' +
       '<div id="bkLastList">بجيب الفواتير المحفوظة…</div>' +
       '<div id="bkAiSwitchFoot">' +
       '<button type="button" id="bkAiSwitchRefresh">🔄 تحديث القائمة</button>' +
@@ -13168,13 +13158,56 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
     ov.appendChild(m);
     document.body.appendChild(ov);
 
-    Array.prototype.forEach.call(m.querySelectorAll('button[data-i]'), function (b2) {
-      b2.onclick = function (ev) {
+    /* آخر 3 فواتير + سطر الحذف — بنعيد رسمهم لو القايمة لسه بتحمّل وقت الفتح */
+    function paintLast() {
+      var host = document.getElementById('bkAiLast3');
+      if (!host) return;
+      var list = entries();
+      host.innerHTML = '<div class="sub">' + (list.length
+        ? ('آخر ' + list.length + ' فاتورة — اختار اللي تعرض سطورها')
+        : 'مفيش فواتير مقروءة لسه — القايمة اللي تحت فيها الفواتير المحفوظة') + '</div>' +
+        list.map(function (s, i) {
+          var when = '';
+          if (s.ts) { try { when = new Date(s.ts).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { when = ''; } }
+          return '<button type="button" data-i="' + i + '" class="' + (i === 0 ? 'on' : '') + '">' +
+            esc(s.file) + '<span class="m">' + s.rows.length + ' سطر' + (when ? ' · ' + esc(when) : '') + '</span></button>';
+        }).join('');
+      Array.prototype.forEach.call(host.querySelectorAll('button[data-i]'), function (b2) {
+        b2.onclick = function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          var s = list[Number(b2.getAttribute('data-i'))];
+          closeMenu();
+          applyEntry(s);
+        };
+      });
+      paintDel();
+    }
+    function paintDel() {
+      var footEl = document.getElementById('bkAiSwitchFoot');
+      if (!footEl) return;
+      var oldDel = footEl.querySelector('.bkms-del');
+      if (oldDel && oldDel.parentNode) oldDel.parentNode.removeChild(oldDel);
+      var curNm = currentName();
+      if (!curNm || !window.bkDeleteInvoiceSafe) return;
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'bkms-del';
+      delBtn.textContent = '🗑 حذف الفاتورة «' + curNm + '» وملحقاتها';
+      delBtn.onclick = function (ev) {
         ev.preventDefault(); ev.stopPropagation();
-        var s = list[Number(b2.getAttribute('data-i'))];
         closeMenu();
-        applyEntry(s);
+        window.bkDeleteInvoiceSafe(curNm).then(function (r) {
+          if (!r || !r.ok) return;
+          try { if (window.bkInvoiceApprove && window.bkInvoiceApprove.reload) window.bkInvoiceApprove.reload(); } catch (e1) {}
+          try { if (window.bkReadsSync && window.bkReadsSync.pull) window.bkReadsSync.pull(); } catch (e2) {}
+          try { ensureBtn(); paint(); } catch (e3) {}
+        });
       };
+      footEl.appendChild(delBtn);
+    }
+    paintLast();
+    [900, 2400, 5000].forEach(function (ms) {
+      setTimeout(function () { if (document.getElementById('bkAiSwitchOv')) { try { paintLast(); } catch (ePL) {} } }, ms);
     });
 
     var rfb = document.getElementById('bkAiSwitchRefresh');
@@ -13185,29 +13218,6 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
     };
     var xb = document.getElementById('bkAiSwitchClose');
     if (xb) xb.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); closeMenu(); };
-
-    /* [merge-17] حذف الفاتورة المعروضة (واحدة بس، وبأمان) */
-    try {
-      var curNm = currentName();
-      if (curNm && window.bkDeleteInvoiceSafe) {
-        var delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'bkms-del';
-        delBtn.textContent = '🗑 حذف الفاتورة «' + curNm + '» وملحقاتها';
-        delBtn.onclick = function (ev) {
-          ev.preventDefault(); ev.stopPropagation();
-          closeMenu();
-          window.bkDeleteInvoiceSafe(curNm).then(function (r) {
-            if (!r || !r.ok) return;
-            try { if (window.bkInvoiceApprove && window.bkInvoiceApprove.reload) window.bkInvoiceApprove.reload(); } catch (e1) {}
-            try { if (window.bkReadsSync && window.bkReadsSync.pull) window.bkReadsSync.pull(); } catch (e2) {}
-            try { ensureBtn(); paint(); } catch (e3) {}
-          });
-        };
-        var footEl = document.getElementById('bkAiSwitchFoot') || m;
-        footEl.appendChild(delBtn);
-      }
-    } catch (eDel) {}
 
     /* [merge-17] قايمة كل الفواتير المحفوظة + «ملفات قراءة» — بيديرها ملف الفواتير (BookClac-invoice.js) */
     try { if (typeof window.bkFillLastList === 'function') window.bkFillLastList(); } catch (eFill) {}
