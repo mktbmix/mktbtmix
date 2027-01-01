@@ -11994,6 +11994,24 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
   function bkReserveCart() { try { return JSON.parse(localStorage.getItem('mktb_cart') || '[]') || []; } catch (e) { return []; } }
   function bkReserveData() {
     var out = [];
+    /* الأولوية للمربعات المعلّمة في الصفحة (اللي العميل بيعلم عليها ويعيّن الكمية) —
+       السلة (mktb_cart) بتتقرا بس لو مفيش حاجة معلّمة */
+    try {
+      var sel = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData.filter(function (i) {
+        if (!i || !i.selected || !(Number(i.qty) > 0)) return false;
+        try { if (typeof isItemLocked === 'function' && isItemLocked(i)) return false; } catch (eL) {}
+        return true;
+      }) : [];
+      sel.forEach(function (it) {
+        out.push({
+          code: String(it.itemCode == null ? '' : it.itemCode).trim(),
+          name: String(it.title || it.rawName || ''),
+          qty: Number(it.qty) || 0,
+          price: Number(it.discountPrice || it.originalPrice || 0)
+        });
+      });
+      if (out.length) return out;
+    } catch (eSel) {}
     bkReserveCart().forEach(function (it) {
       var idx = Number(String(it.id == null ? '' : it.id).replace(/^bk/, ''));
       var code = '';
