@@ -951,10 +951,12 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 <table class="invoice-items">
                     <thead>
                         <tr>
-                            <th style="width:45%;">اسم الصنف</th>
-                            <th style="width:15%;">عدد القطع</th>
-                            <th style="width:20%;">سعر الغلاف</th>
-                            <th style="width:20%;">السعر بالخصم</th>
+                            <th style="width:36%;">الصنف</th>
+                            <th style="width:12%;">الكود</th>
+                            <th style="width:8%;">الكمية</th>
+                            <th style="width:14%;">سعر الغلاف</th>
+                            <th style="width:15%;">السعر بعد خصم 15%</th>
+                            <th style="width:15%;">الإجمالي</th>
                         </tr>
                     </thead>
                     <tbody id="invoiceItemsBody"></tbody>
@@ -1888,6 +1890,7 @@ function bkHBarBind() {
 
                 return {
                     name: baseCompositeName + statusSuffix,
+                    code: String(item.itemCode == null ? '' : item.itemCode).trim(),
                     grade: item.grade2 || item.grade,
                     qty: item.qty,
                     priceBefore: item.originalPrice,
@@ -1915,16 +1918,37 @@ function bkHBarBind() {
             const time = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
             dateEl.textContent = "التاريخ: " + date + " - " + time;
 
+            /* [2/1] نفس أعمدة فاتورة المبيعات المطبوعة: الصنف · الكود · الكمية · سعر الغلاف · بعد خصم 15% · الإجمالي */
+            let grandTotal = 0;
             selectedBooks.forEach(book => {
                 const tr = document.createElement('tr');
-                const tdName = document.createElement('td'); tdName.textContent = book.name;
-                const tdQty = document.createElement('td'); tdQty.textContent = book.qty;
-                const tdPriceBefore = document.createElement('td'); tdPriceBefore.textContent = Number.isFinite(book.priceBefore) ? formatCurrency(book.priceBefore) + " ج" : "-";
-                const tdPriceAfter = document.createElement('td'); tdPriceAfter.textContent = Number.isFinite(book.priceAfter) ? formatCurrency(book.priceAfter) + " ج" : "-";
+                const cov = Number.isFinite(book.priceBefore) ? book.priceBefore : 0;
+                const aft = Math.round(cov * 0.85 * 100) / 100;
+                const line = Math.round((Number(book.qty) || 0) * aft * 100) / 100;
+                grandTotal += line;
 
-                tr.appendChild(tdName); tr.appendChild(tdQty); tr.appendChild(tdPriceBefore); tr.appendChild(tdPriceAfter);
+                const tdName = document.createElement('td'); tdName.textContent = book.name;
+                const tdCode = document.createElement('td'); tdCode.textContent = book.code || '-';
+                const tdQty = document.createElement('td'); tdQty.textContent = book.qty;
+                const tdPriceBefore = document.createElement('td'); tdPriceBefore.textContent = cov > 0 ? formatCurrency(cov) + " ج" : "-";
+                const tdPriceAfter = document.createElement('td'); tdPriceAfter.textContent = cov > 0 ? formatCurrency(aft) + " ج" : "-";
+                const tdLine = document.createElement('td'); tdLine.textContent = cov > 0 ? formatCurrency(line) + " ج" : "-";
+
+                tr.appendChild(tdName); tr.appendChild(tdCode); tr.appendChild(tdQty);
+                tr.appendChild(tdPriceBefore); tr.appendChild(tdPriceAfter); tr.appendChild(tdLine);
                 body.appendChild(tr);
             });
+            grandTotal = Math.round(grandTotal * 100) / 100;
+            if (selectedBooks.length) {
+                const trT = document.createElement('tr');
+                trT.style.fontWeight = '900';
+                trT.style.background = '#f1f5f9';
+                const tdLbl = document.createElement('td');
+                tdLbl.colSpan = 5; tdLbl.style.textAlign = 'left'; tdLbl.textContent = 'الإجمالي';
+                const tdTot = document.createElement('td'); tdTot.textContent = formatCurrency(grandTotal) + " ج";
+                trT.appendChild(tdLbl); trT.appendChild(tdTot);
+                body.appendChild(trT);
+            }
 
             if (invoicePage) {
                 const bookCount = selectedBooks.length;
@@ -1934,8 +1958,7 @@ function bkHBarBind() {
                 else if (bookCount > 10) invoicePage.classList.add('invoice-small');
             }
 
-            totals.innerHTML = "إجمالي السعر قبل الخصم: " + formatCurrency(totalBefore) + " جنيه<br>" +
-                               "إجمالي السعر بعد الخصم: " + formatCurrency(totalAfter) + " جنيه";
+            totals.innerHTML = "عدد الكتب: " + selectedBooks.length + " · الإجمالي: " + formatCurrency(grandTotal) + " جنيه";
 
             const deliveryCheckbox = document.getElementById('deliveryCheckbox');
             const clientAddress = document.getElementById('clientAddressInput');
