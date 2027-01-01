@@ -829,7 +829,7 @@ body .category-body{touch-action:auto !important;}
         <input type="text" id="invoiceColumnNameInput" placeholder="اسم عمود فاتورة الشراء" style="display:none; width:170px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
 
         <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:flex;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
-        <button id="bkPasteBtn" class="btn-action" style="background:#0f766e; display:none;" onclick="bkPasteOpenClick()">📋 لصق رسالة حجز</button>
+        <button id="bkPasteBtn" class="btn-action" style="background:#0f766e; display:flex;" onclick="bkPasteOpenClick()">📋 لصق رسالة حجز</button>
         <button id="bkSoldBtn" class="btn-action" style="background:#0369a1; display:none;" onclick="bkSoldOpenClick()">🧾 الفواتير اللي اتباعت</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
         <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">٢ ارفع على الموقع</button>
@@ -1110,7 +1110,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             document.getElementById('priceTypeCheckbox').checked = false;
             bkToggleAddItem(false);
             document.getElementById('addItemBtn').style.display = 'none';
-            var _pst2 = document.getElementById('bkPasteBtn'); if (_pst2) _pst2.style.display = 'none';
+            var _pst2 = document.getElementById('bkPasteBtn'); if (_pst2) _pst2.style.display = 'flex';   /* ظاهر في الوضع العادي */
             var _sld2 = document.getElementById('bkSoldBtn'); if (_sld2) _sld2.style.display = 'none';
             (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='none';})();
 
@@ -10336,7 +10336,7 @@ mktbPaintBadge();
 (function () {
   /* الصف الأول: الصف الدراسي + إعادة ضبط — الصف التاني: طباعة + مسح المعلقة */
   var ALWAYS = ['comboBox_1', 'bkReloadBtn'];
-  var CUSTOMER = ['PrntBtn'];
+  var CUSTOMER = ['PrntBtn', 'bkPasteBtn'];   /* «لصق رسالة حجز» ظاهر في الوضع العادي كمان */
   var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn',
                  'bkNewInvBtn', 'bkLastBtn', 'bkPasteBtn', 'bkCodeBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn', 'bkLockBtn'];
