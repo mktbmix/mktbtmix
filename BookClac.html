@@ -4670,6 +4670,19 @@ function bkHBarBind() {
                 try { if (window.__bkBackupNow) await window.__bkBackupNow(built.columnName); } catch (eBk) { console.warn('backup', eBk); }
 
                 var putResp = await fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
+                /* 409 = الملف اتغيّر على المستودع بعد ما قريت الـsha — بنجيب الـsha الحالي ونعيد المحاولة مرة */
+                if (putResp.status === 409) {
+                    try {
+                        var metaR = await fetch(api + '?ref=' + GH_BRANCH + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
+                        if (metaR.ok) {
+                            var metaJ = await metaR.json();
+                            if (metaJ && metaJ.sha) {
+                                body.sha = metaJ.sha;
+                                putResp = await fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
+                            }
+                        }
+                    } catch (e409) {}
+                }
                 if (putResp.status === 401) throw new Error('auth');
                 if (putResp.status === 403) throw new Error('forbidden');
                 if (putResp.status === 409) throw new Error('الملف اتغيّر من مكان تاني، جرّب تحفظ تاني');
