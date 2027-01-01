@@ -12151,10 +12151,24 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
       if (btn) { btn.disabled = false; btn.textContent = 'حفظ في المبيعات'; }
     }
   }
-  /* زرار «🖨️ طباعة فاتورة» في وضع العملاء — بيفتح النافذة (مفيش أي حيلة استدعاء) */
+  /* مفتاح الحفظ (offersGhToken) — نفس المفتاح اللي بيتسجل مرة واحدة على الجهاز */
+  function bkSaveKey() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
+  function bkSaveKeySet(k) { try { if (k) localStorage.setItem('offersGhToken', k); } catch (e) {} }
+  /* بيفتح نافذة الطباعة لو المفتاح متسجل، وإلا بيطلبه مرة واحدة وبيسجله */
+  function bkPrintInvoiceOpen(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (!bkSaveKey()) {
+      var k = '';
+      try { k = String(window.prompt('اكتب مفتاح الحفظ (نفس المفتاح اللي بتستخدمه في الحفظ) — بيتسجل على الجهاز ده مرة واحدة') || '').trim(); } catch (eP) {}
+      if (!k) { bkSellNote('مفيش مفتاح — نافذة الطباعة مقفولة', 'warn'); return; }
+      bkSaveKeySet(k);
+    }
+    bkSellOpen();
+  }
+  /* زرار «🖨️ طباعة فاتورة» في وضع العملاء — دالة مستقلة لكل زرار */
   (function () {
     var b = document.getElementById('PrntBtn');
-    if (b) b.onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkSellOpen(); };
+    if (b) b.onclick = bkPrintInvoiceOpen;
   })();
 
 
