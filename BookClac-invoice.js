@@ -1513,6 +1513,19 @@
               '</div>' +
               '<div id="bkBalNote" style="font-size:9.5px;font-weight:800;color:#64748b;margin-top:3px">—</div>' +
             '</div>' +
+            /* أسعار الورقة1 × كميات الفاتورة — قراءة بس (الغلاف وخصم الناشر قيم يدوية مقدّسة) */
+            '<div style="margin-top:8px;border-top:1px dashed #99f6e4;padding-top:6px">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;row-gap:2px">' +
+                '<span style="font-size:10px;font-weight:900;color:#0f766e">من أسعار الورقة1 × كميات الفاتورة</span>' +
+                '<span id="bkSumNote" style="font-size:9px;font-weight:900;color:#64748b">—</span>' +
+              '</div>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px">' +
+                '<div style="flex:1;min-width:88px"><div style="font-size:9px;font-weight:900;color:#334155">إجمالي الغلاف</div><input id="bkSumCover" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:4px;font-family:inherit;font-weight:900;font-size:11px;margin-top:2px;direction:ltr;text-align:left;background:#f8fafc;color:#0f172a"></div>' +
+                '<div style="flex:1;min-width:88px"><div style="font-size:9px;font-weight:900;color:#334155">إجمالي بعد الخصم</div><input id="bkSumAfter" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:4px;font-family:inherit;font-weight:900;font-size:11px;margin-top:2px;direction:ltr;text-align:left;background:#f8fafc;color:#0f172a"></div>' +
+                '<div style="flex:1;min-width:88px"><div style="font-size:9px;font-weight:900;color:#334155">إجمالي سعر الشراء</div><input id="bkSumPur" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:4px;font-family:inherit;font-weight:900;font-size:11px;margin-top:2px;direction:ltr;text-align:left;background:#f8fafc;color:#0f172a"></div>' +
+                '<div style="flex:1;min-width:88px"><div style="font-size:9px;font-weight:900;color:#334155">إجمالي خصم الناشر</div><input id="bkSumPubDisc" readonly style="width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:8px;padding:4px;font-family:inherit;font-weight:900;font-size:11px;margin-top:2px;direction:ltr;text-align:left;background:#f8fafc;color:#0f172a"></div>' +
+              '</div>' +
+            '</div>' +
             '<div id="bkInvTotNotes" style="font-size:10.5px;font-weight:900;line-height:1.85;color:#334155;margin-top:5px">—</div>' +
           '</div>' +
         '</div>' +
@@ -1666,8 +1679,46 @@
           if (bad2) bad2.classList.add('bkErr');
         }
       }
+      try { bkSheetSums(); } catch (eSS) {}
       try { bkBalCalc(); } catch (eBal2) {}
       /* مربع الإجمالي مابيتملاش من مجموع الكروت — الشيب بس هي اللي بتعرض المحسوب */
+    }
+    /* ===== مجموع أسعار الورقة1 × كميات الفاتورة (قراءة بس — مفيش كتابة في الشيت هنا) ===== */
+    function bkSheetSums() {
+      var sumCover = 0, sumAfter = 0, sumPur = 0, sumPubDisc = 0, matched = 0, noSheet = 0, noPrice = 0;
+      try {
+        var rows = document.querySelectorAll('#bkNiOv .bkNiRow');
+        for (var i = 0; i < rows.length; i++) {
+          var el = rows[i];
+          var q = parseFloat(String((el.querySelector('[data-k="qty"]') || {}).value || '0').replace(/[^0-9.\-]/g, '')) || 0;
+          if (!(q > 0)) continue;
+          var idx = Number(el.getAttribute('data-i'));
+          var rObj = (NV.rows || [])[idx];
+          var it = null;
+          try { it = rObj ? findItem(rObj) : null; } catch (eF) { it = null; }
+          if (!it) { noSheet++; continue; }
+          var cov = Number(it.priceBefore), aft = Number(it.priceAfter), pur = Number(it.purchasePrice);
+          var disc = Number(it.publisherDiscount);
+          if (!(cov > 0)) { noPrice++; continue; }
+          matched++;
+          sumCover += q * cov;
+          sumAfter += q * (isFinite(aft) ? aft : (cov * 0.85));
+          if (isFinite(pur) && pur > 0) sumPur += q * pur;
+          if (isFinite(disc) && disc > 0 && disc < 100) sumPubDisc += q * (cov - cov * (1 - disc / 100));
+          else if (isFinite(pur) && pur > 0) sumPubDisc += q * (cov - pur);
+        }
+      } catch (eS) {}
+      var put = function (id, v) { var e = document.getElementById(id); if (e) e.value = bkFmt(Math.round(v * 100) / 100); };
+      put('bkSumCover', sumCover); put('bkSumAfter', sumAfter); put('bkSumPur', sumPur); put('bkSumPubDisc', sumPubDisc);
+      var note = document.getElementById('bkSumNote');
+      if (note) {
+        var bits = [matched + ' صنف متطابق'];
+        if (noSheet) bits.push(noSheet + ' مش في الشيت');
+        if (noPrice) bits.push(noPrice + ' من غير غلاف');
+        note.textContent = bits.join(' · ');
+      }
+      NV.sheetSums = { cover: Math.round(sumCover * 100) / 100, after: Math.round(sumAfter * 100) / 100, purchase: Math.round(sumPur * 100) / 100, pubDisc: Math.round(sumPubDisc * 100) / 100, matched: matched };
+      return NV.sheetSums;
     }
     function bkSyncCombos() {
       var rows = ov.querySelectorAll('.bkNiRow');
