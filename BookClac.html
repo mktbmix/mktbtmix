@@ -8009,7 +8009,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=179';
+    sc.src = 'BookClac-invoice.js?v=180';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -11116,10 +11116,17 @@ window.bkResetView = bkResetView;
         if (cTot < 0 && /^(الإجمالي|الاجمالي)/.test(k)) cTot = cols[k];
       });
       if (cName < 0) return;
-      var lines = [], approved = '';
+      var lines = [], approved = '', tabTot = {};
       for (var j = hdr + 1; j < a.length; j++) {
         var r = a[j] || [];
         if (txt(r[0]) === 'الحالة') { approved = txt(r[1]); continue; }
+        /* [fix 1/1] خانات أرقام الفاتورة جوه التاب (الإجمالي/الخصم/الصافي/المدفوع/رصيد سابق/المتبقي) */
+        var lab0 = txt(r[0]);
+        if (lab0 && cTot != null && (lab0 === 'الإجمالي' || lab0 === 'الصافي' || lab0 === 'المدفوع' ||
+            lab0 === 'المتبقي' || lab0 === 'رصيد سابق' || lab0.indexOf('خصم') === 0)) {
+          tabTot[lab0] = Number(r[cTot]) || 0;
+          continue;
+        }
         var nm = txt(r[cName]);
         if (!nm) continue;
         /* صفوف الحساب تحت الفاتورة (مجموع/الإجمالي/الفرق/خصم/الصافي/المدفوع/رصيد…) مش أصناف */
@@ -11145,7 +11152,27 @@ window.bkResetView = bkResetView;
           if (cache[name]) approved = String(cache[name]);
         } catch (eC) {}
       }
-      list.push({ name: name, lines: lines, approved: approved, sum: sum, total: sum ? sum.total : lines.reduce(function (t, x) { return t + (x.total || 0); }, 0) });
+      /* [fix 1/1] الأرقام الصح: خانات التاب الأول، وبعدها ملخص الفواتير، واللي ناقص/أصفار يتكمّل من السطور.
+         الصافي = الإجمالي − الخصم، والمتبقي = الصافي + الرصيد السابق − المدفوع.
+         (المستخدم، 1/1/2027: «نعتمد الأرقام الصحيحة بتاعتنا» — فرق نص جنيه مسموح قبل ما نصلّح.) */
+      var sumLines = 0;
+      lines.forEach(function (l) { sumLines += Math.round((Number(l.qty) || 0) * (Number(l.price) || 0) * 100) / 100; });
+      sumLines = Math.round(sumLines * 100) / 100;
+      var r2 = function (v) { return Math.round((Number(v) || 0) * 100) / 100; };
+      var nv = function (v) { var x = Number(v); return isFinite(x) ? x : 0; };
+      var fTotal = nv(tabTot['الإجمالي']) || (sum ? nv(sum.total) : 0) || sumLines;
+      var fDisc = nv(tabTot['خصم 2%'] != null ? tabTot['خصم 2%'] : tabTot['الخصم']) || (sum ? nv(sum.disc) : 0) || r2(fTotal * 0.02);
+      var fNetCalc = r2(fTotal - fDisc);
+      var fNet = nv(tabTot['الصافي']) || (sum ? nv(sum.net) : 0);
+      if (!fNet || Math.abs(fNet - fNetCalc) > 0.5) fNet = fNetCalc;
+      var fPaid = (tabTot['المدفوع'] != null ? nv(tabTot['المدفوع']) : (sum ? nv(sum.paid) : 0));
+      var fPrev = nv(tabTot['رصيد سابق']);
+      var fRestCalc = r2(fNet + fPrev - fPaid);
+      var fRest = nv(tabTot['المتبقي']) || (sum ? nv(sum.rest) : 0);
+      if (!fRest || Math.abs(fRest - fRestCalc) > 0.5) fRest = fRestCalc;
+      sum = { total: fTotal, disc: fDisc, net: fNet, paid: fPaid, rest: fRest,
+              note: (sum && sum.note) || '', status: (sum && sum.status) || '', fixed: true };
+      list.push({ name: name, lines: lines, approved: approved, sum: sum, total: fTotal });
     });
     list.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
     return list;
@@ -12955,15 +12982,26 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
 #bkAiSwitchBtn .n{background:#0f766e;color:#fff;border-radius:999px;min-width:18px;height:18px;line-height:18px;font-size:10.5px;
   text-align:center;padding:0 5px;}
 #bkAiSwitchBtn .cur{font-weight:900;color:#0f172a;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-#bkAiSwitchMenu{position:fixed;z-index:99994;background:#fff;border:1.5px solid #0f766e;border-radius:14px;padding:7px;
-  box-shadow:0 14px 34px rgba(15,23,42,.28);direction:rtl;font-family:'Cairo',sans-serif;min-width:230px;max-width:88vw;}
-#bkAiSwitchMenu .hd{font-size:11px;font-weight:900;color:#64748b;padding:3px 7px 6px;}
-#bkAiSwitchMenu button{display:block;width:100%;text-align:right;border:1.5px solid #e2e8f0;border-radius:10px;background:#f8fafc;
-  font-family:inherit;font-weight:900;font-size:12px;padding:8px 9px;margin-bottom:5px;cursor:pointer;color:#0f172a;}
-#bkAiSwitchMenu button:hover{border-color:#0f766e;background:#ecfdf5;}
-#bkAiSwitchMenu button.on{border-color:#0f766e;background:#ecfdf5;}
-#bkAiSwitchMenu button .m{display:block;font-size:10px;font-weight:800;color:#64748b;margin-top:2px;}
-@media (max-width:520px){ #bkAiSwitchMenu{left:8px!important;right:8px!important;min-width:0;max-width:none;} }
+/* [merge-17] نافذة واحدة: آخر 3 فواتير + كل الفواتير المحفوظة في الأكسيل + ملفات قراءة */
+#bkAiSwitchOv{position:fixed;inset:0;background:rgba(15,23,42,.30);z-index:99996;display:flex;align-items:center;
+  justify-content:center;padding:10px;direction:rtl;font-family:'Cairo',sans-serif;}
+#bkAiSwitchMenu{background:#fff;border:1.5px solid #0f766e;border-radius:16px;box-sizing:border-box;
+  width:100%;max-width:420px;max-height:calc(100vh - 24px);overflow-y:auto;padding:12px;
+  box-shadow:0 18px 40px rgba(15,23,42,.30);direction:rtl;font-family:'Cairo',sans-serif;}
+#bkAiSwitchMenu .hd{font-size:15px;font-weight:900;color:#065f46;margin-bottom:3px;}
+#bkAiSwitchMenu .sub{font-size:11px;font-weight:900;color:#64748b;margin-bottom:8px;line-height:1.7;}
+#bkAiSwitchMenu button[data-i]{display:block;width:100%;text-align:right;border:1.5px solid #e2e8f0;border-radius:10px;
+  background:#f8fafc;font-family:inherit;font-weight:900;font-size:12px;padding:8px 9px;margin-bottom:5px;cursor:pointer;color:#0f172a;}
+#bkAiSwitchMenu button[data-i]:hover{border-color:#0f766e;background:#ecfdf5;}
+#bkAiSwitchMenu button[data-i].on{border-color:#0f766e;background:#ecfdf5;}
+#bkAiSwitchMenu button[data-i] .m{display:block;font-size:10px;font-weight:800;color:#64748b;margin-top:2px;}
+#bkAiSwitchMenu #bkAiSwitchFoot{display:flex;gap:7px;margin-top:10px;}
+#bkAiSwitchMenu #bkAiSwitchRefresh{flex:1;border:1.5px solid #0f766e;border-radius:12px;background:#fff;color:#0f766e;
+  font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;cursor:pointer;}
+#bkAiSwitchMenu #bkAiSwitchClose{width:100%;margin-top:8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;
+  color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px;cursor:pointer;}
+#bkLastList{margin-top:4px;}
+@media (max-width:520px){ #bkAiSwitchMenu{max-width:none;} }
 </style>
 
 <!-- ===== [merge] bkaisw-js ===== -->
@@ -13106,41 +13144,47 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
 
   /* ---------- القايمة ---------- */
   function closeMenu() {
+    var ov = document.getElementById('bkAiSwitchOv');
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
     var m = document.getElementById('bkAiSwitchMenu');
     if (m && m.parentNode) m.parentNode.removeChild(m);
   }
+  window.__bkCloseLast38 = closeMenu;
+
+  /* [merge-17] النافذة بقت واحدة: آخر 3 فواتير فوق، وتحتها كل الفواتير المحفوظة في ملف الأكسيل
+     وقسم «ملفات قراءة» (نفس اللي كان في نافذة 17)، وفي الآخر «تحديث القائمة» و«إغلاق»
+     وسطر «حذف الفاتورة». النافذة بتفتح حتى لو مفيش غير فاتورة واحدة أو مفيش فواتير خالص. */
   function toggleMenu(e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
-    if (document.getElementById('bkAiSwitchMenu')) { closeMenu(); return; }
+    if (document.getElementById('bkAiSwitchOv')) { closeMenu(); return; }
+    openPanel();
+  }
+
+  function openPanel() {
+    closeMenu();
     var list = entries();
-    if (list.length < 2) return;
-    var btn = document.getElementById('bkAiSwitchBtn');
+    var ov = document.createElement('div');
+    ov.id = 'bkAiSwitchOv';
     var m = document.createElement('div');
     m.id = 'bkAiSwitchMenu';
-    m.innerHTML = '<div class="hd">آخر ' + list.length + ' فاتورة مقروءة — اختار اللي تعرض سطورها</div>' +
-      list.map(function (s, i) {
-        var when = '';
-        if (s.ts) { try { when = new Date(s.ts).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { when = ''; } }
-        return '<button type="button" data-i="' + i + '" class="' + (i === 0 ? 'on' : '') + '">' +
-          esc(s.file) + '<span class="m">' + s.rows.length + ' سطر' + (when ? ' · ' + esc(when) : '') + '</span></button>';
-      }).join('');
-    document.body.appendChild(m);
-    /* القايمة بقت أطول (زرار «تحديث القائمة» و«إغلاق») — نسقّف ارتفاعها على الشاشة ونتأكد إنها مش بتطلع برّاها.
-       placeMenu بتتنادى مرتين: أول ما تتحط، وبعد ما كل الزراير تتضاف، لأن الطول الحقيقي بيبان بعد كده. */
-    m.style.boxSizing = 'border-box';
-    m.style.maxHeight = Math.max(180, window.innerHeight - 20) + 'px';
-    m.style.overflowY = 'auto';
-    var r = btn ? btn.getBoundingClientRect() : { left: 40, bottom: 80 };
-    function placeMenu() {
-      var w = m.offsetWidth, h = m.offsetHeight;
-      var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
-      var top = r.bottom + 6;
-      if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
-      if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
-      m.style.left = left + 'px';
-      m.style.top = top + 'px';
-    }
-    placeMenu();
+    var head = '<div class="hd">🕘 آخر الفواتير المقروءة</div>' +
+      '<div class="sub">' + (list.length
+        ? ('آخر ' + list.length + ' فاتورة — اختار اللي تعرض سطورها')
+        : 'مفيش فواتير مقروءة لسه — القايمة اللي تحت فيها الفواتير المحفوظة') + '</div>';
+    var last = list.map(function (s, i) {
+      var when = '';
+      if (s.ts) { try { when = new Date(s.ts).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { when = ''; } }
+      return '<button type="button" data-i="' + i + '" class="' + (i === 0 ? 'on' : '') + '">' +
+        esc(s.file) + '<span class="m">' + s.rows.length + ' سطر' + (when ? ' · ' + esc(when) : '') + '</span></button>';
+    }).join('');
+    m.innerHTML = head + last +
+      '<div id="bkLastList">بجيب الفواتير المحفوظة…</div>' +
+      '<div id="bkAiSwitchFoot">' +
+      '<button type="button" id="bkAiSwitchRefresh">🔄 تحديث القائمة</button>' +
+      '</div>' +
+      '<button type="button" id="bkAiSwitchClose">إغلاق</button>';
+    ov.appendChild(m);
+    document.body.appendChild(ov);
 
     Array.prototype.forEach.call(m.querySelectorAll('button[data-i]'), function (b2) {
       b2.onclick = function (ev) {
@@ -13150,32 +13194,17 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
         applyEntry(s);
       };
     });
-    /* [merge] زرارين تحت القايمة: «تحديث القائمة» و«إغلاق» — بنفس شكل نافذة آخر الفواتير القديمة */
-    try {
-      var foot = document.createElement('div');
-      foot.id = 'bkAiSwitchFoot';
-      foot.style.cssText = 'display:flex;gap:7px;margin-top:10px';
-      var rfb = document.createElement('button');
-      rfb.type = 'button'; rfb.id = 'bkAiSwitchRefresh';
-      rfb.textContent = '🔄 تحديث القائمة';
-      rfb.style.cssText = 'flex:1;border:1.5px solid #0f766e;border-radius:12px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;cursor:pointer';
-      rfb.onclick = function (ev) {
-        ev.preventDefault(); ev.stopPropagation();
-        try { load(); } catch (eL) {}
-        closeMenu();
-        toggleMenu();
-      };
-      foot.appendChild(rfb);
-      m.appendChild(foot);
-      var xb = document.createElement('button');
-      xb.type = 'button'; xb.id = 'bkAiSwitchClose';
-      xb.textContent = 'إغلاق';
-      xb.style.cssText = 'width:100%;margin-top:8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px;cursor:pointer';
-      xb.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); closeMenu(); };
-      m.appendChild(xb);
-    } catch (eFoot) {}
 
-    /* [merge] حذف الفاتورة المعروضة (واحدة بس، وبأمان) */
+    var rfb = document.getElementById('bkAiSwitchRefresh');
+    if (rfb) rfb.onclick = function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      try { load(); } catch (eL) {}
+      openPanel();
+    };
+    var xb = document.getElementById('bkAiSwitchClose');
+    if (xb) xb.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); closeMenu(); };
+
+    /* [merge-17] حذف الفاتورة المعروضة (واحدة بس، وبأمان) */
     try {
       var curNm = currentName();
       if (curNm && window.bkDeleteInvoiceSafe) {
@@ -13196,7 +13225,10 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
         m.appendChild(delBtn);
       }
     } catch (eDel) {}
-    try { placeMenu(); } catch (ePl) {}
+
+    /* [merge-17] قايمة كل الفواتير المحفوظة + «ملفات قراءة» — بيديرها ملف الفواتير (BookClac-invoice.js) */
+    try { if (typeof window.bkFillLastList === 'function') window.bkFillLastList(); } catch (eFill) {}
+
     setTimeout(function () {
       document.addEventListener('click', function h(ev) {
         if (ev.target && ev.target.closest && ev.target.closest('#bkAiSwitchMenu, #bkAiSwitchBtn')) return;
@@ -13240,7 +13272,7 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setInterval(tick, 1500); });
   else setInterval(tick, 1500);
 
-  window.bkAiSwitch = { entries: entries, apply: applyEntry, capture: capture };
+  window.bkAiSwitch = { entries: entries, apply: applyEntry, capture: capture, open: toggleMenu, close: closeMenu, isOpen: function () { return !!document.getElementById('bkAiSwitchOv'); } };
 })();
 </script>
 
@@ -13302,7 +13334,7 @@ body.bkreadimg.bkreadimg-off #bkReadImgHost{display:none;}
   }
 
   function watch() {
-    var ov = document.getElementById('bkLastOv');
+    var ov = document.getElementById('bkAiSwitchOv');
     if (ov && ov.getAttribute('data-bkfilt') !== '1') {
       ov.setAttribute('data-bkfilt', '1');
       var mo = new MutationObserver(function () {

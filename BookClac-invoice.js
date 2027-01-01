@@ -5203,13 +5203,52 @@
     bkInvToast('فاتورة محفوظة — القيم زي ما اتسجلت (عمود ' + NV.colName + ')', 'ok', 9000);
   }
   /* ===== الفواتير المحفوظة في ملف الأكسيل نفسه (مش من ذاكرة المتصفح) ===== */
+  /* [merge-17] نقرا نفس ملف الأكسيل اللي شاشة الفواتير بتقراه (الدرايف لو متصل، وإلا مستودع جيت هب)،
+     وإلا نسخة الموقع — عشان قايمة الفواتير المحفوظة تبقى واحدة في كل الشاشات. */
   function bkFreshSheetBytes() {
-    return fetch('BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('مش قادر أقرا ملف الأكسيل (' + r.status + ')');
-      return r.arrayBuffer();
-    });
+    var site = function () {
+      return fetch('BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('مش قادر أقرا ملف الأكسيل (' + r.status + ')');
+        return r.arrayBuffer();
+      });
+    };
+    var IO = window.__bkSheetIO;
+    if (IO && IO.readSheetBytes) {
+      try {
+        return IO.readSheetBytes().then(function (r) {
+          if (r && r.ok && r.bytes && r.bytes.length) return r.bytes;
+          return site();
+        }, function () { return site(); });
+      } catch (eIO) {}
+    }
+    return site();
   }
   function bkNumOf(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return isFinite(n) ? n : 0; }
+  function bkRound2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  /* [fix 1/1] أرقام الفاتورة: خانات التاب لو فيها أرقام، واللي ناقص/أصفار يتكمّل من السطور.
+     الصافي = الإجمالي − الخصم، والمتبقي = الصافي + الرصيد السابق − المدفوع.
+     (المستخدم، 1/1/2027: «نعتمد الأرقام الصحيحة بتاعتنا».) */
+  function bkNormalizeInvTotals(inv) {
+    if (!inv) return inv;
+    var t = inv.totals || (inv.totals = {});
+    var sum = 0;
+    (inv.items || []).forEach(function (x) { sum += bkRound2((Number(x.qty) || 0) * (Number(x.price) || 0)); });
+    sum = bkRound2(sum);
+    inv.sumLines = sum;
+    var total = bkNumOf(t['الإجمالي']);
+    if (!total && sum) { total = sum; t['الإجمالي'] = total; }
+    var disc = bkNumOf(t['خصم 2%'] != null ? t['خصم 2%'] : t['الخصم']);
+    if (!disc && total) { disc = bkRound2(total * 0.02); t['خصم 2%'] = disc; }
+    var netCalc = bkRound2(total - disc);
+    var net = bkNumOf(t['الصافي']);
+    var netFixed = false;
+    if (total && (!net || Math.abs(net - netCalc) > 0.5)) { net = netCalc; t['الصافي'] = net; netFixed = true; }
+    var paid = bkNumOf(t['المدفوع']), prev = bkNumOf(t['رصيد سابق']);
+    var restCalc = bkRound2(net + prev - paid);
+    var rest = bkNumOf(t['المتبقي']);
+    if (total && (!rest || netFixed || Math.abs(rest - restCalc) > 0.5)) t['المتبقي'] = restCalc;
+    return inv;
+  }
   /* كل تاب فاتورة شراء في الملف → رقمه وتاريخه وعميله وسطوره وأرقامه */
   function bkParseSavedInvoices(wb) {
     var out = [];
@@ -5236,7 +5275,7 @@
         if (!r[2]) continue;
         inv.items.push({ code: r[1] || '', name: r[2], qty: bkNumOf(r[3]), price: bkNumOf(r[4]) });
       }
-      if (inv.items.length) out.push(inv);
+      if (inv.items.length) { try { bkNormalizeInvTotals(inv); } catch (eNT) {} out.push(inv); }
     });
     out.sort(function (a, b) {
       var na = parseInt(String(a.no).replace(/\D/g, ''), 10) || 0, nb = parseInt(String(b.no).replace(/\D/g, ''), 10) || 0;
@@ -5328,8 +5367,7 @@
       el.querySelectorAll('[data-saved]').forEach(function (b) {
         b.onclick = function () {
           var inv = list[Number(b.getAttribute('data-saved'))];
-          var ovEl = document.getElementById('bkLastOv');
-          if (ovEl) ovEl.style.display = 'none';
+          try { if (window.__bkCloseLast38) window.__bkCloseLast38(); } catch (eC38) {}
           try { localStorage.setItem('bkLastInvName', String(inv.tab)); } catch (eLS) {}
           try { bkOpenSavedInvoice(inv); } catch (eO) { try { bkToast('مش قادر أفتح الفاتورة: ' + ((eO && eO.message) || ''), 'warn', 9000); } catch (e2) {} }
         };
@@ -5348,26 +5386,13 @@
     bkNvFillSavedList(document.getElementById('bkLastSaved'));
     try { bkFillLastFiles(document.getElementById('bkLastFiles')); } catch (eF) {}
   }
+  /* [merge-17] زرار «📂 آخر فاتورة» بقى يفتح نافذة 38 — النافذة الواحدة اللي فيها آخر 3 فواتير
+     وكل الفواتير المحفوظة في الأكسيل وقسم «ملفات قراءة». نافذة 17 اتشالت خلاص. */
   function openLastInvoices() {
-    var ov = document.getElementById('bkLastOv');
-    if (!ov) {
-      ov = document.createElement('div');
-      ov.id = 'bkLastOv';
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.30);z-index:99997;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,sans-serif';
-      ov.innerHTML = '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:16px;width:100%;max-width:420px;padding:12px">' +
-        '<div style="font-weight:900;color:#065f46;font-size:15px;margin-bottom:6px">📂 آخر الفواتير المقروءة</div>' +
-        '<div id="bkLastList" style="font-size:12px;font-weight:800;color:#475569">بجيب القائمة…</div>' +
-        '<div style="display:flex;gap:7px;margin-top:10px">' +
-        '<button type="button" id="bkLastRefresh" style="flex:1;border:1.5px solid #0f766e;border-radius:12px;background:#fff;color:#0f766e;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px;cursor:pointer">🔄 تحديث القايمة</button>' +
-        '</div>' +
-        '<button type="button" id="bkLastX" style="width:100%;margin-top:8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#64748b;font-family:inherit;font-weight:900;font-size:13px;padding:11px">إغلاق</button></div>';
-      document.body.appendChild(ov);
-      document.getElementById('bkLastX').onclick = function () { ov.style.display = 'none'; };
-      var rf = document.getElementById('bkLastRefresh');
-      if (rf) rf.onclick = function () { bkFillLastList(); };
-    }
-    ov.style.display = 'flex';
-    bkFillLastList();
+    try {
+      if (window.bkAiSwitch && window.bkAiSwitch.open) { window.bkAiSwitch.open(); return; }
+    } catch (eO38) {}
+    try { bkToast('نافذة آخر الفواتير مش جاهزة — حدّث الصفحة', 'warn', 9000); } catch (eO39) {}
   }
   /* بناء/تحديث قايمة «آخر الفواتير» — بتتنادى وقت الفتح وكل مرة نخلص حفظ فاتورة */
   /* حذف ملف قراءة من مخزنه (الدرايف لو متصل، وإلا مستودع الفواتير على GitHub) */
@@ -5583,8 +5608,7 @@
             try { localStorage.setItem('bkLastInvName', base); } catch (eLS2) {}
             /* ملف قراءة موجود: نفتح سطوره زي الأول (وبنجيب إجماليات الـPDF بتاعه) */
             if (x.text) {
-              var ovEl = document.getElementById('bkLastOv');
-              if (ovEl) ovEl.style.display = 'none';
+              try { if (window.__bkCloseLast38) window.__bkCloseLast38(); } catch (eC39) {}
               if (x.saved) { applySnapshot(x.text, x.pdf || (base + '.pdf')); }
               else { applyRowsJson(x.text, x.pdf || (base + '.pdf')); }
               return;
@@ -5617,8 +5641,8 @@
   /* تحديث القايمة لو مفتوحة + إعادة تحميل صورة الفاتورة بعد الحفظ */
   window.__bkRefreshLastList = function () {
     try {
-      var ov = document.getElementById('bkLastOv');
-      if (ov && ov.style.display !== 'none' && document.getElementById('bkLastList')) bkFillLastList();
+      var open38 = !!(window.bkAiSwitch && window.bkAiSwitch.isOpen && window.bkAiSwitch.isOpen());
+      if (open38 && document.getElementById('bkLastList')) bkFillLastList();
     } catch (e) {}
   };
   window.__bkReloadInvImage = function (nm) {
@@ -5774,6 +5798,7 @@
       return { ok: true, done: done, failed: failed, skipped: skipped };
     });
   }
+  try { window.bkFillLastList = bkFillLastList; window.bkNormalizeInvTotals = bkNormalizeInvTotals; } catch (eLL) {}
   try { window.__bkWeeklyBackup = bkWeeklyBackup; } catch (eWB) {}
   try { window.__bkBackupPut = bkBackupPut; window.__bkEnsureBackupRepo = bkEnsureBackupRepo; } catch (eBK) {}
   /* نسخة بترجّع الملف base64 زي ما هو (لازم للـPDF — النص العادي بيبوّظ الملفات الثنائية) */
