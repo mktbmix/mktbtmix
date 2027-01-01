@@ -772,7 +772,8 @@ body .category-body{touch-action:auto !important;}
                 </label>
             </div>
             <div id="deliveryDetailsContainer">
-                <input type="tel" id="deliveryPhoneInput" name="cl-phone-x" placeholder="تليفون" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="bkDigitsOnly(this);calculateTotals();bkSyncDeliveryPhone()">
+                <input type="tel" id="deliveryPhoneInput" name="cl-phone-x" placeholder="تليفون (مصري — محمول أو أرضي)" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="11" oninput="bkDigitsOnly(this);bkPhoneHint();calculateTotals();bkSyncDeliveryPhone()" onblur="bkPhoneHint(true)">
+                <div id="bkPhoneHint" style="display:none;font-size:11px;font-weight:900;line-height:1.5;margin-top:-2px"></div>
                 <div class="bkAddrWrap">
                     <input type="text" id="clientAddressInput" name="cl-addr-x" placeholder="العنوان" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="calculateTotals()">
                     <button type="button" id="bkAddrMic" class="bkAddrMic" aria-label="اكتب العنوان بالصوت" title="اكتب العنوان بالصوت"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v3"/><path d="M8.5 20.5h7"/></svg></button>
@@ -1355,6 +1356,39 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 if (el.value !== v) { var p = el.selectionStart; el.value = v; try { el.setSelectionRange(Math.min(p, v.length), Math.min(p, v.length)); } catch (e) {} }
             } catch (e) {}
         }
+
+        /* رقم تليفون مصري بس: محمول 010/011/012/015 (11 رقم) أو أرضي بكود محافظة (9–10 أرقام) */
+        function bkEgPhoneKind(v) {
+            var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+            if (!d) return 'empty';
+            if (/^01[0125][0-9]{8}$/.test(d)) return 'mobile';
+            if (/^0[2-9][0-9]{7,8}$/.test(d)) return 'land';
+            if (d.charAt(0) !== '0') return 'bad';
+            if (/^01/.test(d) && d.length !== 11) return 'short';
+            if (/^0[2-9]/.test(d) && d.length < 9) return 'short';
+            return 'bad';
+        }
+        function bkPhoneHint(force) {
+            var el = document.getElementById('deliveryPhoneInput');
+            var hint = document.getElementById('bkPhoneHint');
+            if (!el || !hint) return;
+            var k = bkEgPhoneKind(el.value);
+            var show = function (msg, color) {
+                hint.style.display = 'block'; hint.textContent = msg; hint.style.color = color;
+                el.style.borderColor = color === '#047857' ? '#047857' : '#b91c1c';
+                el.style.background = color === '#047857' ? '#f0fdf4' : '#fef2f2';
+            };
+            var clear = function () {
+                hint.style.display = 'none'; hint.textContent = '';
+                el.style.borderColor = '#f59e0b'; el.style.background = '#fff';
+            };
+            if (k === 'empty') { clear(); return; }
+            if (k === 'mobile') { show('✓ محمول مصري', '#047857'); return; }
+            if (k === 'land') { show('✓ أرضي مصري', '#047857'); return; }
+            if (k === 'short') { if (force) show('الرقم ناقص — محمول 11 رقم (010/011/012/015) أو أرضي 9–10 أرقام بكود المحافظة', '#b91c1c'); else clear(); return; }
+            show('الرقم مش مصري — لازم يبدأ بـ0: محمول 010/011/012/015 أو أرضي بكود المحافظة', '#b91c1c');
+        }
+        try { window.bkPhoneHint = bkPhoneHint; window.bkEgPhoneKind = bkEgPhoneKind; } catch (ePH) {}
 
         /* مايك الكتابة بالصوت في خانة العنوان (نفس فكرة مايك البحث) */
         (function () {
@@ -5988,7 +6022,25 @@ function bkHBarBind() {
             bkAutoSaveAfterAdd();
         }
 
+        /* لو الدليفري متعلّم ورقمه غلط → نوقف ونقول السبب */
+        function bkDeliveryPhoneOk(silent) {
+            try {
+                var chk = document.getElementById('deliveryCheckbox');
+                if (!chk || !chk.checked) return true;
+                var el = document.getElementById('deliveryPhoneInput');
+                var v = el ? el.value : '';
+                if (!String(v || '').replace(/[^0-9]/g, '')) return true;   /* سايب فاضي → مش بنوقف */
+                var k = bkEgPhoneKind(v);
+                if (k === 'mobile' || k === 'land') return true;
+                try { bkPhoneHint(true); } catch (e) {}
+                if (!silent) { try { alert('رقم التليفون لازم يكون مصري: محمول 11 رقم يبدأ بـ010/011/012/015، أو أرضي 9–10 أرقام بكود المحافظة (مثال 03…).'); } catch (e) {} }
+                return false;
+            } catch (e) { return true; }
+        }
+        try { window.bkDeliveryPhoneOk = bkDeliveryPhoneOk; } catch (eDP) {}
+
         function sendLibraryWhatsApp() {
+            if (!bkDeliveryPhoneOk()) return;
             let phone = "+201093393975";
             let text = encodeURIComponent(document.getElementById('whatsappTextarea').value);
             window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
@@ -12388,6 +12440,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   }
   function bkReserveSend(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
+    if (!bkDeliveryPhoneOk()) return;
     var phoneEl = document.getElementById('bkReservePhone');
     var nameEl = document.getElementById('bkReserveName');
     var phone = String((phoneEl && phoneEl.value) || '').trim();
