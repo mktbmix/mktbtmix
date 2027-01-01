@@ -10330,8 +10330,9 @@ mktbPaintBadge();
     var card = document.getElementById('editToolsPanel');
     var tgl = document.getElementById('bkTopBarTgl');
     if (!card || !tgl) return;
-    var closed = false;
-    try { closed = localStorage.getItem('editToolsFolded') === '1'; } catch (e) {}
+    /* [2/1] الوضع الافتراضي: صندوق «أدوات التعديل» مقفول — بيتفتح بس لما المستخدم يدوس على السهم */
+    var closed = true;
+    try { var __fv = localStorage.getItem('editToolsFoldedV2'); if (__fv === '0') closed = false; } catch (e) {}
     function paint() {
       card.classList.toggle('folded', closed);
       tgl.textContent = closed ? '▸' : '▾';
@@ -10339,7 +10340,7 @@ mktbPaintBadge();
     paint();
     tgl.onclick = function () {
       closed = !closed;
-      try { localStorage.setItem('editToolsFolded', closed ? '1' : '0'); } catch (e) {}
+      try { localStorage.setItem('editToolsFoldedV2', closed ? '1' : '0'); } catch (e) {}
       paint();
     };
   }
