@@ -13386,17 +13386,43 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   function bkSoldPrint(col) {
     var inv = (bkSoldData || []).filter(function (x) { return x.col === col; })[0];
     if (!inv) return;
+    /* [2/1] أعمدة فاتورة المبيعات: الصنف · الكود · الكمية · سعر الغلاف · السعر بعد خصم 15% · الإجمالي */
+    var coverOf = function (l) {
+      var cov = NaN;
+      try {
+        var arr = (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : [];
+        var code = String(l.code || '').trim(), nm = bkPasteNorm(l.name || '');
+        var hit = null;
+        if (code) { for (var i = 0; i < arr.length; i++) { if (String(arr[i].itemCode || '').trim() === code) { hit = arr[i]; break; } } }
+        if (!hit && nm) { for (var j = 0; j < arr.length; j++) { if (bkPasteNorm(arr[j].rawName || arr[j].title || '') === nm) { hit = arr[j]; break; } } }
+        if (hit) cov = Number(hit.priceBefore);
+      } catch (e) {}
+      if (!isFinite(cov) || cov <= 0) {
+        var pr = Number(l.price);
+        cov = (isFinite(pr) && pr > 0) ? Math.round((pr / 0.85) * 100) / 100 : 0;
+      }
+      return cov;
+    };
+    var sumAll = 0;
     var rows = inv.lines.map(function (l) {
-      return '<tr><td>' + bkPasteEsc(l.name) + '</td><td>' + bkPasteEsc(l.code || '') + '</td><td>' + l.qty + '</td><td>' + bkPasteMoney(l.price) + '</td><td>' + bkPasteMoney(l.line) + '</td></tr>';
+      var cov = coverOf(l);
+      var aft = Math.round(cov * 0.85 * 100) / 100;
+      var line = Math.round(Number(l.qty) * aft * 100) / 100;
+      sumAll += line;
+      return '<tr><td>' + bkPasteEsc(l.name) + '</td><td>' + bkPasteEsc(l.code || '') + '</td><td>' + l.qty + '</td><td>' + bkPasteMoney(cov) + '</td><td>' + bkPasteMoney(aft) + '</td><td>' + bkPasteMoney(line) + '</td></tr>';
     }).join('');
+    sumAll = Math.round(sumAll * 100) / 100;
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة م' + inv.no + '</title>' +
       '<style>body{font-family:Cairo,Tahoma,sans-serif;padding:18px;color:#0f172a}h1{font-size:19px;margin:0 0 2px}.sub{font-size:12px;color:#475569;margin-bottom:10px}' +
       'table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:center}th{background:#f1f5f9}' +
       '.tot{margin-top:10px;font-size:15px;font-weight:900}.badge{display:inline-block;border:1px solid #94a3b8;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:900}</style></head><body>' +
-      '<h1>مكتبة مكس — فاتورة مبيعات م' + inv.no + '</h1>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><img src="images/logo.webp" alt="MKTBT MIX" style="height:38px;width:auto;display:block">' +
+      '<h1 style="margin:0">مكتبة مكس — فاتورة مبيعات م' + inv.no + '</h1></div>' +
       '<div class="sub">' + bkPasteEsc(inv.who) + ' · ' + bkPasteEsc(inv.when ? inv.when.label : '') + ' · <span class="badge">' + (inv.status === 'reserved' ? 'محجوز' : 'مباع') + '</span></div>' +
-      '<table><thead><tr><th>الصنف</th><th>الكود</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '<div class="tot">عدد الكتب: ' + inv.count + ' · الإجمالي: ' + bkPasteMoney(inv.total) + ' جنيه</div></body></html>';
+      '<table><thead><tr><th>الصنف</th><th>الكود</th><th>الكمية</th><th>سعر الغلاف</th><th>السعر بعد خصم 15%</th><th>الإجمالي</th></tr></thead><tbody>' + rows +
+      '<tr style="background:#f1f5f9;font-weight:900"><td colspan="5" style="text-align:left">الإجمالي</td><td>' + bkPasteMoney(sumAll) + '</td></tr>' +
+      '</tbody></table>' +
+      '<div class="tot">عدد الكتب: ' + inv.count + ' · الإجمالي: ' + bkPasteMoney(sumAll) + ' جنيه</div></body></html>';
     var fr = document.getElementById('bkSoldPrintFrame');
     if (fr && fr.parentNode) fr.parentNode.removeChild(fr);
     fr = document.createElement('iframe');
