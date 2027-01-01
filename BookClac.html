@@ -722,6 +722,7 @@ body .category-body{touch-action:auto !important;}
 
         <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:flex;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
         <button id="bkReserveBtn" class="btn-action btn-print" style="background:#b91c1c; display:flex;" onclick="bkReserveOpenClick()">🛒 احجز</button>
+        <button id="bkPasteBtn" class="btn-action" style="background:#0f766e; display:none;" onclick="bkPasteOpenClick()">📋 لصق رسالة حجز</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
         <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">٢ ارفع على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
@@ -986,6 +987,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 /* طباعة فاتورة بقت للعميل بس — مش بتظهر في وضع الأدمن */
                 document.getElementById('addItemBtn').style.display = 'flex';
                 var eib = document.getElementById('editItemBtn'); if (eib) eib.style.display = 'flex';
+                var _pst = document.getElementById('bkPasteBtn'); if (_pst) _pst.style.display = 'flex';
                 try { bkSyncPendingBtn(); } catch (ePB) {}
                 (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='inline-flex';})();
 
@@ -999,7 +1001,9 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
             document.getElementById('priceTypeCheckbox').checked = false;
             bkToggleAddItem(false);
             document.getElementById('addItemBtn').style.display = 'none';
+            var _pst2 = document.getElementById('bkPasteBtn'); if (_pst2) _pst2.style.display = 'none';
             (function(){var pb=document.getElementById('bkPayBox'); if(pb) pb.style.display='none';})();
+
             var _exD = document.getElementById('extraDiscountInput'); if (_exD) _exD.style.display = 'none';
             document.getElementById('invoiceColumnNameInput').style.display = 'none';
             document.getElementById('loginModalOverlay').style.display = 'none';
@@ -9961,6 +9965,7 @@ mktbPaintBadge();
     set('saveSiteBtn', on ? 'flex' : 'none');
     set('addItemBtn', on ? 'flex' : 'none');
     set('editItemBtn', on ? 'flex' : 'none');
+    set('bkPasteBtn', on ? 'flex' : 'none');
     var pb = document.getElementById('bkPayBox'); if (pb) pb.style.display = on ? 'inline-flex' : 'none';
     var ex = document.getElementById('extraDiscountInput'); if (ex) ex.style.display = on ? 'block' : 'none';
     try { if (typeof bkSyncPendingBtn === 'function') bkSyncPendingBtn(); } catch (e) {}
@@ -11868,7 +11873,7 @@ window.bkResetView = bkResetView;
   /* ===== محرك: إضافة عمود بيع في تاب «المبيعات» ===== */
 /* إضافة عمود بيع جديد في تاب «المبيعات»:
    headerName = اسم الطالب أو رقم تليفونه، lines = [{code, row, qty}] */
-function bkSalesAddColumn(sheetXml, lines, headerName) {
+function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   var rowRe = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g;
   var cells = {};                    /* rowNum -> {col: xml} */
   var maxCol = 'A', headerRow = null;
@@ -11907,13 +11912,28 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
     var rowNum = null;
     var code = String(l.code == null ? '' : l.code).trim();
     if (code && byCode[code]) rowNum = byCode[code];
-    else if (l.row && byRow[Number(l.row)]) rowNum = byRow[Number(l.row)];
+    else if (l.row && Number(l.row) >= 2 && Number(l.row) <= 5000) rowNum = Number(l.row);
     if (!rowNum) { missed.push(code || l.name || '?'); return; }
     writes[rowNum] = (writes[rowNum] || 0) + q;
     written++;
   });
+  /* الصفوف اللي لسه مش موجودة في التاب (التاب مبني لصف ٢٧٠ والورقة فيها صفوف أكتر):
+     بنضيفها بنفس صيغ الصفوف اللي فوق، عشان البيع ما يضيعش على الأصناف اللي في آخر الورقة */
+  var created = {}, maxRow = 1, needMax = 1;
+  Object.keys(cells).forEach(function (n) { var v = Number(n); if (v > maxRow) maxRow = v; });
+  needMax = maxRow;
+  Object.keys(writes).forEach(function (n) { var v = Number(n); if (v > needMax) needMax = v; });
+
   /* الكتابة: عنوان العمود الجديد + الكميات */
   var out = sheetXml;
+  if (needMax > maxRow) {
+    var addRows = '';
+    for (var rr = maxRow + 1; rr <= needMax; rr++) {
+      addRows += '<row r="' + rr + '">' + bkSalesRowFormulas(rr) + '</row>';
+      created[rr] = 1;
+    }
+    out = out.replace('</sheetData>', addRows + '</sheetData>');
+  }
   var hdrCell = '<c r="' + newCol + '1" s="1" t="inlineStr"><is><t>' + escXmlT(headerName) + '</t></is></c>';
   out = out.replace(/(<row\b[^>]*\br="1"[^>]*>)([\s\S]*?)(<\/row>)/, function (t, a, body, z) { return a + body + hdrCell + z; });
   Object.keys(writes).forEach(function (n) {
@@ -11923,6 +11943,8 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
   });
   /* تحديث القيم المحسوبة لعمودي «إجمالي المبيعات» و«الرصيد» في الصفوف اللي اتكتبت */
   Object.keys(writes).forEach(function (n) {
+    if (created[Number(n)]) return;                 /* صف جديد: نسيب الصيغ تحسب في إكسل */
+    if (opts && opts.skipCached) return;
     var rowM = out.match(new RegExp('<row\\b[^>]*\\br="' + n + '"[^>]*>[\\s\\S]*?</row>'));
     if (!rowM) return;
     var body = rowM[0];
@@ -11947,10 +11969,24 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
 
   /* توسيع المدى */
   out = out.replace(/<dimension ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/, function (t, c1, r1, c2, r2) {
-    return '<dimension ref="' + c1 + r1 + ':' + (colIdx(newCol) > colIdx(c2) ? newCol : c2) + r2 + '"/>';
+    var nc = colIdx(newCol) > colIdx(c2) ? newCol : c2;
+    var nr = Math.max(Number(r2) || 0, needMax);
+    return '<dimension ref="' + c1 + r1 + ':' + nc + nr + '"/>';
   });
   function escXmlT(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  return { ok: true, xml: out, col: newCol, written: written, missed: missed };
+  /* صيغ صف جديد في تاب المبيعات (نفس صيغ الصف ٢ بالظبط، بأرقام الصف) */
+  function bkSalesRowFormulas(r) {
+    function cell(col, f) { return '<c r="' + col + r + '" t="str"><f>' + f + '</f><v></v></c>'; }
+    var S = "'\u0627\u0644\u0648\u0631\u0642\u06291'";   /* 'الورقة1' */
+    return cell('A', 'IF(' + S + '!$C' + r + '="","",' + S + '!$E' + r + ')') +
+      cell('B', 'IF(' + S + '!$C' + r + '="","",' + S + '!$F' + r + ')') +
+      cell('C', 'IF(' + S + '!$C' + r + '="","",' + S + '!$G' + r + ')') +
+      cell('D', 'IF(' + S + '!$C' + r + '="","",' + S + '!$A' + r + ')') +
+      cell('E', 'IF(' + S + '!$C' + r + '="","",' + S + '!$L' + r + ')') +
+      cell('F', 'IF($C' + r + '="","",SUM(H' + r + ':ZZ' + r + '))') +
+      cell('G', 'IF($C' + r + '="","",E' + r + '-F' + r + ')');
+  }
+  return { ok: true, xml: out, col: newCol, written: written, missed: missed, createdRows: Object.keys(created).length };
 }
 
 
@@ -12277,6 +12313,252 @@ function bkSalesAddColumn(sheetXml, lines, headerName) {
     bkReserveOpen();
   }
   try { window.bkReserveOpenClick = bkReserveOpenClick; } catch (eROC) {}
+
+  /* ===== نافذة الأدمن: لصق رسالة الحجز من الواتس → فاتورة مبيعات («بيع فعلي» أو «حجز») ===== */
+  var bkPasteState = null, bkPasteLast = null;
+  function bkPasteNote(msg, kind) { try { toast(msg, kind || 'ok', 8000); } catch (e) { try { alert(msg); } catch (e2) {} } }
+  function bkPasteEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function bkPasteMoney(n) { return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2); }
+  function bkPasteNorm(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A')
+      .replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
+      .replace(/[^\w\u0600-\u06FF]+/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function bkPasteItems() { try { return (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : []; } catch (e) { return []; } }
+  /* الكود الأول، وبعده الاسم بالظبط، وبعده الاسم لو ليه مرشّح واحد بس (لو أكتر من واحد يبقى مش لاقيه) */
+  function bkPasteFind(code, name) {
+    var items = bkPasteItems(), i;
+    var c = String(code == null ? '' : code).trim();
+    if (c) {
+      for (i = 0; i < items.length; i++) {
+        if (String(items[i].itemCode == null ? '' : items[i].itemCode).trim() === c) return items[i];
+      }
+    }
+    var n = bkPasteNorm(name);
+    if (!n) return null;
+    for (i = 0; i < items.length; i++) {
+      if (bkPasteNorm(items[i].title) === n || bkPasteNorm(items[i].rawName) === n) return items[i];
+    }
+    var hits = [];
+    for (i = 0; i < items.length; i++) {
+      var t = bkPasteNorm(items[i].title), r = bkPasteNorm(items[i].rawName);
+      if ((t && (t.indexOf(n) >= 0 || n.indexOf(t) >= 0)) || (r && (r.indexOf(n) >= 0 || n.indexOf(r) >= 0))) hits.push(items[i]);
+    }
+    return hits.length === 1 ? hits[0] : null;
+  }
+  /* عمود موجود بالفعل في تاب المبيعات بنفس العنوان؟ بيرجع حرفه أو '' */
+  function bkSalesFindColumn(sheetXml, headerName) {
+    var want = String(headerName == null ? '' : headerName).replace(/\s+/g, ' ').trim();
+    if (!want) return '';
+    var rowM = sheetXml.match(/<row\b[^>]*\br="1"[^>]*>([\s\S]*?)<\/row>/);
+    if (!rowM) return '';
+    var re = /<c\b[^>]*\br="([A-Z]+)1"[^>]*?(?:\/>|>([\s\S]*?)<\/c>)/g, m, out = '';
+    while ((m = re.exec(rowM[1])) !== null) {
+      var col = (m[0].match(/\br="([A-Z]+)1"/) || [])[1], body = m[2] || '', t = '';
+      var is = body.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+      if (is) t = is[1]; else { var v = body.match(/<v>([\s\S]*?)<\/v>/); t = v ? v[1] : ''; }
+      t = String(t).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+      if (t === want) { out = col; break; }
+    }
+    return out;
+  }
+  /* رقم صف كل صنف من عمود الكود في «الورقة1» جوه الملف نفسه (مش من الذاكرة) */
+  async function bkSalesResolveRows(zip, lines) {
+    try {
+      var p = await sheetPath(zip, 'الورقة1');
+      if (!p) return lines;
+      var xml = await zip.file(p).async('string');
+      var re = /<c\b[^>]*\br="A(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/c>)/g, m, byCode = {};
+      while ((m = re.exec(xml)) !== null) {
+        var r = Number(m[1]), body = m[2] || '', t = '';
+        var is = body.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+        if (is) t = is[1]; else { var v = body.match(/<v>([\s\S]*?)<\/v>/); t = v ? v[1] : ''; }
+        t = String(t).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+        if (t && r >= 2) byCode[t] = r;
+      }
+      return lines.map(function (l) {
+        var c = String(l.code == null ? '' : l.code).trim();
+        if (c && byCode[c]) return { code: c, row: byCode[c], qty: l.qty };
+        return l;
+      });
+    } catch (e) { return lines; }
+  }
+  function bkPasteBox() {
+    var w = document.getElementById('bkPasteWin');
+    if (w) return w;
+    w = document.createElement('div');
+    w.id = 'bkPasteWin';
+    w.style.cssText = 'position:fixed;z-index:99999;inset:0;display:none;';
+    w.innerHTML = '<div id="bkPasteBack" style="position:absolute;inset:0;background:rgba(15,23,42,.45)"></div>' +
+      '<div id="bkPasteBoxIn" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(700px,96vw);max-height:90vh;display:flex;flex-direction:column;background:#fff;border:1px solid #94a3b8;border-radius:14px;box-shadow:0 24px 70px rgba(15,23,42,.5);overflow:hidden;font-family:Cairo,sans-serif">' +
+        '<div style="display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#0f766e,#0d9488);color:#fff;padding:10px 14px">' +
+          '<b style="font-size:14px">📋 لصق رسالة حجز</b>' +
+          '<span style="font-size:11px;opacity:.9">من الواتس → فاتورة مبيعات</span>' +
+          '<button type="button" id="bkPasteX" style="margin-inline-start:auto;border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:3px 12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer">✕</button></div>' +
+        '<div style="padding:12px 14px 6px;overflow:auto">' +
+          '<label for="bkPasteText" style="display:block;font-size:11.5px;font-weight:900;color:#0f766e;margin-bottom:4px">الصق رسالة الحجز زي ما جت من الواتس</label>' +
+          '<textarea id="bkPasteText" rows="7" dir="rtl" placeholder="🛒 حجز من مكتبة مكس&#10;الاسم: ...&#10;التليفون: 01xxxxxxxxx&#10;[123] اسم الكتاب ×2&#10;— نهاية الحجز —" style="width:100%;border:1px solid #94a3b8;border-radius:10px;padding:9px 11px;font-family:inherit;font-weight:700;font-size:12.5px;line-height:1.7;resize:vertical"></textarea>' +
+          '<div style="display:flex;gap:8px;align-items:center;margin-top:8px">' +
+            '<button type="button" id="bkPasteParse" style="border:0;border-radius:8px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:9px 18px;cursor:pointer">🔍 تحليل الرسالة</button>' +
+            '<span id="bkPasteHint" style="font-size:10.5px;font-weight:800;color:#64748b">بيقرا الاسم والتليفون والسطور بالكود والكمية</span></div>' +
+          '<div id="bkPasteRes" style="margin-top:10px"></div></div>' +
+        '<div style="display:flex;gap:8px;padding:10px 14px 13px;border-top:1px solid #e2e8f0">' +
+          '<button type="button" id="bkPasteSold" style="border:0;border-radius:8px;background:#0f766e;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px 18px;cursor:pointer">✅ بيع فعلي</button>' +
+          '<button type="button" id="bkPasteReserved" style="border:0;border-radius:8px;background:#b45309;color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px 18px;cursor:pointer">🔖 حجز</button>' +
+          '<button type="button" id="bkPasteCloseBtn" style="border:0;border-radius:8px;background:#e2e8f0;color:#334155;font-family:inherit;font-weight:900;font-size:12.5px;padding:10px 20px;cursor:pointer;margin-inline-start:auto">إغلاق</button></div>' +
+      '</div>';
+    document.body.appendChild(w);
+    document.getElementById('bkPasteX').onclick = bkPasteClose;
+    document.getElementById('bkPasteCloseBtn').onclick = bkPasteClose;
+    document.getElementById('bkPasteBack').onclick = bkPasteClose;
+    document.getElementById('bkPasteParse').onclick = bkPasteParseClick;
+    document.getElementById('bkPasteSold').onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkPasteCommit('sold'); };
+    document.getElementById('bkPasteReserved').onclick = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); bkPasteCommit('reserved'); };
+    return w;
+  }
+  function bkPasteClose() {
+    var w = document.getElementById('bkPasteWin');
+    if (w) w.style.display = 'none';
+  }
+  function bkPasteOpen() {
+    var w = bkPasteBox();
+    w.style.display = 'block';
+    bkPasteState = null;
+    var ta = document.getElementById('bkPasteText');
+    if (ta) ta.value = '';
+    var res = document.getElementById('bkPasteRes');
+    if (res) res.innerHTML = '';
+    var hint = document.getElementById('bkPasteHint');
+    if (hint) hint.textContent = 'بيقرا الاسم والتليفون والسطور بالكود والكمية';
+    try { if (ta) ta.focus(); } catch (e) {}
+  }
+  function bkPasteParseClick(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    bkPasteParse();
+  }
+  function bkPasteParse() {
+    var ta = document.getElementById('bkPasteText');
+    var text = String((ta && ta.value) || '');
+    if (!text.trim()) { bkPasteNote('الصق رسالة الحجز الأول', 'warn'); return null; }
+    var p = bkParseReserveMessage(text);
+    var lines = [], unmatched = [], total = 0, qtyAll = 0;
+    (p.items || []).forEach(function (it) {
+      var q = Number(it.qty) || 0;
+      if (!q) return;
+      var found = bkPasteFind(it.code, it.name);
+      var code = String(it.code == null ? '' : it.code).trim();
+      var nm = String(it.name || '');
+      var price = 0, cover = 0, row = 0;
+      if (found) {
+        price = Number(found.discountPrice || 0);
+        cover = Number(found.originalPrice || 0);
+        row = Number(found.id) + 2;
+        if (!code) code = String(found.itemCode == null ? '' : found.itemCode).trim();
+        nm = String(found.title || nm);
+      } else {
+        unmatched.push((code ? '[' + code + '] ' : '') + (nm || '?'));
+      }
+      total += q * price; qtyAll += q;
+      lines.push({ code: code, row: row, qty: q, name: nm, price: price, cover: cover, ok: !!found });
+    });
+    var st = { phone: p.phone || '', name: p.name || '', msgTotal: p.total, lines: lines, unmatched: unmatched, total: total, qty: qtyAll, text: text };
+    st.ok = !!(lines.length && !unmatched.length && (st.phone || st.name));
+    bkPasteState = st;
+    var host = document.getElementById('bkPasteRes');
+    if (!host) return st;
+    var head = '<div style="background:#f0fdfa;border:1px solid #5eead4;border-radius:10px;padding:8px 11px;margin-bottom:8px;font-size:11.5px;font-weight:900;color:#0f766e">' +
+      'الاسم: <span style="color:#0f172a">' + bkPasteEsc(st.name || '—') + '</span> · ' +
+      'التليفون: <span style="color:#0f172a">' + bkPasteEsc(st.phone || '—') + '</span> · ' +
+      'الكتب: <span style="color:#0f172a">' + qtyAll + '</span></div>';
+    if (!lines.length) {
+      host.innerHTML = head + '<div style="padding:12px;border:1px solid #fca5a5;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:12px;font-weight:900">مفيش سطور أصناف في الرسالة — تأكد إنها رسالة الحجز اللي طلعت من الصفحة</div>';
+      return st;
+    }
+    var rows = '';
+    lines.forEach(function (l) {
+      var bg = l.ok ? '' : 'background:#fef2f2;';
+      var flag = l.ok ? '' : ' <span style="color:#b91c1c;font-weight:900">⚠️ مش لاقي الصنف</span>';
+      rows += '<tr style="' + bg + '"><td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;text-align:right">' + bkPasteEsc(l.name) + flag + '</td>' +
+        '<td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;text-align:center">' + bkPasteEsc(l.code || '—') + '</td>' +
+        '<td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:900">' + l.qty + '</td>' +
+        '<td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;text-align:center">' + (l.ok ? bkPasteMoney(l.price) : '—') + '</td>' +
+        '<td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:900">' + (l.ok ? bkPasteMoney(l.qty * l.price) : '—') + '</td></tr>';
+    });
+    var diff = '';
+    if (st.msgTotal != null && Math.abs(Number(st.msgTotal) - total) > 0.05) {
+      diff = '<div style="font-size:10.5px;font-weight:900;color:#b45309;margin-top:5px">⚠️ الإجمالي في الرسالة ' + bkPasteMoney(st.msgTotal) + ' والمحسوب هنا ' + bkPasteMoney(total) + ' — راجع السطور</div>';
+    }
+    var warn = unmatched.length
+      ? '<div style="padding:8px 11px;border:1px solid #fca5a5;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:11.5px;font-weight:900;margin-bottom:8px">' + unmatched.length + ' سطر مش لاقي له صنف في الشيت: ' + bkPasteEsc(unmatched.join(' · ')) + '<br>مش هينفع تحفظ قبل ما يتظبط — عدّل السطر في الرسالة (أو الكود) وجرّب تاني</div>'
+      : '';
+    var needWho = (st.phone || st.name) ? '' : '<div style="padding:8px 11px;border:1px solid #fca5a5;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:11.5px;font-weight:900;margin-bottom:8px">الرسالة مفيهاش رقم تليفون ولا اسم — لازم واحد منهم عشان عمود المبيعات يتسمى</div>';
+    host.innerHTML = head + warn + needWho +
+      '<div style="border:1px solid #cbd5e1;border-radius:10px;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:11.5px;font-family:Cairo,sans-serif">' +
+      '<thead><tr style="background:#f1f5f9;font-weight:900"><th style="padding:6px 8px">الصنف</th><th style="padding:6px 8px">الكود</th><th style="padding:6px 8px">الكمية</th><th style="padding:6px 8px">السعر</th><th style="padding:6px 8px">الإجمالي</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+      '<tfoot><tr style="background:#ccfbf1;font-weight:900"><td colspan="2" style="padding:6px 8px;text-align:left">الإجمالي</td><td style="padding:6px 8px;text-align:center">' + qtyAll + '</td><td></td><td style="padding:6px 8px;text-align:center">' + bkPasteMoney(total) + '</td></tr></tfoot></table></div>' + diff;
+    return st;
+  }
+  /* الحفظ: «sold» = بيع فعلي · «reserved» = حجز (نفس الخصم من الرصيد، بس العمود بيتسمى «(محجوز)») */
+  async function bkPasteCommit(status) {
+    var st = bkPasteState || bkPasteParse();
+    if (!st) return;
+    if (!st.lines.length) { bkPasteNote('حلّل الرسالة الأول — مفيش سطور', 'warn'); return; }
+    if (st.unmatched && st.unmatched.length) { bkPasteNote('في سطور مش لاقي لها صنف — ظبطها الأول', 'warn'); return; }
+    var who = String(st.phone || st.name || '').trim();
+    if (!who) { bkPasteNote('مفيش رقم تليفون ولا اسم في الرسالة', 'warn'); return; }
+    var hdr = who + (status === 'reserved' ? ' (محجوز)' : '');
+    var btnS = document.getElementById('bkPasteSold'), btnR = document.getElementById('bkPasteReserved');
+    var lblS = btnS ? btnS.textContent : '', lblR = btnR ? btnR.textContent : '';
+    if (btnS) { btnS.disabled = true; } if (btnR) { btnR.disabled = true; }
+    var act = status === 'reserved' ? btnR : btnS;
+    if (act) act.textContent = '⏳ جاري الحفظ…';
+    try {
+      var src = await IO.readSheetBytes();
+      if (!src || !src.ok) throw new Error((src && src.message) || 'مش قادر أقرا ملف الأكسيل');
+      try { await window.__bkLib('jszip'); } catch (eL) {}
+      if (typeof JSZip === 'undefined') throw new Error('مكتبة الأكسيل مش محمّلة على الصفحة');
+      var zip = await JSZip.loadAsync(src.bytes);
+      var p = await sheetPath(zip, 'المبيعات');
+      if (!p) throw new Error('مفيش تاب «المبيعات» في الملف');
+      var xml = await zip.file(p).async('string');
+      var exists = bkSalesFindColumn(xml, hdr) || bkSalesFindColumn(xml, who);
+      if (exists) {
+        if (bkPasteLast && bkPasteLast.hdr === hdr && bkPasteLast.who === who) {
+          bkPasteNote('العمود «' + hdr + '» محفوظ بالفعل في المبيعات — مش هيتكرر', 'ok');
+          bkPasteClose();
+          return;
+        }
+        bkPasteNote('في عمود باسم «' + hdr + '» موجود بالفعل في تاب المبيعات — مش هعملك عمود تاني. لو عايز تزوّد عليه استخدم «تعديل الفاتورة»', 'warn');
+        return;
+      }
+      var lines = await bkSalesResolveRows(zip, st.lines.map(function (l) { return { code: l.code, row: l.row, qty: l.qty }; }));
+      var res = bkSalesAddColumn(xml, lines, hdr);
+      if (!res.ok) throw new Error(res.message || 'مش قادر أضيف العمود');
+      if (!res.written) throw new Error('مفيش سطر اتكتب — الأكواد مش موجودة في تاب المبيعات');
+      zip.file(p, res.xml);
+      await bkWriteWorkbookFile(zip, src, hdr);
+      bkPasteLast = { hdr: hdr, who: who, status: status, written: res.written, ts: Date.now() };
+      bkPasteNote((status === 'reserved' ? '🔖 اتسجل حجز' : '✅ اتسجل بيع فعلي') + ' — عمود «' + hdr + '» (' + res.written + ' صنف · ' + st.qty + ' كتاب). حدّث الصفحة عشان تشوفه في تاب المبيعات', 'ok');
+      if (res.missed && res.missed.length) bkPasteNote('⚠️ سطور مااتكتبتش: ' + res.missed.join(' · '), 'warn');
+      bkPasteClose();
+    } catch (e) {
+      bkPasteNote('مش قادر أحفظ: ' + ((e && e.message) || e), 'err');
+    } finally {
+      if (btnS) { btnS.disabled = false; btnS.textContent = lblS; }
+      if (btnR) { btnR.disabled = false; btnR.textContent = lblR; }
+    }
+  }
+  function bkPasteOpenClick(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    bkPasteOpen();
+  }
+  try { window.bkPasteOpenClick = bkPasteOpenClick; window.bkPasteOpen = bkPasteOpen; } catch (ePB) {}
 
 
   function collectLines(inv) {
