@@ -5235,12 +5235,16 @@
     (inv.items || []).forEach(function (x) { sum += bkRound2((Number(x.qty) || 0) * (Number(x.price) || 0)); });
     sum = bkRound2(sum);
     inv.sumLines = sum;
-    var total = bkNumOf(t['الإجمالي']);
-    if (!total && sum) { total = sum; t['الإجمالي'] = total; }
+    /* خانات التاب فاضية/أصفار (زي S283) → نحسب كل حاجة من السطور.
+       لو التاب فيه أرقام (حتى خصم 0 زي صورة فاتورة S148) بنحترمها وما نخترعش خصم. */
+    var total0 = bkNumOf(t['الإجمالي']), net0 = bkNumOf(t['الصافي']);
+    var emptyBlock = !total0 && !net0;
+    var total = total0 || sum;
+    if (emptyBlock && total) { t['الإجمالي'] = total; }
     var disc = bkNumOf(t['خصم 2%'] != null ? t['خصم 2%'] : t['الخصم']);
-    if (!disc && total) { disc = bkRound2(total * 0.02); t['خصم 2%'] = disc; }
+    if (emptyBlock) { disc = total ? bkRound2(total * 0.02) : 0; if (total) t['خصم 2%'] = disc; }
     var netCalc = bkRound2(total - disc);
-    var net = bkNumOf(t['الصافي']);
+    var net = net0;
     var netFixed = false;
     if (total && (!net || Math.abs(net - netCalc) > 0.5)) { net = netCalc; t['الصافي'] = net; netFixed = true; }
     var paid = bkNumOf(t['المدفوع']), prev = bkNumOf(t['رصيد سابق']);
