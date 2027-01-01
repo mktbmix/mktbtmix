@@ -164,6 +164,20 @@
   function bkPubDiscSave(m) { try { localStorage.setItem('bkPubDisc', JSON.stringify(m)); } catch (e) {} }
   function bkPubDiscSeed() {
     var m = bkPubDiscMap(), changed = false;
+    /* [1/1] ترقية مرة واحدة: خصم «بت باي بت» (بت) بقى 17.5% بطلب صاحب المكتبة.
+       بتمسح أي قيمة قديمة متخزّنة (18) مرة واحدة بس — لو المستخدم غيّرها بعد كده بيفضل اختياره. */
+    try {
+      if (!localStorage.getItem('bkPubDiscV2')) {
+        var had = false;
+        Object.keys(m).forEach(function (k) {
+          var nk = bkPubKey(k);
+          if (nk === 'بت' || /^بت\s*باي/.test(nk) || /^بيت\s*باي/.test(nk)) { m[k] = 17.5; had = true; }
+        });
+        if (!had) m['بت'] = 17.5;
+        localStorage.setItem('bkPubDiscV2', '1');
+        changed = true;
+      }
+    } catch (eMig) {}
     (data() || []).forEach(function (it) {
       if (!it || !it.publisher) return;
       if (it.publisherDiscount == null || it.publisherDiscount === '') return;
