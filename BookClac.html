@@ -12803,8 +12803,60 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     try {
       var o = JSON.parse(localStorage.getItem('bkSoldLastFp') || 'null');
       if (!o || !o.fp || o.fp !== fp) return '';
-      if (Date.now() - Number(o.ts || 0) > 60 * 60 * 1000) return '';    /* ساعة واحدة بس */
+      /* مفيش مهلة — نفس الفاتورة ما تتسجلش تاني أبدًا */
       return String(o.hdr || '');
+    } catch (e) { return ''; }
+  }
+  /* فحص نفس الفاتورة جوه تاب «المبيعات» نفسه: نفس الرقم/الاسم + نفس الأصناف والكميات
+     (بيشتغل حتى لو ذاكرة المتصفح اتمسحت أو الفاتورة اتحفظت من جهاز تاني) */
+  function bkSoldSheetDuplicate(xml, who, lines) {
+    try {
+      var want = String(who == null ? '' : who).trim();
+      var wantMap = {};
+      (lines || []).forEach(function (l) {
+        var r = Number(l.row) || 0, q = Number(l.qty) || 0;
+        if (r > 0 && q > 0) wantMap[r] = Math.round(q * 100) / 100;
+      });
+      var wantKeys = Object.keys(wantMap).sort();
+      if (!wantKeys.length) return '';
+      var headRow = (xml.match(/<row\b[^>]*\br="1"[^>]*>[\s\S]*?<\/row>/i) || [''])[0];
+      if (!headRow) return '';
+      var headerOf = {};
+      var cellRe = /<c\b[^>]*\br="([A-Z]+)1"[^>]*?(?:\/>|>([\s\S]*?)<\/c>)/g, cm;
+      while ((cm = cellRe.exec(headRow)) !== null) {
+        var body = cm[2] || '';
+        var t = (body.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1];
+        var v = (body.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+        var txtv = t != null ? t : '';
+        if (!txtv && v != null) txtv = '#' + v;      /* نص في جدول النصوص المشتركة — مش عنوان فاتورة */
+        headerOf[cm[1]] = String(txtv).replace(/&amp;/g, '&').trim();
+      }
+      var cols = Object.keys(headerOf).filter(function (c) {
+        var h = headerOf[c] || '';
+        if (!h || h.charAt(0) === '#') return false;
+        if (/^(دار النشر|المادة|الصف|كود|إجمالي|الرصيد|لقب)/.test(h)) return false;
+        return h.indexOf('·') > -1 || h.indexOf('\u00b7') > -1;
+      });
+      for (var i = 0; i < cols.length; i++) {
+        var col = cols[i], h = headerOf[col];
+        var whoPart = String(h.split('·')[0] || '').replace(/\(.*?\)/g, '').trim();
+        if (whoPart !== want) continue;
+        var gotMap = {};
+        var rowRe = new RegExp('<c\\b[^>]*\\br="' + col + '(\\d+)"[^>]*?(?:\\/>|>([\\s\\S]*?)<\\/c>)', 'g'), rm;
+        while ((rm = rowRe.exec(xml)) !== null) {
+          var rn = Number(rm[1]);
+          if (!(rn > 1)) continue;
+          var bd = rm[2] || '';
+          var vv = (bd.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+          var qq = Number(vv);
+          if (isFinite(qq) && qq > 0) gotMap[rn] = Math.round(qq * 100) / 100;
+        }
+        var gotKeys = Object.keys(gotMap).sort();
+        if (gotKeys.join(',') !== wantKeys.join(',')) continue;
+        var same = wantKeys.every(function (k) { return Math.abs(gotMap[k] - wantMap[k]) < 0.005; });
+        if (same) return h;
+      }
+      return '';
     } catch (e) { return ''; }
   }
   function bkSoldMarkSaved(fp, hdr) {
@@ -12834,6 +12886,20 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
       try { await window.__bkLib('jszip'); } catch (eL) {}
       if (typeof JSZip === 'undefined') throw new Error('مكتبة الأكسيل مش محمّلة على الصفحة');
       var zip = await JSZip.loadAsync(src.bytes);
+      /* نفس الفاتورة موجودة في الشيت؟ مفيش عمود جديد */
+      try {
+        var msPath = await sheetPath(zip, 'المبيعات');
+        if (msPath) {
+          var msXml = await zip.file(msPath).async('string');
+          var dupHdr = bkSoldSheetDuplicate(msXml, who, lines);
+          if (dupHdr) {
+            bkSellNote('الفاتورة دي محفوظة قبل كده في «المبيعات» («' + dupHdr + '») — مش هتتسجل تاني', 'warn');
+            bkSoldMarkSaved(fp, dupHdr);
+            if (btn) { btn.disabled = false; btn.textContent = 'حفظ في المبيعات'; }
+            return true;
+          }
+        }
+      } catch (eDup) {}
       var res = await bkAddSaleColumnToSheet(zip, hdr, lines);
       await bkWriteWorkbookFile(zip, src, hdr);
       bkSellNote('اتحفظ في المبيعات — عمود «' + hdr + '» (' + res.written + ' صنف)', 'ok');
