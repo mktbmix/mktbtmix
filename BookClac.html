@@ -12912,7 +12912,9 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
       if (!src || !src.ok) return { ok: false, message: 'مش قادر أقرا ملف الأكسيل' };
       try { await window.__bkLib('jszip'); } catch (eL) {}
       var zip = await JSZip.loadAsync(src.bytes);
-      var map = await sheetPathMap(zip);
+      var __spm = window.__bkSheetPathMap || (typeof sheetPathMap === 'function' ? sheetPathMap : null);
+      if (!__spm) return { ok: false, message: 'دالة خرايط التابات مش متاحة' };
+      var map = await __spm(zip);
       var names = Object.keys(map).filter(function (n) { return n.replace(/\s+/g, '').indexOf(want.replace(/\s+/g, '')) > -1; });
       if (!names.length) return { ok: false, message: 'مفيش فاتورة محفوظة بالكود «' + want + '»' };
       var tab = names[0];
