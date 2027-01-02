@@ -3108,9 +3108,29 @@
     try { if (typeof renderStore === 'function') renderStore('grade'); } catch (e) {}
     try { if (typeof calculateTotals === 'function') calculateTotals(); } catch (e2) {}
     var __sum = updated + ' صنف اتحدّث، ' + created + ' صنف جديد، ' + renamed + ' اسم اتغيّر — الكميات في عمود «' + NV.colName + '»';
-    /* «١ تطبيق على الشيت» = تطبيق السطور وكتابة العمود على الشاشة بس.
-       الرفع بيتم بزرار «٢ ارفع على الموقع» لوحده، ومفيش أي نداء تلقائي ليه هنا. */
-    bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — لسه ما اترفعتش. دوس «٢ ارفع على الموقع» عشان تتحفظ في الملف وتوصل للعميل.', NV.colName);
+    /* زرار واحد (زي فاتورة المبيعات): التطبيق وبعده الرفع أوتوماتيك —
+       قراءة الدرايف ← باك أب ← كتابة الدرايف ← نشر جيت هب، كله في نفس الضغطة.
+       لو النشر على جيت هب فشل، الدرايف بيرجع للنسخة اللي قبله (نفس منطق saveInvoiceToSite). */
+    try {
+      if (typeof saveInvoiceToSite === 'function') {
+        bkInvSaveBar('info', '📝 الفاتورة اتطبقت (' + __sum + ') — جاري الحفظ على الدرايف والموقع…', NV.colName);
+        window.__bkBuiltOnce = null;                 /* نبني الملف من جديد بالفاتورة الحالية */
+        var __autoP = null;
+        try { __autoP = saveInvoiceToSite(true, false); } catch (eAuto0) { __autoP = null; }
+        if (__autoP && __autoP.then) {
+          __autoP.then(function (res) {
+            if (res && res.ok) bkInvSaveBar('ok', '✅ اتحفظت على الدرايف واتنشرت على الموقع — عمود «' + (NV.colName || '') + '»', NV.colName);
+            else bkInvSaveBar('fail', '⛔ لسه ما اتحفظتش: ' + ((res && res.message) || 'سبب غير معروف'), NV.colName);
+          }).catch(function (eA2) { bkInvSaveBar('fail', '⛔ لسه ما اتحفظتش: ' + String((eA2 && eA2.message) || eA2), NV.colName); });
+        } else {
+          bkInvSaveBar('info', '📝 الفاتورة اتطبقت (' + __sum + ') — دوس «حفظ» في نافذة الفاتورة لو الحفظ الأوتوماتيك ما اشتغلش.', NV.colName);
+        }
+      } else {
+        bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — دوس «حفظ» في نافذة الفاتورة.', NV.colName);
+      }
+    } catch (eAuto) {
+      bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — دوس «حفظ» في نافذة الفاتورة.', NV.colName);
+    }
   }
 
   /* ---------- تحميل الملف ---------- */

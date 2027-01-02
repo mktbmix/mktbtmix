@@ -850,7 +850,6 @@ body .category-body{touch-action:auto !important;}
         <button id="bkPasteBtn" class="btn-action" style="background:#0f766e; display:flex;" onclick="bkPasteOpenClick()" title="لصق رسالة حجز" aria-label="لصق رسالة حجز">📋</button>
         <button id="bkSoldBtn" class="btn-action" style="background:#0369a1; display:none;" onclick="bkSoldOpenClick()">🧾 الفواتير اللي اتباعت</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
-        <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">٢ ارفع على الموقع</button>
         <button id="addItemBtn" class="btn-action" style="background:#7c3aed; display:none;" onclick="bkAddItemBtnClick()">➕ صنف جديد</button>
         <button id="editItemBtn" class="btn-action" style="background:#0891b2; display:none;" onclick="bkEditItemBtnClick()">✏️ تعديل صنف</button>
         <button id="clearPendingBtn" class="btn-action" style="background:#b91c1c; display:none;" onclick="bkClearPendingBtnClick()">🗑️ مسح الأصناف المعلقة</button>
@@ -1111,7 +1110,7 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
                 
                 document.getElementById('loadExcelBtn').style.display = 'flex';
                 document.getElementById('saveExcelBtn').style.display = 'flex';
-                document.getElementById('saveSiteBtn').style.display = 'flex';
+                var _ssb = document.getElementById('saveSiteBtn'); if (_ssb) _ssb.style.display = 'flex';
                 /* طباعة فاتورة بقت للعميل بس — مش بتظهر في وضع الأدمن */
                 document.getElementById('addItemBtn').style.display = 'flex';
                 var eib = document.getElementById('editItemBtn'); if (eib) eib.style.display = 'flex';
@@ -4986,7 +4985,7 @@ function bkHBarBind() {
             if (!useDrive && !token) {
                 var __noKey = 'مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده، وموديول الدرايف مش متصل';
                 if (auto) {
-                    if (!quiet) bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «٢ ارفع على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
+                    if (!quiet) bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «حفظ» في نافذة الفاتورة. الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
                     return { ok: false, message: __noKey };
                 }
                 token = (prompt('الصق مفتاح الحفظ (مرة واحدة بس على الجهاز ده):') || '').trim();
@@ -5674,14 +5673,14 @@ function bkHBarBind() {
             bkToggleAddItem(false);
             bkClearAddItemFields();
             var np = bkDupPriceTxt(target);
-            bkToast('اتحدّث الصنف الموجود: «' + oldName + '» ⬅️ «' + newName + '» — الغلاف: ' + oldPrices.cover + ' ⬅️ ' + np.cover + ' | الشراء: ' + oldPrices.purchase + ' ⬅️ ' + np.purchase + '. اضغط «٢ ارفع على الموقع» عشان ينزل في الأكسيل.', 'ok', 20000);
+            bkToast('اتحدّث الصنف الموجود: «' + oldName + '» ⬅️ «' + newName + '» — الغلاف: ' + oldPrices.cover + ' ⬅️ ' + np.cover + ' | الشراء: ' + oldPrices.purchase + ' ⬅️ ' + np.purchase + '. اضغط «حفظ» في نافذة الفاتورة عشان ينزل في الأكسيل.', 'ok', 20000);
             /* مفيش حفظ تلقائي هنا: رسالة قبل/بعد تفضل ظاهرة، والحفظ بـ«٢ ارفع على الموقع» */
         }
 
         function bkAutoSaveAfterAdd() {
             if (typeof ghToken !== 'function') return;
             if (!ghToken()) {
-                bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «٢ ارفع على الموقع». الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
+                bkToast('⚠️ الصنف اتضاف في الكروت واتسجل على الجهاز ده، لكن ما اتسجلش في ملف الأكسيل على الموقع: مفتاح الحفظ (offersGhToken) مش متسجل على الجهاز ده. سجّله مرة واحدة من الكمبيوتر أو من إعدادات الأدمن، وبعدها دوس «حفظ» في نافذة الفاتورة. الأصناف دي هتفضل ظاهرة بعد الريفريش.', 'warn', 0);
                 return;
             }
             bkToast('بيتحفظ على الموقع…', 'saving', 0);
@@ -5766,7 +5765,7 @@ function bkHBarBind() {
             var txt = document.createElement('div');
             txt.style.cssText = 'font-weight:800;line-height:1.7;';
             txt.textContent = '⚠️ ' + list.length + ' صنف متسجل على الجهاز ده بس ولسه مش متسجل في ملف الأكسيل على الموقع: ' + names
-                + ' — دوس «٢ ارفع على الموقع» عشان يتسجلوا. الأصناف دي هتفضل ظاهرة بعد الريفريش لحد ما الحفظ ينجح.';
+                + ' — دوس «حفظ» في نافذة الفاتورة عشان يتسجلوا. الأصناف دي هتفضل ظاهرة بعد الريفريش لحد ما الحفظ ينجح.';
             box.appendChild(txt);
             box.style.display = 'block';
             try { bkSyncPendingBtn(); } catch (eSB) {}
@@ -6013,7 +6012,7 @@ function bkHBarBind() {
             if (!changed) { bkToast('مفيش تغيير اتحفظ', 'warn', 8000); return; }
             try { renderStore(bkMode || 'grade'); } catch (e) {}
             try { calculateTotals(); } catch (e2) {}
-            bkToast('اتحفظ التعديل على «' + (it.rawName || it.title) + '». اضغط «٢ ارفع على الموقع» عشان ينزل في الأكسيل.', 'ok', 14000);
+            bkToast('اتحفظ التعديل على «' + (it.rawName || it.title) + '». اضغط «حفظ» في نافذة الفاتورة عشان ينزل في الأكسيل.', 'ok', 14000);
         }
 
         function bkAddItemBtnClick() {
@@ -10463,7 +10462,7 @@ mktbPaintBadge();
   /* الصف الأول: الصف الدراسي + إعادة ضبط — الصف التاني: طباعة + مسح المعلقة */
   var ALWAYS = ['comboBox_1', 'bkReloadBtn'];
   var CUSTOMER = ['PrntBtn', 'bkPasteBtn'];   /* «لصق رسالة حجز» ظاهر في الوضع العادي كمان */
-  var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveSiteBtn', 'saveExcelBtn',
+  var ACTIONS = ['clearPendingBtn', 'loadExcelBtn', 'saveExcelBtn',
                  'bkNewInvBtn', 'bkLastBtn', 'bkPasteBtn', 'bkCodeBtn'];
   var CIRCLES = ['invRevBtn', 'bkBkBtn', 'bkFactBtn', 'bkKeysBtn', 'bkLockBtn'];
   function admin() { var c = document.getElementById('priceTypeCheckbox'); return !!(c && c.checked); }
