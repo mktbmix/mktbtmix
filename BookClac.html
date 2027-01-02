@@ -12761,6 +12761,24 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     if (w && w.ok === false) throw new Error(w.message || 'الحفظ فشل');
     return w;
   }
+  /* ===== منع تكرار حفظ نفس الفاتورة: بصمة (الرقم/الاسم + الأصناف والكميات والأسعار) ===== */
+  function bkSoldFingerprint(who, lines) {
+    var parts = (lines || []).map(function (l) {
+      return [String(l.code == null ? '' : l.code), String(l.name == null ? '' : l.name), Number(l.qty) || 0, Number(l.price) || 0].join('~');
+    }).sort();
+    return String(who) + '||' + parts.join('|');
+  }
+  function bkSoldSavedBefore(fp) {
+    try {
+      var o = JSON.parse(localStorage.getItem('bkSoldLastFp') || 'null');
+      if (!o || !o.fp || o.fp !== fp) return '';
+      if (Date.now() - Number(o.ts || 0) > 60 * 60 * 1000) return '';    /* ساعة واحدة بس */
+      return String(o.hdr || '');
+    } catch (e) { return ''; }
+  }
+  function bkSoldMarkSaved(fp, hdr) {
+    try { localStorage.setItem('bkSoldLastFp', JSON.stringify({ fp: fp, ts: Date.now(), hdr: String(hdr || '') })); } catch (e) {}
+  }
   /* زرار «حفظ في المبيعات»: بينادي الدالتين — يضيف العمود وبعدين يحفظ الملف */
   async function bkSaveCustomerInvoice(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
@@ -12770,6 +12788,13 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     var lines = bkSellCartLines();
     if (!lines.length) { bkSellNote('السلة فاضية — مفيش حاجة تتحفظ', 'warn'); return false; }
     var hdr = bkSalesHeader(who, 'sold');
+    /* نفس الفاتورة (نفس الرقم/الاسم ونفس الأصناف والكميات والأسعار) اتسجلت قبل كده؟ مفيش عمود تاني */
+    var fp = bkSoldFingerprint(who, lines);
+    var prevHdr = bkSoldSavedBefore(fp);
+    if (prevHdr) {
+      bkSellNote('الفاتورة دي محفوظة قبل كده في «المبيعات» («' + prevHdr + '») — مش هتتسجل تاني', 'warn');
+      return true;
+    }
     var okSave = false;
     if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ…'; }
     try {
@@ -12781,6 +12806,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
       var res = await bkAddSaleColumnToSheet(zip, hdr, lines);
       await bkWriteWorkbookFile(zip, src, hdr);
       bkSellNote('اتحفظ في المبيعات — عمود «' + hdr + '» (' + res.written + ' صنف)', 'ok');
+      bkSoldMarkSaved(fp, hdr);
       bkSoldData = null;
       var inp = document.getElementById('bkSellWho');
       if (inp) inp.value = '';
