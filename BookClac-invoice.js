@@ -2136,7 +2136,7 @@
         bkRefreshRowInPlace(Number(el.closest('.bkNiRow').getAttribute('data-i')));
         return;
       }
-      else if (k === 'qty') { r.qty = el.value; }
+      else if (k === 'qty') { r.qty = el.value; setTimeout(syncCardsFromRows, 150); }   /* جدول → كارت (بند 23) */
       else if (k === 'pubName') { r.pubName = el.value; }
       else if (k === 'subjName') { r.subjName = el.value; }
       else if (k === 'gradeName') { r.gradeName = el.value; }
