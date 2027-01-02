@@ -4198,9 +4198,13 @@ function bkHBarBind() {
                                 rowX = rowX.replace(oldA, buildNumberCell(cAft + row2, getCellStyle(oldA), aft2));
                             }
                         }
-                        /* سعر الشراء زي ما هو في الكارت */
+                        /* سعر الشراء (I) = الغلاف − نسبة خصم الناشر (قاعدة المستخدم) — من غير تقريب للغلاف */
                         let pur2 = Number(it2.purchasePrice);
-                        if (isFinite(pur2) && pur2 > 0) putNum(cPur2, pur2);
+                        let dsc2b = Number(it2.publisherDiscount);
+                        let calcPur = (isFinite(cov2) && cov2 > 0 && isFinite(dsc2b) && dsc2b > 0 && dsc2b < 100)
+                            ? Math.round(cov2 * (1 - dsc2b / 100) * 10000) / 10000 : NaN;
+                        if (isFinite(calcPur) && calcPur > 0) putNum(cPur2, calcPur);
+                        else if (isFinite(pur2) && pur2 > 0) putNum(cPur2, pur2);
                         if (rowX !== rowMt[0]) { updatedSheetXml = updatedSheetXml.replace(rowMt[0], rowX); }
                     }
                     window.__bkCardWritten = wrote;
@@ -4212,19 +4216,16 @@ function bkHBarBind() {
                     if (!dCol) return;
                     /* قاعدة K: تتكتب بس لو «إجمالي الفرق» في آخر الفاتورة ≠ (المتبقي المنقول − المتبقي المحسوب)،
                        وبعدها للأصناف اللي إجماليها في الكارت ≠ المطبوع، والقيمة = سعر الفاتورة − سعر الكارت للوحدة */
-                    let __kT = window.__bkLastInvTotals || {};
-                    let __restImg = Number(__kT.rest);
-                    let __restCalc = (Number(__kT.net) || 0) + (Number(__kT.prev) || 0) - (Number(__kT.paid) || 0);
-                    let __bd = Number(__kT.diff);
-                    let __kOn = isFinite(__bd) && isFinite(__restImg) && Math.abs(__bd - (__restImg - __restCalc)) > 0.005;
-                    window.__bkKOn = __kOn;
+                    /* قاعدة المستخدم (2/1): K بيتكتب لكل كارت فيه فرق فعلي بين سعر صورة الفاتورة
+                       والسعر المسجل (الغلاف × (1 − خصم الناشر))، ويفضل فاضي/صفر لو مفيش فرق. */
+                    window.__bkKOn = true;
                     let written = 0;
                     (globalExcelData || []).forEach(function (itd) {
                         if (!itd || !(Number(itd.qty) > 0)) return;
                         if (itd.coverDiff === undefined || itd.coverDiff === null) return;
                         /* القيمة = سعر الفاتورة − (غلاف الصف × (1 − خصم الناشر)) — من خلايا الشيت نفسها */
                         let dv = NaN;
-                        if (__kOn) {
+                        {
                             let kJ = (typeof bkItemKey === 'function') ? bkItemKey(itd) : '';
                             let rowK = kJ ? keyRowMap[kJ] : 0;
                             let invP = Number(itd.invoicePub);
@@ -12227,8 +12228,10 @@ window.bkResetView = bkResetView;
         if (!IO.cellText(m[cPub + hit.num], shared) && pub) x = setCellVal(x, cPub + hit.num, pub, false);
         if (!IO.cellText(m[cSub + hit.num], shared) && subj) x = setCellVal(x, cSub + hit.num, subj, false);
         if (!IO.cellText(m[cGrade + hit.num], shared) && grade) x = setCellVal(x, cGrade + hit.num, grade, false);
-        if (!IO.cellText(m[cLabel + hit.num], shared) && label) x = setCellVal(x, cLabel + hit.num, label, false);
-        if (l.price && !IO.cellText(m[cPurch + hit.num], shared)) x = setCellVal(x, cPurch + hit.num, l.price, true);
+        if (label) x = setCellVal(x, cLabel + hit.num, label, false);   /* قاعدة المستخدم: B يتكتب من G كل مرة */
+        var __purVal = l.price;
+        if (l.cover && l.disc) { var __cp2 = Math.round(Number(l.cover) * (1 - Number(l.disc) / 100) * 10000) / 10000; if (isFinite(__cp2) && __cp2 > 0) __purVal = __cp2; }
+        if (__purVal) x = setCellVal(x, cPurch + hit.num, __purVal, true);
         if (l.qty) x = setCellVal(x, qtyCol + hit.num, l.qty, true);
         if (cTot) x = bkSetRowTotal(x, cTot, hit.num);
         changes[hit.num] = x;
@@ -12248,6 +12251,7 @@ window.bkResetView = bkResetView;
       if (subj) cells.push([cSub, subj, 's']);
       if (grade) cells.push([cGrade, grade, 's']);
       if (l.price) cells.push([cPurch, l.price, 'n']);
+      if (l.cover && l.disc) { var __cp = Math.round(Number(l.cover) * (1 - Number(l.disc) / 100) * 10000) / 10000; if (isFinite(__cp) && __cp > 0) cells = cells.filter(function (c) { return c[0] !== cPurch; }).concat([[cPurch, __cp, 'n']]); }
       if (l.qty) cells.push([qtyCol, l.qty, 'n']);
 
       if (row) {
@@ -13658,8 +13662,13 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
       var pub = txt(el.querySelector('select[data-f="pub"]').value);
       var subj = txt(el.querySelector('select[data-f="subj"]').value);
       var grade = txt(el.querySelector('select[data-f="grade"]').value);
-      var label = labelForGrade(grade);
-      out.push({ code: l.code, name: l.name, qty: l.qty, price: l.price, pub: pub, subj: subj, grade: grade, label: label || grade });
+      var label = (typeof bkLabelFromGrade === 'function') ? bkLabelFromGrade(grade) : (labelForGrade(grade) || grade);
+      var covEl = el.querySelector('input[data-k="covPrice"]');
+      var dscEl = el.querySelector('input[data-k="discPct"]');
+      var covN = covEl ? parseFloat(String(covEl.value == null ? '' : covEl.value).replace(/[^\d.]/g, '')) : NaN;
+      var dscN = dscEl ? parseFloat(String(dscEl.value == null ? '' : dscEl.value).replace(/[^\d.]/g, '')) : NaN;
+      out.push({ code: l.code, name: l.name, qty: l.qty, price: l.price, pub: pub, subj: subj, grade: grade, label: label || grade,
+                 cover: isFinite(covN) && covN > 0 ? covN : null, disc: isFinite(dscN) && dscN > 0 && dscN < 100 ? dscN : null });
     });
     return out;
   }
