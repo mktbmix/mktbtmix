@@ -13780,7 +13780,10 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
         '<input id="bkSoldEditPhone" placeholder="01…" inputmode="tel" style="width:130px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font-family:inherit;font-weight:800;font-size:12px">' +
       '</div>' +
       '<div id="bkSoldEditLines" style="padding:8px 12px 4px;overflow:auto;max-height:270px"></div>' +
-      '<div style="padding:6px 12px 4px;border-top:1px solid #e2e8f0;background:#f8fafc">' +
+      '<div style="display:flex;align-items:center;gap:6px;padding:6px 12px 0">' +
+        '<button type="button" id="bkSoldEditAdd" style="border:1px solid #0f766e;background:#f0fdfa;color:#0f766e;border-radius:8px;font-family:inherit;font-weight:900;font-size:12px;padding:6px 12px;cursor:pointer">➕ إضافة سطر</button>' +
+        '<span style="font-size:10.5px;font-weight:800;color:#64748b">تفتحلك قايمة الكتب — ابحث بالكود أو الاسم</span></div>' +
+      '<div id="bkSoldEditAddWrap" style="display:none;padding:6px 12px 4px;border-top:1px solid #e2e8f0;background:#f8fafc">' +
         '<div style="font-size:11px;font-weight:900;color:#0f766e;margin-bottom:4px">أضف كتاب للفاتورة</div>' +
         '<input id="bkSoldEditQ" type="search" placeholder="اكتب كود الكتاب أو اسمه" style="width:100%;box-sizing:border-box;border:1px solid #94a3b8;border-radius:8px;padding:7px 10px;font-family:inherit;font-weight:800;font-size:12px">' +
         '<div id="bkSoldEditHits" style="overflow:auto;max-height:150px"></div>' +
@@ -13796,6 +13799,14 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     document.getElementById('bkSoldEditSave').onclick = bkSoldEditSave;
     document.getElementById('bkSoldEditNew').onclick = bkSoldEditNewInvoice;
     document.getElementById('bkSoldEditQ').addEventListener('input', function () { bkSoldEditHits(); });
+    document.getElementById('bkSoldEditAdd').onclick = function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      var w = document.getElementById('bkSoldEditAddWrap');
+      if (w) w.style.display = 'block';
+      var q = document.getElementById('bkSoldEditQ');
+      if (q) { try { q.focus(); } catch (e) {} }
+      bkSoldEditHits();
+    };
     return p;
   }
   function bkSoldEditClose() {
@@ -13818,8 +13829,11 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     var p = bkSoldEditPanel();
     if (!p) return;
     p.style.display = 'block';
+    var aw = document.getElementById('bkSoldEditAddWrap');
+    if (aw) aw.style.display = 'none';
+    var qq = document.getElementById('bkSoldEditQ');
+    if (qq) qq.value = '';
     bkSoldEditRender();
-    try { document.getElementById('bkSoldEditQ').focus(); } catch (e) {}
   }
   function bkSoldEditNewInvoice() {
     if (!bkEditState) return;
