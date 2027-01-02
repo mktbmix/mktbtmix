@@ -12923,6 +12923,63 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   function bkSoldMarkSaved(fp, hdr) {
     try { localStorage.setItem('bkSoldLastFp', JSON.stringify({ fp: fp, ts: Date.now(), hdr: String(hdr || '') })); } catch (e) {}
   }
+  /* ===== فتح فاتورة شراء محفوظة بكودها: نفس البنود والكميات في شاشة الفاتورة وفي الكروت ===== */
+  window.bkOpenSavedInvoice = async function (code) {
+    try {
+      var want = String(code == null ? '' : code).trim();
+      if (!want) return { ok: false, message: 'اكتب كود الفاتورة' };
+      var src = await IO.readSheetBytes();
+      if (!src || !src.ok) return { ok: false, message: 'مش قادر أقرا ملف الأكسيل' };
+      try { await window.__bkLib('jszip'); } catch (eL) {}
+      var zip = await JSZip.loadAsync(src.bytes);
+      var map = await sheetPathMap(zip);
+      var names = Object.keys(map).filter(function (n) { return n.replace(/\s+/g, '').indexOf(want.replace(/\s+/g, '')) > -1; });
+      if (!names.length) return { ok: false, message: 'مفيش فاتورة محفوظة بالكود «' + want + '»' };
+      var tab = names[0];
+      var xml = await zip.file(map[tab]).async('string');
+      var shared = [];
+      try { var ssF = zip.file('xl/sharedStrings.xml'); if (ssF) shared = IO.sharedList(await ssF.async('string')); } catch (eSS) {}
+      var rows = [], m;
+      var rowRe = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g;
+      while ((m = rowRe.exec(xml)) !== null) {
+        var rn = parseInt(m[1], 10);
+        if (!(rn >= 8)) continue;
+        var cells = IO.cellMap(m[2]);
+        var txt = function (col) { return String(IO.cellText(cells[col + rn], shared) || '').trim(); };
+        var first = txt('A');
+        if (first.indexOf('الإجمالي') === 0 || first.indexOf('خصم') === 0 || first.indexOf('الصافي') === 0 ||
+            first.indexOf('المدفوع') === 0 || first.indexOf('المتبقي') === 0 || first.indexOf('رصيد') === 0 ||
+            first.indexOf('فرق') === 0 || first.indexOf('بالحروف') === 0) break;
+        var codeV = txt('B'), nameV = txt('C');
+        var qtyV = Number(txt('D')), priceV = Number(txt('E'));
+        if (!nameV && !codeV) continue;
+        if (!isFinite(qtyV) || qtyV <= 0) continue;
+        rows.push({ code: codeV, name: nameV, qty: qtyV, price: isFinite(priceV) ? priceV : 0 });
+      }
+      if (!rows.length) return { ok: false, message: 'تاب «' + tab + '» مفيهوش بنود' };
+      /* (1) شاشة الفاتورة */
+      var scr = { ok: false };
+      try { if (window.bkInvLoadSavedRows) scr = window.bkInvLoadSavedRows(rows, tab); } catch (eScr) {}
+      /* (2) كروت الأصناف — نفس الكميات */
+      var byCode = {}, byName = {};
+      rows.forEach(function (r) { if (r.code) byCode[String(r.code)] = r; if (r.name) byName[bkPasteNorm(r.name)] = r; });
+      var hitCards = 0;
+      (globalExcelData || []).forEach(function (it) {
+        var r = null;
+        var c = String(it.itemCode == null ? '' : it.itemCode).trim();
+        if (c && byCode[c]) r = byCode[c];
+        if (!r) { var nm = bkPasteNorm(it.rawName || it.title || ''); if (nm && byName[nm]) r = byName[nm]; }
+        if (r) { it.selected = true; it.qty = Number(r.qty) || 0; hitCards++; }
+        else if (it.selected) { it.selected = false; it.qty = 0; }
+      });
+      try { if (typeof renderStore === 'function') renderStore(bkMode || 'grade'); } catch (eRS) {}
+      try { calculateTotals(); } catch (eCT) {}
+      try { bkSoldData = null; } catch (eSD) {}
+      return { ok: true, tab: tab, rows: rows.length, cards: hitCards, screen: scr };
+    } catch (e) { return { ok: false, message: String((e && e.message) || e) }; }
+  };
+  try { window.bkOpenSavedInvoice = window.bkOpenSavedInvoice; } catch (eOSI) {}
+
   /* زرار «حفظ في المبيعات»: بينادي الدالتين — يضيف العمود وبعدين يحفظ الملف */
   async function bkSaveCustomerInvoice(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
