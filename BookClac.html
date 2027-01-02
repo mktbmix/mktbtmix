@@ -9837,7 +9837,8 @@ mktbPaintBadge();
         var zip = await JSZip.loadAsync(buf);
         var map = await sheetPathMap(zip);
         var shared = await sharedStringsOf(zip);
-        var targets = ['الورقة1', 'ملخص الفواتير', 'الحسابات'];
+        var __itemsNm = (typeof bkItemsSheetFromMap === 'function') ? bkItemsSheetFromMap(map) : 'الورقة1';
+        var targets = [__itemsNm, 'ملخص الفواتير', 'الحسابات'];
         for (var i = 0; i < targets.length; i++) {
           var nm = targets[i], pth = map[nm];
           if (!pth) continue;
@@ -9845,7 +9846,7 @@ mktbPaintBadge();
           if (!f) continue;
           var xml = await f.async('string');
           if (doBase) {
-            if (nm === 'الورقة1') {
+            if (nm === __itemsNm) {
               /* الأصناف بتفضل — بنفضّي بيانات الفواتير بس (أعمدة الكميات/الأسعار/الفرق) */
               var ltrs = invoiceColumnLetters(xml, BASE_HEADERS, shared);
               var cc = clearCellsInColumns(xml, ltrs, 2);
@@ -9858,7 +9859,7 @@ mktbPaintBadge();
               xml = res.xml; cleared += res.count;
             }
           }
-          if (doInvCols && nm === 'الورقة1') {
+          if (doInvCols && nm === __itemsNm) {
             var dc = dropInvoiceColumns(xml, BASE_HEADERS, shared);
             xml = dc.xml; colsGone += dc.cols.length;
           }
@@ -12294,11 +12295,37 @@ window.bkResetView = bkResetView;
     return bumpDim(xml.replace('</sheetData>', row + '</sheetData>'), rowNum, 'B');
   }
 
+  /* ===== اسم تاب الأصناف: «الأصناف والواردات» (الجديد) مع احتياطي «الورقة1» (القديم) ===== */
+  var BK_ITEMS_SHEET = 'الأصناف والواردات';
+  var BK_ITEMS_SHEET_OLD = ['الورقة1', 'ورقة1'];
+  function bkItemsSheetName(names) {
+    var arr = (names || []).map(function (n) { return String(n == null ? '' : n).trim(); });
+    if (arr.indexOf(BK_ITEMS_SHEET) > -1) return BK_ITEMS_SHEET;
+    for (var i = 0; i < BK_ITEMS_SHEET_OLD.length; i++) { if (arr.indexOf(BK_ITEMS_SHEET_OLD[i]) > -1) return BK_ITEMS_SHEET_OLD[i]; }
+    return BK_ITEMS_SHEET;
+  }
+  function bkItemsSheetFromMap(map) {
+    if (map && map[BK_ITEMS_SHEET]) return BK_ITEMS_SHEET;
+    for (var i = 0; i < BK_ITEMS_SHEET_OLD.length; i++) { if (map && map[BK_ITEMS_SHEET_OLD[i]]) return BK_ITEMS_SHEET_OLD[i]; }
+    return BK_ITEMS_SHEET;
+  }
+  function bkIsItemsSheetName(nm) {
+    var n = String(nm == null ? '' : nm).trim();
+    return n === BK_ITEMS_SHEET || BK_ITEMS_SHEET_OLD.indexOf(n) > -1;
+  }
+  try { window.bkItemsSheetName = bkItemsSheetName; window.bkItemsSheetFromMap = bkItemsSheetFromMap; window.bkIsItemsSheetName = bkIsItemsSheetName; } catch (eIS) {}
+
   async function sheetPath(zip, name) {
     try {
       var wbx = await zip.file('xl/workbook.xml').async('string');
       var re = new RegExp('<sheet\\b[^>]*\\bname="' + String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*>');
       var m = re.exec(wbx);
+      if (!m && (typeof bkIsItemsSheetName === 'function') && bkIsItemsSheetName(name)) {
+        /* الاسم القديم/الجديد — نجرب التاني قبل ما نقول مفيش */
+        var alt = bkItemsSheetName(((wbx.match(/<sheet\b[^>]*\bname="[^"]*"/g) || []).map(function (t) { return (t.match(/name="([^"]*)"/) || [])[1]; })));
+        re = new RegExp('<sheet\\b[^>]*\\bname="' + String(alt).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*>');
+        m = re.exec(wbx);
+      }
       if (!m) return '';
       var rid = (m[0].match(/r:id="([^"]+)"/) || [])[1];
       if (!rid) return '';
@@ -12420,7 +12447,8 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   /* صيغ صف جديد في تاب المبيعات (نفس صيغ الصف ٢ بالظبط، بأرقام الصف) */
   function bkSalesRowFormulas(r) {
     function cell(col, f) { return '<c r="' + col + r + '" t="str"><f>' + f + '</f><v></v></c>'; }
-    var S = "'\u0627\u0644\u0648\u0631\u0642\u06291'";   /* 'الورقة1' */
+    var __nm = (typeof bkItemsSheetName === 'function' && typeof workbookData !== 'undefined' && workbookData && workbookData.SheetNames) ? bkItemsSheetName(workbookData.SheetNames) : 'الورقة1';
+    var S = "'" + String(__nm).replace(/'/g, "''") + "'";   /* اسم تاب الأصناف الحالي */
     return cell('A', 'IF(' + S + '!$C' + r + '="","",' + S + '!$E' + r + ')') +
       cell('B', 'IF(' + S + '!$C' + r + '="","",' + S + '!$F' + r + ')') +
       cell('C', 'IF(' + S + '!$C' + r + '="","",' + S + '!$G' + r + ')') +
