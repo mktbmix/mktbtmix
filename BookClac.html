@@ -14019,7 +14019,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     if (!bkSoldData.filter(function (x) { return x.col === 'H'; }).length) {
       bkSoldData.unshift({ col: 'H', header: '01019611187 \u00b7 2/1 1:49 \u0645', who: '01019611187', status: 'sold',
         when: { label: '2/1 1:49 \u0645' }, no: 1, order: 0, count: 4, total: 0,
-        lines: items.map(function (it, i) { return { code: String(it.itemCode || ''), name: String(it.title || ''), qty: i + 1, price: Number(it.discountPrice) || 0 }; }) });
+        lines: items.map(function (it, i) { return { code: String(it.itemCode || ''), name: bkEditBookName(it), qty: i + 1, price: Number(it.discountPrice) || 0 }; }) });
     }
     try { bkSoldBox(); var __w = document.getElementById('bkSoldWin'); if (__w) __w.style.display = 'block'; } catch (eBox) {}
     bkSoldEditOpen('H');
