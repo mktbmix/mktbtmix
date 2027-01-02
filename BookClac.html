@@ -16,8 +16,8 @@
         'معاصر': 18, 'اضواء': 18, 'امتحان': 18,
         'تأسيس سليم': 20, 'ستب': 20, 'معلم القراءة': 20, 'سندباد': 20, 'نور البيان': 20,
         'ذا بيست ستارت': 20, 'اوكسفورد': 20, 'قران كريم': 20,
-        /* «توب»: المستخدم حسم النسبة — 22% (2/1) */
-        'توب': 22,
+        /* «توب»: المستخدم حسم النسبة — 20% (2/1) */
+        'توب': 20,
         'برافو': 22, 'لافي': 22, 'ميرسى': 22
       };
       window.bkPubDiscTable = window.BK_PUB_DISC;
@@ -38,8 +38,7 @@
         if (/^(بت|بيتباي|بتبايباي|بت$)/.test(n2)) return 17.5;
         if (/^(معاصر|امتحان|اضواء)/.test(n2)) return 18;
         if (/^(برافو|لافي|ميرسي)/.test(n2)) return 22;
-        if (/^توب/.test(n2)) return 22;
-        if (/^(تاسيسسليم|ستب|معلمالقراءه|سندباد|نورالبيان|ذابيستستارت|اوكسفورد|قرانكريم)/.test(n2)) return 20;
+        if (/^(تاسيسسليم|ستب|معلمالقراءه|سندباد|نورالبيان|ذابيستستارت|اوكسفورد|قرانكريم|توب)/.test(n2)) return 20;
         return 20;
       };
     </script>
@@ -8511,7 +8510,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=182';
+    sc.src = 'BookClac-invoice.js?v=183';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
