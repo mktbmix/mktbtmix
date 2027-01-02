@@ -1001,26 +1001,46 @@ body.bk-editing #editItemActions .bk-acancel{flex:0 0 34%;padding:12px;}
 
         window.addEventListener('DOMContentLoaded', async () => {
             try {
-                let response = null;
-                /* بعد إعادة المصنع: الملف لسه بيتنشر على جيت هب — بنقراه من المصدر الخام على طول */
+                /* ===== سلسلة قراءة البيانات (واحدة في نسخة الورشة ونسخة العملاء) =====
+                   1) الملف المنشور على جيت هب — عشان أي فاتورة محفوظة تظهر في النسختين على طول
+                   2) الدرايف لو الجهاز عليه اتصال مسجل (bkDriveUrl + bkDriveKey في المتصفح — مفيش أي مفتاح في الصفحة)
+                   3) الملف المحلي جنب الصفحة (زي الأول) ثم الاحتياطيات */
+                let data = null;
+                const __okBuf = (ab) => (ab && ab.byteLength > 1000) ? ab : null;
+                /* 1) جيت هب */
                 try {
-                    const ar = Number(localStorage.getItem('bkAfterReset') || 0);
-                    if (ar && (Date.now() - ar) < 10 * 60 * 1000) {
-                        const rr = await fetch('https://raw.githubusercontent.com/mktbmix/mktbtmix/main/BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' });
-                        if (rr.ok) response = rr;
+                    const rr = await fetch('https://raw.githubusercontent.com/mktbmix/mktbtmix/main/BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' });
+                    if (rr && rr.ok) data = __okBuf(await rr.arrayBuffer());
+                } catch (eGH) { console.warn('gh load', eGH); }
+                /* 2) الدرايف (لو الاتصال متسجل على الجهاز) */
+                if (!data) {
+                    try {
+                        const du = localStorage.getItem('bkDriveUrl'), dk = localStorage.getItem('bkDriveKey');
+                        if (du && dk && window.bkDrive && window.bkDrive.post) {
+                            const g = await new Promise(function (res) {
+                                try { window.bkDrive.post('getFile', { folder: 'الشيت', name: 'BookClac.xlsx' }, res); }
+                                catch (eD0) { res({ ok: false }); }
+                            });
+                            if (g && g.ok && g.b64) {
+                                const bin = atob(String(g.b64));
+                                const u8 = new Uint8Array(bin.length);
+                                for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+                                data = __okBuf(u8.buffer);
+                            }
+                        }
+                    } catch (eDR) { console.warn('drive load', eDR); }
+                }
+                /* 3) الملف المحلي والاحتياطيات */
+                if (!data) {
+                    const locals = ['BookClac.xlsx?t=' + Date.now(), 'BookClac (5).xlsx', 'BookClac-baseline.xlsx?t=' + Date.now()];
+                    for (let li = 0; li < locals.length && !data; li++) {
+                        try {
+                            const rr2 = await fetch(locals[li], { cache: 'no-store' });
+                            if (rr2 && rr2.ok) data = __okBuf(await rr2.arrayBuffer());
+                        } catch (eL2) {}
                     }
-                } catch (eAR2) {}
-                if (!response || !response.ok) response = await fetch('BookClac.xlsx?t=' + Date.now(), { cache: 'no-store' });
-                if (!response.ok) {
-                    /* احتياطي: لو الملف الأساسي مش موجود باسمه، نجرب الاسم الاحتياطي */
-                    response = await fetch('BookClac (5).xlsx');
                 }
-                if (!response.ok) {
-                    /* آخر احتياطي: النسخة الأساسية المعتمدة */
-                    response = await fetch('BookClac-baseline.xlsx?t=' + Date.now(), { cache: 'no-store' });
-                }
-                if (!response.ok) throw new Error("File not found");
-                let data = await response.arrayBuffer();
+                if (!data) throw new Error("File not found");
                 await parseExcelData(data);
                 try { localStorage.removeItem('bkAfterReset'); } catch (eAR3) {}
                 try { await bkLoadHidden(); renderStore(bkMode || 'grade'); calculateTotals(); } catch (eH) { console.warn('hidden', eH); }
