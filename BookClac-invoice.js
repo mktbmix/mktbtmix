@@ -1191,7 +1191,8 @@
     if (!r.gradeName) r.gradeName = String(it.grade || it.grade2 || '');
     if ((!r.pub || !(bkNum2(r.pub) > 0)) && it.purchasePrice != null && Number(it.purchasePrice) > 0) r.pub = fmt2(Number(it.purchasePrice));
     /* سعر الغلاف ونسبة الخصم من صف الشيت (J و H) — الشيت هو المرجع للعرض */
-    var covJ = (it.priceAfter != null && it.priceAfter !== '') ? it.priceAfter
+    var covJ = (it.priceBefore != null && it.priceBefore !== '' && Number(it.priceBefore) > 0) ? it.priceBefore
+             : (it.priceAfter != null && it.priceAfter !== '') ? it.priceAfter
              : (it.coverPriceInput != null && it.coverPriceInput !== '') ? it.coverPriceInput
              : (it.coverPrice != null && it.coverPrice !== '') ? it.coverPrice
              : (it.cover != null ? it.cover : it.priceAfterDiscount);
