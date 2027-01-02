@@ -13705,6 +13705,12 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     var g = String(it.grade || it.grade2 || '').trim();
     var p = String(it.publisher || it.pub || '').trim();
     var sj = String(it.subject || it.subj || '').trim();
+    /* مفيش تكرار لدار النشر جوه المادة: «عربي معلم القراءة جزء 1» + دار «معلم القراءة» ← «عربي جزء 1» */
+    if (p && sj) {
+      var reP = new RegExp('(^|\\s)' + bkEditEscapeRe(p.replace(/\s+/g, ' ').trim()) + '(\\s|$)', 'g');
+      var cleaned = sj.replace(/\s+/g, ' ').replace(reP, ' ').replace(/\s+/g, ' ').trim();
+      if (cleaned) sj = cleaned;
+    }
     var out = [g, p, sj].filter(Boolean).join(' ');
     return out || String(it.title || it.rawName || '');
   }
