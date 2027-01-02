@@ -5029,6 +5029,8 @@ function bkHBarBind() {
                         var bkRes = await dpost2('getFile', { folder: 'الشيت', name: 'BookClac.xlsx' });
                         if (bkRes && bkRes.ok && bkRes.b64) prevB64 = String(bkRes.b64);
                     } catch (eBk0) { console.warn('drive backup', eBk0); }
+                    /* نفس خطوة المبيعات: باك أب على الدرايف قبل أي كتابة */
+                    try { if (window.__bkBackupNow) await window.__bkBackupNow(built.columnName || 'فاتورة شراء'); } catch (eBkS) { console.warn('drive backup op', eBkS); }
                     var prevLocalB64 = originalExcelData ? b64bytes(originalExcelData) : '';
                     var backupSrc = prevB64 ? 'الدرايف' : (prevLocalB64 ? 'النسخة المحمّلة' : '');
                     window.__bkSaveSteps = [];
@@ -5063,22 +5065,9 @@ function bkHBarBind() {
                     }
 
                     if (!pub || !pub.ok) {
-                        /* (3) رجوع: الدرايف يرجع للنسخة اللي قبل الكتابة، ونتأكد من الرجوع نفسه */
-                        var restoreB64 = prevB64 || prevLocalB64;
-                        var rb = { ok: false, error: 'مفيش نسخة احتياطية نرجع لها' };
-                        if (restoreB64) {
-                            try { rb = await dpost2('writeSheet', { b64: restoreB64 }); }
-                            catch (eRb) { rb = { ok: false, error: String(eRb) }; }
-                        }
-                        var rbVerified = false;
-                        if (rb && rb.ok) {
-                            try {
-                                var chk = await dpost2('getFile', { folder: 'الشيت', name: 'BookClac.xlsx' });
-                                if (chk && chk.ok && chk.b64) rbVerified = (String(chk.b64) === String(restoreB64));
-                            } catch (eChk) { console.warn('rollback check', eChk); }
-                        }
-                        window.__bkRollback = { ok: !!(rb && rb.ok), verified: rbVerified, src: backupSrc, error: (rb && (rb.error || rb.message)) || '' };
-                        bkStep('رجوع الدرايف', !!(rb && rb.ok), rbVerified ? 'اتأكدت بالقراءة' : 'اتكتبت من غير قراءة تأكيد');
+                        /* زي المبيعات بالظبط: الدرايف محفوظ فعلاً، فمفيش رجوع — بنبلّغ بتحذير ونكمّل */
+                        window.__bkRollback = { ok: false, skipped: true, src: backupSrc, error: (pub && (pub.error || pub.message)) || '' };
+                        bkStep('جيت هب', false, (pub && (pub.error || pub.message)) || 'النشر فشل');
                     } else {
                         bkToast('اتحفظ على جيت هب ✔', 'ok', 7000);
                     }
@@ -5182,21 +5171,18 @@ function bkHBarBind() {
                         savedCls = 'warn';
                         savedMsg = '⚠️ اتحفظ على الدرايف، بس ما اتأكدتش إن العمود نزل في الملف اللي على الموقع (' + String((vvD && vvD.why) || 'مفيش تأكيد') + '). عمود ';
                     } else {
-                        /* فشل جيت هب: الدرايف رجع للنسخة اللي قبله — مفيش حالة نص-نص */
+                        /* زي المبيعات: الدرايف اتحفظ، النشر على جيت هب لسه — تحذير مش فشل */
                         savedCls = 'warn';
-                        var rbTxt;
-                        if (rbk && rbk.ok && rbk.verified) rbTxt = 'رجّعت الدرايف زي ما كان (اتأكدت بالقراءة) — كإن الحفظ ما حصلش';
-                        else if (rbk && rbk.ok) rbTxt = 'رجّعت الدرايف زي ما كان، بس ما قدرتش أقراه للتأكيد — راجع الشيت بنفسك';
-                        else rbTxt = '⚠️ الرجوع نفسه فشل (' + String((rbk && rbk.error) || 'مفيش نسخة') + ') — الشيت ممكن يكون نص-نص، راجع الشيت';
-                        savedMsg = '⚠️ فشل النشر على جيت هب (' + String((pr && (pr.error || pr.message)) || 'النشر فشل').slice(0, 80) + '). ' + rbTxt + '. عمود ';
+                        savedMsg = '⚠️ اتحفظ على الدرايف، بس النشر على جيت هب لسه (' + String((pr && (pr.error || pr.message)) || 'النشر فشل').slice(0, 80) + ') — الحفظ مش بيرجع. عمود ';
                     }
                 } else {
                     savedMsg = 'اتحدّث على الموقع ✅ واتأكدت إن العمود نزل في الملف — عمود ';
                 }
                 var __finalMsg = savedMsg + built.columnName + ' اتحفظ في ملف الأكسيل' + dedupMsg + (coverMsg ? ' | ' + coverMsg : '');
-                var __okNow = (savedCls === 'ok');
+                var __okNow = (savedCls !== 'fail');   /* التحذير = اتحفظ فعلاً (زي المبيعات) */
                 if (!quiet) {
-                    if (__okNow && window.__bkInvSaveBar) window.__bkInvSaveBar('ok', '✅ ' + __finalMsg, built.columnName);
+                    if (__okNow && savedCls === 'warn' && window.__bkInvSaveBar) window.__bkInvSaveBar('info', __finalMsg, built.columnName);
+                    else if (__okNow && window.__bkInvSaveBar) window.__bkInvSaveBar('ok', '✅ ' + __finalMsg, built.columnName);
                     else if (!__okNow && window.__bkInvSaveBar) window.__bkInvSaveBar('fail', '⚠️ ' + __finalMsg, built.columnName);
                     else bkToast(__finalMsg, savedCls, 18000);
                 }
@@ -12921,8 +12907,9 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
         }
       } catch (eDup) {}
       var res = await bkAddSaleColumnToSheet(zip, hdr, lines);
-      await bkWriteWorkbookFile(zip, src, hdr);
-      bkSellNote('اتحفظ في المبيعات — عمود «' + hdr + '» (' + res.written + ' صنف)', 'ok');
+      var wres = await bkWriteWorkbookFile(zip, src, hdr);
+      if (wres && wres.warn) bkSellNote('⚠️ اتحفظ على الدرايف، بس النشر على جيت هب لسه (' + String(wres.warn).slice(0, 90) + ') — الحفظ مش بيرجع', 'warn');
+      else bkSellNote('اتحفظ في المبيعات — عمود «' + hdr + '» (' + res.written + ' صنف)', 'ok');
       bkSoldMarkSaved(fp, hdr);
       bkSoldData = null;
       var inp = document.getElementById('bkSellWho');
