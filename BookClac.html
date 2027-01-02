@@ -10608,11 +10608,16 @@ mktbPaintBadge();
 /* ===== «إعادة ضبط»: يرجّع العميل يختار من الأول (تصنيف + بحث) ===== */
 function bkResetView() {
   try { if (window.__bkClearSearch) window.__bkClearSearch(); } catch (e1) {}
-  /* تفريغ جدول نافذة الطباعة (الأصناف اللي هتتطبع) */
+  /* «إعادة ضبط» ترجّع كل حاجة لأصلها: نشيل علامة الصح من كل الكتب والكميات تبقى صفر،
+     وجدول نافذة الطباعة يتحدّث لوحده على الأساس ده */
   try {
-    var sl = document.getElementById('bkSellLines');
-    if (sl) sl.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-weight:800;font-size:12px">الجدول فاضي — اختار أصناف من القائمة</div>';
-  } catch (eSL) {}
+    if (Array.isArray(globalExcelData)) {
+      globalExcelData.forEach(function (it) { it.selected = false; it.qty = 0; });
+    }
+    try { if (typeof renderStore === 'function') renderStore(bkMode || 'grade'); } catch (eRS) {}
+    try { if (typeof calculateTotals === 'function') calculateTotals(); } catch (eCT) {}
+    try { if (typeof bkSellRender === 'function') bkSellRender(); } catch (eSR) {}
+  } catch (eSel) {}
   var sel = document.getElementById('comboBox_1');
   if (sel) sel.value = 'grade';
   try { if (typeof changeClassification === 'function') changeClassification('grade'); } catch (e2) {}
@@ -10626,8 +10631,7 @@ function bkResetView() {
       if (!isNaN(bn) && bn > cartN) cartN = bn;
     }
   } catch (eB) {}
-  var msg = (cartN > 0) ? 'تمت إعادة الضبط — أصناف السلة لسه موجودة زي ما هي' : 'تمت إعادة الضبط';
-  if (document.getElementById('bkSellLines')) msg += ' · جدول الطباعة اتفضّى';
+  var msg = (cartN > 0) ? 'تمت إعادة الضبط — أصناف السلة لسه موجودة زي ما هي' : 'تمت إعادة الضبط — اتشالت علامات الصح والكميات بقت صفر';
   try {
     if (typeof bkToast === 'function') { bkToast(msg, 'ok', 4000); }
     else { throw new Error('no bkToast'); }
