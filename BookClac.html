@@ -3447,6 +3447,9 @@ function bkHBarBind() {
                         if (/اجمال|إجمال/.test(String(it.grade2 == null ? '' : it.grade2))) continue;   /* صف الإجمالي مش صنف */
                         let k = (typeof bkItemKey === 'function') ? bkItemKey(it) : '';
                         if (k && !sheetKeyRow[k]) sheetKeyRow[k] = dataRowStart + di;
+                        /* الكود أولاً (قاعدة المستخدم): لو الصنف ليه كود، صفّه بيتحدد بالكود */
+                        let cd = String(it.itemCode == null ? '' : it.itemCode).trim();
+                        if (cd && !sheetKeyRow['code:' + cd]) sheetKeyRow['code:' + cd] = dataRowStart + di;
                     }
                 })();
 
@@ -4163,7 +4166,9 @@ function bkHBarBind() {
                                        Number(it2.purchasePrice) > 0 || Number(it2.publisherDiscount) > 0;
                         if (!__hasAny) continue;
                         let key2 = (typeof bkItemKey === 'function') ? bkItemKey(it2) : '';
-                        let row2 = (it2._newItem && key2 && keyRowMap[key2]) ? keyRowMap[key2] : (dataRowStart + k2);
+                        let cd2 = String(it2.itemCode == null ? '' : it2.itemCode).trim();
+                        let row2 = (cd2 && keyRowMap['code:' + cd2]) ? keyRowMap['code:' + cd2]
+                                 : ((it2._newItem && key2 && keyRowMap[key2]) ? keyRowMap[key2] : (dataRowStart + k2));
                         let rowRx = new RegExp('<row\\b[^>]*\\br="' + row2 + '"[^>]*>[\\s\\S]*?</row>', 'i');
                         let rowMt = updatedSheetXml.match(rowRx);
                         if (!rowMt) continue;

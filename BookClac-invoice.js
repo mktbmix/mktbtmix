@@ -1250,6 +1250,7 @@
       if (__ci) NV.invCode = String(__ci.value || '').trim() || NV.invCode || '';
       else if (!NV.invCode) NV.invCode = String(invCodeFromLines(NV.lines || []) || '').trim();
       NV.colName = buildColName(NV.rows, []);
+      try { NV.lockedCol = ''; } catch (eLC) {}
     } catch (eCN) {}
     var prevScroll = 0, prevImgOpen = false;
     try {
@@ -2675,7 +2676,7 @@
     document.getElementById('bkNiSave').onclick = function (ev) {
       try {
         var __ciS = document.getElementById('bkNiCode');
-        if (__ciS) { NV.invCode = String(__ciS.value || '').trim() || NV.invCode || ''; NV.colName = buildColName(NV.rows, []); }
+        if (__ciS) { NV.invCode = String(__ciS.value || '').trim() || NV.invCode || ''; NV.colName = NV.lockedCol || buildColName(NV.rows, []); }
       } catch (eCS) {}
       try { if (NV && NV.colName) localStorage.setItem('bkLastInvName', String(NV.colName)); } catch (e) {}
       return applyInvoice.call(this, ev);
@@ -4728,6 +4729,7 @@
     if (!isPdf) {
       NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null }];
       NV.colName = buildColName([]);
+      try { NV.lockedCol = ''; } catch (eLC) {}
       renderPanel();
       toast('الملف مش PDF — ضيف الأسطر يدوي', 'warn', 9000);
       return;
@@ -4769,6 +4771,7 @@
       NV.ocrMode = true;
       NV.rows = [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null }];
       NV.colName = buildColName([], lines);
+      try { NV.lockedCol = ''; } catch (eLC) {}
       renderPanel();
       toast('فاتورة صورة — بقراها بالقراءة البصرية… (أول مرة بتاخد وقت)', 'ok', 9000);
       return file.arrayBuffer().then(function (b2) {
@@ -6805,7 +6808,7 @@
                  qty: String(Number(r.qty) || 0), pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null };
       });
       NV.rows = out.length ? out : [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null }];
-      if (colName) NV.colName = String(colName);
+      if (colName) { NV.colName = String(colName); NV.lockedCol = String(colName); }   /* فاتورة مفتوحة = تحديث في نفس التاب */
       try { if (typeof renderPanel === 'function') renderPanel(); } catch (eR) {}
       return { ok: true, rows: NV.rows.length, col: NV.colName };
     } catch (e) { return { ok: false, message: String((e && e.message) || e) }; }
