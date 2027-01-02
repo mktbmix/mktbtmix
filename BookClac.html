@@ -10119,7 +10119,15 @@ mktbPaintBadge();
           var ss = [];
           var ssF = zip.file('xl/sharedStrings.xml');
           if (ssF) { var ssx = await ssF.async('string'); ss = (ssx.match(/<si>[\s\S]*?<\/si>/g) || []).map(function (x) { return (x.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1] || ''; }); }
-          if (typeof window.__bkInvoiceColumnLetters === 'function') letters = window.__bkInvoiceColumnLetters(sh1, {}, ss) || [];
+          /* أعمدة الفواتير = خانات العنوان اللي نصها يبدأ بـ«شراء» */
+          (sh1.match(/<c\b[^>]*r="([A-Z]+)([0-9]+)"[^>]*>[\s\S]*?<\/c>/g) || []).forEach(function (cell) {
+            var mm = cell.match(/r="([A-Z]+)([0-9]+)"/);
+            if (!mm || Number(mm[2]) > 3) return;
+            var v = (cell.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+            if (v == null) return;
+            var txt = /t="s"/.test(cell) ? (ss[Number(v)] || '') : String(v);
+            if (String(txt).trim().indexOf('شراء') === 0 && letters.indexOf(mm[1]) < 0) letters.push(mm[1]);
+          });
         } catch (eL) {}
         box.innerHTML = 'هيتحذف بالظبط:<br>• تابات الفواتير (' + inv.length + '): ' + (inv.length ? inv.join(' · ') : 'مفيش') +
                         '<br>• أعمدة الفواتير في ورقة الأصناف: ' + (letters.length ? (letters.length + ' عمود (' + letters.join(', ') + ')') : 'مفيش');
