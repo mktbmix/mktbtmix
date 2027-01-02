@@ -1190,6 +1190,22 @@
     if (!r.subjName) r.subjName = subjNorm(it.subject || it.subj || '');
     if (!r.gradeName) r.gradeName = String(it.grade || it.grade2 || '');
     if ((!r.pub || !(bkNum2(r.pub) > 0)) && it.purchasePrice != null && Number(it.purchasePrice) > 0) r.pub = fmt2(Number(it.purchasePrice));
+    /* سعر الغلاف ونسبة الخصم من صف الشيت (J و H) — الشيت هو المرجع للعرض */
+    var covJ = (it.coverPrice != null ? it.coverPrice : (it.cover != null ? it.cover : it.priceAfterDiscount));
+    if ((!r.cov || !(bkNum2(r.cov) > 0)) && covJ != null && Number(covJ) > 0) r.cov = fmt2(Number(covJ));
+    if ((!r.disc || !(bkNum2(r.disc) > 0)) && it.publisherDiscount != null && Number(it.publisherDiscount) > 0) r.disc = fmt2(Number(it.publisherDiscount));
+  }
+  /* الكود أولاً: لو السطر فيه كود وموجود في الشيت، ده الصنف — من غير أي مطابقة بالاسم */
+  function bkLinkByCode(r) {
+    if (!r) return null;
+    var cd = String(r.code == null ? '' : r.code).trim();
+    if (!cd) return null;
+    var lst = (typeof data === 'function') ? (data() || []) : [];
+    for (var i = 0; i < lst.length; i++) {
+      var it = lst[i];
+      if (it && String(it.itemCode == null ? '' : it.itemCode).trim() === cd) return it;
+    }
+    return null;
   }
   function bkTripleLabel(it) {
     var nm = String((it && (it.rawName || it.title)) || '').trim();
@@ -1204,6 +1220,7 @@
   }
   function bkTripleTagHtml(r, idx) {
     try {
+      if (!r.match) { var byCd = bkLinkByCode(r); if (byCd) bkTripleApply(r, byCd); }
       var lst = bkTripleNamed(r);
       if (!r.match && lst.length === 1) bkTripleApply(r, lst[0]);
       if (!r.match) return '';
