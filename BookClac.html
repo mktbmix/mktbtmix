@@ -10608,6 +10608,11 @@ mktbPaintBadge();
 /* ===== «إعادة ضبط»: يرجّع العميل يختار من الأول (تصنيف + بحث) ===== */
 function bkResetView() {
   try { if (window.__bkClearSearch) window.__bkClearSearch(); } catch (e1) {}
+  /* تفريغ جدول نافذة الطباعة (الأصناف اللي هتتطبع) */
+  try {
+    var sl = document.getElementById('bkSellLines');
+    if (sl) sl.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-weight:800;font-size:12px">الجدول فاضي — اختار أصناف من القائمة</div>';
+  } catch (eSL) {}
   var sel = document.getElementById('comboBox_1');
   if (sel) sel.value = 'grade';
   try { if (typeof changeClassification === 'function') changeClassification('grade'); } catch (e2) {}
@@ -10622,6 +10627,7 @@ function bkResetView() {
     }
   } catch (eB) {}
   var msg = (cartN > 0) ? 'تمت إعادة الضبط — أصناف السلة لسه موجودة زي ما هي' : 'تمت إعادة الضبط';
+  if (document.getElementById('bkSellLines')) msg += ' · جدول الطباعة اتفضّى';
   try {
     if (typeof bkToast === 'function') { bkToast(msg, 'ok', 4000); }
     else { throw new Error('no bkToast'); }
@@ -12616,6 +12622,9 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     (function () {
       var bar = document.getElementById('bkSellBar'), box = document.getElementById('bkSellBox'), drag = null;
       function down(ev) {
+        /* لو الضغط على زرار في الشريط (✕) — منسحبش ومنمنعش الضغط، عشان الزرار يشتغل زي «إغلاق» */
+        var tgt = ev.target;
+        if (tgt && tgt.closest && tgt.closest('button')) return;
         var r = box.getBoundingClientRect();
         box.style.transform = 'none';
         box.style.left = r.left + 'px'; box.style.top = r.top + 'px';
