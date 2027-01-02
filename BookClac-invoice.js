@@ -3123,13 +3123,13 @@
             else bkInvSaveBar('fail', '⛔ لسه ما اتحفظتش: ' + ((res && res.message) || 'سبب غير معروف'), NV.colName);
           }).catch(function (eA2) { bkInvSaveBar('fail', '⛔ لسه ما اتحفظتش: ' + String((eA2 && eA2.message) || eA2), NV.colName); });
         } else {
-          bkInvSaveBar('info', '📝 الفاتورة اتطبقت (' + __sum + ') — دوس «٢ ارفع على الموقع» لو الحفظ الأوتوماتيك ما اشتغلش.', NV.colName);
+          bkInvSaveBar('info', '📝 الفاتورة اتطبقت (' + __sum + ') — دوس «حفظ» في نافذة الفاتورة لو الحفظ الأوتوماتيك ما اشتغلش.', NV.colName);
         }
       } else {
-        bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — دوس «٢ ارفع على الموقع».', NV.colName);
+        bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — دوس «حفظ» في نافذة الفاتورة.', NV.colName);
       }
     } catch (eAuto) {
-      bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — دوس «٢ ارفع على الموقع».', NV.colName);
+      bkInvSaveBar('info', '📝 الفاتورة اتطبقت على الشاشة (' + __sum + ') — دوس «حفظ» في نافذة الفاتورة.', NV.colName);
     }
   }
 
