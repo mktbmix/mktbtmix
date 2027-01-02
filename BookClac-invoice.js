@@ -6797,7 +6797,23 @@
   }
   setInterval(mountBtn, 1200);
   document.addEventListener('DOMContentLoaded', mountBtn);
+  /* تحميل بنود فاتورة محفوظة في شاشة الفاتورة (تفتح بنفس الاختيارات اللي اتسجلت) */
+  function loadSavedRows(rows, colName) {
+    try {
+      var out = (rows || []).map(function (r) {
+        return { code: String(r.code == null ? '' : r.code), name: String(r.name == null ? '' : r.name),
+                 qty: String(Number(r.qty) || 0), pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null };
+      });
+      NV.rows = out.length ? out : [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null }];
+      if (colName) NV.colName = String(colName);
+      try { if (typeof renderPanel === 'function') renderPanel(); } catch (eR) {}
+      return { ok: true, rows: NV.rows.length, col: NV.colName };
+    } catch (e) { return { ok: false, message: String((e && e.message) || e) }; }
+  }
+  try { window.bkInvLoadSavedRows = loadSavedRows; } catch (eLSR) {}
+
   window.__bkNewInvoice = { open: pickFile, load: loadFile, rows: function () { return NV.rows; }, apply: applyInvoice, col: function () { return NV.colName; },
+    loadSaved: loadSavedRows,
     reader: openReader,
     upload: function () { openUpload(false); },
     cam: function () { pickPhotos(false); },
