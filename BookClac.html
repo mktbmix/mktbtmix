@@ -5402,8 +5402,13 @@ function bkHBarBind() {
             return String(it.title || '').trim() || raw;
         }
         function bkItemKey(it) {
+            /* مفتاح الصف (قاعدة المستخدم 2/1): دار النشر + المادة + الصف الدراسي بس — الاسم مش جزء من المفتاح */
             if (!it) return '';
-            return bkNorm(bkItemNameForKey(it)) + '|' + bkNorm(it.grade2) + '|' + bkNorm(it.grade);
+            var pub = bkNorm(it.publisher || it.pub || it.pubName || '');
+            var sub = bkNorm(it.subject || it.subj || it.subjName || '');
+            var grd = bkNorm(it.gradeCode || it.grade || it.gradeName || '');
+            if (!pub && !sub && !grd) return '';
+            return pub + '|' + sub + '|' + grd;
         }
         function bkFindSameItem(key, exceptItem) {
             if (!key) return null;
@@ -12840,10 +12845,40 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
         var gotKeys = Object.keys(gotMap).sort();
         if (gotKeys.join(',') !== wantKeys.join(',')) continue;
         var same = wantKeys.every(function (k) { return Math.abs(gotMap[k] - wantMap[k]) < 0.005; });
-        if (same) return h;
+        if (same) return { col: col, hdr: h };
       }
       return '';
     } catch (e) { return ''; }
+  }
+  /* تحديث عمود فاتورة مبيعات موجود: الكميات الحالية للكارت، وأي صنف مش في الفاتورة خليته فاضي */
+  function bkSalesUpdateColumn(xml, col, lines) {
+    try {
+      var want = {};
+      (lines || []).forEach(function (l) {
+        var r = Number(l.row) || 0, q = Number(l.qty) || 0;
+        if (r > 1 && q > 0) want[r] = Math.round(q * 100) / 100;
+      });
+      var wrote = 0;
+      xml = xml.replace(/<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, function (all, rs, body) {
+        var rn = parseInt(rs, 10);
+        if (rn < 2) return all;
+        var cellRe = new RegExp('<c\\b[^>]*\\br="' + col + rn + '"[^>]*?(?:\\/>|>[\\s\\S]*?<\\/c>)');
+        var old = (body.match(cellRe) || [''])[0];
+        var q = want[rn];
+        var nb = body;
+        if (q) {
+          var st = old ? ((old.match(/\ss="[^"]*"/) || [''])[0]) : '';
+          var nc = '<c r="' + col + rn + '"' + st + '><v>' + q + '</v></c>';
+          nb = old ? body.replace(old, nc) : body.replace('</row>', nc + '</row>');
+          wrote++;
+        } else if (old) {
+          nb = body.replace(old, '');
+        }
+        if (nb === body) return all;
+        return all.replace(body, nb);
+      });
+      return { ok: true, xml: xml, written: wrote };
+    } catch (e) { return { ok: false, message: String((e && e.message) || e) }; }
   }
   function bkSoldMarkSaved(fp, hdr) {
     try { localStorage.setItem('bkSoldLastFp', JSON.stringify({ fp: fp, ts: Date.now(), hdr: String(hdr || '') })); } catch (e) {}
@@ -12877,12 +12912,20 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
         var msPath = await sheetPath(zip, 'المبيعات');
         if (msPath) {
           var msXml = await zip.file(msPath).async('string');
-          var dupHdr = bkSoldSheetDuplicate(msXml, who, lines);
-          if (dupHdr) {
-            bkSellNote('الفاتورة دي محفوظة قبل كده في «المبيعات» («' + dupHdr + '») — مش هتتسجل تاني', 'warn');
-            bkSoldMarkSaved(fp, dupHdr);
-            if (btn) { btn.disabled = false; btn.textContent = 'حفظ في المبيعات'; }
-            return true;
+          var dup = bkSoldSheetDuplicate(msXml, who, lines);
+          if (dup && dup.col) {
+            /* نفس الفاتورة موجودة → نحدّث نفس العمود بالحالة الحالية للكروت (مفيش عمود جديد) */
+            var up = bkSalesUpdateColumn(msXml, dup.col, lines);
+            if (up && up.ok) {
+              zip.file(msPath, up.xml);
+              var wres2 = await bkWriteWorkbookFile(zip, src, hdr);
+              bkSoldMarkSaved(fp, dup.hdr);
+              bkSoldData = null;
+              bkSellNote('الفاتورة دي موجودة («' + dup.hdr + '») — اتحدّثت في مكانها (' + up.written + ' صنف)' +
+                (wres2 && wres2.warn ? ' — ⚠️ النشر على جيت هب لسه' : ''), 'ok');
+              if (btn) { btn.disabled = false; btn.textContent = 'حفظ في المبيعات'; }
+              return true;
+            }
           }
         }
       } catch (eDup) {}
