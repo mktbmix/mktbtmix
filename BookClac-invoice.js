@@ -1249,8 +1249,7 @@
       var __ci = document.getElementById('bkNiCode');
       if (__ci) NV.invCode = String(__ci.value || '').trim() || NV.invCode || '';
       else if (!NV.invCode) NV.invCode = String(invCodeFromLines(NV.lines || []) || '').trim();
-      NV.colName = buildColName(NV.rows, []);
-      try { NV.lockedCol = ''; } catch (eLC) {}
+      NV.colName = NV.lockedCol || buildColName(NV.rows, []);
     } catch (eCN) {}
     var prevScroll = 0, prevImgOpen = false;
     try {
@@ -2263,7 +2262,7 @@
     });
     var ci = document.getElementById('bkNiCode');
     if (ci) {
-      var applyCode = function () { NV.invCode = String(ci.value || '').trim(); NV.colName = buildColName(NV.rows, []); var sub = document.querySelector('.bkNiSub'); if (sub) { var s2 = NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + NV.colName + '»'; sub.innerHTML = sub.innerHTML.replace(/«[^»]*»/, '«' + NV.colName + '»'); } };
+      var applyCode = function () { NV.invCode = String(ci.value || '').trim(); NV.colName = NV.lockedCol || buildColName(NV.rows, []); var sub = document.querySelector('.bkNiSub'); if (sub) { var s2 = NV.rows.length + ' صنف — راجع الأسماء والأسعار، والكميات هتنزل في عمود «' + NV.colName + '»'; sub.innerHTML = sub.innerHTML.replace(/«[^»]*»/, '«' + NV.colName + '»'); } };
       ci.addEventListener('change', applyCode);
       ci.addEventListener('input', applyCode);   /* الموبايل: الاسم يتحدّث وانت بتكتب، مش بعد ما تسيب الخانة */
       ci.addEventListener('blur', applyCode);
@@ -4701,6 +4700,7 @@
     });
     if (out.length > 300) out = out.slice(0, 300);
     NV.rows = out.length ? out : [{ code: '', name: '', qty: '1', pub: '', cov: '', pubName: '', subjName: '', gradeName: '', disc: '', match: null }];
+    try { NV.lockedCol = ''; } catch (eLC2) {}   /* بنود جديدة = عمود جديد، مش تحديث فاتورة مفتوحة */
     NV.colName = buildColName(NV.rows, []);
     renderPanel();
     /* لو الأكسيل لسه ماحمّلش وقت اللصق: نكمّل المطابقة أول ما يوصل */
