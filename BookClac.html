@@ -733,12 +733,19 @@ body .category-body{touch-action:auto !important;}
   #editToolsPanel.bk-cust #bkTopBarIn > *{font-size:11px !important;padding-left:4px !important;padding-right:4px !important;white-space:nowrap !important;}
 }
 /* الزراير التلاتة في «أدوات التعديل» (طباعة فاتورة · إعادة ضبط · لصق رسالة حجز) أيقونات بس في سطر واحد */
+#editToolsPanel.bk-cust #bkTopBarIn{grid-template-columns:minmax(0,1fr) repeat(3,44px) !important;}
+#editToolsPanel.bk-cust #bkTopBarIn > #comboBox_1{order:1 !important;}
+#editToolsPanel.bk-cust #bkTopBarIn > #PrntBtn{order:2 !important;}
+#editToolsPanel.bk-cust #bkTopBarIn > #bkReloadBtn{order:3 !important;}
+#editToolsPanel.bk-cust #bkTopBarIn > #bkPasteBtn{order:4 !important;}
+#editToolsPanel.bk-cust #bkTopBarIn > #bkUnrelCell,
+#editToolsPanel.bk-cust #bkTopBarIn > #bkQuickRow{grid-column:1 / -1 !important;order:9 !important;}
 #editToolsPanel.bk-cust #bkTopBarIn > #PrntBtn,
 #editToolsPanel.bk-cust #bkTopBarIn > #bkReloadBtn,
 #editToolsPanel.bk-cust #bkTopBarIn > #bkPasteBtn{
   font-size:19px !important;line-height:1 !important;padding:0 !important;
   display:flex !important;align-items:center !important;justify-content:center !important;
-  min-width:0 !important;gap:0 !important;
+  min-width:0 !important;width:44px !important;gap:0 !important;
 }
 </style>
 </head>
