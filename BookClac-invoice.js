@@ -414,7 +414,7 @@
       });
     });
     var cols = Object.keys(names).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
-    if (!cols.length) { bkToast('مفيش أعمدة فواتير مضافة في الورقة1', 'warn', 10000); return; }
+    if (!cols.length) { bkToast('مفيش أعمدة فواتير مضافة في تاب الأصناف', 'warn', 10000); return; }
     var old = document.getElementById('bkColsOv'); if (old) old.remove();
     var ov = document.createElement('div');
     ov.id = 'bkColsOv';
@@ -546,7 +546,7 @@
         var map = await window.__bkSheetPathMap(zip);
         var shared = await window.__bkSharedStringsOf(zip);
         /* 1) الورقة1: مسح أعمدة الفواتير (كل عمود عنوانه مش من عناوين الأصناف) */
-        var p1 = map['الورقة1'];
+        var p1 = map[(typeof bkItemsSheetFromMap === 'function') ? bkItemsSheetFromMap(map) : 'الورقة1'];
         var removedCols = 0;
         if (p1 && zip.file(p1)) {
           var x1 = await zip.file(p1).async('string');
@@ -608,7 +608,8 @@
         /* 5) تحقق: الملف لازم يفتح وفيه الورقة1 */
         var chk = null;
         try { chk = window.XLSX.read(out, { type: 'array' }); } catch (eChk) { chk = null; }
-        if (!chk || !chk.SheetNames || chk.SheetNames.indexOf('الورقة1') < 0) throw new Error('الملف الناتج مش سليم — مفيش حاجة اتحفظت');
+        var __itemsChk = (typeof bkItemsSheetName === 'function' && chk && chk.SheetNames) ? bkItemsSheetName(chk.SheetNames) : 'الورقة1';
+        if (!chk || !chk.SheetNames || chk.SheetNames.indexOf(__itemsChk) < 0) throw new Error('الملف الناتج مش سليم — مفيش حاجة اتحفظت');
         /* 6) احفظ على الدرايف وانشر على الموقع (نفس مسار الحفظ) */
         var b64 = bkBytesToB64(out);
         if (bkDriveReady()) {
