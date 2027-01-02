@@ -732,6 +732,14 @@ body .category-body{touch-action:auto !important;}
 @media (max-width:520px){
   #editToolsPanel.bk-cust #bkTopBarIn > *{font-size:11px !important;padding-left:4px !important;padding-right:4px !important;white-space:nowrap !important;}
 }
+/* الزراير التلاتة في «أدوات التعديل» (طباعة فاتورة · إعادة ضبط · لصق رسالة حجز) أيقونات بس في سطر واحد */
+#editToolsPanel.bk-cust #bkTopBarIn > #PrntBtn,
+#editToolsPanel.bk-cust #bkTopBarIn > #bkReloadBtn,
+#editToolsPanel.bk-cust #bkTopBarIn > #bkPasteBtn{
+  font-size:19px !important;line-height:1 !important;padding:0 !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+  min-width:0 !important;gap:0 !important;
+}
 </style>
 </head>
 <body>
@@ -820,7 +828,7 @@ body .category-body{touch-action:auto !important;}
         <button id="loadExcelBtn" class="btn-action" style="background:#059669; display:none;" onclick="loadExcelFile()">📁 تحميل ملف</button>
         <input type="file" id="excel-file-input" style="display: none;" accept=".xlsx, .xls">
         
-        <button id="bkReloadBtn" class="btn-action" style="background:#4b5563;" onclick="bkResetView()">🔄 إعادة ضبط</button>
+        <button id="bkReloadBtn" class="btn-action" style="background:#4b5563;" onclick="bkResetView()" title="إعادة ضبط" aria-label="إعادة ضبط">🔄</button>
         
         <select id="comboBox_1" class="combo-box" onchange="changeClassification(this.value)">
             <option value="grade">الصف الدراسي</option>
@@ -831,8 +839,8 @@ body .category-body{touch-action:auto !important;}
         <input type="number" id="extraDiscountInput" min="0" step="0.01" value="2" placeholder="خصم إضافي %" oninput="calculateTotals()" style="display:none; width:105px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
         <input type="text" id="invoiceColumnNameInput" placeholder="اسم عمود فاتورة الشراء" style="display:none; width:170px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; outline:none; font-weight:bold; text-align:center;">
 
-        <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:flex;" onclick="printInvoice()">🖨️ طباعة فاتورة</button>
-        <button id="bkPasteBtn" class="btn-action" style="background:#0f766e; display:flex;" onclick="bkPasteOpenClick()">📋 لصق رسالة حجز</button>
+        <button id="PrntBtn" class="btn-action btn-print" style="background:#047857; display:flex;" onclick="printInvoice()" title="طباعة فاتورة" aria-label="طباعة فاتورة">🖨️</button>
+        <button id="bkPasteBtn" class="btn-action" style="background:#0f766e; display:flex;" onclick="bkPasteOpenClick()" title="لصق رسالة حجز" aria-label="لصق رسالة حجز">📋</button>
         <button id="bkSoldBtn" class="btn-action" style="background:#0369a1; display:none;" onclick="bkSoldOpenClick()">🧾 الفواتير اللي اتباعت</button>
         <button id="saveExcelBtn" class="btn-action btn-save-excel" style="display:none;" onclick="addNewPurchaseInvoiceColumn()">📥 تنزيل الملف كامل</button>
         <button id="saveSiteBtn" class="btn-action btn-save-excel" style="display:none;" onclick="saveInvoiceToSite()">٢ ارفع على الموقع</button>
