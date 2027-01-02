@@ -1736,6 +1736,7 @@ function bkHBarBind() {
                 if (isItemLocked(item)) { item.selected = false; item.qty = 0; return; }
                 item.qty = Math.max(0, item.qty + change);
                 item.selected = item.qty > 0;
+                try { if (window.bkInvSyncFromCard) window.bkInvSyncFromCard(item); } catch (eSC1) {}
 
                 if (item.selected) {
                     lastModifiedItemId = id;
@@ -1763,6 +1764,7 @@ function bkHBarBind() {
                 let num = parseInt(val) || 0;
                 item.qty = Math.max(0, num);
                 item.selected = item.qty > 0;
+                try { if (window.bkInvSyncFromCard) window.bkInvSyncFromCard(item); } catch (eSC2) {}
 
                 if (item.selected) {
                     lastModifiedItemId = id;
@@ -8502,7 +8504,7 @@ mktbPaintBadge();
     if (started) return window.__bkInvoiceReady;
     started = true;
     var sc = document.createElement('script');
-    sc.src = 'BookClac-invoice.js?v=183';
+    sc.src = 'BookClac-invoice.js?v=184';
     sc.async = true;
     sc.onload = function () { done(true); };
     sc.onerror = function () { started = false; done(false); };
@@ -12929,6 +12931,8 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     try { localStorage.setItem('bkSoldLastFp', JSON.stringify({ fp: fp, ts: Date.now(), hdr: String(hdr || '') })); } catch (e) {}
   }
   /* ===== فتح فاتورة شراء محفوظة بكودها: نفس البنود والكميات في شاشة الفاتورة وفي الكروت ===== */
+  try { window.__bkAllItems = function () { return (typeof globalExcelData !== 'undefined' && globalExcelData) ? globalExcelData : (window.globalExcelData || []); }; } catch (eAI) {}
+  try { window.__bkNormName = function (v) { return (typeof bkPasteNorm === 'function') ? bkPasteNorm(v) : String(v == null ? '' : v); }; } catch (eAN) {}
   window.bkOpenSavedInvoice = async function (code) {
     try {
       var want = String(code == null ? '' : code).trim();
