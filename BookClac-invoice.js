@@ -2047,8 +2047,8 @@
     }, true);
     setTimeout(bkDiffNotes, 0);
     setTimeout(bkSyncCombos, 0);
-    ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); });
-    ov.addEventListener('change', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); });
+    ov.addEventListener('input', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); setTimeout(bkSyncCardsFromRows, 120); });
+    ov.addEventListener('change', function () { setTimeout(bkRowsTotals, 0); setTimeout(bkSyncCombos, 0); setTimeout(bkDiffNotes, 0); setTimeout(bkInvTotNotes, 0); setTimeout(bkSyncCardsFromRows, 120); });
     setTimeout(bkRowsTotals, 0);
     setTimeout(function () { try { bkInvTotFill(); bkInvTotNotes(); } catch (eT) {} try { if (NV.pendingOcrTotals) { var _pt = NV.pendingOcrTotals; NV.pendingOcrTotals = null; bkApplyOcrTotals(_pt); } } catch (eT2) {} }, 0);
 
@@ -6801,6 +6801,58 @@
   setInterval(mountBtn, 1200);
   document.addEventListener('DOMContentLoaded', mountBtn);
   /* تحميل بنود فاتورة محفوظة في شاشة الفاتورة (تفتح بنفس الاختيارات اللي اتسجلت) */
+  /* ===== حالة واحدة بين جدول الفاتورة والكروت (بند 23) ===== */
+  var __bkSyncing = false;
+  function syncRowFromCard(it) {
+    if (__bkSyncing || !it) return;
+    try {
+      if (!NV || !NV.rows || !NV.rows.length) return;
+      var norm = window.__bkNormName || function (v) { return String(v == null ? '' : v); };
+      var code = String(it.itemCode == null ? '' : it.itemCode).trim();
+      var nm = norm(it.rawName || it.title || '');
+      for (var i = 0; i < NV.rows.length; i++) {
+        var r = NV.rows[i] || {};
+        var rc = String(r.code == null ? '' : r.code).trim();
+        var hit = code ? (rc === code) : (nm && norm(r.name || '') === nm);
+        if (hit) {
+          r.qty = String(Number(it.qty) || 0);
+          __bkSyncing = true;
+          try { renderPanel(); } catch (eRP) {}
+          __bkSyncing = false;
+          return;
+        }
+      }
+    } catch (eSC) { __bkSyncing = false; }
+  }
+  function syncCardsFromRows() {
+    if (__bkSyncing) return;
+    try {
+      if (!NV || !NV.rows || !NV.rows.length) return;
+      var all = (window.__bkAllItems ? window.__bkAllItems() : []) || [];
+      if (!all.length) return;
+      var norm = window.__bkNormName || function (v) { return String(v == null ? '' : v); };
+      var byCode = {}, byName = {};
+      NV.rows.forEach(function (r) {
+        var c = String(r.code == null ? '' : r.code).trim();
+        if (c) byCode[c] = r;
+        var n = norm(r.name || '');
+        if (n) byName[n] = r;
+      });
+      __bkSyncing = true;
+      all.forEach(function (it) {
+        var c = String(it.itemCode == null ? '' : it.itemCode).trim();
+        var r = null;
+        if (c && byCode[c]) r = byCode[c];
+        if (!r) { var n = norm(it.rawName || it.title || ''); if (n && byName[n]) r = byName[n]; }
+        if (r) { it.qty = Number(r.qty) || 0; it.selected = it.qty > 0; }
+      });
+      try { if (typeof renderStore === 'function') renderStore((typeof bkMode !== 'undefined' ? bkMode : 'grade')); } catch (eRS2) {}
+      try { calculateTotals(); } catch (eCT2) {}
+    } catch (eSR) {} finally { __bkSyncing = false; }
+  }
+  try { window.bkInvSyncFromCard = syncRowFromCard; } catch (eSCX) {}
+  try { window.bkInvSyncCardsFromRows = syncCardsFromRows; } catch (eSCY) {}
+
   function loadSavedRows(rows, colName) {
     try {
       var out = (rows || []).map(function (r) {
