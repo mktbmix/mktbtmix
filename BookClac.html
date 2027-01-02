@@ -12629,7 +12629,7 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
     document.getElementById('bkSellX').onclick = bkClosePrintWindow;
     document.getElementById('bkSellClose').onclick = bkClosePrintWindow;
     document.getElementById('bkSellBack').onclick = bkClosePrintWindow;
-    document.getElementById('bkSellPrint').onclick = bkPrintClick;
+    document.getElementById('bkSellPrint').onclick = bkSellPrintAndSave;   /* حفظ في المبيعات الأول، وبعدين طباعة */
     document.getElementById('bkSellSave').onclick = bkSaveCustomerInvoice;
     document.getElementById('bkSellEdit').onclick = bkEditInvoiceClick;
     /* سحب الشباك من الشريط اللي فوق */
@@ -12737,11 +12737,12 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   async function bkSaveCustomerInvoice(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
     var btn = document.getElementById('bkSellSave');
-    var who = bkSellWhoValue();
-    if (!who) return;
+    var who = bkSellWhoValue();                 /* رقم التليفون أو اسم الطالب من الخانة */
+    if (!who) return false;
     var lines = bkSellCartLines();
-    if (!lines.length) { bkSellNote('السلة فاضية — مفيش حاجة تتحفظ', 'warn'); return; }
+    if (!lines.length) { bkSellNote('السلة فاضية — مفيش حاجة تتحفظ', 'warn'); return false; }
     var hdr = bkSalesHeader(who, 'sold');
+    var okSave = false;
     if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ…'; }
     try {
       var src = await IO.readSheetBytes();
@@ -12755,12 +12756,29 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
       bkSoldData = null;
       var inp = document.getElementById('bkSellWho');
       if (inp) inp.value = '';
+      okSave = true;
     } catch (e) {
       bkSellNote('مش قادر أحفظ: ' + ((e && e.message) || e), 'err');
+      okSave = false;
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = 'حفظ في المبيعات'; }
     }
+    return okSave;
   }
+  /* زرار «طباعة» في نافذة الطباعة: الأول يحفظ في المبيعات ويستنى الحفظ يخلص، وبعدين يطبع.
+     لو الحفظ فشل مفيش طباعة — عشان مفيش فاتورة تتطبع من غير ما تتسجل في المبيعات. */
+  async function bkSellPrintAndSave(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var pbtn = document.getElementById('bkSellPrint');
+    if (pbtn) { pbtn.disabled = true; pbtn.textContent = '⏳ بيحفظ…'; }
+    var okSave = false;
+    try { okSave = await bkSaveCustomerInvoice(ev); } catch (eS) { okSave = false; }
+    if (pbtn) { pbtn.disabled = false; pbtn.textContent = 'طباعة'; }
+    if (!okSave) { bkSellNote('مش هطبع — الحفظ في المبيعات متمّش', 'warn'); return false; }
+    try { window.print(); } catch (e) {}
+    return true;
+  }
+  try { window.bkSellPrintAndSave = bkSellPrintAndSave; } catch (ePS) {}
   /* مفتاح الحفظ (offersGhToken) — نفس المفتاح اللي بيتسجل مرة واحدة على الجهاز */
   function bkSaveKey() { try { return localStorage.getItem('offersGhToken') || ''; } catch (e) { return ''; } }
   function bkSaveKeySet(k) { try { if (k) localStorage.setItem('offersGhToken', k); } catch (e) {} }
