@@ -13042,7 +13042,8 @@ function bkSalesAddColumn(sheetXml, lines, headerName, opts) {
   /* رقم صف كل صنف من عمود الكود في «الورقة1» جوه الملف نفسه (مش من الذاكرة) */
   async function bkSalesResolveRows(zip, lines) {
     try {
-      var p = await sheetPath(zip, 'الورقة1');
+      var __itemsNm2 = (typeof BK_ITEMS_SHEET !== 'undefined') ? BK_ITEMS_SHEET : 'الورقة1';
+      var p = await sheetPath(zip, __itemsNm2);   /* الاسم الجديد صريح، والاحتياطي جوه sheetPath */
       if (!p) return lines;
       var xml = await zip.file(p).async('string');
       var re = /<c\b[^>]*\br="A(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/c>)/g, m, byCode = {};
