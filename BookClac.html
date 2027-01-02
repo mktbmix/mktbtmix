@@ -9881,7 +9881,7 @@ mktbPaintBadge();
     /* (أ) كلمة التأكيد المكتوبة: مطلوبة لحذف أعمدة/شيتات الفواتير */
     if (doInvCols) {
       var __w = String((opts.confirmWord == null ? '' : opts.confirmWord)).trim();
-      if (__w !== FACT_WORD) throw new Error('كلمة التأكيد مش مظبوطة — مفيش أي حاجة اتسمحت');
+      if (__w !== (window.__bkFactWord || 'امسح الفواتير')) throw new Error('كلمة التأكيد مش مظبوطة — مفيش أي حاجة اتسمحت');
     }
     /* (ب) نسخة احتياطية إجبارية: لازم تنجح قبل أي مسح، وإلا العملية تقف هنا */
     say(statusEl, '⏳ باخد نسخة احتياطية إجبارية قبل المسح…');
@@ -10044,6 +10044,7 @@ mktbPaintBadge();
 
   function openDlg() {
     var ov = document.getElementById('bkFactOv');
+    var FACT_WORD = (window.__bkFactWord || 'امسح الفواتير');
     if (ov) ov.remove();
     ov = document.createElement('div');
     ov.id = 'bkFactOv';
@@ -10123,7 +10124,8 @@ mktbPaintBadge();
       var box = document.getElementById('bkFactInvList');
       if (!box) return;
       try {
-        var raw = await fetch(api(SHEET) + '?ref=' + BR + '&t=' + Date.now(), { headers: hdrs({ 'Accept': 'application/vnd.github.raw' }), cache: 'no-store' });
+        var rawUrl = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BR + '/' + encodeURIComponent(SHEET) + '?t=' + Date.now();
+        var raw = await fetch(rawUrl, { cache: 'no-store' });
         if (!raw.ok) throw new Error('قراءة الملف (' + raw.status + ')');
         var buf = new Uint8Array(await raw.arrayBuffer());
         await window.__bkLib('jszip');
